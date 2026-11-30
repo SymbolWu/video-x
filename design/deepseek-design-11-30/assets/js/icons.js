@@ -49,6 +49,7 @@ const P = {
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   cast: "M3 18.5a2.5 2.5 0 0 1 2.5 2.5M3 14a7 7 0 0 1 7 7M3 9.5A11.5 11.5 0 0 1 14.5 21M3 5h18v10",
   volume: "M4 9.5h3L12 5v14L7 14.5H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11",
+  "volume-off": "M4 9.5h3L12 5v14L7 14.5H4zM16 9.5l5 5M21 9.5l-5 5",
   maximize: "M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5",
   queue: "M4 6h12M4 12h12M4 18h7M17 15v6l5-3z",
   bookmark: "M6 3h12v18l-6-4.5L6 21z",

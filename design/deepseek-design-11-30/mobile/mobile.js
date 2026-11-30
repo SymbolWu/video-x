@@ -10,6 +10,7 @@ setToastHost(document.getElementById("screen"));
 
 const forcedParam = new URLSearchParams(location.search).get("state");
 const scroll = document.getElementById("scroll");
+scroll.addEventListener("animationend", () => scroll.classList.remove("view-enter"));
 const tabbar = document.getElementById("tabbar");
 const list = document.getElementById("list");
 const state = {
@@ -531,7 +532,9 @@ function render() {
   if (sheet) attachSheetDrag(sheet);
   scroll.scrollTop = 0;
   upgradeImages();
-  if (changed && !immersive) {
+  if (immersive) {
+    scroll.classList.remove("view-enter");
+  } else if (changed) {
     scroll.classList.remove("view-enter");
     void scroll.offsetWidth;
     scroll.classList.add("view-enter");

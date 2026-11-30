@@ -28,6 +28,8 @@
 | `state-error.jpg` | 观看端片库 · 失败与重试 | 1440 × 900 |
 | `mobile-select.jpg` | 手机片库 · 长按多选与操作条 | 393 × 852 |
 | `print-admin.jpg` | 管理端片库 · 打印预览 | 1440 × 2374 |
+| `collector.jpg` | 观看端 · 加入收藏夹面板 | 1440 × 900 |
+| `search-glass.jpg` | 观看端 · 毛玻璃搜索面板 | 1440 × 900 |
 
 复现：
 

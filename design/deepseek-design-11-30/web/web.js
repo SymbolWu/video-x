@@ -23,10 +23,13 @@ const state = {
   player: null,
   timer: null,
   forced: ["loading", "error"].includes(forcedParam) ? forcedParam : null,
+  collector: null,
 };
 
 const body = document.body;
 const view = document.getElementById("view");
+// 动画结束后移除类名，避免 fill 模式留下 transform 影响固定定位
+view.addEventListener("animationend", () => view.classList.remove("view-enter"));
 const topbar = document.getElementById("topbar");
 
 /* ---------- 顶部导航 ---------- */
@@ -69,6 +72,7 @@ const posterCard = (f) => {
       </button>
       <div class="pcard-hover">
         <button class="mini-play" data-act="play" data-id="${f.id}" aria-label="播放">${icon("play", "ic-12")}</button>
+        <button class="mini-more" data-act="collect" data-id="${f.id}" aria-label="加入收藏夹">${icon("bookmark", "ic-12")}</button>
         <button class="mini-more" data-act="film" data-id="${f.id}" aria-label="详情">${icon("info", "ic-12")}</button>
       </div>
       ${p > 0 ? `<div class="pcard-progress"><i style="width:${p}%"></i></div>` : ""}
@@ -113,6 +117,60 @@ const featureCard = (f, small = false) => `
       </div>
     </div>
   </a>`;
+
+/* ---------- 加入收藏夹 ---------- */
+function collectorHTML() {
+  const c = state.collector;
+  const f = filmById(c.filmId);
+  return `
+  <div class="collector-scrim" data-act="collect-close"></div>
+  <div class="collector mat mat-sheet" role="dialog" aria-modal="true" aria-label="加入收藏夹">
+    <div class="collector-head">
+      <img src="${f.poster}" alt="" />
+      <div><strong>加入收藏夹</strong><span>${esc(f.title)} · ${f.year}</span></div>
+      <button class="icon-btn" data-act="collect-close" aria-label="关闭">${icon("x", "ic-18")}</button>
+    </div>
+    <div class="collector-list">
+      ${collections
+        .map(
+          (col) => `
+        <button class="collector-row" data-act="collect-toggle" data-id="${col.id}" aria-checked="${c.selected.has(col.id)}">
+          <span class="collector-covers">${col.films.slice(0, 2).map((id) => `<img src="${filmById(id).poster}" alt="" />`).join("")}</span>
+          <span class="collector-meta"><strong>${esc(col.name)}</strong><span>${col.films.length} 部</span></span>
+          <span class="collector-check">${icon("check", "ic-12")}</span>
+        </button>`,
+        )
+        .join("")}
+    </div>
+    <div class="collector-new">
+      ${icon("plus", "ic-12")}
+      <input id="collector-name" placeholder="新建收藏夹…" aria-label="新建收藏夹名称" />
+      <button class="btn btn-sm" data-act="collect-create">新建</button>
+    </div>
+    <div class="collector-foot">
+      <span class="muted" style="font-size:10.5px">一部作品可以进多个收藏夹</span>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" data-act="collect-close">取消</button>
+      <button class="btn btn-sm btn-primary" data-act="collect-save">保存</button>
+    </div>
+  </div>`;
+}
+function paintCollector() {
+  document.getElementById("collector-host")?.remove();
+  if (!state.collector) return;
+  const host = document.createElement("div");
+  host.id = "collector-host";
+  host.innerHTML = collectorHTML();
+  document.body.append(host);
+}
+function openCollector(filmId) {
+  if (!filmId) return;
+  state.collector = {
+    filmId,
+    selected: new Set(collections.filter((c) => c.films.includes(filmId)).map((c) => c.id)),
+  };
+  paintCollector();
+}
 
 /* ---------- 骨架与失败态 ---------- */
 const skCard = () => `
@@ -364,7 +422,7 @@ function viewFilm(id) {
           <div class="pcard-art"><img src="${f.poster}" alt="${esc(f.title)} 海报" /></div>
           <div class="under">
             <button class="btn btn-sm" data-act="fav" data-id="${f.id}" aria-pressed="${state.favs.has(f.id)}">${icon("heart", "ic-12")} ${state.favs.has(f.id) ? "已喜欢" : "喜欢"}</button>
-            <button class="btn btn-sm" data-act="toast" data-text="已加入「周末科幻马拉松」">${icon("bookmark", "ic-12")} 收藏夹</button>
+            <button class="btn btn-sm" data-act="collect" data-id="${f.id}">${icon("bookmark", "ic-12")} 收藏夹</button>
           </div>
         </div>
         <div class="detail-info">
@@ -444,9 +502,8 @@ function viewFilm(id) {
           <section class="panel-block">
             <h3>${icon("bookmark", "ic-12")} 在收藏夹里</h3>
             <div class="tag-row">
-              <span class="badge badge-accent">周末科幻马拉松</span>
-              <span class="badge">4K 修复待看</span>
-              <button class="chip" data-act="toast" data-text="新建收藏夹">+ 新建</button>
+              ${collections.filter((c) => c.films.includes(f.id)).map((c) => `<span class="badge badge-accent">${esc(c.name)}</span>`).join("") || '<span class="muted" style="font-size:11px">还没有放进收藏夹</span>'}
+              <button class="chip" data-act="collect" data-id="${f.id}">+ 加入</button>
             </div>
           </section>
         </div>
@@ -576,7 +633,14 @@ function viewPlayer(id) {
   if (!f) return go("/library");
   renderTopbar("library");
   body.classList.add("playing");
-  state.player = { id: f.id, pct: f.progress?.pct ?? 0, playing: true };
+  state.player = {
+    id: f.id,
+    pct: f.progress?.pct ?? 0,
+    playing: true,
+    edition: f.editions[0].id,
+    subtitle: f.subtitles[0],
+    muted: false,
+  };
   const total = f.runtime * 60;
   const now = Math.round((total * state.player.pct) / 100);
   const stamp = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -586,11 +650,11 @@ function viewPlayer(id) {
     <div class="player-stage" style="background-image:url('${f.backdrop || f.poster}')"></div>
     <header class="p-top mat mat-chrome">
       <button class="icon-btn" data-act="back" aria-label="返回">${icon("arrow-left", "ic-18")}</button>
-      <div class="title"><strong>${esc(f.title)}</strong><span>${esc(f.original)} · ${f.year} · ${esc(f.editions[0].label)}</span></div>
+      <div class="title"><strong>${esc(f.title)}</strong><span id="p-meta">${esc(f.original)} · ${f.year} · ${esc(f.editions[0].label)}</span></div>
       <span class="badge badge-accent" style="margin-left:6px">继续播放</span>
       <span class="spacer"></span>
-      <button class="btn btn-sm" data-act="toast" data-text="切换到 1080p">${icon("monitor", "ic-12")} ${esc(f.editions[0].label)}</button>
-      <button class="icon-btn" data-act="toast" data-text="已开启弹幕">${icon("subtitles", "ic-18")}</button>
+      <button class="btn btn-sm" id="p-quality">${icon("monitor", "ic-12")} ${esc(f.editions[0].label)}</button>
+      <button class="icon-btn" id="p-sub" aria-label="字幕">${icon("subtitles", "ic-18")}</button>
       <button class="icon-btn" data-act="toast" data-text="投屏到客厅">${icon("cast", "ic-18")}</button>
     </header>
 
@@ -610,38 +674,129 @@ function viewPlayer(id) {
       <div class="p-row">
         <button class="p-play" id="toggle" aria-label="暂停">${icon("pause", "ic-18")}</button>
         <span class="time"><b id="now">${stamp(now)}</b> / ${stamp(total)}</span>
-        <span class="badge badge-ice">HEVC · ${esc(f.editions[0].hdr)}</span>
+        <span class="badge badge-ice" id="p-hdr">HEVC · ${esc(f.editions[0].hdr)}</span>
         <span class="spacer"></span>
-        <button class="p-btn" data-act="toast" data-text="字幕：简中">${icon("subtitles", "ic-18")}</button>
-        <button class="p-btn" data-act="toast" data-text="音轨：${esc(f.editions[0].audio)}">${icon("volume", "ic-18")}</button>
+        <button class="p-btn" id="p-sub-2" aria-label="字幕">${icon("subtitles", "ic-18")}</button>
+        <button class="p-btn" id="p-mute" aria-label="静音">${icon("volume", "ic-18")}</button>
         <button class="p-btn" data-act="queue" aria-label="队列">${icon("queue", "ic-18")}</button>
-        <button class="p-btn" data-act="toast" data-text="全屏">${icon("maximize", "ic-18")}</button>
+        <button class="p-btn" id="p-full" aria-label="全屏">${icon("maximize", "ic-18")}</button>
       </div>
     </div>
   </div>`;
 
+  const playerRoot = document.querySelector(".player");
   const fill = document.getElementById("fill");
   const nowEl = document.getElementById("now");
   const toggle = document.getElementById("toggle");
   const seek = document.getElementById("seek");
-  state.timer = setInterval(() => {
-    if (!state.player?.playing) return;
-    state.player.pct = Math.min(100, state.player.pct + 0.06);
-    const secs = Math.round((total * state.player.pct) / 100);
+  const stage = playerRoot.querySelector(".player-stage");
+  const quality = document.getElementById("p-quality");
+  const muteBtn = document.getElementById("p-mute");
+
+  const edition = () => f.editions.find((e) => e.id === state.player.edition) || f.editions[0];
+  const paintQuality = () => {
+    if (quality) quality.innerHTML = `${icon("monitor", "ic-12")} ${esc(edition().label)}`;
+  };
+  const paintPct = () => {
     fill.style.width = state.player.pct + "%";
-    nowEl.textContent = stamp(secs);
-  }, 500);
-  toggle.addEventListener("click", () => {
+    nowEl.textContent = stamp(Math.round((total * state.player.pct) / 100));
+  };
+  const setPct = (pct) => {
+    state.player.pct = Math.max(0, Math.min(100, pct));
+    paintPct();
+  };
+  const togglePlay = () => {
     state.player.playing = !state.player.playing;
     toggle.innerHTML = icon(state.player.playing ? "pause" : "play", "ic-18");
     toggle.setAttribute("aria-label", state.player.playing ? "暂停" : "播放");
+  };
+
+  state.timer = setInterval(() => {
+    if (!state.player?.playing) return;
+    state.player.pct = Math.min(100, state.player.pct + 0.06);
+    paintPct();
+  }, 500);
+
+  toggle.addEventListener("click", togglePlay);
+  stage.addEventListener("click", togglePlay);
+
+  // 进度条可点可拖
+  let dragging = false;
+  const seekTo = (clientX) => {
+    const box = seek.getBoundingClientRect();
+    setPct(((clientX - box.left) / box.width) * 100);
+  };
+  seek.addEventListener("pointerdown", (event) => {
+    dragging = true;
+    seek.setPointerCapture(event.pointerId);
+    seekTo(event.clientX);
   });
-  seek.addEventListener("click", (event) => {
-    const r = seek.getBoundingClientRect();
-    state.player.pct = Math.max(0, Math.min(100, ((event.clientX - r.left) / r.width) * 100));
-    fill.style.width = state.player.pct + "%";
+  seek.addEventListener("pointermove", (event) => {
+    if (dragging) seekTo(event.clientX);
   });
-  initPlayerIdle(document.querySelector(".player"));
+  seek.addEventListener("pointerup", () => {
+    dragging = false;
+  });
+
+  quality?.addEventListener("click", () => {
+    menu(
+      quality,
+      f.editions
+        .map(
+          (e) => `<div class="menu-item" data-act="set-quality" data-ed="${e.id}" aria-checked="${e.id === state.player.edition}">${esc(e.label)} · ${esc(e.hdr)}</div>`,
+        )
+        .join(""),
+      { align: "end", width: "240px" },
+    );
+  });
+
+  const openSubs = (trigger) =>
+    menu(
+      trigger,
+      f.subtitles
+        .map((s) => `<div class="menu-item" data-act="set-sub" data-sub="${esc(s)}" aria-checked="${s === state.player.subtitle}">${esc(s)}</div>`)
+        .join(""),
+      { align: "end", width: "150px" },
+    );
+  document.getElementById("p-sub")?.addEventListener("click", (e) => openSubs(e.currentTarget));
+  document.getElementById("p-sub-2")?.addEventListener("click", (e) => openSubs(e.currentTarget));
+
+  muteBtn?.addEventListener("click", () => {
+    state.player.muted = !state.player.muted;
+    muteBtn.innerHTML = icon(state.player.muted ? "volume-off" : "volume", "ic-18");
+    toast(state.player.muted ? "已静音" : "已取消静音");
+  });
+
+  document.getElementById("p-full")?.addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else playerRoot.requestFullscreen?.();
+  });
+
+  // 键盘：空格/K 播放暂停，左右 10%，F 全屏，M 静音
+  const onKey = (event) => {
+    if (event.target.closest?.("input, textarea, [contenteditable]")) return;
+    const key = event.key.toLowerCase();
+    if (event.code === "Space" || key === "k") {
+      event.preventDefault();
+      togglePlay();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      setPct(state.player.pct + 1);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      setPct(state.player.pct - 1);
+    } else if (key === "f") {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else playerRoot.requestFullscreen?.();
+    } else if (key === "m") {
+      muteBtn?.click();
+    }
+  };
+  document.addEventListener("keydown", onKey);
+  playerKeyCleanup = () => document.removeEventListener("keydown", onKey);
+
+  paintQuality();
+  initPlayerIdle(playerRoot);
 }
 
 /* ---------- 搜索 ---------- */
@@ -788,6 +943,78 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (act === "cmdk") return openCmdk();
+  if (act === "set-quality") {
+    if (state.player) {
+      state.player.edition = el.dataset.ed;
+      const film = filmById(state.player.id);
+      const ed = film.editions.find((e) => e.id === el.dataset.ed);
+      const btn = document.getElementById("p-quality");
+      if (btn && ed) btn.innerHTML = `${icon("monitor", "ic-12")} ${esc(ed.label)}`;
+      const meta = document.getElementById("p-meta");
+      if (meta) meta.textContent = `${film.original} · ${film.year} · ${ed?.label ?? ""}`;
+      const hdr = document.getElementById("p-hdr");
+      if (hdr && ed) hdr.textContent = `HEVC · ${ed.hdr}`;
+      toast(`已切换到 ${ed?.label ?? ""}`);
+    }
+    closeMenu();
+    return;
+  }
+  if (act === "set-sub") {
+    if (state.player) state.player.subtitle = el.dataset.sub;
+    toast("字幕：" + el.dataset.sub);
+    closeMenu();
+    return;
+  }
+  if (act === "collect") {
+    event.stopPropagation();
+    openCollector(el.dataset.id);
+    return;
+  }
+  if (act === "collect-close") {
+    state.collector = null;
+    paintCollector();
+    return;
+  }
+  if (act === "collect-toggle") {
+    const id = el.dataset.id;
+    if (state.collector.selected.has(id)) state.collector.selected.delete(id);
+    else state.collector.selected.add(id);
+    paintCollector();
+    return;
+  }
+  if (act === "collect-create") {
+    const input = document.getElementById("collector-name");
+    const name = input?.value.trim();
+    if (!name) {
+      input?.focus();
+      return;
+    }
+    const id = "c" + Date.now().toString(36);
+    collections.push({ id, name, description: "新建的收藏夹", films: [state.collector.filmId] });
+    state.collector.selected.add(id);
+    paintCollector();
+    return;
+  }
+  if (act === "collect-save") {
+    const filmId = state.collector.filmId;
+    let changed = 0;
+    for (const col of collections) {
+      const has = col.films.includes(filmId);
+      const want = state.collector.selected.has(col.id);
+      if (want && !has) {
+        col.films.push(filmId);
+        changed++;
+      } else if (!want && has) {
+        col.films = col.films.filter((id) => id !== filmId);
+        changed++;
+      }
+    }
+    state.collector = null;
+    paintCollector();
+    render();
+    toast(changed ? `已更新 ${changed} 个收藏夹` : "收藏夹没有变化");
+    return;
+  }
   if (act === "retry") {
     state.forced = null;
     toast("已重新加载");
@@ -849,6 +1076,11 @@ document.addEventListener("click", (event) => {
 let chord = null;
 let chordTimer;
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && state.collector) {
+    state.collector = null;
+    paintCollector();
+    return;
+  }
   const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
   if (!typing && event.key === "g") {
     chord = "g";
@@ -876,6 +1108,7 @@ document.addEventListener("keydown", (event) => {
 
 /* ---------- 路由 ---------- */
 let idleCleanup = null;
+let playerKeyCleanup = null;
 function initPlayerIdle(root) {
   let timer;
   const hide = () => {
@@ -906,12 +1139,18 @@ function cleanup() {
   state.timer = null;
   idleCleanup?.();
   idleCleanup = null;
+  playerKeyCleanup?.();
+  playerKeyCleanup = null;
   state.player = null;
   body.classList.remove("playing");
 }
 let lastRoute = "";
 function render() {
   cleanup();
+  if (state.collector) {
+    state.collector = null;
+    paintCollector();
+  }
   const { name, id } = parseHash();
   const routeKey = name + "/" + id;
   const changed = routeKey !== lastRoute;
@@ -926,8 +1165,12 @@ function render() {
   else if (name === "player") viewPlayer(id);
   else viewDiscover();
   if (name !== "player") window.scrollTo({ top: 0, behavior: "instant" });
+  
   upgradeImages();
-  if (changed && name !== "player") {
+  // 播放器是整屏固定层：不能让它落在带 transform 的容器里
+  if (name === "player") {
+    view.classList.remove("view-enter");
+  } else if (changed) {
     view.classList.remove("view-enter");
     void view.offsetWidth;
     view.classList.add("view-enter");

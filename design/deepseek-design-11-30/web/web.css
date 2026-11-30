@@ -1429,15 +1429,20 @@ body {
   display: grid;
   place-items: start center;
   padding-top: 12vh;
-  background: rgba(4, 5, 8, 0.6);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgba(4, 5, 8, 0.26);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
 .cmdk-panel {
   width: min(680px, calc(100vw - 32px));
   border-radius: var(--r-xl);
   overflow: hidden;
   animation: rise var(--dur-2) var(--ease-spring);
+  /* 面板本身更透，靠 40px 模糊把下面的海报糊开 */
+  background-color: rgba(14, 17, 23, 0.4);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.18);
 }
 .cmdk-input {
   display: flex;
@@ -1691,4 +1696,158 @@ body.playing .theme-dock {
 }
 .col-card:hover .col-grip {
   color: var(--text-2);
+}
+
+/* ---------- 加入收藏夹 ---------- */
+.collector-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  background: rgba(4, 5, 8, 0.42);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: fade-in var(--dur-2) var(--ease-out);
+}
+.collector {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 86;
+  transform: translate(-50%, -50%);
+  width: min(430px, calc(100vw - 32px));
+  padding: 14px;
+  border-radius: var(--r-xl);
+  animation: rise var(--dur-2) var(--ease-spring);
+  background-color: rgba(15, 18, 24, 0.82);
+  -webkit-backdrop-filter: blur(40px) saturate(130%);
+  backdrop-filter: blur(40px) saturate(130%);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.collector-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-1);
+}
+.collector-head img {
+  width: 34px;
+  height: 51px;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1px solid var(--line-2);
+}
+.collector-head strong {
+  display: block;
+  font-size: var(--fs-15);
+  letter-spacing: -0.01em;
+}
+.collector-head span {
+  font-size: 10.5px;
+  color: var(--text-4);
+}
+.collector-head .icon-btn {
+  margin-left: auto;
+}
+.collector-list {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+  max-height: 260px;
+  overflow: auto;
+}
+.collector-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  color: var(--text-2);
+  text-align: left;
+}
+.collector-row:hover {
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--text-1);
+}
+.collector-covers {
+  display: flex;
+  flex: none;
+}
+.collector-covers img {
+  width: 18px;
+  height: 27px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.collector-covers img + img {
+  margin-left: -8px;
+}
+.collector-meta {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.collector-meta strong {
+  font-size: var(--fs-12);
+  font-weight: 550;
+  color: var(--text-1);
+}
+.collector-meta span {
+  font-size: 10px;
+  color: var(--text-4);
+  font-family: var(--font-num);
+}
+.collector-check {
+  margin-left: auto;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1px solid var(--line-3);
+  color: transparent;
+  flex: none;
+}
+.collector-row[aria-checked="true"] {
+  border-color: rgb(var(--accent-rgb) / 0.28);
+  background: rgb(var(--accent-rgb) / 0.08);
+}
+.collector-row[aria-checked="true"] .collector-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #2a0b14;
+}
+.collector-new {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--line-2);
+  color: var(--text-4);
+}
+.collector-new input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--text-1);
+  font-size: var(--fs-12);
+}
+.collector-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line-1);
+}
+
+/* 播放时提示条抬到控件上方 */
+body.playing .toast {
+  bottom: 96px;
 }

@@ -229,11 +229,11 @@ svg {
   transform: translateY(1px);
 }
 .btn-primary {
-  border-color: rgba(255, 160, 184, 0.4);
+  border-color: transparent;
   background: linear-gradient(180deg, var(--accent), var(--accent-lo));
   color: #2a0b14;
   font-weight: 650;
-  box-shadow: 0 10px 26px -14px rgb(var(--accent-rgb) / 0.9);
+  box-shadow: 0 10px 26px -16px rgb(var(--accent-rgb) / 0.8);
 }
 .btn-primary:hover {
   background: linear-gradient(180deg, var(--accent-hi), var(--accent));
