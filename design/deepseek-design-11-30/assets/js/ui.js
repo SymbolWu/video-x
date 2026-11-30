@@ -21,6 +21,16 @@ export function mountScene() {
   document.body.style.position = "relative";
 }
 
+/* ---------- 图片：把 -2x.webp 自动补成 1x/2x srcset ---------- */
+export function upgradeImages(root = document) {
+  root.querySelectorAll('img[src$="-2x.webp"]:not([srcset])').forEach((img) => {
+    const src = img.getAttribute("src");
+    img.srcset = `${src.replace("-2x.webp", "-1x.webp")} 1x, ${src} 2x`;
+    if (!img.getAttribute("loading")) img.loading = "lazy";
+    img.decoding = "async";
+  });
+}
+
 /* ---------- 路由：#/film/dune2?from=library ---------- */
 export function parseHash() {
   const raw = location.hash.replace(/^#\/?/, "");
@@ -45,13 +55,17 @@ export function route(onChange) {
 
 /* ---------- 浮层与提示 ---------- */
 let toastTimer;
+let toastHost = null;
+export function setToastHost(el) {
+  toastHost = el;
+}
 export function toast(text) {
   let node = document.querySelector(".toast");
   if (!node) {
     node = document.createElement("div");
-    node.className = "toast mat mat-panel";
+    node.className = "toast mat mat-panel" + (toastHost ? " toast-inline" : "");
     node.setAttribute("role", "status");
-    document.body.append(node);
+    (toastHost || document.body).append(node);
   }
   node.innerHTML = `${icon("check-circle")}<span>${esc(text)}</span>`;
   clearTimeout(toastTimer);

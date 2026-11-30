@@ -667,3 +667,151 @@ svg {
   white-space: nowrap;
   border: 0;
 }
+
+/* ---------- 骨架与失败态 ---------- */
+.sk {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.035);
+  border-radius: 8px;
+}
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.09), transparent);
+  animation: sk-sweep 1.3s var(--ease-out) infinite;
+}
+@keyframes sk-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+.sk-line {
+  height: 9px;
+  border-radius: 4px;
+}
+.state-error {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 56px 20px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-lg);
+  text-align: center;
+  color: var(--text-3);
+}
+.state-error strong {
+  font-size: var(--fs-13);
+  color: var(--text-1);
+}
+.state-error p {
+  font-size: var(--fs-12);
+  line-height: 1.7;
+  max-width: 42ch;
+}
+.state-error .row {
+  margin-top: 6px;
+  justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk::after {
+    animation: none;
+  }
+}
+
+/* ---------- 打印：导出清单、分类计数这类内容 ---------- */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #111;
+  }
+  .app-bg,
+  .aurora,
+  .grain,
+  .topbar,
+  .toolbar,
+  .rail,
+  .tabbar,
+  .media-toolbar,
+  .page-head .acts,
+  .table-foot .btn,
+  .batchbar,
+  .chip-row,
+  .theme-dock,
+  .scrim,
+  .drawer,
+  .dialog,
+  .m-selectbar,
+  .p-top,
+  .p-controls,
+  .bottom-fade,
+  .home-bar {
+    display: none !important;
+  }
+  .shell,
+  .area,
+  .content,
+  .view,
+  .m-scroll {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .panel,
+  .form-section,
+  .side-card,
+  .inspector,
+  .mat,
+  .state-error {
+    background: #fff !important;
+    border: 1px solid #ddd !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .table th {
+    background: #f4f5f7 !important;
+    color: #333 !important;
+  }
+  .table td {
+    color: #222 !important;
+    border-color: #e5e7eb !important;
+  }
+  .badge {
+    background: #f7f7f8 !important;
+    border-color: #ccc !important;
+    color: #333 !important;
+  }
+  a {
+    color: #111 !important;
+  }
+  .detail-band,
+  .poster-grid .pcard-hover {
+    display: none !important;
+  }
+  .detail-inner {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .poster-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  @page {
+    margin: 14mm;
+  }
+}
+@media print {
+  .media-table th:first-child,
+  .media-table td:first-child,
+  .media-table th:last-child,
+  .media-table td:last-child,
+  button.icon-btn {
+    display: none !important;
+  }
+}

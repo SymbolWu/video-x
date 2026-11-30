@@ -2,12 +2,13 @@ import {
   films, people, series, collections, categories, tagGroups, intake, jobs, volumes, system, activity, stats,
   filmById, personById, personFilms, seriesById,
 } from "../assets/js/data.js";
-import { icon, mountScene, parseHash, go, toast, menu, closeMenu, esc, fmtDate } from "../assets/js/ui.js";
+import { icon, mountScene, parseHash, go, toast, menu, closeMenu, esc, fmtDate, upgradeImages } from "../assets/js/ui.js";
 import { mountThemeDock } from "../assets/js/theme.js";
 
 mountScene();
 mountThemeDock();
 
+const forcedParam = new URLSearchParams(location.search).get("state");
 const app = document.getElementById("app");
 const state = {
   intakeId: "q1",
@@ -20,6 +21,7 @@ const state = {
   hiddenDraft: null,
   published: new Set(),
   merged: false,
+  forced: ["loading", "error"].includes(forcedParam) ? forcedParam : null,
 };
 
 const NAV = [
@@ -88,6 +90,28 @@ const statTile = (k, ic, v, unit, note) => `
     <div class="spark">${note}</div>
   </div>`;
 
+const skRows = (n = 7, cols = 5) => {
+  const widths = [72, 44, 56, 40, 62, 38];
+  return Array.from({ length: n })
+    .map(
+      () =>
+        `<tr>${Array.from({ length: cols })
+          .map((_, i) => `<td><div class="sk sk-line" style="width:${widths[i % widths.length]}%"></div></td>`)
+          .join("")}</tr>`,
+    )
+    .join("");
+};
+const errorBlock = (title, detail) => `
+  <div class="state-error">
+    ${icon("alert", "ic-20")}
+    <strong>${title}</strong>
+    <p>${detail}</p>
+    <div class="row">
+      <button class="btn btn-sm btn-primary" data-act="retry">重试</button>
+      <button class="btn btn-sm" data-act="go-ingest">回到工作台</button>
+    </div>
+  </div>`;
+
 const statusBadge = (status) => {
   const map = { 待发布: "badge-accent", 待核对: "badge-amber", 已确认: "badge-ice", 失败: "badge-danger", 已发布: "badge-mint" };
   return `<span class="badge ${map[status] || ""}"><i class="dot"></i>${status}</span>`;
@@ -95,6 +119,27 @@ const statusBadge = (status) => {
 
 /* ---------- 录入工作台 ---------- */
 function viewIngest() {
+  if (state.forced === "error") {
+    return shell(
+      "ingest",
+      "<b>录入工作台</b>",
+      pageHead("录入工作台", "扫描、探测与抓取只产生草稿；发布由你点下这一步") +
+        errorBlock("队列读取失败", "后台任务没有响应。队列位置与已选项都保留着，可以原位重试。"),
+    );
+  }
+  if (state.forced === "loading") {
+    const sk = (h, r = 10) => `<div class="sk" style="height:${h}px;border-radius:${r}px"></div>`;
+    return shell(
+      "ingest",
+      "<b>录入工作台</b>",
+      pageHead("录入工作台", "扫描、探测与抓取只产生草稿；发布由你点下这一步") +
+        `<div class="stat-grid">${[0, 1, 2, 3].map(() => sk(60)).join("")}</div>
+         <div class="split">
+           <div class="panel"><div class="panel-head"><h2>待处理队列</h2></div><div class="panel-body"><table class="table"><tbody>${skRows(7, 4)}</tbody></table></div></div>
+           <aside class="inspector mat mat-panel"><div class="sk" style="height:96px;border-radius:10px"></div><div style="margin-top:14px">${sk(10, 4)}${sk(10, 4)}${sk(10, 4)}</div></aside>
+         </div>`,
+    );
+  }
   const item = intake.find((i) => i.id === state.intakeId) || intake[0];
   const selectedFilm = films.find((f) => f.title === item.title);
   const content = `
@@ -182,6 +227,22 @@ function viewIngest() {
 
 /* ---------- 影片资料库 ---------- */
 function viewMedia() {
+  if (state.forced === "error") {
+    return shell(
+      "media",
+      "<b>影片资料库</b>",
+      pageHead("影片资料库", "38 部作品 · 40 个播放版本 · 18.2 TB") +
+        errorBlock("资料库读取失败", "数据库暂时不可用。当前的搜索词和分类都保留着，重试后从原位置继续。"),
+    );
+  }
+  if (state.forced === "loading") {
+    return shell(
+      "media",
+      "<b>影片资料库</b>",
+      pageHead("影片资料库", "38 部作品 · 40 个播放版本 · 18.2 TB") +
+        `<div class="panel"><div class="panel-head"><h2>影片</h2></div><div class="panel-body"><table class="table"><tbody>${skRows(10, 6)}</tbody></table></div></div>`,
+    );
+  }
   const rows = films.filter((f) => {
     if (state.mediaCat !== "全部" && f.category !== state.mediaCat) return false;
     if (state.mediaQ && !(f.title + f.original).toLowerCase().includes(state.mediaQ.toLowerCase())) return false;
@@ -302,7 +363,7 @@ function viewMediaEdit(id) {
         <div class="fs-head">${icon("users", "ic-12")} 演员与关系 <span class="badge">${f.cast.length}</span><span class="spacer"></span><button class="btn btn-sm" data-act="toast" data-text="打开演员选择器">${icon("plus", "ic-12")} 关联</button></div>
         <div class="fs-body">
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
-            ${f.cast.map((pid) => { const p = personById(pid); return p ? `<div class="rel"><img src="../assets/media/person-${p.id}.jpg" alt="" /><span>${esc(p.name)}</span><button aria-label="移除">${icon("x", "ic-12")}</button></div>` : ""; }).join("")}
+            ${f.cast.map((pid) => { const p = personById(pid); return p ? `<div class="rel"><img src="../assets/media/person-${p.id}-2x.webp" alt="" /><span>${esc(p.name)}</span><button aria-label="移除">${icon("x", "ic-12")}</button></div>` : ""; }).join("")}
             ${f.cast.length === 0 ? '<span class="helper">该片尚未关联演员，可在选择器里搜索已有资料或就地新建。</span>' : ""}
           </div>
           <div class="helper" style="margin-top:8px">系列：${f.series ? esc(seriesById(f.series).title) : "未关联"} · 顺序由系列页维护</div>
@@ -371,7 +432,7 @@ function viewActors() {
       <tbody>
         ${people.slice(0, 18).map((p) => `
           <tr data-act="open-person" data-id="${p.id}" style="cursor:pointer">
-            <td><img src="../assets/media/person-${p.id}.jpg" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover" /></td>
+            <td><img src="../assets/media/person-${p.id}-2x.webp" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover" /></td>
             <td><strong style="color:var(--text-1)">${esc(p.name)}</strong>${p.favorite ? ' <span class="badge badge-accent" style="height:17px">收藏</span>' : ""}</td>
             <td style="font-size:10.5px;color:var(--text-4)">${esc(p.en)}</td>
             <td style="font-size:10.5px;color:var(--text-3)">${personFilms(p.id)[0] ? esc(personFilms(p.id)[0].title) + ' <span style="color:var(--text-4);font-family:var(--font-num)">' + personFilms(p.id)[0].year + "</span>" : "—"}</td>
@@ -607,7 +668,7 @@ function drawerHTML() {
   <div class="drawer-scrim" data-act="close-drawer"></div>
   <aside class="drawer mat mat-sheet" role="dialog" aria-label="${esc(p.name)}">
     <div class="drawer-head">
-      <img src="../assets/media/person-${p.id}.jpg" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover" />
+      <img src="../assets/media/person-${p.id}-2x.webp" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover" />
       <div><strong style="font-size:13px">${esc(p.name)}</strong><div style="font-size:10px;color:var(--text-4)">${esc(p.en)} · ${works.length} 部馆藏</div></div>
       <span style="flex:1"></span>
       <button class="icon-btn" data-act="close-drawer" aria-label="关闭">${icon("x", "ic-18")}</button>
@@ -668,6 +729,40 @@ function filmCount(name) {
 }
 
 /* ---------- 路由与交互 ---------- */
+let overlayCleanup = null;
+function manageOverlays() {
+  overlayCleanup?.();
+  overlayCleanup = null;
+  const overlay = document.querySelector(".drawer, .dialog");
+  if (!overlay) return;
+  overlay.setAttribute("aria-modal", "true");
+  const previous = document.activeElement;
+  const focusables = () =>
+    [...overlay.querySelectorAll('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(
+      (el) => el.offsetParent !== null,
+    );
+  requestAnimationFrame(() => focusables()[0]?.focus());
+  const onKey = (event) => {
+    if (event.key !== "Tab") return;
+    const items = focusables();
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+  document.addEventListener("keydown", onKey);
+  overlayCleanup = () => {
+    document.removeEventListener("keydown", onKey);
+    if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+  };
+}
+
 let lastRoute = "";
 function render() {
   const { name, id } = parseHash();
@@ -693,9 +788,12 @@ function render() {
     btn.setAttribute("aria-label", btn.dataset.text || "更多操作");
   });
   document.querySelectorAll("img:not([loading])").forEach((img) => {
-    img.loading = "lazy";
+    // 表格缩略图很小，直接加载；打印清单时不会出现空占位
+    img.loading = img.closest(".table") ? "eager" : "lazy";
     img.decoding = "async";
   });
+  upgradeImages();
+  manageOverlays();
   if (changed) {
     const content = document.querySelector(".content");
     if (content) {
@@ -734,6 +832,15 @@ document.addEventListener("click", (event) => {
   if (act === "media-cat") {
     state.mediaCat = el.dataset.cat;
     return render();
+  }
+  if (act === "retry") {
+    state.forced = null;
+    toast("已重新加载");
+    return render();
+  }
+  if (act === "go-ingest") {
+    go("/ingest");
+    return;
   }
   if (act === "media-reset") {
     state.mediaQ = "";
@@ -813,7 +920,24 @@ document.addEventListener("input", (event) => {
   }
 });
 
+let chord = null;
+let chordTimer;
 document.addEventListener("keydown", (event) => {
+  const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+  if (!typing && event.key === "g") {
+    chord = "g";
+    clearTimeout(chordTimer);
+    chordTimer = setTimeout(() => (chord = null), 900);
+    return;
+  }
+  if (!typing && chord === "g") {
+    const map = { i: "/ingest", m: "/media", a: "/actors", s: "/series", c: "/categories", j: "/jobs" };
+    if (map[event.key]) {
+      event.preventDefault();
+      go(map[event.key]);
+    }
+    chord = null;
+  }
   if (event.key === "Escape") {
     if (state.dialog) {
       state.dialog = null;

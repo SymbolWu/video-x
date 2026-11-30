@@ -26,6 +26,36 @@ python3 -m http.server 4181 --bind 127.0.0.1 --directory design/deepseek-design-
 
 原型是纯静态 HTML / CSS / ES Module，没有构建步骤，不依赖正式应用的服务端。播放进度、发布、隐藏分类等状态在内存里模拟，刷新即回到初始数据。
 
+### 状态演示
+
+数据视图可以强制进入加载或失败状态，用来评审这两个状态：
+
+```
+web/index.html?state=loading#/library
+web/index.html?state=error#/library
+admin/index.html?state=loading#/media
+admin/index.html?state=error#/ingest
+mobile/index.html?state=loading#/library
+```
+
+“重试”会把状态恢复正常并保留当前分类、排序与搜索词。
+
+### 快捷键与手势
+
+| 位置 | 操作 | 结果 |
+| --- | --- | --- |
+| 观看端 | `g` 然后 `d` / `l` / `c` | 发现 / 片库 / 收藏 |
+| 观看端 | `⌘K` 或 `/` | 搜索面板（Tab 在面板内循环） |
+| 管理端 | `g` 然后 `i` / `m` / `a` / `s` / `c` / `j` | 录入 / 影片 / 演员 / 系列 / 分类 / 任务 |
+| 管理端 | 抽屉或弹窗打开时 | Tab 被限制在浮层内，Esc 关闭并回到触发按钮 |
+| 观看端 · 收藏 | 拖动收藏夹卡片 | 调整顺序 |
+| 手机 · 片库 | 长按海报 | 进入多选，点按继续选，底部出现操作条 |
+| 手机 · 底部面板 | 向下拖动超过 90 px | 关闭面板 |
+
+### 打印
+
+管理端的资料库、分类与任务页可以直接 `⌘P` 打印或存 PDF：隐藏侧栏、工具条与主题入口，换成白底黑字，表格按整页展开。截图见 [evidence/print-admin.jpg](evidence/print-admin.jpg)。
+
 ## 三端与页面
 
 | 端 | 路由 | 页面 |
@@ -78,7 +108,7 @@ deepseek-design-11-30/
     js/icons.js         统一图标集
     js/data.js          38 部影片与三端共用数据
     js/ui.js            路由、浮层、提示
-    media/              海报、剧照、人物头像（66 张）
+    media/              WebP · 海报 250/500、剧照 780、人物 96/138
     media.json          资产清单与 TMDB 出处
   web/                  观看端（index.html + web.css + web.js）
   admin/                管理端（index.html + admin.css + admin.js）

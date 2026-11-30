@@ -1005,3 +1005,16 @@ body {
     bottom: 12px;
   }
 }
+
+/* 系统字号放大或更窄的窗口里，表格横向滚动而不是挤压换行 */
+@media (max-width: 900px) {
+  .panel {
+    overflow-x: auto;
+  }
+  .media-table {
+    min-width: 600px;
+  }
+  .queue-table {
+    min-width: 460px;
+  }
+}

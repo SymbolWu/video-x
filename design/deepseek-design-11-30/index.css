@@ -241,19 +241,19 @@ body {
   inset: 0;
   background-image:
     linear-gradient(160deg, rgb(var(--accent-rgb) / 0.42), rgba(12, 14, 20, 0.55) 55%),
-    url("../assets/media/693134-backdrop.jpg");
+    url("../assets/media/693134-backdrop.webp");
   background-size: cover;
   background-position: center;
 }
 .specimen:nth-child(2) .behind {
   background-image:
     linear-gradient(160deg, rgba(142, 166, 255, 0.42), rgba(12, 14, 20, 0.55) 55%),
-    url("../assets/media/324857-backdrop.jpg");
+    url("../assets/media/324857-backdrop.webp");
 }
 .specimen:nth-child(3) .behind {
   background-image:
     linear-gradient(160deg, rgba(243, 181, 122, 0.34), rgba(12, 14, 20, 0.55) 55%),
-    url("../assets/media/843-backdrop.jpg");
+    url("../assets/media/843-backdrop.webp");
 }
 .specimen .demo-glass {
   position: absolute;

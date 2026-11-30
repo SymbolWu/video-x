@@ -1239,3 +1239,59 @@ body {
   height: 28px;
   padding: 0 8px;
 }
+
+/* 多选与选择条 */
+.m-card.selected .art {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.pick {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(8, 9, 12, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.m-card.selected .pick {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #2a0b14;
+}
+.m-selectbar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 92px;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 16px;
+}
+.m-selectbar strong {
+  font-size: 12px;
+  font-family: var(--font-num);
+}
+
+.m-card {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* 手机里的提示留在屏幕内，不再飘到设备外面 */
+.toast-inline {
+  position: absolute;
+  bottom: 96px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+}

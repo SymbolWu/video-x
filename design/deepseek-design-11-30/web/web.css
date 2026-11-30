@@ -1675,3 +1675,20 @@ body {
 body.playing .theme-dock {
   display: none;
 }
+
+/* 收藏夹拖拽排序 */
+.col-card[draggable="true"] {
+  cursor: grab;
+}
+.col-card.dragging {
+  opacity: 0.45;
+  border-style: dashed;
+}
+.col-grip {
+  color: var(--text-4);
+  display: inline-flex;
+  margin-left: 4px;
+}
+.col-card:hover .col-grip {
+  color: var(--text-2);
+}

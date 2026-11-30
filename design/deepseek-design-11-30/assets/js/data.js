@@ -1,8 +1,8 @@
 // 一份数据，三端共用。字段尽量贴近正式库：作品、版本、人物、系列、收藏夹、分类。
 // 图片全部在 ../assets/media/ 下，命名与 assets/media.json 对应。
 
-const P = (id) => `../assets/media/${id}-poster.jpg`;
-const B = (id) => `../assets/media/${id}-backdrop.jpg`;
+const P = (id) => `../assets/media/${id}-poster-2x.webp`;
+const B = (id) => `../assets/media/${id}-backdrop.webp`;
 
 export const people = [
   { id: "1190668", name: "提莫西·查拉梅", en: "Timothée Chalamet", favorite: true },

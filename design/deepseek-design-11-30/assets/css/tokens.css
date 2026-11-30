@@ -148,3 +148,25 @@
   --glow-b-rgb: 255 120 180;
   --glow-c-rgb: 110 180 255;
 }
+/* 打印：把语义色换成浅色，保证纸面可读 */
+@media print {
+  :root {
+    --bg: #ffffff;
+    --bg-deep: #ffffff;
+    --surface-1: #ffffff;
+    --surface-2: #ffffff;
+    --surface-3: #ffffff;
+    --surface-4: #ffffff;
+    --text-1: #111111;
+    --text-2: #333333;
+    --text-3: #555555;
+    --text-4: #666666;
+    --line-1: rgba(0, 0, 0, 0.12);
+    --line-2: rgba(0, 0, 0, 0.22);
+    --line-3: rgba(0, 0, 0, 0.3);
+    --accent: #c2185b;
+    --accent-hi: #d81b60;
+    --accent-lo: #ad1457;
+    --accent-rgb: 194 24 91;
+  }
+}

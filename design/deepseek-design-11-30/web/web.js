@@ -2,11 +2,13 @@ import {
   films, people, series, collections, categories, stats,
   filmById, personById, seriesById, personFilms, continueWatching, recentlyAdded,
 } from "../assets/js/data.js";
-import { icon, mountScene, parseHash, go, toast, menu, closeMenu, esc, fmtDate } from "../assets/js/ui.js";
+import { icon, mountScene, parseHash, go, toast, menu, closeMenu, esc, fmtDate, upgradeImages } from "../assets/js/ui.js";
 import { mountThemeDock } from "../assets/js/theme.js";
 
 mountScene();
 mountThemeDock();
+
+const forcedParam = new URLSearchParams(location.search).get("state");
 
 const state = {
   tab: "films",
@@ -20,6 +22,7 @@ const state = {
   favs: new Set(films.filter((f) => f.favorite).map((f) => f.id)),
   player: null,
   timer: null,
+  forced: ["loading", "error"].includes(forcedParam) ? forcedParam : null,
 };
 
 const body = document.body;
@@ -111,9 +114,40 @@ const featureCard = (f, small = false) => `
     </div>
   </a>`;
 
+/* ---------- 骨架与失败态 ---------- */
+const skCard = () => `
+  <div>
+    <div class="sk" style="aspect-ratio:2/3;border-radius:13px"></div>
+    <div class="sk sk-line" style="width:72%;margin-top:9px"></div>
+    <div class="sk sk-line" style="width:42%;height:8px;margin-top:6px"></div>
+  </div>`;
+const skPosterGrid = (n = 12) => `<div class="poster-grid">${Array.from({ length: n }, skCard).join("")}</div>`;
+const errorBlock = (title, detail) => `
+  <div class="state-error">
+    ${icon("alert", "ic-20")}
+    <strong>${title}</strong>
+    <p>${detail}</p>
+    <div class="row">
+      <button class="btn btn-sm btn-primary" data-act="retry">重试</button>
+      <a class="btn btn-sm" href="#/discover">回到发现</a>
+    </div>
+  </div>`;
+
 /* ---------- 发现 ---------- */
 function viewDiscover() {
   renderTopbar("discover");
+  if (state.forced === "error") {
+    view.innerHTML = errorBlock("片库读取失败", "连接媒体库超时。当前的筛选与位置都保留着，可以原位重试。");
+    return;
+  }
+  if (state.forced === "loading") {
+    view.innerHTML = `
+      <div class="section-head"><h2>继续观看</h2></div>
+      <div class="continue-row">${[0, 1, 2].map(() => '<div class="sk" style="height:100px;border-radius:13px"></div>').join("")}</div>
+      <div class="section-head"><h2>最近添加</h2></div>
+      ${skPosterGrid(12)}`;
+    return;
+  }
   const cont = continueWatching.map(filmById).filter(Boolean).slice(0, 3);
   const feat = filmById("dune2");
   const feat2 = filmById("dark-knight");
@@ -169,7 +203,7 @@ function viewDiscover() {
         <div class="people-list">
           ${favPeople.map((p) => `
             <a href="#/person/${p.id}">
-              <img src="../assets/media/person-${p.id}.jpg" alt="" />
+              <img src="../assets/media/person-${p.id}-2x.webp" alt="" />
               <strong>${esc(p.name)}</strong>
               <span>${personFilms(p.id).length} 部</span>
             </a>`).join("")}
@@ -220,6 +254,18 @@ function tabHref(tab) {
 function viewLibrary(kind = "films") {
   state.tab = kind;
   renderTopbar("library");
+  if (state.forced === "error") {
+    view.innerHTML = `
+      <div class="lib-head"><h1>片库</h1><span class="sub">影片 · 演员 · 系列</span></div>
+      ${errorBlock("片库读取失败", "连接媒体库超时。分类与排序条件已保留，重试后从原位置继续。")}`;
+    return;
+  }
+  if (state.forced === "loading") {
+    view.innerHTML = `
+      <div class="lib-head"><h1>片库</h1><span class="sub">影片 · 演员 · 系列</span></div>
+      ${skPosterGrid(18)}`;
+    return;
+  }
   const list = filteredFilms();
   const catList = ["全部", ...categories.filter((c) => c.id !== "all" && !c.hidden).map((c) => c.name)];
   view.innerHTML = `
@@ -270,7 +316,7 @@ function renderFilmGrid(list) {
 function renderPeople() {
   return `<div class="actor-grid">${people.map((p) => `
     <a class="actor-card" href="#/person/${p.id}">
-      <img src="../assets/media/person-${p.id}.jpg" alt="${esc(p.name)}" loading="lazy" />
+      <img src="../assets/media/person-${p.id}-2x.webp" alt="${esc(p.name)}" loading="lazy" />
       <strong>${esc(p.name)}</strong>
       <span>${personFilms(p.id).length || "—"} 部作品</span>
     </a>`).join("")}</div>`;
@@ -367,7 +413,7 @@ function viewFilm(id) {
             <h3>${icon("users", "ic-12")} 演员 ${cast.length ? '<span class="more">全部 ' + cast.length + ' 位</span>' : ""}</h3>
             ${cast.length ? `<div class="cast-row">${cast.map((p) => `
               <a class="cast-card" href="#/person/${p.id}">
-                <img src="../assets/media/person-${p.id}.jpg" alt="" />
+                <img src="../assets/media/person-${p.id}-2x.webp" alt="" />
                 <span><strong>${esc(p.name)}</strong><span>${personFilms(p.id).length} 部馆藏</span></span>
               </a>`).join("")}</div>` : `<div class="dim" style="font-size:12px">该片的演员资料待补全，可在管理端录入。</div>`}
           </section>
@@ -475,7 +521,7 @@ function viewPerson(id) {
   view.innerHTML = `
   <div style="display:grid;gap:18px">
     <div class="row" style="gap:16px;align-items:flex-end">
-      <img src="../assets/media/person-${p.id}.jpg" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:1px solid var(--line-2);box-shadow:0 20px 40px -20px #000" />
+      <img src="../assets/media/person-${p.id}-2x.webp" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:1px solid var(--line-2);box-shadow:0 20px 40px -20px #000" />
       <div style="display:grid;gap:4px">
         <span class="eyebrow">演员</span>
         <h1 style="font-size:var(--fs-28)">${esc(p.name)}</h1>
@@ -506,11 +552,11 @@ function viewCollections() {
   </div>
   <div class="col-grid">
     ${collections.map((c) => `
-      <article class="col-card">
+      <article class="col-card" draggable="true" data-col="${c.id}">
         <div class="col-covers">${c.films.slice(0, 3).map((id) => `<img src="${filmById(id).poster}" alt="" />`).join("")}</div>
         <strong>${esc(c.name)}</strong>
         <p class="ellipsis">${esc(c.description)}</p>
-        <div class="row"><span>${c.films.length} 部</span><span class="spacer"></span><span class="badge">${c.pinned ? "置顶" : "片单"}</span></div>
+        <div class="row"><span>${c.films.length} 部</span><span class="spacer"></span><span class="badge">${c.pinned ? "置顶" : "片单"}</span><span class="col-grip" aria-hidden="true">${icon("grip", "ic-12")}</span></div>
       </article>`).join("")}
     <button class="col-card new-col" style="display:grid;place-items:center;color:var(--text-3)" data-act="toast" data-text="新建收藏夹">
       <span style="display:grid;gap:6px;place-items:center">${icon("plus", "ic-20")}<span style="font-size:12px">新建收藏夹</span></span>
@@ -520,7 +566,7 @@ function viewCollections() {
   <div class="poster-grid">${favFilms.slice(0, 12).map(posterCard).join("")}</div>
   <div class="section-head"><h2>喜欢的演员</h2><span class="count">${favPeople.length} 位</span></div>
   <div class="actor-grid" style="grid-template-columns:repeat(7,minmax(0,1fr))">
-    ${favPeople.map((p) => `<a class="actor-card" href="#/person/${p.id}"><img src="../assets/media/person-${p.id}.jpg" alt="" /><strong>${esc(p.name)}</strong><span>${personFilms(p.id).length} 部作品</span></a>`).join("")}
+    ${favPeople.map((p) => `<a class="actor-card" href="#/person/${p.id}"><img src="../assets/media/person-${p.id}-2x.webp" alt="" /><strong>${esc(p.name)}</strong><span>${personFilms(p.id).length} 部作品</span></a>`).join("")}
   </div>`;
 }
 
@@ -620,7 +666,7 @@ function openCmdk() {
     const ss = series.filter((s) => match(s.title)).slice(0, 2);
     document.getElementById("cmd-body").innerHTML = `
       ${fs.length ? `<div class="cmdk-group">影片</div>${fs.map((f) => `<a class="cmdk-item" href="#/film/${f.id}" data-cmd><img src="${f.poster}" alt="" /><span class="t"><b>${esc(f.title)}</b><span>${f.year} · ${esc(f.category)} · ${f.editions[0].label}</span></span><span class="go">${icon("arrow-up-right", "ic-12")}</span></a>`).join("")}` : ""}
-      ${ps.length ? `<div class="cmdk-group">演员</div>${ps.map((p) => `<a class="cmdk-item" href="#/person/${p.id}" data-cmd><img src="../assets/media/person-${p.id}.jpg" alt="" style="border-radius:50%" /><span class="t"><b>${esc(p.name)}</b><span>${esc(p.en)} · ${personFilms(p.id).length} 部</span></span></a>`).join("")}` : ""}
+      ${ps.length ? `<div class="cmdk-group">演员</div>${ps.map((p) => `<a class="cmdk-item" href="#/person/${p.id}" data-cmd><img src="../assets/media/person-${p.id}-2x.webp" alt="" style="border-radius:50%" /><span class="t"><b>${esc(p.name)}</b><span>${esc(p.en)} · ${personFilms(p.id).length} 部</span></span></a>`).join("")}` : ""}
       ${ss.length ? `<div class="cmdk-group">系列</div>${ss.map((s) => `<a class="cmdk-item" href="#/series/${s.id}" data-cmd><img src="${s.poster}" alt="" /><span class="t"><b>${esc(s.title)}</b><span>${s.films.length} 部馆藏</span></span></a>`).join("")}` : ""}
       ${!fs.length && !ps.length && !ss.length ? `<div class="empty" style="border:0">没有匹配结果</div>` : ""}`;
   };
@@ -687,6 +733,37 @@ const filterMenu = `
   <div class="menu-sep"></div>
   <div class="menu-item" data-act="reset">清除筛选</div>`;
 
+/* 收藏夹拖拽排序 */
+let dragId = null;
+view.addEventListener("dragstart", (event) => {
+  const card = event.target.closest("[data-col]");
+  if (!card) return;
+  dragId = card.dataset.col;
+  card.classList.add("dragging");
+  event.dataTransfer.effectAllowed = "move";
+});
+view.addEventListener("dragend", () => {
+  dragId = null;
+  view.querySelectorAll(".col-card.dragging").forEach((el) => el.classList.remove("dragging"));
+});
+view.addEventListener("dragover", (event) => {
+  if (!dragId) return;
+  if (event.target.closest("[data-col]")) event.preventDefault();
+});
+view.addEventListener("drop", (event) => {
+  const card = event.target.closest("[data-col]");
+  if (!dragId || !card) return;
+  event.preventDefault();
+  const from = collections.findIndex((c) => c.id === dragId);
+  const to = collections.findIndex((c) => c.id === card.dataset.col);
+  if (from < 0 || to < 0 || from === to) return;
+  const [moved] = collections.splice(from, 1);
+  collections.splice(to, 0, moved);
+  dragId = null;
+  render();
+  toast("收藏夹顺序已更新");
+});
+
 document.addEventListener("click", (event) => {
   const el = event.target.closest("[data-act]");
   if (!el) return;
@@ -711,6 +788,11 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (act === "cmdk") return openCmdk();
+  if (act === "retry") {
+    state.forced = null;
+    toast("已重新加载");
+    return render();
+  }
   if (act === "cast") return toast("已连接客厅 Apple TV");
   if (act === "toast") return toast(el.dataset.text || "已完成");
   if (act === "sort") return menu(el, sortMenu, { align: "end", width: "180px" });
@@ -764,7 +846,24 @@ document.addEventListener("click", (event) => {
   }
 });
 
+let chord = null;
+let chordTimer;
 document.addEventListener("keydown", (event) => {
+  const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+  if (!typing && event.key === "g") {
+    chord = "g";
+    clearTimeout(chordTimer);
+    chordTimer = setTimeout(() => (chord = null), 900);
+    return;
+  }
+  if (!typing && chord === "g") {
+    const map = { d: "/discover", l: "/library", c: "/collections" };
+    if (map[event.key]) {
+      event.preventDefault();
+      go(map[event.key]);
+    }
+    chord = null;
+  }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
     openCmdk();
@@ -827,6 +926,7 @@ function render() {
   else if (name === "player") viewPlayer(id);
   else viewDiscover();
   if (name !== "player") window.scrollTo({ top: 0, behavior: "instant" });
+  upgradeImages();
   if (changed && name !== "player") {
     view.classList.remove("view-enter");
     void view.offsetWidth;

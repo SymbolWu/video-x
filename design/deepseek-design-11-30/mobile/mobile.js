@@ -2,11 +2,13 @@ import {
   films, people, series, collections, continueWatching, recentlyAdded, stats,
   filmById, personById, seriesById, personFilms,
 } from "../assets/js/data.js";
-import { icon, mountScene, parseHash, go, toast, esc, fmtDate } from "../assets/js/ui.js";
+import { icon, mountScene, parseHash, go, toast, esc, fmtDate, upgradeImages, setToastHost } from "../assets/js/ui.js";
 import { applyTheme, themeSwatchesHTML } from "../assets/js/theme.js";
 
 mountScene();
+setToastHost(document.getElementById("screen"));
 
+const forcedParam = new URLSearchParams(location.search).get("state");
 const scroll = document.getElementById("scroll");
 const tabbar = document.getElementById("tabbar");
 const list = document.getElementById("list");
@@ -20,6 +22,8 @@ const state = {
   pct: 38,
   timer: null,
   tick: 0,
+  forced: ["loading", "error"].includes(forcedParam) ? forcedParam : null,
+  selecting: null,
 };
 
 const SCREENS = [
@@ -54,9 +58,10 @@ function tabbarHTML(active) {
 }
 
 const mPoster = (f) => `
-  <a class="m-card" href="#/film/${f.id}">
+  <a class="m-card ${state.selecting?.has(f.id) ? "selected" : ""}" href="#/film/${f.id}" data-film="${f.id}">
     <div class="art">
       <img src="${f.poster}" alt="${esc(f.title)}" loading="lazy" />
+      ${state.selecting ? `<span class="pick">${state.selecting.has(f.id) ? icon("check", "ic-12") : ""}</span>` : ""}
       <button class="fav" data-act="fav" data-id="${f.id}" aria-pressed="${state.favs.has(f.id)}" aria-label="喜欢">${icon("heart", "ic-12")}</button>
       ${f.progress ? `<div class="prog"><i style="width:${f.progress.pct}%"></i></div>` : ""}
     </div>
@@ -64,8 +69,40 @@ const mPoster = (f) => `
     <div class="mt">${f.year} · ${esc(f.category)}</div>
   </a>`;
 
+/* ---------- 骨架与失败态 ---------- */
+const skCards = (n = 9) => `
+  <div class="m-grid">
+    ${Array.from({ length: n }).map(() => `
+      <div>
+        <div class="sk" style="aspect-ratio:2/3;border-radius:10px"></div>
+        <div class="sk sk-line" style="width:72%;margin-top:7px"></div>
+        <div class="sk sk-line" style="width:44%;height:8px;margin-top:5px"></div>
+      </div>`).join("")}
+  </div>`;
+const mError = (title, detail) => `
+  <div class="state-error" style="margin:24px 0">
+    ${icon("alert", "ic-20")}
+    <strong>${title}</strong>
+    <p>${detail}</p>
+    <div class="row">
+      <button class="btn btn-sm btn-primary" data-act="retry">重试</button>
+      <a class="btn btn-sm" href="#/discover">回到发现</a>
+    </div>
+  </div>`;
+
 /* ---------- 发现 ---------- */
 function viewDiscover() {
+  if (state.forced === "error") {
+    return `<div class="m-page">${mError("片库读取失败", "连接媒体库超时。筛选与滚动位置已保留，可以原位重试。")}</div>`;
+  }
+  if (state.forced === "loading") {
+    return `<div class="m-page">
+      <div class="m-head"><h2>继续观看</h2></div>
+      <div class="sk" style="height:150px;border-radius:18px"></div>
+      <div class="m-head"><h2>最近添加</h2></div>
+      ${skCards(9)}
+    </div>`;
+  }
   const cont = continueWatching.map(filmById).filter(Boolean);
   const rail = series.slice(0, 4);
   return `
@@ -113,19 +150,28 @@ function viewDiscover() {
   </div>
   <div class="cast-rail">
     ${people.filter((p) => p.favorite).map((p) => `
-      <a class="cast-p" href="#/person/${p.id}"><img src="../assets/media/person-${p.id}.jpg" alt="" /><span>${esc(p.name)}</span></a>`).join("")}
+      <a class="cast-p" href="#/person/${p.id}"><img src="../assets/media/person-${p.id}-2x.webp" alt="" /><span>${esc(p.name)}</span></a>`).join("")}
   </div>`;
 }
 
 /* ---------- 片库 ---------- */
 function viewLibrary(kind = "films") {
   state.tab = kind;
+  if (state.forced === "error") {
+    return `<div class="m-page" style="padding-top:8px">${mError("片库读取失败", "连接媒体库超时。分类与排序已保留，可以原位重试。")}</div>`;
+  }
+  if (state.forced === "loading") {
+    return `<div class="m-page" style="padding-top:8px">
+      <div class="sk" style="height:78px;border-radius:12px;margin-bottom:12px"></div>
+      ${skCards(9)}
+    </div>`;
+  }
   const cats = ["全部", "科幻", "动画", "剧情", "犯罪", "动作", "纪录片"];
   const items = films.filter((f) => state.cat === "全部" || f.category === state.cat);
   const body = kind === "people"
     ? `<div style="display:grid;gap:8px">${people.slice(0, 18).map((p) => `
         <a href="#/person/${p.id}" style="display:flex;align-items:center;gap:10px;padding:7px;border-radius:12px;border:1px solid var(--line-1);background:rgba(255,255,255,.025)">
-          <img src="../assets/media/person-${p.id}.jpg" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover" />
+          <img src="../assets/media/person-${p.id}-2x.webp" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover" />
           <span style="display:grid"><strong style="font-size:11.5px">${esc(p.name)}</strong><span style="font-size:9.5px;color:var(--text-4)">${esc(p.en)}</span></span>
           <span style="margin-left:auto;font-size:9.5px;color:var(--text-4);font-family:var(--font-num)">${personFilms(p.id).length} 部</span>
         </a>`).join("")}</div>`
@@ -218,7 +264,7 @@ function viewFilm(id) {
       <h2>${icon("users", "ic-12")} 演员</h2>
     </div>
     <div class="cast-rail" style="margin:0 -16px">
-      ${cast.map((p) => `<a class="cast-p" href="#/person/${p.id}"><img src="../assets/media/person-${p.id}.jpg" alt="" /><span>${esc(p.name)}</span></a>`).join("")}
+      ${cast.map((p) => `<a class="cast-p" href="#/person/${p.id}"><img src="../assets/media/person-${p.id}-2x.webp" alt="" /><span>${esc(p.name)}</span></a>`).join("")}
     </div>` : ""}
 
     ${ser ? `<div class="d-section">
@@ -349,7 +395,7 @@ function viewPerson(id) {
       <button class="m-btn" data-act="toast" data-text="已收藏该演员">${icon("heart", "ic-18")}</button>
     </div>
     <div style="display:flex;align-items:center;gap:14px;margin:6px 0 16px">
-      <img src="../assets/media/person-${p.id}.jpg" alt="" style="width:74px;height:74px;border-radius:50%;object-fit:cover;border:1px solid var(--line-2);box-shadow:0 16px 30px -18px #000" />
+      <img src="../assets/media/person-${p.id}-2x.webp" alt="" style="width:74px;height:74px;border-radius:50%;object-fit:cover;border:1px solid var(--line-2);box-shadow:0 16px 30px -18px #000" />
       <div><h1 style="font-size:19px">${esc(p.name)}</h1><div style="font-size:10px;color:var(--text-4);letter-spacing:.04em">${esc(p.en)}</div><div style="margin-top:5px"><span class="badge badge-ice">馆藏 ${works.length} 部</span></div></div>
     </div>
     <div class="m-head" style="margin-top:0"><h2>参演作品</h2><span class="count">${works.length}</span></div>
@@ -393,6 +439,37 @@ function sheetHTML() {
 }
 
 /* ---------- 路由 ---------- */
+function attachSheetDrag(sheet) {
+  let startY = null;
+  let dy = 0;
+  sheet.style.animation = "none";
+  sheet.addEventListener("pointerdown", (event) => {
+    if (event.target.closest("button")) return;
+    startY = event.clientY;
+    dy = 0;
+    sheet.style.transition = "none";
+    sheet.setPointerCapture?.(event.pointerId);
+  });
+  sheet.addEventListener("pointermove", (event) => {
+    if (startY == null) return;
+    dy = Math.max(0, event.clientY - startY);
+    sheet.style.transform = `translateY(${dy}px)`;
+  });
+  const finish = () => {
+    if (startY == null) return;
+    sheet.style.transition = "";
+    sheet.style.transform = "";
+    startY = null;
+    if (dy > 90) {
+      state.sheet = null;
+      render();
+    }
+    dy = 0;
+  };
+  sheet.addEventListener("pointerup", finish);
+  sheet.addEventListener("pointercancel", finish);
+}
+
 let idleCleanup = null;
 function initPlayerIdle(root) {
   let timer;
@@ -420,6 +497,7 @@ function render() {
   idleCleanup?.();
   idleCleanup = null;
   const { name, id } = parseHash();
+  if (name !== "library") state.selecting = null;
   const routeKey = name + "/" + id;
   const changed = routeKey !== lastRoute;
   lastRoute = routeKey;
@@ -437,7 +515,22 @@ function render() {
   else { content = viewDiscover(); }
 
   scroll.innerHTML = content + sheetHTML();
+  document.querySelector(".m-selectbar")?.remove();
+  if (state.selecting && name === "library") {
+    const bar = document.createElement("div");
+    bar.className = "m-selectbar mat mat-sheet";
+    bar.innerHTML = `
+      <strong>${state.selecting.size} 部</strong>
+      <span style="flex:1"></span>
+      <button class="btn btn-sm" data-act="select-all">全选</button>
+      <button class="btn btn-sm btn-primary" data-act="select-add">加入收藏夹</button>
+      <button class="btn btn-sm btn-ghost" data-act="select-done">完成</button>`;
+    document.getElementById("screen").append(bar);
+  }
+  const sheet = scroll.querySelector(".m-sheet");
+  if (sheet) attachSheetDrag(sheet);
   scroll.scrollTop = 0;
+  upgradeImages();
   if (changed && !immersive) {
     scroll.classList.remove("view-enter");
     void scroll.offsetWidth;
@@ -474,6 +567,15 @@ function render() {
 }
 
 document.addEventListener("click", (event) => {
+  const pick = event.target.closest("[data-film]");
+  if (state.selecting && pick) {
+    event.preventDefault();
+    const id = pick.dataset.film;
+    if (state.selecting.has(id)) state.selecting.delete(id);
+    else state.selecting.add(id);
+    if (!state.selecting.size) state.selecting = null;
+    return render();
+  }
   const chip = event.target.closest("[data-theme-id]");
   if (chip) {
     applyTheme(chip.dataset.themeId);
@@ -506,11 +608,43 @@ document.addEventListener("click", (event) => {
     state.sheet = null;
     return render();
   }
+  if (act === "select-all") {
+    state.selecting = new Set(films.map((f) => f.id));
+    return render();
+  }
+  if (act === "select-add") {
+    toast(`已加入收藏夹 · ${state.selecting?.size ?? 0} 部`);
+    state.selecting = null;
+    return render();
+  }
+  if (act === "select-done") {
+    state.selecting = null;
+    return render();
+  }
+  if (act === "retry") {
+    state.forced = null;
+    toast("已重新加载");
+    return render();
+  }
   if (act === "toast") {
     toast(el.dataset.text || "已完成");
     return;
   }
 });
+
+let pressTimer = null;
+scroll.addEventListener("pointerdown", (event) => {
+  const card = event.target.closest("[data-film]");
+  if (!card || state.selecting || event.target.closest("button")) return;
+  pressTimer = setTimeout(() => {
+    state.selecting = new Set([card.dataset.film]);
+    render();
+    toast("已选择 1 部，点按继续选择");
+  }, 450);
+});
+["pointerup", "pointercancel", "pointermove"].forEach((type) =>
+  scroll.addEventListener(type, () => clearTimeout(pressTimer), { passive: true }),
+);
 
 window.addEventListener("hashchange", render);
 render();
