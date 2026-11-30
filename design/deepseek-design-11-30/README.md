@@ -6,7 +6,7 @@
 - 观看端：[web/index.html](web/index.html)
 - 管理端：[admin/index.html](admin/index.html)
 - 移动端：[mobile/index.html](mobile/index.html)
-- 设计说明：[docs/design-system.md](docs/design-system.md)
+- 设计规范与原则：[docs/design-guide.md](docs/design-guide.md)
 - 参考与取舍：[docs/research.md](docs/research.md)
 
 ## 怎么看
@@ -136,4 +136,4 @@ deepseek-design-11-30/
 - 手机「我的 → 外观」：同一组色板；
 - 直达链接：`?theme=jade`（不写入偏好），例如 `web/index.html?theme=jade#/discover`。
 
-选择会写入 `localStorage`，四个页面共用。色值与使用约定见 [docs/design-system.md](docs/design-system.md#12-主题)。
+选择会写入 `localStorage`，四个页面共用。色值与使用约定见 [docs/design-guide.md](docs/design-guide.md#6-主题)。
