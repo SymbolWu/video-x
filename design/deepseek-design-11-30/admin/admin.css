@@ -518,10 +518,17 @@ body {
 .title-cell strong {
   display: block;
   color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .title-cell span {
+  display: block;
   font-size: 10px;
   color: var(--text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .batchbar {
   display: flex;
@@ -1017,4 +1024,14 @@ body {
   .queue-table {
     min-width: 460px;
   }
+}
+
+/* 长片名在列内截断，而不是把整张表撑开 */
+.media-table,
+.queue-table {
+  table-layout: fixed;
+}
+.media-table td,
+.queue-table td {
+  overflow: hidden;
 }

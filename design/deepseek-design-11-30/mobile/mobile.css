@@ -1289,9 +1289,10 @@ body {
 /* 手机里的提示留在屏幕内，不再飘到设备外面 */
 .toast-inline {
   position: absolute;
-  bottom: 96px;
+  bottom: 152px;
   left: 50%;
   right: auto;
   transform: translateX(-50%);
-  max-width: calc(100% - 32px);
+  max-width: calc(100% - 40px);
+  white-space: nowrap;
 }
