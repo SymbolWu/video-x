@@ -28,7 +28,7 @@ export function ActorEnrichment({
       ),
   });
   return (
-    <section>
+    <section className="studio-extra catalog-utility">
       <div className="heading">
         <h1>演员资料补全</h1>
       </div>
@@ -72,7 +72,7 @@ export function ArchivedRecords() {
     queryFn: () => unwrap(api.GET("/api/catalog/archive")),
   });
   return (
-    <section>
+    <section className="studio-extra catalog-utility">
       <div className="heading">
         <h1>已归档资料</h1>
       </div>

@@ -1,5 +1,6 @@
 package com.wuxinbo.videox.ui.detail
 
+import com.wuxinbo.videox.ui.components.cinemaPanel
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,7 +21,11 @@ import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.Scope
 import com.wuxinbo.videox.api.models.MediaDetail
+import com.wuxinbo.videox.ui.components.AccentInk
 import com.wuxinbo.videox.ui.components.Art
+import com.wuxinbo.videox.ui.components.ControlShape
+import com.wuxinbo.videox.ui.components.Glass
+import com.wuxinbo.videox.ui.components.GlassLine
 import com.wuxinbo.videox.ui.components.Bg
 import com.wuxinbo.videox.ui.components.Chip
 import com.wuxinbo.videox.ui.components.Choice
@@ -39,7 +44,13 @@ fun FilmDetail(vm: LibraryViewModel, collections: () -> Unit) {
     val film = vm.detail ?: return
     var versionsOpen by rememberSaveable(film.id) { mutableStateOf(false) }
     if (versionsOpen) {
-        EditionSheet(film.editions.orEmpty(), vm.chosenEdition, { versionsOpen = false }) { edition ->
+        val resume = vm.playPlan?.takeIf { it.mode == "resume" }?.positionMs
+        EditionSheet(
+            film.editions.orEmpty(),
+            vm.chosenEdition,
+            { versionsOpen = false },
+            selectedHint = resume?.let { "可续播 ${playbackClock(it)}" },
+        ) { edition ->
             versionsOpen = false
             vm.chooseEdition(edition)
         }
@@ -65,7 +76,7 @@ fun FilmDetail(vm: LibraryViewModel, collections: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedButton(onClick = collections) { Text("收藏夹") }
+                OutlinedButton(onClick = collections, shape = ControlShape) { Text("收藏夹") }
                 TextButton(onClick = { vm.state(watched = film.watchedAt == null) }) {
                     Text(if (film.watchedAt == null) "标记已看" else "✓ 已看过")
                 }
@@ -89,8 +100,13 @@ fun FilmDetail(vm: LibraryViewModel, collections: () -> Unit) {
             film.summary
                 ?.takeIf { it.isNotBlank() }
                 ?.let {
-                    Text("故事简介", style = MaterialTheme.typography.titleMedium)
-                    Text(it, color = Dim, style = MaterialTheme.typography.bodyMedium)
+                    Column(
+                        Modifier.fillMaxWidth().cinemaPanel().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("故事简介", style = MaterialTheme.typography.titleMedium)
+                        Text(it, color = Dim, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             key(film.id) { FilmStills(vm, film.stillIds.orEmpty().toList()) }
             FilmCredits(vm, film)
@@ -116,10 +132,10 @@ private fun FilmHeading(vm: LibraryViewModel, film: MediaDetail) {
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(Modifier.background(Bg.copy(alpha = .75f), CircleShape)) {
+                Box(Modifier.background(Glass, ControlShape).border(1.dp, GlassLine, ControlShape)) {
                     SmallButton(R.drawable.vx_arrow, "返回片库", vm::dismiss)
                 }
-                Box(Modifier.background(Bg.copy(alpha = .75f), CircleShape)) {
+                Box(Modifier.background(Glass, ControlShape).border(1.dp, GlassLine, ControlShape)) {
                     SmallButton(
                         R.drawable.vx_heart,
                         if (film.isFavorite) "取消喜欢" else "喜欢影片",
@@ -167,7 +183,7 @@ private fun PlaybackActions(vm: LibraryViewModel, film: MediaDetail, onVersions:
         }
     if (film.editions.orEmpty().size > 1) {
         val edition = film.editions.orEmpty().find { it.id == vm.chosenEdition }
-        OutlinedButton(onClick = onVersions, enabled = !vm.busy) {
+        OutlinedButton(onClick = onVersions, enabled = !vm.busy, shape = ControlShape) {
             Text("播放版本 · " + (edition?.name ?: "选择版本"))
         }
     }
@@ -179,9 +195,15 @@ private fun PlaybackActions(vm: LibraryViewModel, film: MediaDetail, onVersions:
         Button(
             onClick = { if (episode != null) vm.open(episode.id) else vm.startPlayer() },
             enabled = (episode != null || bound) && !vm.busy,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            shape = ControlShape,
         ) {
-            Glyph(R.drawable.vx_play, null, 16, Bg)
+            Glyph(
+                R.drawable.vx_play,
+                null,
+                16,
+                if ((episode != null || bound) && !vm.busy) AccentInk else Dim,
+            )
             Spacer(Modifier.width(6.dp))
             Text(label)
         }

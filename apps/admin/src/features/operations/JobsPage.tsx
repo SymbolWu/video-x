@@ -13,10 +13,17 @@ export function JobsPage() {
       ),
     refetchInterval: 5000,
   });
+  const items = tasks.data?.items ?? [];
   return (
-    <section className="studio-extra">
+    <section className="studio-extra jobs-page">
       <header className="heading">
         <h1>后台任务</h1>
+        <button
+          onClick={() => void tasks.refetch()}
+          disabled={tasks.isFetching}
+        >
+          刷新
+        </button>
       </header>
       <ErrorNotice error={tasks.error} />
       <div className="ops-deck">
@@ -28,11 +35,15 @@ export function JobsPage() {
             <dt>录入记录</dt>
             <dd>{tasks.data?.total ?? "—"}</dd>
           </dl>
-          <button onClick={() => void tasks.refetch()}>刷新</button>
         </article>
         <article>
           <h3>最近文件探测</h3>
-          {tasks.data?.items.map((r) => (
+          {!items.length && !tasks.isError && (
+            <p className="ops-empty" role="status">
+              {tasks.isPending ? "正在读取任务…" : "暂无文件探测记录"}
+            </p>
+          )}
+          {items.map((r) => (
             <details key={r.id}>
               <summary>{r.relativePath}</summary>
               <p>

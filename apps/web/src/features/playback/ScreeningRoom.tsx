@@ -1,5 +1,5 @@
 import "./playback.css";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 export function ScreeningRoom({
   title,
   selector,
@@ -8,20 +8,20 @@ export function ScreeningRoom({
   message,
 }: {
   title: string;
-  selector: ReactNode;
+  selector: (container: HTMLElement) => ReactNode;
   onClose: () => void;
   children: ReactNode;
   message: string;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   useLayoutEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
+    if (!dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [dialog]);
   return (
     <dialog
-      ref={dialog}
+      ref={setDialog}
       className="screening-room"
       aria-label={title + " · 正在播放"}
       onCancel={(e) => {
@@ -34,7 +34,7 @@ export function ScreeningRoom({
           ← 退出播放
         </button>
         <strong>{title}</strong>
-        {selector}
+        {dialog && selector(dialog)}
       </header>
       {children}
       {message && <small role="status">{message}</small>}

@@ -3,6 +3,8 @@ package com.wuxinbo.videox.ui.playback
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +25,10 @@ import androidx.media3.ui.PlayerView
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.api.models.PlaybackEvent
 import com.wuxinbo.videox.api.models.PlaybackSession
+import com.wuxinbo.videox.ui.components.ControlShape
+import com.wuxinbo.videox.ui.components.Glass
+import com.wuxinbo.videox.ui.components.GlassLine
+import com.wuxinbo.videox.ui.components.TextColor
 import androidx.compose.ui.text.style.TextOverflow
 import java.util.UUID
 import kotlin.math.abs
@@ -131,11 +137,18 @@ fun PlaybackScreen(vm: LibraryViewModel, session: PlaybackSession) {
         onDismissRequest = vm::leavePlayer,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = Color(0xFF090A0C), contentColor = Color.White) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Surface(Modifier.fillMaxSize(), color = Color(0xFF090A0C), contentColor = TextColor) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                AndroidView(
+                    factory = { PlayerView(it).apply { this.player = player } },
+                    update = { it.useController = aligned },
+                    modifier = Modifier.matchParentSize(),
+                )
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().background(Glass)
+                        .padding(start = 16.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         vm.detail?.title ?: "播放",
@@ -145,27 +158,41 @@ fun PlaybackScreen(vm: LibraryViewModel, session: PlaybackSession) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (editions.size > 1) {
-                        TextButton(onClick = {
-                            resumeOnDismiss = player.playWhenReady
-                            player.pause()
-                            showEditions = true
-                        }) { Text("版本 · " + (currentEdition?.name ?: "选择"), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 116.dp)) }
+                        TextButton(
+                            onClick = {
+                                resumeOnDismiss = player.playWhenReady
+                                player.pause()
+                                showEditions = true
+                            },
+                            shape = ControlShape,
+                            contentPadding = PaddingValues(horizontal = 9.dp),
+                        ) {
+                            Text(
+                                "版本 · " + (currentEdition?.name ?: "选择"),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 112.dp),
+                            )
+                        }
                     }
-                    TextButton(onClick = vm::leavePlayer) { Text("退出播放") }
-                }
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    AndroidView(
-                        factory = { PlayerView(it).apply { this.player = player } },
-                        update = { it.useController = aligned },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    TextButton(
+                        onClick = vm::leavePlayer,
+                        shape = ControlShape,
+                        contentPadding = PaddingValues(horizontal = 9.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = TextColor),
+                    ) { Text("退出播放") }
                 }
                 if (showEditions) {
                     val dismiss = {
                         showEditions = false
                         if (resumeOnDismiss && aligned && error == null) player.play()
                     }
-                    EditionSheet(editions, vm.chosenEdition, dismiss) { id ->
+                    EditionSheet(
+                        editions,
+                        vm.chosenEdition,
+                        dismiss,
+                        selectedHint = "当前播放 · ${playbackClock(player.currentPosition)}",
+                    ) { id ->
                         if (id == vm.chosenEdition) dismiss()
                         else {
                             nextEdition = id
@@ -174,7 +201,14 @@ fun PlaybackScreen(vm: LibraryViewModel, session: PlaybackSession) {
                         }
                     }
                 }
-                (error ?: vm.playMessage)?.let { Text(it, modifier = Modifier.padding(16.dp)) }
+                (error ?: vm.playMessage)?.let {
+                    Text(
+                        it,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+                            .background(Glass, ControlShape).border(1.dp, GlassLine, ControlShape)
+                            .padding(12.dp),
+                    )
+                }
             }
         }
     }

@@ -1,5 +1,9 @@
 package com.wuxinbo.videox.ui.library
 
+import com.wuxinbo.videox.ui.components.Pink
+import com.wuxinbo.videox.ui.components.cinemaPanel
+import com.wuxinbo.videox.ui.components.ControlShape
+import com.wuxinbo.videox.ui.components.GlassLine
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -13,6 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.LibraryViewModel
@@ -40,9 +46,9 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel, wide: Boolean) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { p ->
                         Column(
-                            Modifier.weight(1f).clickable {
+                            Modifier.weight(1f).cinemaPanel().clickable {
                                 vm.explore(Scope(p.fullName, actor = p.id))
-                            },
+                            }.padding(horizontal = 8.dp, vertical = 9.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Art(
@@ -59,7 +65,9 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel, wide: Boolean) {
                             )
                             Text(
                                 "${p.categoryName} · ${p.workCount} 部作品",
-                                Modifier.padding(bottom = 10.dp),
+                                Modifier.padding(top = 3.dp),
+                                maxLines = 2,
+                                textAlign = TextAlign.Center,
                                 fontSize = 10.sp,
                                 color = Dim,
                             )
@@ -73,7 +81,7 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel, wide: Boolean) {
                 Box(
                     Modifier.fillMaxWidth()
                         .aspectRatio(2.17f)
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(ControlShape).border(1.dp, GlassLine, ControlShape)
                         .clickable { vm.explore(Scope(f.name, series = f.id)) }
                 ) {
                     Art(vm, f.coverId, f.name, Modifier.fillMaxSize())
@@ -85,7 +93,7 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel, wide: Boolean) {
                                 )
                             )
                     )
-                    Column(Modifier.align(Alignment.BottomStart).padding(17.dp)) {
+                    Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp, end = 45.dp)) {
                         Text(
                             "${f.categoryName} / ${f.workCount} 部作品",
                             color = TextColor,
@@ -95,6 +103,8 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel, wide: Boolean) {
                             f.name,
                             Modifier.padding(top = 6.dp),
                             fontSize = 19.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -106,11 +116,33 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel, wide: Boolean) {
         else -> Unit
     }
     if (vm.total == 0 && !vm.busy)
-        item { Text("暂无符合条件的资料", Modifier.padding(vertical = 32.dp), color = Dim) }
+        item {
+            val filtered = vm.query.isNotBlank() || vm.category != null || vm.extra.count > 0
+            Column(
+                Modifier.fillMaxWidth().cinemaPanel().padding(horizontal = 14.dp, vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Glyph(if (filtered) R.drawable.vx_search else R.drawable.vx_grid, size = 26, color = Pink)
+                Text(
+                    when {
+                        filtered -> "没有符合条件的资料"
+                        vm.nav == "收藏" && vm.scope == null -> "还没有喜欢的影片"
+                        else -> "暂无" + vm.section.label
+                    },
+                    color = Dim,
+                )
+                if (filtered) TextButton(onClick = {
+                    vm.rules(null, FilmConditions(), vm.sort, vm.ascending)
+                    if (vm.query.isNotBlank()) vm.search("")
+                }) { Text("清除搜索与筛选") }
+            }
+        }
     if (vm.total > 24 && vm.nav != "发现")
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().cinemaPanel(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { vm.move(-1) }, enabled = vm.page > 1) { Text("上一页") }
+                Text("${vm.page} / ${(vm.total + 23) / 24}", color = Dim, fontSize = 12.sp)
                 TextButton(onClick = { vm.move(1) }, enabled = vm.page * 24 < vm.total) {
                     Text("下一页")
                 }

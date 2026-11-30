@@ -249,22 +249,29 @@ function EditionRows({
       ? edition.width + " × " + edition.height
       : "";
   const name = path.split("/").at(-1);
+  const resolution =
+    edition.height === 2160
+      ? "4K"
+      : edition.height
+        ? edition.height + "p"
+        : "未知";
+  const showResolution = !dimensions || edition.name !== resolution;
   return (
     <>
-      <tr>
+      <tr className={open ? "editor-version-expanded" : undefined}>
         <th scope="row">
           <span>{edition.name}</span>
-          {edition.isDefault && <small>默认播放</small>}
+          {edition.isDefault && (
+            <small className="editor-version-default">默认播放</small>
+          )}
         </th>
         <td>
-          <span>
-            {edition.height === 2160
-              ? "4K"
-              : edition.height
-                ? edition.height + "p"
-                : "未知"}
-          </span>
-          {dimensions && <small>{dimensions}</small>}
+          {showResolution && <span>{resolution}</span>}
+          {dimensions && (
+            <span className="editor-version-dimensions">
+              {showResolution ? <small>{dimensions}</small> : dimensions}
+            </span>
+          )}
         </td>
         <td>
           <span className="version-file-status" data-tone={status.tone}>

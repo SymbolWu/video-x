@@ -23,8 +23,10 @@ export function StudioCard({
         </div>
       )}
       <div className="studio-card-copy">
-        <small>{meta}</small>
-        <h3>{title}</h3>
+        <header>
+          <h3>{title}</h3>
+          <small>{meta}</small>
+        </header>
         {subtitle && <p>{subtitle}</p>}
         <button onClick={open}>{action}</button>
       </div>

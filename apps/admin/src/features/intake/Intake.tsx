@@ -15,7 +15,7 @@ import { QueueTable } from "./QueueTable";
 import { useIntakeQueue, tabs, stageTabs } from "./useIntakeQueue";
 import "./intake-theme.css";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Select, Modal, ErrorNotice, Pager } from "@video-x/ui";
@@ -58,6 +58,7 @@ export function Intake({
       ),
   });
 
+  const searchForm = useRef<HTMLFormElement>(null);
   const storage = useStorage();
   const [picker, setPicker] = useState<"inbox" | Row[] | null>(null);
 
@@ -229,7 +230,17 @@ export function Intake({
         </button>
       )}
       <header className="queue-heading">
-        <h1>录入工作台</h1>
+        <div>
+          <h1>录入工作台</h1>
+          {storage.data?.inbox && (
+            <p className="inbox-location">
+              <StudioIcon name="folder" />
+              <span>
+                {storage.data.volume} / {storage.data.inbox}
+              </span>
+            </p>
+          )}
+        </div>
         {storage.data?.inbox ? (
           <button className="btn primary" onClick={() => setPicker("inbox")}>
             <StudioIcon name="folder" />从{" "}
@@ -241,12 +252,6 @@ export function Intake({
           </a>
         )}
       </header>
-      {storage.data?.inbox && (
-        <p className="inbox-location">
-          <StudioIcon name="folder" />
-          {storage.data.volume} / {storage.data.inbox}
-        </p>
-      )}
       <div className="queue-toolbar">
         <nav aria-label="录入队列状态">
           {(Object.keys(stageTabs) as (keyof typeof stageTabs)[]).map((k) => (
@@ -278,6 +283,7 @@ export function Intake({
         />
         <form
           id="ig-search"
+          ref={searchForm}
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
@@ -298,107 +304,113 @@ export function Intake({
           />
         </form>
       </div>
-      <div className="queue-batch" role="group" aria-label="批量操作">
-        <div>
-          <strong>
-            {selection.length ? "已选 " + selection.length + " 项" : "选择文件"}
-          </strong>
-          {selection.some((r) => !selectable.some((x) => x.id === r.id)) && (
-            <small>含其他页草稿</small>
-          )}
-          <button
-            disabled={!selection.length || busy}
-            onClick={() => select([])}
-          >
-            取消选择
-          </button>
+      {selection.length > 0 ? (
+        <div className="queue-batch" role="group" aria-label="批量操作">
+          <div>
+            <strong>已选 {selection.length} 项</strong>
+            {selection.some((r) => !selectable.some((x) => x.id === r.id)) && (
+              <small>含其他页草稿</small>
+            )}
+            <button
+              disabled={!selection.length || busy}
+              onClick={() => select([])}
+            >
+              取消选择
+            </button>
+          </div>
+          <div role="group" aria-label="文件整理">
+            <button
+              disabled={
+                !storage.data?.inbox ||
+                !selection.length ||
+                busy ||
+                selection.some(
+                  (r) => r.availability !== "present" || moveActive(r),
+                )
+              }
+              onClick={() => setPicker([...selection])}
+            >
+              <StudioIcon name="folder" />
+              设置整理目标
+            </button>
+            <button
+              className="btn ghost small"
+              data-action="ig-group-new"
+              disabled={
+                selection.some((r) => r.availability === "unbound") ||
+                selection.length < 2 ||
+                selection.some((r) => r.group) ||
+                busy
+              }
+              onClick={() => {
+                setError("");
+                setGroup([...selection]);
+              }}
+            >
+              创建分集容器
+            </button>
+          </div>
+          <div role="group" aria-label="资料补充">
+            <button
+              disabled={busy || !selection.length}
+              onClick={() => {
+                setBulkCategory(selection[0]!.fields.categoryId);
+                setOrganizeRows([...selection]);
+                setError("");
+              }}
+            >
+              设置主分类
+            </button>
+            <button
+              disabled={
+                !selection.length ||
+                busy ||
+                selection.some((r) => fetching(r.lookup))
+              }
+              onClick={() => setBatchLookup([...selection])}
+            >
+              抓取所选
+            </button>
+          </div>
+          <div role="group" aria-label="核对与发布">
+            {" "}
+            <button
+              disabled={
+                busy ||
+                !selection.length ||
+                selection.every((r) => r.reviewed) ||
+                selection.some((r) => issue(r))
+              }
+              className="btn ghost small"
+              data-action="ig-review-selected"
+              onClick={() => {
+                setBatchRows(selection);
+                setBatch("review");
+              }}
+            >
+              批量核对
+            </button>
+            <button
+              disabled={
+                busy ||
+                !selection.length ||
+                selection.some((r) => !r.reviewed || issue(r))
+              }
+              className="btn ghost small"
+              data-action="ig-publish"
+              onClick={() => void preparePublish(selection)}
+            >
+              {selection.some((r) => r.move) ? "移动并发布" : "发布所选"}
+            </button>
+          </div>
         </div>
-        <div role="group" aria-label="文件整理">
-          <button
-            disabled={
-              !storage.data?.inbox ||
-              !selection.length ||
-              busy ||
-              selection.some(
-                (r) => r.availability !== "present" || moveActive(r),
-              )
-            }
-            onClick={() => setPicker([...selection])}
-          >
-            <StudioIcon name="folder" />
-            设置整理目标
-          </button>
-          <button
-            className="btn ghost small"
-            data-action="ig-group-new"
-            disabled={
-              selection.some((r) => r.availability === "unbound") ||
-              selection.length < 2 ||
-              selection.some((r) => r.group) ||
-              busy
-            }
-            onClick={() => {
-              setError("");
-              setGroup([...selection]);
-            }}
-          >
-            创建分集容器
-          </button>
-        </div>
-        <div role="group" aria-label="资料补充">
-          <button
-            disabled={busy || !selection.length}
-            onClick={() => {
-              setBulkCategory(selection[0]!.fields.categoryId);
-              setOrganizeRows([...selection]);
-              setError("");
-            }}
-          >
-            设置主分类
-          </button>
-          <button
-            disabled={
-              !selection.length ||
-              busy ||
-              selection.some((r) => fetching(r.lookup))
-            }
-            onClick={() => setBatchLookup([...selection])}
-          >
-            抓取所选
-          </button>
-        </div>
-        <div role="group" aria-label="核对与发布">
-          {" "}
-          <button
-            disabled={
-              busy ||
-              !selection.length ||
-              selection.every((r) => r.reviewed) ||
-              selection.some((r) => issue(r))
-            }
-            className="btn ghost small"
-            data-action="ig-review-selected"
-            onClick={() => {
-              setBatchRows(selection);
-              setBatch("review");
-            }}
-          >
-            批量核对
-          </button>
-          <button
-            disabled={
-              busy ||
-              !selection.length ||
-              selection.some((r) => !r.reviewed || issue(r))
-            }
-            className="btn ghost small"
-            data-action="ig-publish"
-            onClick={() => void preparePublish(selection)}
-          >
-            {selection.some((r) => r.move) ? "移动并发布" : "发布所选"}
-          </button>
-        </div>
-      </div>
+      ) : (
+        !!data?.items.length && (
+          <p className="queue-selection-hint">
+            勾选草稿后可批量整理、核对与发布。
+          </p>
+        )
+      )}
       {group && (
         <EpisodeGroupDialog
           initial={group}
@@ -540,27 +552,83 @@ export function Intake({
         )}
       <ErrorNotice error={queue.error || storage.error || (!dialog && error)} />
       {notice && <p role="status">{notice}</p>}
-      <QueueTable
-        hasInbox={!!storage.data?.inbox}
-        data={data}
-        status={status}
-        q={q}
-        count={counts.data?.all ?? 0}
-        categories={categories}
-        busy={busy}
-        selection={selection}
-        select={select}
-        selectGroup={selectGroup}
-        adjust={adjust}
-        ungroup={ungroup}
-        toMedia={toMedia}
-        open={open}
-        perform={perform}
-        bindRow={bindRow}
-        showLookup={showLookup}
-        setPicker={setPicker}
-        updateCategory={updateCategory}
-      />
+      {data?.items.length ? (
+        <QueueTable
+          hasInbox={!!storage.data?.inbox}
+          data={data}
+          count={counts.data?.all ?? 0}
+          categories={categories}
+          busy={busy}
+          selection={selection}
+          select={select}
+          selectGroup={selectGroup}
+          adjust={adjust}
+          ungroup={ungroup}
+          toMedia={toMedia}
+          open={open}
+          perform={perform}
+          bindRow={bindRow}
+          showLookup={showLookup}
+          setPicker={setPicker}
+          updateCategory={updateCategory}
+        />
+      ) : (
+        !queue.isError && (
+          <div className="queue-empty">
+            <div className="queue-empty-icon" aria-hidden="true">
+              <StudioIcon
+                name={
+                  data && (q || status !== "all" || stage !== "all")
+                    ? "search"
+                    : "folder"
+                }
+              />
+            </div>
+            <h2 aria-live="polite">
+              {!data
+                ? "正在读取录入队列…"
+                : data.scanning
+                  ? "正在读取文件…"
+                  : counts.data?.all === 0 ||
+                      (!q && status === "all" && stage === "all")
+                    ? "还没有录入记录"
+                    : "没有符合条件的草稿"}
+            </h2>
+            {!!data &&
+              !data.scanning &&
+              (counts.data?.all === 0 ||
+              (!q && status === "all" && stage === "all") ? (
+                <>
+                  <p>从下载目录选择 MP4 或 MKV 文件，开始核对与入库。</p>
+                  {storage.data?.inbox ? (
+                    <button
+                      className="btn primary"
+                      onClick={() => setPicker("inbox")}
+                    >
+                      选择下载文件
+                    </button>
+                  ) : (
+                    <a className="btn primary" href="#settings">
+                      设置下载目录
+                    </a>
+                  )}
+                </>
+              ) : (
+                <button
+                  onClick={() => {
+                    setQ("");
+                    filter("all");
+                    setStage("all");
+                    setPage(1);
+                    searchForm.current?.reset();
+                  }}
+                >
+                  清除搜索与状态筛选
+                </button>
+              ))}
+          </div>
+        )
+      )}
       {data && data.total > 20 && <Pager {...data} onChange={setPage} />}
       {dialog && dialog.kind !== "edit" && (
         <Modal

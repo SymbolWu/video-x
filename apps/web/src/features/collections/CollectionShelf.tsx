@@ -21,8 +21,12 @@ export function CollectionShelf({
           新建收藏夹
         </button>
       </div>
+      {folders.length === 0 && (
+        <p className="vx-collection-empty">
+          还没有收藏夹。新建后，就能把影片归到一起。
+        </p>
+      )}
       <div className="collection-grid">
-        {" "}
         {folders.map((f) => (
           <button
             key={f.id}
@@ -46,7 +50,7 @@ export function CollectionShelf({
             <Icon name="chevron" />
           </button>
         ))}
-      </div>{" "}
+      </div>
       <div className="vx-section-heading">
         <h2>我喜欢的</h2>
         <span>{favorites ?? "…"} 部</span>

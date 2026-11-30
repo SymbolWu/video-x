@@ -47,7 +47,7 @@
   border-top: 1px solid var(--editor-line);
 }
 .picker-results label:has(input:checked) {
-  background: #e9a4b715;
+  background: var(--accent-soft);
 }
 .picker-results label:has(input:disabled) {
   background: transparent;
@@ -226,8 +226,8 @@
 }
 .catalog-relation-picker .picker-categories button[aria-pressed="true"] {
   color: var(--editor-accent);
-  background: #e9a4b717;
-  border-color: #e9a4b743;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
   font-weight: 650;
 }
 .catalog-relation-picker .picker-results {
@@ -263,8 +263,8 @@
 .catalog-relation-picker
   .picker-series-grid
   label:has(input:checked:not(:disabled)) {
-  border-color: #e9a4b780;
-  background: #e9a4b712;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
 .catalog-relation-picker .picker-avatar {
   width: 36px;
@@ -339,9 +339,9 @@
   border-color: #a89ba57a;
 }
 .catalog-relation-picker .picker-tag[aria-pressed="true"] {
-  background: #e9a4b719;
+  background: var(--accent-soft);
   color: var(--editor-accent);
-  border-color: #e9a4b78c;
+  border-color: var(--accent-border);
 }
 .catalog-relation-picker .picker-tag[aria-pressed="true"]::before {
   width: 8px;

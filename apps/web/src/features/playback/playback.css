@@ -1,18 +1,33 @@
+.edition-playback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
 .version-picker {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-  margin: 0 0 10px;
-  font-size: 13px;
-  color: #c4c4ce;
-}
-.version-picker select,
-.screening-controls select {
-  width: auto;
+  min-width: 0;
   max-width: 100%;
-  padding: 6px 9px;
-  font-size: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.version-picker > span {
+  flex: none;
+}
+.version-picker .select-trigger {
+  gap: 12px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--glass-line);
+  border-radius: 8px;
+  background: var(--glass-overlay);
+  backdrop-filter: var(--glass-blur);
+}
+.version-picker .select-trigger[data-state="open"] {
+  border-color: var(--accent);
 }
 .screening-room {
   box-sizing: border-box;
@@ -24,23 +39,34 @@
   margin: 0;
   border: 0;
   background: #090a0c;
-  color: #eee;
+  color: var(--text);
 }
 .screening-room[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 .screening-room::backdrop {
   background: #090a0c;
 }
 .screening-controls {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 10px clamp(12px, 3vw, 32px);
+  border-bottom: 1px solid var(--glass-line);
+  background: var(--glass-overlay);
+  backdrop-filter: var(--glass-blur);
 }
-.screening-controls .version-picker {
-  margin: 0;
+.screening-controls > button {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--glass-line);
+  border-radius: 8px;
+  background: var(--glass-overlay);
 }
 .screening-controls strong {
   flex: 1;
@@ -64,5 +90,15 @@
 @media (max-width: 600px) {
   .screening-controls {
     flex-wrap: wrap;
+  }
+  .screening-controls .version-picker > span {
+    display: none;
+  }
+  .screening-controls .version-picker {
+    max-width: 45%;
+  }
+  .version-picker .select-trigger,
+  .screening-controls > button {
+    min-height: 44px;
   }
 }

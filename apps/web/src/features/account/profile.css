@@ -1,62 +1,81 @@
 .vx-profile {
-  padding: 28px 5px;
-}
-.vx-profile-avatar {
-  height: 72px;
-  width: 72px;
-  border-radius: 50%;
-  background: #333540;
+  width: min(100%, 620px);
+  margin: 24px auto;
   display: grid;
-  place-items: center;
-  font-size: 27px;
-  color: #d5d5e0;
-  margin-bottom: 18px;
+  gap: 14px;
 }
-.vx-profile h2 {
-  font-size: 24px;
-}
-.vx-profile > p {
-  font-size: 12px;
-  color: var(--vx-muted);
-  margin-top: 7px;
-}
-.vx-profile-stats {
-  display: flex;
-  border-bottom: 1px solid var(--vx-line);
-  padding: 30px 0;
-  margin: 0 0 15px;
-  gap: 46px;
-}
-.vx-profile-stats > div {
-  display: flex;
-  flex-direction: column;
-  font-size: 11px;
-  color: var(--vx-muted);
-}
-.vx-profile-stats strong {
-  font-size: 25px;
-  font-weight: 500;
-  color: var(--vx-text);
-  margin-bottom: 5px;
-}
-.vx-profile > :is(button, a) {
+.vx-profile-identity {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 15px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  background:
+    linear-gradient(115deg, var(--accent-soft), transparent 65%), var(--glass);
+}
+.vx-profile-avatar {
+  width: 56px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  color: var(--text);
+}
+.vx-profile h2 {
+  font-size: clamp(20px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+.vx-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.vx-profile-stats > div {
+  display: grid;
+  padding: 12px clamp(8px, 3vw, 16px);
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--muted);
+}
+.vx-profile-stats strong {
+  color: var(--text);
+  font-size: clamp(19px, 4vw, 27px);
+  font-variant-numeric: tabular-nums;
+}
+.vx-profile-actions {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--glass);
+}
+.vx-profile-actions > :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  height: 62px;
-  border-bottom: 1px solid var(--vx-line);
-  font-size: 13px;
-  color: #c6c8d1;
+  min-height: 50px;
+  padding: 10px 14px;
+  color: var(--text);
   text-align: left;
-  text-decoration: none;
+  border-radius: 8px;
 }
-.vx-profile > :is(button, a) > svg:last-child {
-  margin-left: auto;
-  color: var(--vx-muted);
+.vx-profile-actions > :is(button, a) + * {
+  border-top: 1px solid var(--line);
+}
+.vx-profile-actions > :is(button, a):hover {
+  background: var(--raised);
+}
+.vx-profile-actions > :is(button, a) > svg:first-child {
+  color: var(--accent);
+}
+.vx-profile-actions > :is(button, a) > svg:last-child {
   width: 16px;
-}
-.vx-desktop .vx-profile {
-  max-width: 600px;
-  padding-top: 45px;
+  margin-left: auto;
+  color: var(--muted);
 }

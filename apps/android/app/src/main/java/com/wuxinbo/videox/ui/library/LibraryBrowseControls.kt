@@ -1,5 +1,7 @@
 package com.wuxinbo.videox.ui.library
 
+import com.wuxinbo.videox.ui.components.ControlShape
+import com.wuxinbo.videox.ui.components.cinemaPanel
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -31,11 +33,19 @@ internal fun LazyListScope.libraryBrowseControls(
     newFolder: () -> Unit,
 ) {
     if (vm.nav == "收藏" && vm.scope == null) {
-        items(vm.collections) { f ->
+        item {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("收藏夹", Modifier.weight(1f), fontSize = 18.sp)
+                TextButton(onClick = newFolder, shape = ControlShape) { Text("新建收藏夹", fontSize = 12.sp) }
+            }
+            if (vm.collections.isEmpty())
+                Text("还没有收藏夹", Modifier.fillMaxWidth().cinemaPanel().padding(14.dp), color = Dim)
+        }
+        items(vm.collections, key = { it.id.toString() }) { f ->
             Row(
-                Modifier.fillMaxWidth().height(104.dp).clickable {
+                Modifier.fillMaxWidth().heightIn(min = 78.dp).cinemaPanel().clickable {
                     vm.explore(Scope(f.name, collection = f.id))
-                },
+                }.padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Art(
@@ -56,33 +66,19 @@ internal fun LazyListScope.libraryBrowseControls(
             }
         }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("我喜欢的", Modifier.weight(1f), fontSize = 17.sp)
-                TextButton(onClick = { newFolder() }) { Text("新建收藏夹", fontSize = 12.sp) }
-            }
+            Text("我喜欢的", Modifier.padding(top = 12.dp), fontSize = 18.sp)
         }
     }
     item {
         if (vm.nav == "片库" && vm.scope == null) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp).cinemaPanel().padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 listOf(Section.MEDIA, Section.PEOPLE, Section.SERIES).forEach { section ->
-                    Column(
-                        Modifier.clickable { vm.select(section) }.height(45.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            section.label,
-                            Modifier.padding(top = 10.dp),
-                            fontSize = 15.sp,
-                            color = if (vm.section == section) TextColor else Dim,
-                        )
-                        if (vm.section == section)
-                            Spacer(Modifier.size(18.dp, 2.dp).background(Pink))
-                    }
+                    Choice(section.label, vm.section == section, { vm.select(section) }, Modifier.weight(1f))
                 }
             }
-            HorizontalDivider(color = Chip)
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 12.dp),
@@ -100,7 +96,7 @@ internal fun LazyListScope.libraryBrowseControls(
                 }
         }
         Row(
-            Modifier.fillMaxWidth().height(47.dp),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

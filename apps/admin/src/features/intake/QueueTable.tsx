@@ -13,8 +13,6 @@ import { issue, poster, type Row, type Perform } from "./queueModel";
 type TableProps = {
   hasInbox: boolean;
   data?: Schemas["ImportQueue"];
-  status: string;
-  q: string;
   count: number;
   categories: Schemas["Category"][];
   busy: boolean;
@@ -34,8 +32,6 @@ type TableProps = {
 export function QueueTable({
   hasInbox,
   data,
-  status,
-  q,
   count,
   categories,
   busy,
@@ -116,19 +112,6 @@ export function QueueTable({
             </tr>
           </thead>
           <tbody>
-            {!data?.items.length && (
-              <tr>
-                <td colSpan={6} className="ig-empty">
-                  {!data
-                    ? "正在读取录入队列…"
-                    : data.scanning
-                      ? "正在读取文件…"
-                      : status === "all" && !q
-                        ? "暂无录入记录。从下载目录选择 MP4 或 MKV 文件。"
-                        : "没有符合条件的草稿，可以切回全部或清空搜索。"}
-                </td>
-              </tr>
-            )}
             {ordered.map(({ r, groupHeader }) => {
               const chosen = selection.some((x) => x.id === r.id),
                 peek = previewAll !== expanded.includes(r.id);

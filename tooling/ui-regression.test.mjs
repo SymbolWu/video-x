@@ -113,6 +113,16 @@ async function openPage(
   return page;
 }
 
+test("空录入队列提供下一步，隐藏无可操作的表格与批量按钮", async (t) => {
+  const p = await openPage(t, "/manage/#ingest");
+  await p.getByRole("heading", { name: "还没有录入记录" }).waitFor();
+  assert.equal(await p.getByRole("table").count(), 0);
+  assert.equal(await p.getByRole("group", { name: "批量操作" }).count(), 0);
+  assert.ok(await p.getByRole("button", { name: "选择下载文件" }).isEnabled());
+  await p.getByRole("button", { name: "待核对 0" }).click();
+  await p.getByRole("heading", { name: "还没有录入记录" }).waitFor();
+});
+
 test("录入、片库复用导航，切换页面和打开筛选都保持对齐", async (t) => {
   const p = await openPage(t, "/manage/#ingest");
   const entry = p.getByRole("button", { name: "从 Download 选择文件" });
@@ -351,8 +361,15 @@ test("窄屏无封面影片可选版本，关闭收藏夹回到影片，退出�
   await card.click();
   const dialog = p.getByRole("dialog", { name: film.title });
   const picker = dialog.getByRole("combobox", { name: "播放版本" });
-  await picker.selectOption("two");
-  assert.equal(await picker.inputValue(), "two");
+  await picker.click();
+  await p.getByRole("option", { name: "4K", exact: true }).click();
+  assert.equal(await picker.innerText(), "4K");
+  await picker.click();
+  await p.getByRole("listbox").waitFor();
+  await p.keyboard.press("Escape");
+  await p.getByRole("listbox").waitFor({ state: "hidden" });
+  await dialog.waitFor();
+  assert.ok(await picker.evaluate((node) => node === document.activeElement));
   assert.equal(await dialog.locator(".detail-hero img").count(), 0);
   assert.equal(
     await dialog.getByRole("heading", { name: "故事简介" }).count(),
@@ -364,7 +381,7 @@ test("窄屏无封面影片可选版本，关闭收藏夹回到影片，退出�
   await p.getByRole("dialog", { name: "加入收藏夹" }).waitFor();
   await p.keyboard.press("Escape");
   await picker.waitFor();
-  assert.equal(await picker.inputValue(), "two");
+  assert.equal(await picker.innerText(), "4K");
   await dialog.getByRole("button", { name: "返回列表" }).click();
   await card.waitFor();
 });

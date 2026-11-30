@@ -26,10 +26,10 @@
   .btn.primary {
     background: var(--primary);
     border-color: transparent;
-    color: #fff;
+    color: var(--accent-ink);
   }
   .btn.primary:hover {
-    background: #3a6be0;
+    background: color-mix(in srgb, var(--accent) 86%, white);
   }
   .btn.ghost {
     background: transparent;

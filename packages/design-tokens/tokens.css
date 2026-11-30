@@ -1,13 +1,19 @@
 :root {
   color-scheme: dark;
-  --bg: #101115;
+  --bg: #0f1013;
   --panel: #191b22;
   --raised: #22252e;
   --line: #30343e;
-  --text: #ececf1;
-  --muted: #9299aa;
-  --accent: #ff6f91;
-  --accent-soft: #ff6f9115;
+  --text: #f5f3f5;
+  --muted: #b8b8c2;
+  --accent: #ff5c7a;
+  --accent-ink: #1a0a0e;
+  --accent-soft: #ff5c7a24;
+  --accent-border: #ff5c7a62;
+  --glass: #161921ee;
+  --glass-overlay: #11131ad9;
+  --glass-line: #ffffff30;
+  --glass-blur: blur(14px) saturate(115%);
   --blue: #748be4;
   --danger: #ffaea4;
   font-family:
@@ -77,12 +83,12 @@ button:hover:not(:disabled) {
 }
 button.primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 80%, white);
-  color: #211017;
+  color: var(--accent-ink);
 }
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #211017;
+  color: var(--accent-ink);
   font-weight: 600;
 }
 input,
@@ -221,7 +227,8 @@ small,
   overflow: auto;
   border: 1px solid #3a3e4a;
   border-radius: 16px;
-  background: #1b1d25;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
   padding: 28px;
 }
 .dialog header {
@@ -369,8 +376,9 @@ small,
   min-width: var(--radix-select-trigger-width);
   max-width: calc(100vw - 24px);
   max-height: min(360px, var(--radix-select-content-available-height));
-  background: #20222b;
-  border: 1px solid #41434f;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
   border-radius: 14px;
   box-shadow: 0 14px 45px #0008;
   overflow: hidden;
@@ -398,12 +406,15 @@ small,
   color: #fff;
 }
 .select-item[data-state="checked"] {
-  background: #ff6f9115;
-  color: #ffabc0;
+  background: var(--accent-soft);
+  color: var(--text);
 }
 .select-item[data-disabled] {
   opacity: 0.4;
   pointer-events: none;
+}
+.select-item[data-state="checked"][data-highlighted] {
+  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 .select-check {
   color: var(--accent);
@@ -456,4 +467,17 @@ small,
     width: 100%;
     min-height: 44px;
   }
+}
+
+.login-shell {
+  padding-inline: 16px;
+  background:
+    radial-gradient(ellipse at 50% 18%, var(--accent-soft), transparent 54%),
+    var(--bg);
+}
+.login-card {
+  border: 1px solid var(--glass-line);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
 }

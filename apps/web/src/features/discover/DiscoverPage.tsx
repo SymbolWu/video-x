@@ -26,12 +26,14 @@ export function DiscoverPage({
   openLibrary: () => void;
   card: (film: Film) => ReactNode;
 }) {
-  const featured = films.find((film) => film.backdropId);
+  const featured =
+    films.find((film) => film.backdropId) ??
+    films.find((film) => film.posterId);
   return (
     <>
       {featured && (
         <section className="vx-discover-hero">
-          <Art id={featured.backdropId} alt="" />
+          <Art id={featured.backdropId ?? featured.posterId} alt="" />
           <div>
             <span>片库精选</span>
             <h2>{featured.title}</h2>
@@ -43,7 +45,7 @@ export function DiscoverPage({
         </section>
       )}
       {(continuing.length > 0 || resumeFeed.error) && (
-        <section aria-label="继续观看">
+        <section className="vx-discover-shelf" aria-label="继续观看">
           <div className="vx-section-heading">
             <h2>继续观看</h2>
           </div>
@@ -81,7 +83,7 @@ export function DiscoverPage({
           </div>
         </section>
       )}
-      <section aria-label="最近添加">
+      <section className="vx-discover-shelf" aria-label="最近添加">
         <div className="vx-section-heading">
           <h2>最近添加</h2>
           <button onClick={openLibrary}>

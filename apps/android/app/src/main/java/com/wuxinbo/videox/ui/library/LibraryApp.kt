@@ -1,5 +1,9 @@
 package com.wuxinbo.videox.ui.library
 
+import com.wuxinbo.videox.ui.components.ControlShape
+import com.wuxinbo.videox.ui.components.CoralTint
+import com.wuxinbo.videox.ui.components.Glass
+import com.wuxinbo.videox.ui.components.GlassLine
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -11,8 +15,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,20 +67,18 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
     Box(
         Modifier.fillMaxSize()
             .background(Bg)
-            .then(if (sheet == "filters" || sheet == "sort") Modifier.blur(4.dp) else Modifier)
             .safeDrawingPadding()
     ) {
         if (vm.profile == null) {
             Column(Modifier.padding(horizontal = 18.dp)) {
                 LoginView(vm)
-                vm.error?.let { Text(it, color = Pink) }
             }
         } else if (vm.detail != null) {
             key(vm.detail!!.id) { FilmDetail(vm, { sheet = "collection" }) }
         } else
             Column(Modifier.fillMaxSize()) {
                 Row(
-                    Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 12.dp),
+                    Modifier.fillMaxWidth().height(62.dp).background(Glass).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (vm.scope != null) SmallButton(R.drawable.vx_arrow, "返回", { vm.backScope() })
@@ -122,6 +126,7 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         placeholder = { Text("搜索影片或演员") },
                         singleLine = true,
+                        shape = ControlShape,
                         trailingIcon = {
                             SmallButton(
                                 R.drawable.vx_close,
@@ -167,22 +172,29 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                         }
                     }
                 }
-                HorizontalDivider(color = Chip)
-                Row(Modifier.fillMaxWidth().height(70.dp).background(Color(0xFF17181D))) {
+                HorizontalDivider(color = GlassLine)
+                Row(
+                    Modifier.fillMaxWidth().height(66.dp).background(Glass)
+                        .padding(horizontal = 8.dp, vertical = 6.dp).selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
                     navs.forEach { (name, icon) ->
+                        val active = vm.nav == name
                         Column(
-                            Modifier.weight(1f).fillMaxHeight().clickable {
+                            Modifier.weight(1f).fillMaxHeight().clip(ControlShape)
+                                .background(if (active) CoralTint else Glass)
+                                .selectable(active, role = Role.Tab) {
                                 search = false
                                 vm.navigate(name)
                             },
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Glyph(icon, name, 21, if (vm.nav == name) Pink else Dim)
+                            Glyph(icon, name, 21, if (active) Pink else Dim)
                             Text(
                                 name,
                                 fontSize = 11.sp,
-                                color = if (vm.nav == name) TextColor else Dim,
+                                color = if (active) TextColor else Dim,
                             )
                         }
                     }

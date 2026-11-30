@@ -298,3 +298,35 @@
     aspect-ratio: 4/5;
   }
 }
+
+.actor-grid,
+.series-grid {
+  gap: 13px;
+}
+.record-grid :is(.person-tile, .series-tile) {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.record-grid :is(.person-tile, .series-tile):is(:hover, :focus-visible) {
+  border-color: var(--accent-border);
+}
+.record-art,
+.work-poster {
+  border-radius: 6px;
+}
+.record-caption {
+  padding: 3px 2px;
+}
+.record-caption h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record-page .record-back {
+  min-height: 36px;
+}
+.record-page .profile-info {
+  border-color: var(--line);
+  background: var(--panel);
+}

@@ -1,5 +1,9 @@
 package com.wuxinbo.videox.ui.library
 
+import com.wuxinbo.videox.ui.components.GlassLine
+import com.wuxinbo.videox.ui.components.AccentInk
+import com.wuxinbo.videox.ui.components.Pink
+import com.wuxinbo.videox.ui.components.cinemaPanel
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -12,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.LibraryViewModel
@@ -31,7 +36,7 @@ internal fun LazyListScope.discoverContent(vm: LibraryViewModel) {
                     .padding(top = 10.dp)
                     .height(270.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable { vm.open(m.id) }
+                    .border(1.dp, GlassLine, RoundedCornerShape(12.dp))
             ) {
                 Art(vm, m.backdropId ?: m.posterId, m.title, Modifier.fillMaxSize())
                 Box(
@@ -48,6 +53,8 @@ internal fun LazyListScope.discoverContent(vm: LibraryViewModel) {
                         m.title,
                         Modifier.padding(vertical = 7.dp),
                         fontSize = 28.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
@@ -65,7 +72,7 @@ internal fun LazyListScope.discoverContent(vm: LibraryViewModel) {
                         shape = RoundedCornerShape(9.dp),
                         modifier = Modifier.padding(top = 12.dp),
                     ) {
-                        Glyph(R.drawable.vx_play, null, 15, Bg)
+                        Glyph(R.drawable.vx_play, null, 15, AccentInk)
                         Text("  查看影片")
                     }
                 }
@@ -77,8 +84,7 @@ internal fun LazyListScope.discoverContent(vm: LibraryViewModel) {
         items(vm.continuing) { m ->
             Row(
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Panel)
+                    .cinemaPanel()
                     .clickable { vm.open(m.id) }
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -90,8 +96,16 @@ internal fun LazyListScope.discoverContent(vm: LibraryViewModel) {
                     Modifier.size(84.dp, 55.dp).clip(RoundedCornerShape(6.dp)),
                 )
                 Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                    Text(m.title, fontSize = 14.sp)
-                    Text("看到 " + playbackClock(m.resumeMs ?: 0L), fontSize = 11.sp, color = Dim)
+                    Text(m.title, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val position = m.resumeMs ?: 0L
+                    Text("看到 " + playbackClock(position), fontSize = 11.sp, color = Dim)
+                    m.durationMs?.takeIf { it > 0 }?.let { duration ->
+                        LinearProgressIndicator(
+                            progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            color = Pink,
+                        )
+                    }
                 }
                 Glyph(R.drawable.vx_play)
             }
