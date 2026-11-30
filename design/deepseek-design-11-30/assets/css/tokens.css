@@ -1,0 +1,102 @@
+/* video—x · DeepSeek Design 11-30
+   Token 只描述语义，不绑定具体页面。所有客户端共用这一份。 */
+
+:root {
+  color-scheme: dark;
+
+  /* 面 */
+  --bg: #08090c;
+  --bg-deep: #050609;
+  --surface-1: #0d0f14;
+  --surface-2: #13161d;
+  --surface-3: #1a1e27;
+  --surface-4: #232833;
+  --line-1: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --line-3: rgba(255, 255, 255, 0.2);
+
+  /* 字 */
+  --text-1: #f4f5f8;
+  --text-2: #b6bcc9;
+  --text-3: #838b9c;
+  --text-4: #5e6675;
+
+  /* 色 */
+  --accent: #ff7096;
+  --accent-hi: #ffa0b8;
+  --accent-lo: #c94d70;
+  --accent-wash: rgba(255, 112, 150, 0.12);
+  --ice: #8ea6ff;
+  --ice-wash: rgba(142, 166, 255, 0.12);
+  --amber: #f3b57a;
+  --amber-wash: rgba(243, 181, 122, 0.12);
+  --mint: #6fd7b5;
+  --mint-wash: rgba(111, 215, 181, 0.12);
+  --danger: #ff8f86;
+  --danger-wash: rgba(255, 143, 134, 0.12);
+
+  /* 玻璃材质：三档，只用于界面层（导航、工具条、浮层），不铺在密集表格上 */
+  --mat-1: rgba(22, 25, 33, 0.58);
+  --mat-2: rgba(20, 23, 30, 0.7);
+  --mat-3: rgba(16, 18, 24, 0.82);
+  --blur-1: blur(14px) saturate(150%);
+  --blur-2: blur(26px) saturate(165%);
+  --blur-3: blur(40px) saturate(180%);
+  --sheen: rgba(255, 255, 255, 0.16);
+  --inner-hi: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --inner-lo: inset 0 -1px 0 rgba(0, 0, 0, 0.46);
+
+  /* 阴影 */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 12px 30px -12px rgba(0, 0, 0, 0.7);
+  --shadow-3: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+  --glow-accent: 0 0 0 1px rgba(255, 112, 150, 0.35), 0 12px 34px -12px rgba(255, 112, 150, 0.5);
+
+  /* 形状 */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* 间距：4 的倍数，紧凑区段用 2 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  /* 字阶：11 起，最长用的正文是 13 */
+  --font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-num: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-17: 17px;
+  --fs-22: 22px;
+  --fs-28: 28px;
+  --fs-36: 36px;
+  --lh-tight: 1.18;
+  --lh-body: 1.6;
+
+  /* 动效 */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 340ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 1ms;
+    --dur-2: 1ms;
+    --dur-3: 1ms;
+  }
+}

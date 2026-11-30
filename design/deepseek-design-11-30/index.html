@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>video—x · 视觉探索 2026-11-30</title>
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/glass.css" />
+    <link rel="stylesheet" href="index.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="r-top">
+        <span class="logo">video<b>—</b>x</span>
+        <span class="chip">视觉探索</span>
+        <span class="chip">2026.11.30</span>
+        <div class="right">
+          <span>feat/deepseek-design-11-30</span>
+          <span class="dot" style="color: var(--mint)"></span>
+          <span>三端高保真原型</span>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div>
+          <span class="eyebrow">私人影院 · 玻璃材质系统</span>
+          <h1>把影院的光<br />收进<em>一层玻璃</em>。</h1>
+          <p>
+            同一套令牌与材质，落在管理端、观看端和手机上。玻璃只出现在导航、工具条、播放控件与浮层——
+            内容密集的表格和表单仍然坐在实色表面上，保证 12 号字也能直接读清。
+          </p>
+        </div>
+        <div class="meta">
+          <div><span>界面</span><b>18 个</b></div>
+          <div><span>端</span><b>Web × 2 · Android</b></div>
+          <div><span>令牌</span><b>1 套</b></div>
+          <div><span>对照组</span><b>1440 × 900 / 393 × 852</b></div>
+          <div><span>数据</span><b>38 部影片 · 31 个版本</b></div>
+        </div>
+      </section>
+
+      <section class="gallery">
+        <div class="col-main">
+          <article class="gcard" data-fit>
+            <div class="shot">
+              <iframe data-w="1440" data-h="900" src="web/index.html#/discover" title="Web 观看端预览"></iframe>
+            </div>
+            <div class="cap">
+              <div>
+                <h2>Web 观看端</h2>
+                <p>发现 · 片库 · 详情 · 系列 · 收藏 · 播放器 · 搜索</p>
+              </div>
+              <a href="web/index.html#/discover" target="_blank" rel="noreferrer">打开 <svg class="ic ic-12"><use href="#i-arrow-up-right" /></svg></a>
+            </div>
+          </article>
+
+          <article class="gcard" data-fit>
+            <div class="shot">
+              <iframe data-w="1440" data-h="900" src="admin/index.html#/ingest" title="Web 管理端预览"></iframe>
+            </div>
+            <div class="cap">
+              <div>
+                <h2>Web 管理端</h2>
+                <p>录入工作台 · 资料库 · 编辑 · 演员 · 系列 · 分类 · 任务 · 系统</p>
+              </div>
+              <a href="admin/index.html#/ingest" target="_blank" rel="noreferrer">打开 <svg class="ic ic-12"><use href="#i-arrow-up-right" /></svg></a>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-side">
+          <article class="gcard mobile" data-fit>
+            <div class="shot">
+              <iframe data-w="393" data-h="852" src="mobile/index.html#/discover" title="移动端预览"></iframe>
+            </div>
+            <div class="cap">
+              <div>
+                <h2>原生移动端</h2>
+                <p>393 × 852 · 玻璃底栏与播放控件</p>
+              </div>
+              <a href="mobile/index.html#/discover" target="_blank" rel="noreferrer">打开 <svg class="ic ic-12"><use href="#i-arrow-up-right" /></svg></a>
+            </div>
+          </article>
+
+          <div class="screens">
+            <h3>手机页面</h3>
+            <a href="mobile/index.html#/discover">发现<span>M1</span></a>
+            <a href="mobile/index.html#/library">片库<span>M2</span></a>
+            <a href="mobile/index.html#/film/dune2">影片详情<span>M3</span></a>
+            <a href="mobile/index.html#/player/dune2">播放器<span>M4</span></a>
+            <a href="mobile/index.html#/collections">收藏<span>M5</span></a>
+            <a href="mobile/index.html#/profile">我的<span>M6</span></a>
+            <a href="mobile/index.html#/person/1190668">演员<span>M7</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>材质</h2>
+          <span>三档，不多不少</span>
+          <i class="line"></i>
+          <span>chrome / panel / sheet</span>
+        </div>
+        <div class="specimens">
+          <div class="specimen">
+            <div class="behind"></div>
+            <div class="demo-glass mat mat-panel" style="backdrop-filter: blur(12px) saturate(150%); background-color: rgba(18,21,28,0.42)">
+              <b>导航与工具条</b>
+              <em>blur(40px) · saturate(180%)</em>
+            </div>
+            <strong>chrome</strong>
+            <span>rail / toolbar / 播放控件</span>
+          </div>
+          <div class="specimen">
+            <div class="behind"></div>
+            <div class="demo-glass mat mat-panel" style="backdrop-filter: blur(24px) saturate(165%); background-color: rgba(18,21,28,0.42)">
+              <b>浮层与检视面板</b>
+              <em>blur(26px) · saturate(165%)</em>
+            </div>
+            <strong>panel</strong>
+            <span>popover / inspector / drawer</span>
+          </div>
+          <div class="specimen">
+            <div class="behind"></div>
+            <div class="demo-glass mat mat-panel" style="backdrop-filter: blur(40px) saturate(180%); background-color: rgba(18,21,28,0.42)">
+              <b>底部面板与弹窗</b>
+              <em>blur(40px) · saturate(180%)</em>
+            </div>
+            <strong>sheet</strong>
+            <span>mobile sheet / dialog / cmdk</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>令牌</h2>
+          <span>只加语义值，不改语义</span>
+          <i class="line"></i>
+          <span>assets/css/tokens.css</span>
+        </div>
+        <div class="tokens">
+          <div class="swatch"><i style="background:#08090c"></i><div><b>背景</b>--bg</div></div>
+          <div class="swatch"><i style="background:#13161d"></i><div><b>表面</b>--surface-2</div></div>
+          <div class="swatch"><i style="background:#ff7096"></i><div><b>强调</b>--accent</div></div>
+          <div class="swatch"><i style="background:#8ea6ff"></i><div><b>次强调</b>--ice</div></div>
+          <div class="swatch"><i style="background:#f3b57a"></i><div><b>提示</b>--amber</div></div>
+          <div class="swatch"><i style="background:#6fd7b5"></i><div><b>成功</b>--mint</div></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>页面</h2>
+          <span>18 个可直接打开的界面</span>
+          <i class="line"></i>
+          <span>路由写在 hash 里</span>
+        </div>
+        <div class="pages">
+          <a class="page-link" href="web/index.html#/discover"><span class="n">W1</span><div><strong>发现</strong><span>续播 · 精选 · 最近添加</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="web/index.html#/library"><span class="n">W2</span><div><strong>片库</strong><span>影片 / 演员 / 系列</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="web/index.html#/film/dune2"><span class="n">W3</span><div><strong>影片详情</strong><span>版本 · 演员 · 系列</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="web/index.html#/series/dune"><span class="n">W4</span><div><strong>系列</strong><span>顺序 · 续播定位</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="web/index.html#/person/1190668"><span class="n">W5</span><div><strong>演员</strong><span>馆藏作品</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="web/index.html#/collections"><span class="n">W6</span><div><strong>收藏</strong><span>喜欢 · 片单</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="web/index.html#/player/dune2"><span class="n">W7</span><div><strong>播放器</strong><span>玻璃控件 · 队列</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/ingest"><span class="n">A1</span><div><strong>录入工作台</strong><span>队列 · 检视 · 发布</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/media"><span class="n">A2</span><div><strong>影片资料库</strong><span>表格 · 批选</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/media/dune2"><span class="n">A3</span><div><strong>影片编辑</strong><span>字段 · 版本 · 锁定</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/actors"><span class="n">A4</span><div><strong>演员</strong><span>抽屉 · 合并</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/series"><span class="n">A5</span><div><strong>系列</strong><span>成员 · 排序</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/collections"><span class="n">A6</span><div><strong>收藏夹</strong><span>片单维护</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/categories"><span class="n">A7</span><div><strong>分类</strong><span>层级 · 可见性</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/tags"><span class="n">A8</span><div><strong>标签</strong><span>属性组</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/jobs"><span class="n">A9</span><div><strong>后台任务</strong><span>队列 · 日志</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="admin/index.html#/settings"><span class="n">A10</span><div><strong>系统状态</strong><span>存储 · 活动</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+          <a class="page-link" href="mobile/index.html#/discover"><span class="n">M1</span><div><strong>手机 · 发现</strong><span>续播 · 海报墙</span></div><svg class="ic ic-12"><use href="#i-chevron-right" /></svg></a>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>规则</h2>
+          <span>为什么这样排</span>
+          <i class="line"></i>
+          <span>评审时按这三条看</span>
+        </div>
+        <div class="rules">
+          <div class="rule">
+            <b>密度优先，不做大横幅</b>
+            <p>首屏给 6 列海报或 12 行表格，详情页顶图 210 px，不铺满一屏。一个屏幕里至少能看到下一个该做的动作，不用先滚动。</p>
+          </div>
+          <div class="rule">
+            <b>玻璃只包界面，不压正文</b>
+            <p>导航、工具条、检视面板、播放控件、手机底栏用玻璃；表格、表单、长文用实色表面。模糊层最多三档，统一 <code>--blur-1/2/3</code>。</p>
+          </div>
+          <div class="rule">
+            <b>镜面靠一层 1 px 高光</b>
+            <p>“液态”来自边缘高光、内阴影与指针跟随的柔光，而不是满屏发光。关闭动画或降低透明度后，层级与对比仍然成立。</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="r-foot">
+        <span>参考</span>
+        <a href="https://www.apple.com.cn/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/" target="_blank" rel="noreferrer">Apple · Liquid Glass</a>
+        <a href="https://developer.apple.com/videos/play/wwdc2025/219/" target="_blank" rel="noreferrer">WWDC25 · Meet Liquid Glass</a>
+        <a href="https://carbondesignsystem.com/building-blocks/core/components/tabs/guidelines" target="_blank" rel="noreferrer">Carbon · Tabs</a>
+        <a href="https://m3.material.io/components/chips/overview" target="_blank" rel="noreferrer">Material 3 · Chips</a>
+        <span style="margin-left: auto">海报与人物头像来自 TMDB，仅用于本仓库设计评审</span>
+      </footer>
+    </div>
+    <script type="module" src="index.js"></script>
+  </body>
+</html>

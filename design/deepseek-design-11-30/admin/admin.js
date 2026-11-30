@@ -1,0 +1,805 @@
+import {
+  films, people, series, collections, categories, tagGroups, intake, jobs, volumes, system, activity, stats,
+  filmById, personById, personFilms, seriesById,
+} from "../assets/js/data.js";
+import { icon, mountScene, initSheen, parseHash, go, toast, menu, closeMenu, esc, fmtDate } from "../assets/js/ui.js";
+
+mountScene();
+initSheen();
+
+const app = document.getElementById("app");
+const state = {
+  intakeId: "q1",
+  selected: new Set(),
+  mediaQ: "",
+  mediaCat: "全部",
+  mediaView: "table",
+  drawer: null,
+  dialog: null,
+  hiddenDraft: null,
+  published: new Set(),
+  merged: false,
+};
+
+const NAV = [
+  { name: "工作区", items: [["ingest", "录入工作台", "inbox"], ["media", "影片资料库", "film"]] },
+  { name: "资料维护", items: [["actors", "演员", "users"], ["series", "系列", "layers"], ["collections", "收藏夹", "bookmark"], ["categories", "分类", "folder"], ["tags", "标签", "tag"]] },
+  { name: "运行", items: [["jobs", "后台任务", "activity"], ["settings", "系统状态", "cpu"]] },
+];
+const TITLES = {
+  ingest: "录入工作台", media: "影片资料库", actors: "演员", series: "系列",
+  collections: "收藏夹", categories: "分类", tags: "标签", jobs: "后台任务", settings: "系统状态",
+};
+
+/* ---------- 框架 ---------- */
+function rail(active) {
+  return `
+  <aside class="rail">
+    <a class="logo" href="#/ingest">video<b>—</b>x<span>ADMIN</span></a>
+    <nav aria-label="管理导航">
+      ${NAV.map((sec) => `
+        <section>
+          <p>${sec.name}</p>
+          ${sec.items.map(([key, label, ic]) => `
+            <a class="item" href="#/${key}" ${active === key ? 'aria-current="page"' : ""}>
+              ${icon(ic, "ic-18")}${label}
+              ${key === "ingest" ? `<small>${intake.filter((i) => !state.published.has(i.id)).length}</small>` : ""}
+            </a>`).join("")}
+        </section>`).join("")}
+    </nav>
+    <footer>
+      <span class="mark">VX</span>
+      <span>个人媒体库<small>本地 · 单账号</small></span>
+    </footer>
+  </aside>`;
+}
+
+function toolbar(crumb) {
+  return `
+  <header class="toolbar">
+    <div class="crumbs">${icon("panel-left", "ic-12")}<span>管理端</span><span>/</span>${crumb}</div>
+    <span class="grow"></span>
+    <div class="tb-search">${icon("search", "ic-12")}<input placeholder="搜索影片、演员、文件…" aria-label="全局搜索" /><kbd class="kbd">⌘K</kbd></div>
+    <a class="btn btn-sm" href="../web/index.html#/discover" target="_blank" rel="noreferrer">${icon("play", "ic-12")} 观看端</a>
+    <button class="icon-btn" aria-label="通知">${icon("bell", "ic-18")}</button>
+    <i class="avatar" style="background:linear-gradient(150deg,#ff9ab4,#7b6bff);color:#2a0b14;font-weight:700;display:grid;place-items:center;font-size:11px">W</i>
+  </header>`;
+}
+
+function shell(active, crumb, content) {
+  return `<div class="shell">${rail(active)}<div class="area">${toolbar(crumb)}<div class="content">${content}</div></div></div>`;
+}
+
+/* ---------- 通用小件 ---------- */
+const pageHead = (title, sub, actions = "") => `
+  <div class="page-head">
+    <div>
+      <h1>${title}</h1>
+      <div class="sub">${sub}</div>
+    </div>
+    <div class="acts">${actions}</div>
+  </div>`;
+
+const statTile = (k, ic, v, unit, note) => `
+  <div class="stat-tile mat" data-sheen>
+    <div class="k">${icon(ic, "ic-12")}${k}</div>
+    <div class="v"><b>${v}</b><span>${unit}</span></div>
+    <div class="spark">${note}</div>
+  </div>`;
+
+const statusBadge = (status) => {
+  const map = { 待发布: "badge-accent", 待核对: "badge-amber", 已确认: "badge-ice", 失败: "badge-danger", 已发布: "badge-mint" };
+  return `<span class="badge ${map[status] || ""}"><i class="dot"></i>${status}</span>`;
+};
+
+/* ---------- 录入工作台 ---------- */
+function viewIngest() {
+  const item = intake.find((i) => i.id === state.intakeId) || intake[0];
+  const selectedFilm = films.find((f) => f.title === item.title);
+  const content = `
+  ${pageHead("录入工作台", "扫描、探测与抓取只产生草稿；发布由你点下这一步", `
+    <button class="btn btn-sm">${icon("folder", "ic-12")} 选择目录</button>
+    <button class="btn btn-sm">${icon("refresh", "ic-12")} 重新扫描</button>
+    <button class="btn btn-sm btn-primary" data-act="publish-all">${icon("upload", "ic-12")} 发布就绪项</button>`)}
+  <div class="stat-grid">
+    ${statTile("待核对", "inbox", "3", "项", "匹配率 94%")}
+    ${statTile("待发布", "upload", String(intake.filter((i) => i.status === "待发布").length), "项", "已通过校验")}
+    ${statTile("今日入库", "check-circle", "6", "部", "+2 较昨日")}
+    ${statTile("暂存占用", "hard-drive", "1.4", "TB", "剩余 0.6 TB")}
+  </div>
+  <div class="split">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>${icon("inbox", "ic-12")} 待处理队列 <span class="badge">${intake.length}</span></h2>
+        <div class="acts">
+          <button class="btn btn-sm btn-ghost">全部</button>
+          <button class="btn btn-sm btn-ghost">未匹配</button>
+          <button class="btn btn-sm btn-ghost" data-act="toast" data-text="已按修改时间排序">${icon("sort", "ic-12")}</button>
+        </div>
+      </div>
+      <div class="panel-body flush">
+        <table class="table queue-table">
+          <thead><tr><th style="width:26px"><span class="checkbox"></span></th><th>文件 / 匹配</th><th style="width:96px">匹配度</th><th style="width:86px">状态</th><th style="width:78px">更新</th><th style="width:56px"></th></tr></thead>
+          <tbody>
+            ${intake.map((i) => `
+              <tr data-act="pick-intake" data-id="${i.id}" aria-selected="${i.id === item.id}" style="cursor:pointer">
+                <td><span class="checkbox" aria-checked="false"></span></td>
+                <td>
+                  <div class="qfile">
+                    <img src="${i.poster}" alt="" />
+                    <div style="min-width:0">
+                      <code>${esc(i.file)}</code>
+                      <span>${esc(i.title)} · ${i.year} · ${i.size}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="score ${i.match < 0.6 ? "low" : ""}"><span class="bar"><i style="width:${i.match * 100}%"></i></span><b>${Math.round(i.match * 100)}%</b></div>
+                </td>
+                <td>${statusBadge(i.status)}</td>
+                <td class="tnum" style="font-size:10px">${i.updated}</td>
+                <td><button class="icon-btn" data-act="toast" data-text="更多操作">${icon("more-h", "ic-12")}</button></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="inspector mat mat-panel" data-sheen>
+      <div class="who">
+        <img src="${item.poster}" alt="" />
+        <div>
+          <h3>${esc(item.title)}</h3>
+          <p>${item.year} · ${selectedFilm ? selectedFilm.runtime + " 分钟" : "时长待补"} · ${selectedFilm ? esc(selectedFilm.category) : "分类待补"}</p>
+          <div class="row" style="gap:5px;margin-top:7px">${statusBadge(item.status)}<span class="chip-src">${esc(item.source)}</span></div>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div class="field-row"><span class="lab">片名</span><span class="val">${esc(item.title)}<em>${item.year}</em></span><span class="chip-src">TMDB</span></div>
+        <div class="field-row"><span class="lab">原始名</span><span class="val">${selectedFilm ? esc(selectedFilm.original) : "—"}</span><span class="chip-src">TMDB</span></div>
+        <div class="field-row"><span class="lab">分类</span><span class="val">${selectedFilm ? esc(selectedFilm.category) : "未指定"}</span><span class="chip-src lock">${icon("lock", "ic-12")}</span></div>
+        <div class="field-row"><span class="lab">版本</span><span class="val">${selectedFilm ? esc(selectedFilm.editions[0].label) : "4K UHD"} · ${esc(item.size)}</span><span class="chip-src local">本地</span></div>
+        <div class="field-row"><span class="lab">音轨</span><span class="val">${selectedFilm ? esc(selectedFilm.editions[0].audio) : "待探测"}</span><span class="chip-src">探测</span></div>
+        <div class="field-row"><span class="lab">字幕</span><span class="val">${item.missing.includes("字幕") ? "未找到外挂字幕" : "简中 · 英"}</span><span class="chip-src local">文件</span></div>
+      </div>
+      ${item.missing.length ? `<div class="warn-box">${icon("alert", "ic-12")}<span>缺少：${item.missing.map(esc).join("、")}。可以先用现有资料发布，之后再补。</span></div>` : `<div class="warn-box" style="background:rgba(111,215,181,.08);border-color:rgba(111,215,181,.22);color:#a9e5cf">${icon("check-circle", "ic-12")}<span>字段完整，可以发布到片库。</span></div>`}
+      <div class="foot">
+        <button class="btn btn-sm">${icon("edit", "ic-12")} 打开草稿</button>
+        <button class="btn btn-sm btn-primary" data-act="publish" data-id="${item.id}">${icon("upload", "ic-12")} 发布</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>${icon("clock", "ic-12")} 最近处理</h2><div class="acts"><button class="btn btn-sm btn-ghost">全部日志</button></div></div>
+    <ul class="activity">
+      ${activity.map((a) => `<li><time>${a.time}</time><span>${esc(a.text)}</span></li>`).join("")}
+    </ul>
+  </div>`;
+  return shell("ingest", `<b>录入工作台</b>`, content);
+}
+
+/* ---------- 影片资料库 ---------- */
+function viewMedia() {
+  const rows = films.filter((f) => {
+    if (state.mediaCat !== "全部" && f.category !== state.mediaCat) return false;
+    if (state.mediaQ && !(f.title + f.original).toLowerCase().includes(state.mediaQ.toLowerCase())) return false;
+    return true;
+  });
+  const content = `
+  ${pageHead("影片资料库", `${films.length} 部作品 · ${films.reduce((n, f) => n + f.editions.length, 0)} 个播放版本 · 18.2 TB`, `
+    <button class="btn btn-sm">${icon("download", "ic-12")} 导出清单</button>
+    <button class="btn btn-sm">${icon("plus", "ic-12")} 新建作品</button>`)}
+  <div class="panel">
+    <div class="media-toolbar">
+      <div class="search-field">${icon("search", "ic-12")}<input id="media-q" placeholder="搜索片名或原名…" value="${esc(state.mediaQ)}" /></div>
+      <div class="chip-row">
+        ${["全部", "科幻", "动画", "剧情", "犯罪"].map((c) => `<button class="chip" data-act="media-cat" data-cat="${c}" aria-pressed="${state.mediaCat === c}">${c}</button>`).join("")}
+      </div>
+      <span class="grow" style="flex:1"></span>
+      <span class="result-count">${rows.length} 条</span>
+      <button class="btn btn-sm" data-act="toast" data-text="按更新时间排序">${icon("sort", "ic-12")} 更新时间</button>
+      <button class="btn btn-sm">${icon("filter", "ic-12")} 筛选</button>
+      <div class="view-toggle" style="margin-left:2px">
+        <button data-act="media-view" data-mode="table" aria-pressed="${state.mediaView === "table"}" aria-label="表格">${icon("list", "ic-12")}</button>
+        <button data-act="media-view" data-mode="grid" aria-pressed="${state.mediaView === "grid"}" aria-label="封面">${icon("grid", "ic-12")}</button>
+      </div>
+    </div>
+    ${state.selected.size ? `<div class="batchbar">${icon("check-circle", "ic-12")} 已选 ${state.selected.size} 部
+      <span class="spacer"></span>
+      <button class="btn btn-sm" data-act="toast" data-text="已移入「4K 修复待看」">加入收藏夹</button>
+      <button class="btn btn-sm" data-act="toast" data-text="已归类">批量归类</button>
+      <button class="btn btn-sm btn-ghost" data-act="clear-select">取消选择</button></div>` : ""}
+    ${state.mediaView === "grid" ? `
+      <div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px">
+        ${rows.map((f) => `<a href="#/media/${f.id}" style="display:grid;gap:6px"><img class="poster-cell" src="${f.poster}" alt="" style="width:100%;height:auto;border-radius:7px" /><span style="font-size:11px" class="ellipsis">${esc(f.title)}</span><span style="font-size:9.5px;color:var(--text-4)">${f.year} · ${f.editions.length} 版本</span></a>`).join("")}
+      </div>` : `
+      <table class="table media-table">
+        <thead><tr>
+          <th style="width:26px"><span class="checkbox"></span></th>
+          <th style="width:46px">封面</th>
+          <th>片名</th>
+          <th style="width:60px">年份</th>
+          <th style="width:76px">分类</th>
+          <th style="width:62px">版本</th>
+          <th style="width:78px">容量</th>
+          <th style="width:80px">状态</th>
+          <th style="width:82px">更新</th>
+          <th style="width:36px"></th>
+        </tr></thead>
+        <tbody>
+          ${rows.map((f) => `
+            <tr data-act="open-media" data-id="${f.id}" style="cursor:pointer">
+              <td data-act="select-row" data-id="${f.id}"><span class="checkbox" aria-checked="${state.selected.has(f.id)}">${icon("check", "ic-12")}</span></td>
+              <td><img class="poster-cell" src="${f.poster}" alt="" /></td>
+              <td><div class="title-cell"><strong>${esc(f.title)}</strong><span>${esc(f.original)}</span></div></td>
+              <td class="tnum">${f.year}</td>
+              <td>${esc(f.category)}</td>
+              <td class="tnum">${f.editions.length}</td>
+              <td class="tnum">${esc(f.editions[0].size)}</td>
+              <td>${f.cast.length ? '<span class="badge badge-mint"><i class="dot"></i>已发布</span>' : '<span class="badge badge-amber"><i class="dot"></i>待补</span>'}</td>
+              <td class="tnum" style="font-size:10px">${fmtDate(f.added)}</td>
+              <td><button class="icon-btn" data-act="toast" data-text="更多操作">${icon("more-h", "ic-12")}</button></td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+      <div class="table-foot"><span>共 ${rows.length} 条</span><span class="spacer" style="flex:1"></span><button class="btn btn-sm btn-ghost">上一页</button><span class="num">1 / 1</span><button class="btn btn-sm btn-ghost">下一页</button></div>`}
+  </div>`;
+  return shell("media", `<b>影片资料库</b>`, content);
+}
+
+/* ---------- 影片编辑 ---------- */
+function viewMediaEdit(id) {
+  const f = filmById(id) || films[0];
+  const content = `
+  <div class="page-head">
+    <a class="icon-btn" href="#/media" aria-label="返回列表">${icon("arrow-left", "ic-18")}</a>
+    <div>
+      <h1>${esc(f.title)}</h1>
+      <div class="sub">${esc(f.original)} · ${f.year} · 资料版本 r${f.editions.length + 12} · 上次编辑 11.29 22:14</div>
+    </div>
+    <div class="acts">
+      <span class="badge badge-mint"><i class="dot"></i>已发布</span>
+      <button class="btn btn-sm" data-act="toast" data-text="已打开观看端预览">${icon("eye", "ic-12")} 预览</button>
+      <button class="btn btn-sm">${icon("rotate", "ic-12")} 重置</button>
+      <button class="btn btn-sm btn-primary" data-act="toast" data-text="已保存并发布">${icon("check", "ic-12")} 保存</button>
+    </div>
+  </div>
+
+  <div class="editor-grid">
+    <div>
+      <section class="form-section">
+        <div class="fs-head">${icon("film", "ic-12")} 基本信息 <span class="badge">必填 5</span></div>
+        <div class="fs-body two">
+          <div class="field"><span class="field-label">片名</span><input class="input" value="${esc(f.title)}" /></div>
+          <div class="field"><span class="field-label">原名</span><input class="input" value="${esc(f.original)}" /></div>
+          <div class="field"><span class="field-label">发行年份</span><input class="input num" value="${f.year}" /></div>
+          <div class="field"><span class="field-label">时长（分钟）</span><input class="input num" value="${f.runtime}" /></div>
+          <div class="field"><span class="field-label">导演</span><input class="input" value="${esc(f.director)}" /></div>
+          <div class="field"><span class="field-label">分类</span><input class="input" value="${esc(f.category)}" /></div>
+          <div class="field span2"><span class="field-label">故事简介</span><textarea class="textarea" style="min-height:74px">${esc(f.synopsis)}</textarea><span class="helper">观看端详情页最多显示 3 行，完整简介在展开后可见。</span></div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="fs-head">${icon("hard-drive", "ic-12")} 播放版本 <span class="badge badge-ice">${f.editions.length}</span><span class="spacer"></span><button class="btn btn-sm" data-act="toast" data-text="添加版本">${icon("plus", "ic-12")} 添加</button></div>
+        <div class="fs-body">
+          ${f.editions.map((e) => `
+            <div class="ed">
+              <span style="width:26px;height:16px;border-radius:3px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line-2);color:var(--text-3)">${icon("film", "ic-12")}</span>
+              <span><b>${esc(e.label)}</b> <span style="color:var(--text-4)">${esc(e.spec)}</span></span>
+              <span style="color:var(--text-3);font-family:var(--font-num)">${esc(e.hdr)}</span>
+              <span style="color:var(--text-4);font-family:var(--font-num)">${esc(e.size)}</span>
+              <button class="icon-btn" aria-label="更多">${icon("more-v", "ic-12")}</button>
+            </div>`).join("")}
+          <div class="helper" style="margin-top:8px">发布时会核对实际文件；文件不存在则保留资料并标记离线。</div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="fs-head">${icon("users", "ic-12")} 演员与关系 <span class="badge">${f.cast.length}</span><span class="spacer"></span><button class="btn btn-sm" data-act="toast" data-text="打开演员选择器">${icon("plus", "ic-12")} 关联</button></div>
+        <div class="fs-body">
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+            ${f.cast.map((pid) => { const p = personById(pid); return p ? `<div class="rel"><img src="../assets/media/person-${p.id}.jpg" alt="" /><span>${esc(p.name)}</span><button aria-label="移除">${icon("x", "ic-12")}</button></div>` : ""; }).join("")}
+            ${f.cast.length === 0 ? '<span class="helper">该片尚未关联演员，可在选择器里搜索已有资料或就地新建。</span>' : ""}
+          </div>
+          <div class="helper" style="margin-top:8px">系列：${f.series ? esc(seriesById(f.series).title) : "未关联"} · 顺序由系列页维护</div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="fs-head">${icon("tag", "ic-12")} 标签 <span class="badge">${f.tags.length}</span></div>
+        <div class="fs-body">
+          <div class="pill-list">${f.tags.map((t) => `<span class="chip is-active">${esc(t)} ${icon("x", "ic-12")}</span>`).join("")}<button class="chip">+ 添加标签</button></div>
+          <div class="helper" style="margin-top:8px">标签按属性组维护：画质、音轨、版本、整理。</div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side-sticky">
+      <section class="form-section">
+        <div class="fs-head">${icon("camera", "ic-12")} 封面与剧照</div>
+        <div class="fs-body">
+          <img class="art-bd" src="${f.backdrop || f.poster}" alt="" />
+          <div class="row" style="margin-top:8px;gap:8px;align-items:flex-start">
+            <img src="${f.poster}" alt="" style="width:64px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;border:1px solid var(--line-2)" />
+            <div style="display:grid;gap:6px;flex:1">
+              <button class="btn btn-sm">替换封面</button>
+              <button class="btn btn-sm">从文件提取</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="form-section">
+        <div class="fs-head">${icon("lock", "ic-12")} 字段锁定与来源</div>
+        <div class="fs-body" style="display:grid;gap:8px">
+          <div class="field-row" style="border:0;padding:2px 0"><span class="lab">片名</span><span class="val">已锁定</span><span class="chip-src lock">人工</span></div>
+          <div class="field-row" style="border:0;padding:2px 0"><span class="lab">年份</span><span class="val">已锁定</span><span class="chip-src lock">人工</span></div>
+          <div class="field-row" style="border:0;padding:2px 0"><span class="lab">简介</span><span class="val">跟随来源</span><span class="chip-src">TMDB</span></div>
+          <div class="helper">锁定的字段不会被下次抓取覆盖。</div>
+        </div>
+      </section>
+      <section class="form-section">
+        <div class="fs-head">${icon("alert", "ic-12")} 危险操作</div>
+        <div class="fs-body" style="display:grid;gap:6px">
+          <button class="btn btn-sm" style="justify-content:flex-start;color:var(--danger);border-color:rgba(255,143,134,.25)" data-act="toast" data-text="已归档，可在归档页恢复">${icon("trash", "ic-12")} 归档此作品</button>
+          <button class="btn btn-sm" style="justify-content:flex-start">${icon("refresh", "ic-12")} 重新抓取元数据</button>
+        </div>
+      </section>
+    </aside>
+  </div>`;
+  return shell("media", `<a href="#/media" style="color:var(--text-3)">影片资料库</a><span>/</span><b>${esc(f.title)}</b>`, content);
+}
+
+/* ---------- 演员 ---------- */
+function viewActors() {
+  const content = `
+  ${pageHead("演员", `${people.length} 位人物 · ${people.filter((p) => p.favorite).length} 位被收藏 · 6 位待补资料`, `
+    <button class="btn btn-sm">${icon("merge", "ic-12")} 合并人物</button>
+    <button class="btn btn-sm btn-primary">${icon("plus", "ic-12")} 新建演员</button>`)}
+  <div class="panel">
+    <div class="media-toolbar">
+      <div class="search-field">${icon("search", "ic-12")}<input placeholder="搜索常用名或详细名…" /></div>
+      <div class="chip-row">${["全部", "有作品", "无作品", "已收藏"].map((c, i) => `<button class="chip" aria-pressed="${i === 0}">${c}</button>`).join("")}</div>
+      <span style="flex:1"></span>
+      <span class="result-count">${people.length} 位</span>
+    </div>
+    <table class="table fixed">
+      <thead><tr><th style="width:40px">头像</th><th style="width:200px">姓名</th><th style="width:190px">英文名</th><th>最近入库</th><th style="width:60px">作品</th><th style="width:80px">分类</th><th style="width:90px">来源</th><th style="width:80px">状态</th><th style="width:36px"></th></tr></thead>
+      <tbody>
+        ${people.slice(0, 18).map((p) => `
+          <tr data-act="open-person" data-id="${p.id}" style="cursor:pointer">
+            <td><img src="../assets/media/person-${p.id}.jpg" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover" /></td>
+            <td><strong style="color:var(--text-1)">${esc(p.name)}</strong>${p.favorite ? ' <span class="badge badge-accent" style="height:17px">收藏</span>' : ""}</td>
+            <td style="font-size:10.5px;color:var(--text-4)">${esc(p.en)}</td>
+            <td style="font-size:10.5px;color:var(--text-3)">${personFilms(p.id)[0] ? esc(personFilms(p.id)[0].title) + ' <span style="color:var(--text-4);font-family:var(--font-num)">' + personFilms(p.id)[0].year + "</span>" : "—"}</td>
+            <td class="tnum">${personFilms(p.id).length}</td>
+            <td>${personFilms(p.id)[0] ? esc(personFilms(p.id)[0].category) : "—"}</td>
+            <td><span class="chip-src">TMDB</span></td>
+            <td><span class="badge ${personFilms(p.id).length ? "badge-mint" : "badge-amber"}"><i class="dot"></i>${personFilms(p.id).length ? "正常" : "待补"}</span></td>
+            <td><button class="icon-btn" data-act="toast" data-text="更多">${icon("more-h", "ic-12")}</button></td>
+          </tr>`).join("")}
+      </tbody>
+    </table>
+    <div class="table-foot"><span>显示 18 / ${people.length}</span><span style="flex:1"></span><span class="num">1 / 2</span></div>
+  </div>`;
+  return shell("actors", "<b>演员</b>", content);
+}
+
+/* ---------- 系列 ---------- */
+function viewSeriesAdmin() {
+  const content = `
+  ${pageHead("系列", `${series.length} 个系列 · ${series.reduce((n, s) => n + s.films.length, 0)} 部作品在系列中`, `
+    <button class="btn btn-sm">${icon("sort", "ic-12")} 调整顺序</button>
+    <button class="btn btn-sm btn-primary">${icon("plus", "ic-12")} 新建系列</button>`)}
+  <div class="panel">
+    <table class="table">
+      <thead><tr><th style="width:66px">封面</th><th>系列名</th><th style="width:80px">分类</th><th style="width:64px">成员</th><th style="width:110px">年份跨度</th><th style="width:90px">排序</th><th style="width:82px">更新</th><th style="width:36px"></th></tr></thead>
+      <tbody>
+        ${series.map((s, i) => `
+          <tr data-act="toast" data-text="打开系列：${esc(s.title)}" style="cursor:pointer">
+            <td><div style="display:flex;position:relative;width:52px;height:34px">
+              ${s.films.slice(0, 3).map((id, k) => `<img src="${filmById(id).poster}" alt="" style="position:absolute;left:${k * 9}px;top:0;width:22px;height:33px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,.18)" />`).join("")}
+            </div></td>
+            <td><strong style="color:var(--text-1)">${esc(s.title)}</strong><div style="font-size:10px;color:var(--text-4)">${esc(s.description)}</div></td>
+            <td>${esc(s.category)}</td>
+            <td class="tnum">${s.films.length}</td>
+            <td class="tnum" style="font-size:10.5px">${s.year}</td>
+            <td><span class="chip">${esc(s.order)}</span></td>
+            <td class="tnum" style="font-size:10px">11.${10 + i}</td>
+            <td><button class="icon-btn" data-act="toast" data-text="更多">${icon("more-h", "ic-12")}</button></td>
+          </tr>`).join("")}
+      </tbody>
+    </table>
+  </div>`;
+  return shell("series", "<b>系列</b>", content);
+}
+
+/* ---------- 收藏夹 ---------- */
+function viewCollectionsAdmin() {
+  const content = `
+  ${pageHead("收藏夹", `${collections.length} 个片单 · 个人整理，不影响作品归属`, `<button class="btn btn-sm btn-primary">${icon("plus", "ic-12")} 新建收藏夹</button>`)}
+  <div class="card-grid">
+    ${collections.map((c) => `
+      <article class="mini-card">
+        <div class="covers">${c.films.slice(0, 3).map((id) => `<img src="${filmById(id).poster}" alt="" />`).join("")}</div>
+        <strong>${esc(c.name)}</strong>
+        <p class="ellipsis">${esc(c.description)}</p>
+        <div class="row" style="margin-top:7px;font-size:10px;color:var(--text-4)"><span>${c.films.length} 部</span><span style="flex:1"></span>${c.pinned ? '<span class="badge badge-accent" style="height:17px">置顶</span>' : '<span class="badge" style="height:17px">片单</span>'}</div>
+      </article>`).join("")}
+    <button class="mini-card" style="display:grid;place-items:center;min-height:150px;border-style:dashed;color:var(--text-3)" data-act="toast" data-text="新建收藏夹">
+      <span style="display:grid;gap:6px;place-items:center">${icon("plus", "ic-20")}<span style="font-size:11px">新建</span></span>
+    </button>
+  </div>`;
+  return shell("collections", "<b>收藏夹</b>", content);
+}
+
+/* ---------- 分类 ---------- */
+function viewCategories() {
+  const content = `
+  ${pageHead("分类", "层级、计数与可见性共用同一个口径：已发布、未归档、按作品去重", `
+    <button class="btn btn-sm">${icon("sort", "ic-12")} 调整顺序</button>
+    <button class="btn btn-sm btn-primary">${icon("plus", "ic-12")} 新建分类</button>`)}
+  <div class="split wide-right">
+    <div class="panel">
+      <div class="panel-head"><h2>${icon("folder", "ic-12")} 分类树</h2><div class="acts"><span class="badge">${categories.length} 个分类</span></div></div>
+      <div style="padding:0">
+        ${categories.map((c) => `
+          <div class="tree-row ${c.hidden ? "dim" : ""}">
+            <span style="color:var(--text-4)">${c.children ? icon("chevron-down", "ic-12") : ""}</span>
+            <span class="name">${icon(c.id === "all" ? "grid" : "folder", "ic-12")}${esc(c.name)}${c.hidden ? '<span class="badge" style="height:17px">已隐藏</span>' : ""}</span>
+            <span class="tnum" style="color:var(--text-3)">${filmCount(c.name)} 部</span>
+            <span style="font-size:10px;color:var(--text-4)">${c.id === "all" ? "系统" : "手动"}</span>
+            ${c.id === "all" ? '<span class="badge">固定</span>' : `<button class="switch" role="switch" aria-checked="${!c.hidden}" data-act="toggle-cat" data-id="${c.id}" aria-label="显示 ${esc(c.name)}"></button>`}
+          </div>
+          ${(c.children || []).map((k) => `
+            <div class="tree-row child ${c.hidden ? "dim" : ""}">
+              <span></span>
+              <span class="name">${icon("corner-down-right", "ic-12")}${esc(k.name)}</span>
+              <span class="tnum" style="color:var(--text-3)">${filmCount(k.name)} 部</span>
+              <span style="font-size:10px;color:var(--text-4)">继承父级</span>
+              <span class="badge">包含</span>
+            </div>`).join("")}
+        `).join("")}
+      </div>
+    </div>
+    <aside class="side-sticky">
+      <section class="panel">
+        <div class="panel-head"><h2>${icon("info", "ic-12")} 隐藏分类会发生什么</h2></div>
+        <div class="panel-body" style="font-size:11px;color:var(--text-2);line-height:1.8">
+          隐藏只从范围选择器和分类导航移除该分支。作品仍会出现在「全部片库」、搜索、演员与系列里；管理端始终可见，可随时重新显示。
+          <div class="impact">「喜剧」下现有 <b>2</b> 部影片（本级 2 部、子分类 0 部）。隐藏后仍能从全部片库和搜索找到。</div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>${icon("alert", "ic-12")} 删除前必须迁移</h2></div>
+        <div class="panel-body" style="font-size:11px;color:var(--text-3);line-height:1.8">
+          删除分类需要指定分支外的迁移目标，并说明作品、人物与子分类去向。系统「未分类」不可删除。
+        </div>
+      </section>
+    </aside>
+  </div>`;
+  return shell("categories", "<b>分类</b>", content);
+}
+
+/* ---------- 标签 ---------- */
+function viewTags() {
+  const content = `
+  ${pageHead("标签", "标签补充多个特征，不替代分类；按属性组维护", `<button class="btn btn-sm btn-primary">${icon("plus", "ic-12")} 新建标签</button>`)}
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    ${tagGroups.map((g) => `
+      <section class="panel">
+        <div class="panel-head"><h2>${icon("tag", "ic-12")} ${g.name}</h2><div class="acts"><span class="badge">${g.tags.length}</span></div></div>
+        <div class="panel-body">
+          <div class="pill-list">
+            ${g.tags.map((t, i) => `<span class="chip">${esc(t)}<span style="color:var(--text-4);font-family:var(--font-num);font-size:10px">${(i + 1) * 3 + g.name.length}</span></span>`).join("")}
+          </div>
+          <div class="helper" style="margin-top:9px">点击标签查看作品；拖动排序影响观看端展示顺序。</div>
+        </div>
+      </section>`).join("")}
+  </div>`;
+  return shell("tags", "<b>标签</b>", content);
+}
+
+/* ---------- 任务 ---------- */
+function viewJobs() {
+  const content = `
+  ${pageHead("后台任务", "扫描、抓取、缩略图、校验与备份串行执行，失败可重试", `
+    <button class="btn btn-sm">${icon("pause", "ic-12")} 暂停队列</button>
+    <button class="btn btn-sm btn-primary">${icon("play", "ic-12")} 新建任务</button>`)}
+  <div class="split">
+    <div class="panel">
+      <div class="panel-head"><h2>${icon("activity", "ic-12")} 队列</h2><div class="acts"><span class="badge badge-mint">2 个运行中</span></div></div>
+      ${jobs.map((j) => `
+        <div class="job ${j.state}">
+          <span class="state">${icon(j.state === "done" ? "check" : j.state === "running" ? "refresh" : "clock", "ic-12")}</span>
+          <div>
+            <strong>${esc(j.name)}</strong>
+            <p>${esc(j.detail)}</p>
+            ${j.state !== "done" ? `<div class="meter"><i style="width:${j.progress}%"></i></div>` : ""}
+          </div>
+          <span style="font-size:10.5px;color:var(--text-4);font-family:var(--font-num)">${j.state === "done" ? "完成" : j.eta}</span>
+          <span style="text-align:right"><button class="btn btn-sm btn-ghost" data-act="toast" data-text="已打开任务日志">日志</button></span>
+        </div>`).join("")}
+    </div>
+    <aside class="side-sticky">
+      <section class="panel">
+        <div class="panel-head"><h2>${icon("queue", "ic-12")} 队列统计</h2></div>
+        <div class="health" style="grid-template-columns:1fr 1fr">
+          <div><b>5</b><span>今日任务</span></div>
+          <div><b>0</b><span>失败</span></div>
+          <div><b>2</b><span>运行中</span></div>
+          <div><b>1</b><span>排队</span></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>${icon("keyboard", "ic-12")} 最近日志</h2></div>
+        <ul class="activity">
+          <li><time>14:36</time><span>开始抓取 66 位人物头像</span></li>
+          <li><time>14:32</time><span>扫描发现 128 个视频，跳过 6 个重复</span></li>
+          <li><time>14:30</time><span>校验完成：312 个文件，2 个待重下</span></li>
+        </ul>
+      </section>
+    </aside>
+  </div>`;
+  return shell("jobs", "<b>后台任务</b>", content);
+}
+
+/* ---------- 系统状态 ---------- */
+function viewSettings() {
+  const content = `
+  ${pageHead("系统状态", "本机运行 · 单账号 · 登录后自动恢复服务", `
+    <button class="btn btn-sm">${icon("refresh", "ic-12")} 刷新</button>
+    <button class="btn btn-sm btn-primary">${icon("download", "ic-12")} 导出诊断</button>`)}
+  <div class="health" style="padding:0 0 12px">
+    <div><b>${system.uptime}</b><span>运行时长</span></div>
+    <div><b>1,284</b><span>请求 / 5 分钟</span></div>
+    <div><b>1.8 GB</b><span>数据库</span></div>
+    <div><b>42</b><span>数据表</span></div>
+    <div><b>0</b><span>失败任务</span></div>
+    <div><b>${system.version.split(" · ")[0]}</b><span>版本</span></div>
+  </div>
+  <div class="split">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><h2>${icon("hard-drive", "ic-12")} 存储卷</h2><div class="acts"><button class="btn btn-sm btn-ghost">挂载设置</button></div></div>
+        ${volumes.map((v) => `
+          <div class="volume">
+            <div class="top">${icon("hard-drive", "ic-12")}<b>${esc(v.label)}</b><span class="badge ${v.state === "warning" ? "badge-amber" : "badge-mint"}"><i class="dot"></i>${v.state === "warning" ? "空间紧张" : "在线"}</span><code>${esc(v.mount)}</code></div>
+            <div class="meter"><i style="width:${(v.used / v.total) * 100}%;background:${v.state === "warning" ? "linear-gradient(90deg,#f3b57a,#ffd0a1)" : ""}"></i></div>
+            <div class="bottom"><span>${v.used} TB / ${v.total} TB · ${v.films} 部</span><span>${Math.round((v.used / v.total) * 100)}%</span></div>
+          </div>`).join("")}
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>${icon("alert", "ic-12")} 需要注意</h2></div>
+        <ul class="activity">
+          ${system.warnings.map((w) => `<li><time>${w.at}</time><span>${w.level === "warn" ? '<span class="badge badge-amber" style="height:17px;margin-right:6px">空间</span>' : '<span class="badge badge-ice" style="height:17px;margin-right:6px">资料</span>'}${esc(w.text)}</span></li>`).join("")}
+        </ul>
+      </section>
+    </div>
+    <aside class="side-sticky">
+      <section class="panel">
+        <div class="panel-head"><h2>${icon("clock", "ic-12")} 活动记录</h2></div>
+        <ul class="activity">${activity.map((a) => `<li><time>${a.time}</time><span>${esc(a.text)}</span></li>`).join("")}</ul>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>${icon("shield", "ic-12")} 会话与权限</h2></div>
+        <div class="panel-body" style="display:grid;gap:8px;font-size:11px;color:var(--text-2)">
+          <div class="row"><span class="muted">账号</span><span style="flex:1"></span><b>wuxinbo</b></div>
+          <div class="row"><span class="muted">角色</span><span style="flex:1"></span><b>所有者</b></div>
+          <div class="row"><span class="muted">最近登录</span><span style="flex:1"></span><b class="num">今天 09:12</b></div>
+          <div class="row"><span class="muted">上次备份</span><span style="flex:1"></span><b class="num">今天 03:00</b></div>
+        </div>
+      </section>
+    </aside>
+  </div>`;
+  return shell("settings", "<b>系统状态</b>", content);
+}
+
+/* ---------- 覆盖层 ---------- */
+function drawerHTML() {
+  const p = personById(state.drawer);
+  if (!p) return "";
+  const works = personFilms(p.id);
+  return `
+  <div class="drawer-scrim" data-act="close-drawer"></div>
+  <aside class="drawer mat mat-sheet" role="dialog" aria-label="${esc(p.name)}">
+    <div class="drawer-head">
+      <img src="../assets/media/person-${p.id}.jpg" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover" />
+      <div><strong style="font-size:13px">${esc(p.name)}</strong><div style="font-size:10px;color:var(--text-4)">${esc(p.en)} · ${works.length} 部馆藏</div></div>
+      <span style="flex:1"></span>
+      <button class="icon-btn" data-act="close-drawer" aria-label="关闭">${icon("x", "ic-18")}</button>
+    </div>
+    <div class="drawer-body">
+      <div class="field"><span class="field-label">常用名</span><input class="input" value="${esc(p.name)}" /></div>
+      <div class="field" style="margin-top:10px"><span class="field-label">详细名</span><input class="input" value="${esc(p.en)}" /></div>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <div class="field" style="flex:1"><span class="field-label">分类</span><input class="input" value="${works[0] ? esc(works[0].category) : "未指定"}" /></div>
+        <div class="field" style="flex:1"><span class="field-label">来源 ID</span><input class="input num" value="tmdb-${p.id}" /></div>
+      </div>
+      <div class="section-head" style="margin:16px 0 8px"><h2 style="font-size:12px">参演作品 ${works.length}</h2></div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+        ${works.map((f) => `<a href="#/media/${f.id}"><img src="${f.poster}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:5px;border:1px solid var(--line-1)" /><div style="font-size:9.5px;color:var(--text-3);margin-top:3px" class="ellipsis">${esc(f.title)}</div></a>`).join("")}
+        ${works.length === 0 ? '<span class="helper">暂无关联作品</span>' : ""}
+      </div>
+      <div class="warn-box" style="margin-top:14px">${icon("info", "ic-12")}<span>合并与归档会影响观看端的人物页与作品关系；操作前会先展示双方资料和关联影片。</span></div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-sm" data-act="toast" data-text="已打开合并预览">${icon("copy", "ic-12")} 合并</button>
+      <button class="btn btn-sm btn-ghost" style="color:var(--danger)" data-act="toast" data-text="已归档，可在归档恢复">${icon("trash", "ic-12")} 归档</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-sm btn-primary" data-act="close-drawer">保存</button>
+    </div>
+  </aside>`;
+}
+
+function dialogHTML() {
+  if (!state.dialog) return "";
+  if (state.dialog === "publish") {
+    const item = intake.find((i) => i.id === state.intakeId);
+    return `
+    <div class="drawer-scrim" data-act="close-dialog"></div>
+    <div class="dialog mat mat-sheet" role="dialog" aria-label="发布到片库">
+      <h2>发布《${esc(item.title)}》到片库</h2>
+      <p>发布后观看端立即可见。若草稿或候选在此期间发生变化，会要求重新核对。</p>
+      <div class="impact">将写入：1 部作品、${item.missing.length ? "1 个待补字段" : "完整字段"}、1 个播放版本、${item.missing.includes("字幕") ? "0" : "3"} 条字幕。文件保持原位，不做移动。</div>
+      <div class="acts"><button class="btn btn-sm" data-act="close-dialog">取消</button><button class="btn btn-sm btn-primary" data-act="confirm-publish">确认发布</button></div>
+    </div>`;
+  }
+  if (state.dialog === "hide-cat") {
+    const c = categories.find((x) => x.id === state.hiddenDraft);
+    return `
+    <div class="drawer-scrim" data-act="close-dialog"></div>
+    <div class="dialog mat mat-sheet" role="dialog" aria-label="隐藏分类">
+      <h2>隐藏「${esc(c?.name)}」</h2>
+      <p>该分类及子分类下有 <b>${filmCount(c?.name)}</b> 部影片。隐藏后仍能从全部片库和搜索找到它们。</p>
+      <div class="impact">隐藏不会改名、不会迁移作品、不修改收藏与断点。可以随时重新显示。</div>
+      <div class="acts"><button class="btn btn-sm" data-act="close-dialog">取消</button><button class="btn btn-sm btn-primary" data-act="confirm-hide">继续隐藏</button></div>
+    </div>`;
+  }
+  return "";
+}
+
+function filmCount(name) {
+  if (!name || name === "全部") return films.length;
+  return films.filter((f) => f.category === name).length;
+}
+
+/* ---------- 路由与交互 ---------- */
+function render() {
+  const { name, id } = parseHash();
+  let html;
+  if (name === "ingest" || name === "") html = viewIngest();
+  else if (name === "media") html = id ? viewMediaEdit(id) : viewMedia();
+  else if (name === "actors") html = viewActors();
+  else if (name === "series") html = viewSeriesAdmin();
+  else if (name === "collections") html = viewCollectionsAdmin();
+  else if (name === "categories") html = viewCategories();
+  else if (name === "tags") html = viewTags();
+  else if (name === "jobs") html = viewJobs();
+  else if (name === "settings") html = viewSettings();
+  else html = viewIngest();
+  app.innerHTML = html + drawerHTML() + dialogHTML();
+  document.querySelector(".content")?.scrollTo({ top: 0 });
+}
+
+document.addEventListener("click", (event) => {
+  const el = event.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === "pick-intake") {
+    event.stopPropagation();
+    state.intakeId = el.dataset.id;
+    return render();
+  }
+  if (act === "open-media") {
+    if (event.target.closest("[data-act='select-row']")) return;
+    go("/media/" + el.dataset.id);
+    return;
+  }
+  if (act === "select-row") {
+    event.stopPropagation();
+    const id = el.dataset.id;
+    if (state.selected.has(id)) state.selected.delete(id);
+    else state.selected.add(id);
+    return render();
+  }
+  if (act === "clear-select") {
+    state.selected.clear();
+    return render();
+  }
+  if (act === "media-cat") {
+    state.mediaCat = el.dataset.cat;
+    return render();
+  }
+  if (act === "media-view") {
+    state.mediaView = el.dataset.mode;
+    return render();
+  }
+  if (act === "open-person") {
+    state.drawer = el.dataset.id;
+    return render();
+  }
+  if (act === "close-drawer") {
+    state.drawer = null;
+    return render();
+  }
+  if (act === "publish") {
+    state.intakeId = el.dataset.id;
+    state.dialog = "publish";
+    return render();
+  }
+  if (act === "publish-all") {
+    state.dialog = "publish";
+    return render();
+  }
+  if (act === "confirm-publish") {
+    state.published.add(state.intakeId);
+    state.dialog = null;
+    toast("已发布并写入片库");
+    return render();
+  }
+  if (act === "close-dialog") {
+    state.dialog = null;
+    return render();
+  }
+  if (act === "toggle-cat") {
+    const cat = categories.find((c) => c.id === el.dataset.id);
+    if (cat.hidden) {
+      cat.hidden = false;
+      toast(`已显示「${cat.name}」`);
+      return render();
+    }
+    if (filmCount(cat.name) > 0) {
+      state.hiddenDraft = cat.id;
+      state.dialog = "hide-cat";
+      return render();
+    }
+    cat.hidden = true;
+    toast(`已隐藏「${cat.name}」`);
+    return render();
+  }
+  if (act === "confirm-hide") {
+    const cat = categories.find((c) => c.id === state.hiddenDraft);
+    if (cat) cat.hidden = true;
+    state.dialog = null;
+    toast("已隐藏，可在管理端随时恢复");
+    return render();
+  }
+  if (act === "toast") {
+    toast(el.dataset.text || "已完成");
+    return;
+  }
+});
+
+document.addEventListener("input", (event) => {
+  if (event.target.id === "media-q") {
+    state.mediaQ = event.target.value;
+    const cursor = event.target.selectionStart;
+    render();
+    const input = document.getElementById("media-q");
+    if (input) {
+      input.focus();
+      input.setSelectionRange(cursor, cursor);
+    }
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    if (state.dialog) {
+      state.dialog = null;
+      render();
+    } else if (state.drawer) {
+      state.drawer = null;
+      render();
+    }
+  }
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    toast("全局搜索：输入片名、演员或文件名");
+  }
+});
+
+window.addEventListener("hashchange", render);
+render();
