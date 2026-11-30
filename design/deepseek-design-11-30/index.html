@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <title>video—x · 视觉探索 2026-11-30</title>
+    <script src="assets/js/theme-boot.js"></script>
     <link rel="stylesheet" href="assets/css/base.css" />
     <link rel="stylesheet" href="assets/css/glass.css" />
     <link rel="stylesheet" href="index.css" />
@@ -137,18 +138,28 @@
       <section class="section">
         <div class="section-head">
           <h2>令牌</h2>
-          <span>只加语义值，不改语义</span>
+          <span>只加语义值，不改语义 · 强调色随主题变化</span>
           <i class="line"></i>
           <span>assets/css/tokens.css</span>
         </div>
         <div class="tokens">
           <div class="swatch"><i style="background:#08090c"></i><div><b>背景</b>--bg</div></div>
           <div class="swatch"><i style="background:#13161d"></i><div><b>表面</b>--surface-2</div></div>
-          <div class="swatch"><i style="background:#ff7096"></i><div><b>强调</b>--accent</div></div>
+          <div class="swatch"><i style="background:var(--accent)"></i><div><b>强调</b>--accent</div></div>
           <div class="swatch"><i style="background:#8ea6ff"></i><div><b>次强调</b>--ice</div></div>
           <div class="swatch"><i style="background:#f3b57a"></i><div><b>提示</b>--amber</div></div>
           <div class="swatch"><i style="background:#6fd7b5"></i><div><b>成功</b>--mint</div></div>
         </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>主题</h2>
+          <span>六套主色，只换强调与氛围光</span>
+          <i class="line"></i>
+          <span>html[data-theme]</span>
+        </div>
+        <div class="theme-grid" id="theme-grid"></div>
       </section>
 
       <section class="section">

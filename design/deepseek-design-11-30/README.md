@@ -90,3 +90,13 @@ deepseek-design-11-30/
 ## 素材
 
 海报、剧照与人物头像来自 TMDB，仅用于本仓库设计原型的评审展示；清单与逐项出处见 [assets/media.json](assets/media.json)。数据里的影片、版本、文件大小、进度均为示例值。
+## 主题
+
+六套主色：玫瑰（默认）、琥珀、珊瑚、翡翠、天青、紫罗兰。只换强调色与背景氛围光，表面、文字和状态色保持不动。
+
+- 总览页「主题」区：点一下同时切换本页与三个实时预览；
+- Web 观看端与管理端右下角的调色板按钮：就地切换；
+- 手机「我的 → 外观」：同一组色板；
+- 直达链接：`?theme=jade`（不写入偏好），例如 `web/index.html?theme=jade#/discover`。
+
+选择会写入 `localStorage`，四个页面共用。色值与使用约定见 [docs/design-system.md](docs/design-system.md#12-主题)。

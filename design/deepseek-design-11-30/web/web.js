@@ -3,8 +3,10 @@ import {
   filmById, personById, seriesById, personFilms, continueWatching, recentlyAdded,
 } from "../assets/js/data.js";
 import { icon, mountScene, parseHash, go, toast, menu, closeMenu, esc, fmtDate } from "../assets/js/ui.js";
+import { mountThemeDock } from "../assets/js/theme.js";
 
 mountScene();
+mountThemeDock();
 
 const state = {
   tab: "films",

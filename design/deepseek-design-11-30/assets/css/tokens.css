@@ -25,7 +25,12 @@
   --accent: #ff7096;
   --accent-hi: #ffa0b8;
   --accent-lo: #c94d70;
-  --accent-wash: rgba(255, 112, 150, 0.12);
+  --accent-rgb: 255 112 150;
+  --accent-wash: rgb(var(--accent-rgb) / 0.12);
+  /* 氛围光跟着主色走，换主题时背景也轻微变色 */
+  --glow-a-rgb: 255 112 150;
+  --glow-b-rgb: 142 166 255;
+  --glow-c-rgb: 243 181 122;
   --ice: #8ea6ff;
   --ice-wash: rgba(142, 166, 255, 0.12);
   --amber: #f3b57a;
@@ -39,15 +44,15 @@
   --mat-1: rgba(22, 25, 33, 0.58);
   --mat-2: rgba(20, 23, 30, 0.7);
   --mat-3: rgba(16, 18, 24, 0.82);
-  --blur-1: blur(14px) saturate(150%);
-  --blur-2: blur(26px) saturate(165%);
-  --blur-3: blur(40px) saturate(180%);
+  --blur-1: blur(14px);
+  --blur-2: blur(26px);
+  --blur-3: blur(40px);
 
   /* 阴影 */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 12px 30px -12px rgba(0, 0, 0, 0.7);
   --shadow-3: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
-  --glow-accent: 0 0 0 1px rgba(255, 112, 150, 0.35), 0 12px 34px -12px rgba(255, 112, 150, 0.5);
+  --glow-accent: 0 0 0 1px rgb(var(--accent-rgb) / 0.35), 0 12px 34px -12px rgb(var(--accent-rgb) / 0.5);
 
   /* 形状 */
   --r-xs: 6px;
@@ -96,4 +101,54 @@
     --dur-2: 1ms;
     --dur-3: 1ms;
   }
+}
+
+/* ============================================================
+   主题：只换主色与氛围光，不动表面、文字和状态色。
+   在 <html data-theme="..."> 上切换；默认玫瑰。
+   ============================================================ */
+:root[data-theme="amber"] {
+  --accent: #f0b072;
+  --accent-hi: #ffd09b;
+  --accent-lo: #c4854a;
+  --accent-rgb: 240 176 114;
+  --glow-a-rgb: 240 176 114;
+  --glow-b-rgb: 255 126 96;
+  --glow-c-rgb: 170 150 255;
+}
+:root[data-theme="coral"] {
+  --accent: #ff8f6b;
+  --accent-hi: #ffb59a;
+  --accent-lo: #cc6a49;
+  --accent-rgb: 255 143 107;
+  --glow-a-rgb: 255 143 107;
+  --glow-b-rgb: 255 110 150;
+  --glow-c-rgb: 140 160 255;
+}
+:root[data-theme="jade"] {
+  --accent: #5fd3a8;
+  --accent-hi: #8ae7c4;
+  --accent-lo: #3ba881;
+  --accent-rgb: 95 211 168;
+  --glow-a-rgb: 95 211 168;
+  --glow-b-rgb: 90 180 255;
+  --glow-c-rgb: 240 200 120;
+}
+:root[data-theme="azure"] {
+  --accent: #6fa8ff;
+  --accent-hi: #a3c8ff;
+  --accent-lo: #4b7fd1;
+  --accent-rgb: 111 168 255;
+  --glow-a-rgb: 111 168 255;
+  --glow-b-rgb: 160 120 255;
+  --glow-c-rgb: 90 210 200;
+}
+:root[data-theme="violet"] {
+  --accent: #a98bfa;
+  --accent-hi: #c9b4ff;
+  --accent-lo: #8163cf;
+  --accent-rgb: 169 139 250;
+  --glow-a-rgb: 169 139 250;
+  --glow-b-rgb: 255 120 180;
+  --glow-c-rgb: 110 180 255;
 }

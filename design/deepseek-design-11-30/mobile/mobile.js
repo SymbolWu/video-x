@@ -3,6 +3,7 @@ import {
   filmById, personById, seriesById, personFilms,
 } from "../assets/js/data.js";
 import { icon, mountScene, parseHash, go, toast, esc, fmtDate } from "../assets/js/ui.js";
+import { applyTheme, themeSwatchesHTML } from "../assets/js/theme.js";
 
 mountScene();
 
@@ -323,6 +324,11 @@ function viewProfile() {
       <div class="set-row">${icon("wifi", "ic-16")} 仅局域网播放<span class="v">关闭</span></div>
       <div class="set-row">${icon("shield", "ic-16")} 管理端<span class="v">在浏览器中打开</span></div>
     </div>
+    <div class="m-head"><h2>外观</h2></div>
+    <div class="set-list" style="padding:11px 12px">
+      <div style="font-size:10px;letter-spacing:.06em;color:var(--text-4);margin-bottom:8px">主题色 · 影响强调与氛围光</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${themeSwatchesHTML()}</div>
+    </div>
     <div class="m-head"><h2>关于</h2></div>
     <div class="set-list">
       <div class="set-row">${icon("info", "ic-16")} 版本<span class="v">0.9.4</span></div>
@@ -468,6 +474,11 @@ function render() {
 }
 
 document.addEventListener("click", (event) => {
+  const chip = event.target.closest("[data-theme-id]");
+  if (chip) {
+    applyTheme(chip.dataset.themeId);
+    return;
+  }
   const el = event.target.closest("[data-act]");
   if (!el) return;
   const act = el.dataset.act;
