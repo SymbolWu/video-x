@@ -666,8 +666,12 @@ function filmCount(name) {
 }
 
 /* ---------- 路由与交互 ---------- */
+let lastRoute = "";
 function render() {
   const { name, id } = parseHash();
+  const routeKey = name + "/" + id;
+  const changed = routeKey !== lastRoute;
+  lastRoute = routeKey;
   let html;
   if (name === "ingest" || name === "") html = viewIngest();
   else if (name === "media") html = id ? viewMediaEdit(id) : viewMedia();
@@ -681,6 +685,14 @@ function render() {
   else html = viewIngest();
   app.innerHTML = html + drawerHTML() + dialogHTML();
   document.querySelector(".content")?.scrollTo({ top: 0 });
+  if (changed) {
+    const content = document.querySelector(".content");
+    if (content) {
+      content.classList.remove("view-enter");
+      void content.offsetWidth;
+      content.classList.add("view-enter");
+    }
+  }
 }
 
 document.addEventListener("click", (event) => {

@@ -20,6 +20,7 @@
 | `mobile-player.jpg` | 移动端 · 播放器 | 393 × 852 |
 | `detail-tabbar.jpg` | 移动端底栏细节（2× 渲染裁切） | 393 × 852 @2x |
 | `detail-film-head.jpg` | 观看端详情页头部细节（2× 渲染裁切） | 1440 × 900 @2x |
+| `detail-player-idle.jpg` | 播放器 2.6 s 无操作后控件自动隐藏 | 1440 × 900 |
 
 复现：
 

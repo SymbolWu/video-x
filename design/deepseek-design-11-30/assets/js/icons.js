@@ -1,6 +1,6 @@
 // 统一图标集：24 网格、1.6 描边、圆头圆角。集中注入一次 <symbol>，页面里只写 <svg><use/></svg>。
 const P = {
-  play: "M8 5.2v13.6L19 12z",
+  play: "M8.6 5.4v13.2L19.4 12z",
   pause: "M9 5v14M15 5v14",
   stop: "M7 7h10v10H7z",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16",
@@ -84,8 +84,14 @@ const P = {
   grip: "M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01",
 };
 
+// 面状图标：播放三角、实心圆点之类，描边在 12px 下会糊，直接填色
+const SOLID = new Set(["play", "stop"]);
 const sprite = Object.entries(P)
-  .map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`)
+  .map(([k, d]) =>
+    SOLID.has(k)
+      ? `<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${d}" fill="currentColor" stroke="none"/></symbol>`
+      : `<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`,
+  )
   .join("");
 
 export function mountIcons() {

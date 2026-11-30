@@ -71,7 +71,10 @@ const posterCard = (f) => {
     </div>
     <div class="pcard-meta">
       <h4 class="ellipsis">${esc(f.title)}</h4>
-      <p>${f.year} <i class="sep">·</i> ${esc(f.category)} ${f.seen ? '<i class="sep">·</i> 已看' : ""}</p>
+      <p>
+        <span>${f.year}</span><i class="sep-dot"></i><span>${esc(f.category)}</span>
+        ${f.seen ? '<i class="sep-dot"></i><span>已看</span>' : ""}
+      </p>
     </div>
   </article>`;
 };
@@ -591,6 +594,7 @@ function viewPlayer(id) {
     state.player.pct = Math.max(0, Math.min(100, ((event.clientX - r.left) / r.width) * 100));
     fill.style.width = state.player.pct + "%";
   });
+  initPlayerIdle(document.querySelector(".player"));
 }
 
 /* ---------- 搜索 ---------- */
@@ -756,15 +760,47 @@ document.addEventListener("keydown", (event) => {
 });
 
 /* ---------- 路由 ---------- */
+let idleCleanup = null;
+function initPlayerIdle(root) {
+  let timer;
+  const hide = () => {
+    if (root.querySelector(".p-queue[data-open]")) return;
+    root.classList.add("idle");
+  };
+  const show = () => {
+    root.classList.remove("idle");
+    clearTimeout(timer);
+    timer = setTimeout(hide, 2600);
+  };
+  const onMove = () => show();
+  const onKey = () => show();
+  root.addEventListener("pointermove", onMove);
+  root.addEventListener("pointerdown", onMove);
+  window.addEventListener("keydown", onKey);
+  show();
+  idleCleanup = () => {
+    clearTimeout(timer);
+    root.removeEventListener("pointermove", onMove);
+    root.removeEventListener("pointerdown", onMove);
+    window.removeEventListener("keydown", onKey);
+  };
+}
+
 function cleanup() {
   if (state.timer) clearInterval(state.timer);
   state.timer = null;
+  idleCleanup?.();
+  idleCleanup = null;
   state.player = null;
   body.classList.remove("playing");
 }
+let lastRoute = "";
 function render() {
   cleanup();
   const { name, id } = parseHash();
+  const routeKey = name + "/" + id;
+  const changed = routeKey !== lastRoute;
+  lastRoute = routeKey;
   const scroll = document.getElementById("scroll");
   if (name === "discover" || name === "") viewDiscover();
   else if (name === "library") viewLibrary(id === "people" ? "people" : id === "series" ? "series" : "films");
@@ -775,6 +811,11 @@ function render() {
   else if (name === "player") viewPlayer(id);
   else viewDiscover();
   if (name !== "player") window.scrollTo({ top: 0, behavior: "instant" });
+  if (changed && name !== "player") {
+    view.classList.remove("view-enter");
+    void view.offsetWidth;
+    view.classList.add("view-enter");
+  }
 }
 window.addEventListener("hashchange", render);
 render();

@@ -344,9 +344,11 @@ body {
 
 /* 海报网格 */
 .m-grid {
+  --col-gap: 8px;
+  --row-gap: 15px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 8px;
+  gap: var(--row-gap) var(--col-gap);
 }
 .m-card {
   position: relative;
@@ -769,6 +771,33 @@ body {
 }
 .m-player .m-player-top {
   padding-top: 52px;
+}
+.m-player-top,
+.m-controls,
+.m-center {
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
+}
+.m-player.idle {
+  cursor: none;
+}
+.m-player.idle .m-player-top,
+.m-player.idle .m-center {
+  opacity: 0;
+  pointer-events: none;
+}
+.m-player.idle .m-controls {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-player-top,
+  .m-controls,
+  .m-center {
+    transition: none;
+  }
 }
 .m-player .stage-img {
   position: absolute;

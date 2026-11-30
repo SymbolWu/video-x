@@ -105,11 +105,12 @@ svg {
 }
 
 /* ---------- 图标 ---------- */
+/* 图标：24 栅格，描边随显示尺寸反向补偿，保证 12–24px 的视觉重量一致 */
 .ic {
   width: 16px;
   height: 16px;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
   fill: none;
@@ -118,18 +119,37 @@ svg {
 .ic-12 {
   width: 12px;
   height: 12px;
+  stroke-width: 2;
+}
+.ic-14 {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.85;
+}
+.ic-16 {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.7;
 }
 .ic-18 {
   width: 18px;
   height: 18px;
+  stroke-width: 1.55;
 }
 .ic-20 {
   width: 20px;
   height: 20px;
+  stroke-width: 1.5;
 }
 .ic-24 {
   width: 24px;
   height: 24px;
+  stroke-width: 1.4;
+}
+/* 播放这类“面”图标用实心，避免小尺寸下描边糊成一团 */
+.ic-solid {
+  fill: currentColor;
+  stroke: none;
 }
 
 /* ---------- 排版工具 ---------- */
@@ -622,6 +642,24 @@ svg {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.view-enter {
+  animation: view-in 180ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .view-enter {
+    animation: none;
   }
 }
 .sr-only {

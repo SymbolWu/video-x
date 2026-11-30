@@ -388,10 +388,36 @@ function sheetHTML() {
 }
 
 /* ---------- 路由 ---------- */
+let idleCleanup = null;
+function initPlayerIdle(root) {
+  let timer;
+  const hide = () => root.classList.add("idle");
+  const show = () => {
+    root.classList.remove("idle");
+    clearTimeout(timer);
+    timer = setTimeout(hide, 2600);
+  };
+  const onMove = () => show();
+  root.addEventListener("pointermove", onMove);
+  root.addEventListener("pointerdown", onMove);
+  show();
+  idleCleanup = () => {
+    clearTimeout(timer);
+    root.removeEventListener("pointermove", onMove);
+    root.removeEventListener("pointerdown", onMove);
+  };
+}
+
+let lastRoute = "";
 function render() {
   if (state.timer) clearInterval(state.timer);
   state.timer = null;
+  idleCleanup?.();
+  idleCleanup = null;
   const { name, id } = parseHash();
+  const routeKey = name + "/" + id;
+  const changed = routeKey !== lastRoute;
+  lastRoute = routeKey;
   let content;
   let active = "discover";
   let immersive = false;
@@ -407,6 +433,11 @@ function render() {
 
   scroll.innerHTML = content + sheetHTML();
   scroll.scrollTop = 0;
+  if (changed && !immersive) {
+    scroll.classList.remove("view-enter");
+    void scroll.offsetWidth;
+    scroll.classList.add("view-enter");
+  }
   tabbar.innerHTML = tabbarHTML(active);
   tabbar.style.display = immersive ? "none" : "";
   document.getElementById("screen").classList.toggle("immersive", immersive);
@@ -433,6 +464,7 @@ function render() {
       state.playing = !state.playing;
       toggle.innerHTML = icon(state.playing ? "pause" : "play", "ic-24");
     });
+    initPlayerIdle(document.querySelector(".m-player"));
   }
 }
 
