@@ -1,0 +1,172 @@
+/* video—x · DeepSeek Design 11-30
+   Token 只描述语义，不绑定具体页面。所有客户端共用这一份。 */
+
+:root {
+  color-scheme: dark;
+
+  /* 面 */
+  --bg: #08090c;
+  --bg-deep: #050609;
+  --surface-1: #0d0f14;
+  --surface-2: #13161d;
+  --surface-3: #1a1e27;
+  --surface-4: #232833;
+  --line-1: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --line-3: rgba(255, 255, 255, 0.2);
+
+  /* 字 */
+  --text-1: #f4f5f8;
+  --text-2: #bcc2ce;
+  --text-3: #9aa2b1;
+  --text-4: #7b8494;
+
+  /* 色 */
+  --accent: #ff7096;
+  --accent-hi: #ffa0b8;
+  --accent-lo: #c94d70;
+  --accent-rgb: 255 112 150;
+  --accent-wash: rgb(var(--accent-rgb) / 0.12);
+  /* 氛围光跟着主色走，换主题时背景也轻微变色 */
+  --glow-a-rgb: 255 112 150;
+  --glow-b-rgb: 142 166 255;
+  --glow-c-rgb: 243 181 122;
+  --ice: #8ea6ff;
+  --ice-wash: rgba(142, 166, 255, 0.12);
+  --amber: #f3b57a;
+  --amber-wash: rgba(243, 181, 122, 0.12);
+  --mint: #6fd7b5;
+  --mint-wash: rgba(111, 215, 181, 0.12);
+  --danger: #ff8f86;
+  --danger-wash: rgba(255, 143, 134, 0.12);
+
+  /* 玻璃材质：三档，只用于界面层（导航、工具条、浮层），不铺在密集表格上 */
+  --mat-1: rgba(22, 25, 33, 0.58);
+  --mat-2: rgba(20, 23, 30, 0.7);
+  --mat-3: rgba(16, 18, 24, 0.82);
+  --blur-1: blur(14px);
+  --blur-2: blur(26px);
+  --blur-3: blur(40px);
+
+  /* 阴影 */
+
+  /* 形状 */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* 间距：4 的倍数，紧凑区段用 2 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  /* 字阶：11 起，最长用的正文是 13 */
+  --font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-num: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-17: 17px;
+  --fs-22: 22px;
+  --fs-28: 28px;
+  --fs-36: 36px;
+  --lh-tight: 1.18;
+  --lh-body: 1.6;
+
+  /* 动效 */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 340ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 1ms;
+    --dur-2: 1ms;
+    --dur-3: 1ms;
+  }
+}
+
+/* ============================================================
+   主题：只换主色与氛围光，不动表面、文字和状态色。
+   在 <html data-theme="..."> 上切换；默认玫瑰。
+   ============================================================ */
+:root[data-theme="amber"] {
+  --accent: #f0b072;
+  --accent-hi: #ffd09b;
+  --accent-lo: #c4854a;
+  --accent-rgb: 240 176 114;
+  --glow-a-rgb: 240 176 114;
+  --glow-b-rgb: 255 126 96;
+  --glow-c-rgb: 170 150 255;
+}
+:root[data-theme="coral"] {
+  --accent: #ff8f6b;
+  --accent-hi: #ffb59a;
+  --accent-lo: #cc6a49;
+  --accent-rgb: 255 143 107;
+  --glow-a-rgb: 255 143 107;
+  --glow-b-rgb: 255 110 150;
+  --glow-c-rgb: 140 160 255;
+}
+:root[data-theme="jade"] {
+  --accent: #5fd3a8;
+  --accent-hi: #8ae7c4;
+  --accent-lo: #3ba881;
+  --accent-rgb: 95 211 168;
+  --glow-a-rgb: 95 211 168;
+  --glow-b-rgb: 90 180 255;
+  --glow-c-rgb: 240 200 120;
+}
+:root[data-theme="azure"] {
+  --accent: #6fa8ff;
+  --accent-hi: #a3c8ff;
+  --accent-lo: #4b7fd1;
+  --accent-rgb: 111 168 255;
+  --glow-a-rgb: 111 168 255;
+  --glow-b-rgb: 160 120 255;
+  --glow-c-rgb: 90 210 200;
+}
+:root[data-theme="violet"] {
+  --accent: #a98bfa;
+  --accent-hi: #c9b4ff;
+  --accent-lo: #8163cf;
+  --accent-rgb: 169 139 250;
+  --glow-a-rgb: 169 139 250;
+  --glow-b-rgb: 255 120 180;
+  --glow-c-rgb: 110 180 255;
+}
+/* 打印：把语义色换成浅色，保证纸面可读 */
+@media print {
+  :root {
+    --bg: #ffffff;
+    --bg-deep: #ffffff;
+    --surface-1: #ffffff;
+    --surface-2: #ffffff;
+    --surface-3: #ffffff;
+    --surface-4: #ffffff;
+    --text-1: #111111;
+    --text-2: #333333;
+    --text-3: #555555;
+    --text-4: #666666;
+    --line-1: rgba(0, 0, 0, 0.12);
+    --line-2: rgba(0, 0, 0, 0.22);
+    --line-3: rgba(0, 0, 0, 0.3);
+    --accent: #c2185b;
+    --accent-hi: #d81b60;
+    --accent-lo: #ad1457;
+    --accent-rgb: 194 24 91;
+  }
+}
