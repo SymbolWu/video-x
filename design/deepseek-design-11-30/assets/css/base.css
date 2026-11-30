@@ -209,37 +209,32 @@ svg {
   height: 34px;
   padding: 0 14px;
   border-radius: var(--r-sm);
-  border: 1px solid var(--line-2);
-  background: rgba(255, 255, 255, 0.035);
+  border: 0;
+  background: rgba(255, 255, 255, 0.07);
   color: var(--text-1);
   font-size: var(--fs-13);
   font-weight: 500;
   white-space: nowrap;
-  transition:
-    background var(--dur-1) var(--ease-out),
-    border-color var(--dur-1) var(--ease-out),
-    transform var(--dur-1) var(--ease-out),
-    box-shadow var(--dur-2) var(--ease-out);
+  transition: background var(--dur-1) var(--ease-out);
 }
 .btn:hover {
-  background: rgba(255, 255, 255, 0.075);
-  border-color: var(--line-3);
+  background: rgba(255, 255, 255, 0.12);
 }
 .btn:active {
-  transform: translateY(1px);
+  background: rgba(255, 255, 255, 0.16);
 }
 .btn-primary {
-  border-color: transparent;
-  background: linear-gradient(180deg, var(--accent), var(--accent-lo));
+  background: var(--accent);
   color: #2a0b14;
   font-weight: 650;
-  box-shadow: 0 10px 26px -16px rgb(var(--accent-rgb) / 0.8);
 }
 .btn-primary:hover {
-  background: linear-gradient(180deg, var(--accent-hi), var(--accent));
+  background: var(--accent-hi);
+}
+.btn-primary:active {
+  background: var(--accent-lo);
 }
 .btn-ghost {
-  border-color: transparent;
   background: transparent;
   color: var(--text-2);
 }

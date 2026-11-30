@@ -458,9 +458,8 @@ body {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
+  background: #fff;
   color: #17111a;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
   transition: transform var(--dur-2) var(--ease-spring);
 }
 .pcard-hover .mini-play:hover {
@@ -472,11 +471,8 @@ body {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(18, 20, 27, 0.72);
   color: #fff;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 .pcard-progress {
   position: absolute;
@@ -1363,11 +1359,10 @@ body {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.94);
+  background: #fff;
   color: #120d13;
   display: grid;
   place-items: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 .p-play:hover {
   background: #fff;
