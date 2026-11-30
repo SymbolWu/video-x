@@ -1439,9 +1439,9 @@ body {
   overflow: hidden;
   animation: rise var(--dur-2) var(--ease-spring);
   /* 面板本身更透，靠 40px 模糊把下面的海报糊开 */
-  background-color: rgba(14, 17, 23, 0.4);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  backdrop-filter: blur(22px) saturate(140%);
+  background-color: rgba(14, 17, 23, 0.5);
+  -webkit-backdrop-filter: blur(64px) saturate(130%);
+  backdrop-filter: blur(64px) saturate(130%);
   border-color: rgba(255, 255, 255, 0.18);
 }
 .cmdk-input {
