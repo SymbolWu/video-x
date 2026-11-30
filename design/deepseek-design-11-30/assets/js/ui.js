@@ -6,9 +6,7 @@ export { icon };
 export const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-export const starRow = (n = 0) => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
 export const fmtDate = (iso) => (iso ? iso.replaceAll("-", ".").slice(5) : "");
-export const percent = (n) => `${Math.round(n)}%`;
 
 /* ---------- 背景层 ---------- */
 export function mountScene() {
@@ -91,11 +89,6 @@ export function menu(trigger, html, { align = "end", width } = {}) {
   box.style.left = (align === "end" ? Math.max(8, r.right - w) : r.left) + "px";
   trigger.setAttribute("data-menu-open", "");
   openMenu = box;
-}
-
-/* ---------- 滚动条位置稳定的滚动容器 ---------- */
-export function scrollTopReset(el) {
-  el?.scrollTo({ top: 0 });
 }
 
 /* ---------- 数字/文本 ---------- */

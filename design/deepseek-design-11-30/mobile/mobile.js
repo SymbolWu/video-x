@@ -327,7 +327,7 @@ function viewProfile() {
     <div class="m-head"><h2>外观</h2></div>
     <div class="set-list" style="padding:11px 12px">
       <div style="font-size:10px;letter-spacing:.06em;color:var(--text-4);margin-bottom:8px">主题色 · 影响强调与氛围光</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">${themeSwatchesHTML()}</div>
+      <div class="theme-chips">${themeSwatchesHTML()}</div>
     </div>
     <div class="m-head"><h2>关于</h2></div>
     <div class="set-list">

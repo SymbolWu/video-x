@@ -926,6 +926,34 @@ body {
 }
 
 @media (max-width: 1180px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1120px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) 292px;
+  }
+  /* 队列在窄屏先让出“更新”与行尾菜单，保证文件名与匹配度不被截断 */
+  .queue-table th:nth-child(5),
+  .queue-table td:nth-child(5),
+  .queue-table th:nth-child(6),
+  .queue-table td:nth-child(6) {
+    display: none;
+  }
+  .queue-table th,
+  .queue-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .queue-table .score .bar {
+    width: 36px;
+  }
+}
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: 168px minmax(0, 1fr);
+  }
   .split,
   .split.wide-right,
   .editor-grid {
@@ -935,7 +963,45 @@ body {
   .side-sticky {
     position: static;
   }
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .content {
+    padding: 14px 14px 32px;
+  }
+  .media-toolbar {
+    flex-wrap: wrap;
+  }
+  .media-toolbar .search-field {
+    width: 100%;
+  }
+  .chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+  .media-table th:nth-child(7),
+  .media-table td:nth-child(7),
+  .media-table th:nth-child(9),
+  .media-table td:nth-child(9) {
+    display: none;
+  }
+  .title-cell strong,
+  .title-cell span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* 主题入口在管理端放到内容区左下，避免压住检视面板的主按钮 */
+[data-app="admin"] .theme-dock {
+  left: calc(184px + 14px);
+  right: auto;
+}
+@media (max-width: 900px) {
+  [data-app="admin"] .theme-dock {
+    left: calc(168px + 12px);
+    bottom: 12px;
   }
 }

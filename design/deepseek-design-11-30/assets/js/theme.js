@@ -79,6 +79,23 @@ export function mountThemeDock() {
     close();
     btn.focus();
   });
+  panel.addEventListener("keydown", (event) => {
+    const rows = [...panel.querySelectorAll(".theme-row")];
+    const index = rows.indexOf(document.activeElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      rows[(index + 1 + rows.length) % rows.length].focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      rows[(index - 1 + rows.length) % rows.length].focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      rows[0].focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      rows[rows.length - 1].focus();
+    }
+  });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !panel.hidden) {
       close();

@@ -641,6 +641,21 @@ function openCmdk() {
         close();
       }
     }
+    if (e.key === "Tab") {
+      const items = [...cmd.querySelectorAll("a[href], input, button")].filter(
+        (el) => el.offsetParent !== null,
+      );
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
   };
   document.addEventListener("keydown", onKey);
   cmd.addEventListener("click", (e) => {

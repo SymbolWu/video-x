@@ -219,7 +219,7 @@
   position: fixed;
   right: 18px;
   bottom: 18px;
-  z-index: 95;
+  z-index: 55;
   display: grid;
   justify-items: end;
 }

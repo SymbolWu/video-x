@@ -229,6 +229,7 @@ function viewMedia() {
           <th style="width:36px"></th>
         </tr></thead>
         <tbody>
+          ${rows.length === 0 ? `<tr><td colspan="10" style="padding:0"><div class="empty" style="border:0;border-radius:0">${icon("search", "ic-20")}<div>没有匹配的影片<br /><button class="btn btn-sm" style="margin-top:8px" data-act="media-reset">清除筛选</button></div></div></td></tr>` : ""}
           ${rows.map((f) => `
             <tr data-act="open-media" data-id="${f.id}" style="cursor:pointer">
               <td data-act="select-row" data-id="${f.id}"><span class="checkbox" aria-checked="${state.selected.has(f.id)}">${icon("check", "ic-12")}</span></td>
@@ -686,6 +687,15 @@ function render() {
   else html = viewIngest();
   app.innerHTML = html + drawerHTML() + dialogHTML();
   document.querySelector(".content")?.scrollTo({ top: 0 });
+  // 表格语义与图标按钮的可读名称
+  document.querySelectorAll(".table th:not([scope])").forEach((th) => th.setAttribute("scope", "col"));
+  document.querySelectorAll("button.icon-btn:not([aria-label])").forEach((btn) => {
+    btn.setAttribute("aria-label", btn.dataset.text || "更多操作");
+  });
+  document.querySelectorAll("img:not([loading])").forEach((img) => {
+    img.loading = "lazy";
+    img.decoding = "async";
+  });
   if (changed) {
     const content = document.querySelector(".content");
     if (content) {
@@ -723,6 +733,11 @@ document.addEventListener("click", (event) => {
   }
   if (act === "media-cat") {
     state.mediaCat = el.dataset.cat;
+    return render();
+  }
+  if (act === "media-reset") {
+    state.mediaQ = "";
+    state.mediaCat = "全部";
     return render();
   }
   if (act === "media-view") {

@@ -1621,9 +1621,11 @@ body {
     font-size: 11.5px;
   }
   .feature-row,
-  .col-grid,
-  .cast-row {
+  .col-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cast-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .disc-side {
     grid-template-columns: minmax(0, 1fr);
@@ -1648,6 +1650,18 @@ body {
   .detail-head {
     grid-template-columns: 116px minmax(0, 1fr);
     gap: 14px;
+  }
+  .detail-poster .under {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .detail-poster .under .btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0 6px;
+  }
+  .detail-actions {
+    flex-wrap: wrap;
   }
   .detail-info h1 {
     font-size: var(--fs-22);

@@ -3,7 +3,6 @@
 
 const P = (id) => `../assets/media/${id}-poster.jpg`;
 const B = (id) => `../assets/media/${id}-backdrop.jpg`;
-const A = (id) => `../assets/media/person-${id}.jpg`;
 
 export const people = [
   { id: "1190668", name: "提莫西·查拉梅", en: "Timothée Chalamet", favorite: true },
