@@ -2,10 +2,9 @@ import {
   films, people, series, collections, categories, tagGroups, intake, jobs, volumes, system, activity, stats,
   filmById, personById, personFilms, seriesById,
 } from "../assets/js/data.js";
-import { icon, mountScene, initSheen, parseHash, go, toast, menu, closeMenu, esc, fmtDate } from "../assets/js/ui.js";
+import { icon, mountScene, parseHash, go, toast, menu, closeMenu, esc, fmtDate } from "../assets/js/ui.js";
 
 mountScene();
-initSheen();
 
 const app = document.getElementById("app");
 const state = {
@@ -81,7 +80,7 @@ const pageHead = (title, sub, actions = "") => `
   </div>`;
 
 const statTile = (k, ic, v, unit, note) => `
-  <div class="stat-tile mat" data-sheen>
+  <div class="stat-tile mat">
     <div class="k">${icon(ic, "ic-12")}${k}</div>
     <div class="v"><b>${v}</b><span>${unit}</span></div>
     <div class="spark">${note}</div>
@@ -145,7 +144,7 @@ function viewIngest() {
       </div>
     </div>
 
-    <aside class="inspector mat mat-panel" data-sheen>
+    <aside class="inspector mat mat-panel">
       <div class="who">
         <img src="${item.poster}" alt="" />
         <div>

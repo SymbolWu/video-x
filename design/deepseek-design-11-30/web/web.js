@@ -2,10 +2,9 @@ import {
   films, people, series, collections, categories, stats,
   filmById, personById, seriesById, personFilms, continueWatching, recentlyAdded,
 } from "../assets/js/data.js";
-import { icon, mountScene, initSheen, parseHash, go, toast, menu, closeMenu, esc, fmtDate } from "../assets/js/ui.js";
+import { icon, mountScene, parseHash, go, toast, menu, closeMenu, esc, fmtDate } from "../assets/js/ui.js";
 
 mountScene();
-initSheen();
 
 const state = {
   tab: "films",
@@ -147,7 +146,7 @@ function viewDiscover() {
     </div>
 
     <aside class="disc-side">
-      <div class="side-card mat mat-panel" data-sheen>
+      <div class="side-card mat mat-panel">
         <h3>${icon("layers", "ic-12")} 接着看一个系列</h3>
         <a class="series-mini" href="#/series/${spider.id}">
           <div class="series-stack">
@@ -163,7 +162,7 @@ function viewDiscover() {
         </a>
       </div>
 
-      <div class="side-card mat mat-panel" data-sheen>
+      <div class="side-card mat mat-panel">
         <h3>${icon("users", "ic-12")} 最近收藏的演员</h3>
         <div class="people-list">
           ${favPeople.map((p) => `
@@ -175,7 +174,7 @@ function viewDiscover() {
         </div>
       </div>
 
-      <div class="side-card mat mat-panel" data-sheen>
+      <div class="side-card mat mat-panel">
         <h3>${icon("database", "ic-12")} 片库概览</h3>
         <div class="stat-row">
           <div><b>${stats.films}</b><span>影片</span></div>
@@ -226,7 +225,7 @@ function viewLibrary(kind = "films") {
     <h1>片库</h1>
     <span class="sub">${films.length} 部影片 · ${people.length} 位人物 · ${series.length} 个系列</span>
   </div>
-  <div class="lib-toolbar mat" data-sheen>
+  <div class="lib-toolbar mat">
     <div class="lib-row">
       <div class="tabs" role="tablist">
         <a href="${tabHref("films")}" role="tab" ${kind === "films" ? 'aria-current="page"' : ""}>影片</a>
@@ -344,7 +343,7 @@ function viewFilm(id) {
             ${f.subtitles.map((s) => `<span class="badge badge-ice">${esc(s)} 字幕</span>`).join("")}
           </div>
         </div>
-        <aside class="detail-side mat mat-panel" data-sheen>
+        <aside class="detail-side mat mat-panel">
           <h3>播放版本</h3>
           ${f.editions.map((e) => `
             <div class="edition" role="radio" aria-checked="${e.id === ed.id}" data-act="edition" data-id="${f.id}" data-ed="${e.id}" tabindex="0">
@@ -431,7 +430,7 @@ function viewSeries(id) {
             <span class="btn btn-ghost">续播定位到《${esc(next.title)}》</span>
           </div>
         </div>
-        <aside class="detail-side mat mat-panel" data-sheen>
+        <aside class="detail-side mat mat-panel">
           <h3>系列进度</h3>
           <div class="meter" style="height:5px"><i style="width:${(items.filter((f) => f.seen).length / items.length) * 100}%"></i></div>
           <div class="row" style="justify-content:space-between;margin-top:8px;font-size:11px;color:var(--text-3)">

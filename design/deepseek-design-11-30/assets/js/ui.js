@@ -23,21 +23,6 @@ export function mountScene() {
   document.body.style.position = "relative";
 }
 
-/* ---------- 指针柔光：给所有 .mat[data-sheen] 一块随鼠标移动的高光 ---------- */
-export function initSheen() {
-  document.addEventListener(
-    "pointermove",
-    (event) => {
-      const el = event.target.closest?.(".mat[data-sheen]");
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${event.clientX - r.left}px`);
-      el.style.setProperty("--my", `${event.clientY - r.top}px`);
-    },
-    { passive: true },
-  );
-}
-
 /* ---------- 路由：#/film/dune2?from=library ---------- */
 export function parseHash() {
   const raw = location.hash.replace(/^#\/?/, "");

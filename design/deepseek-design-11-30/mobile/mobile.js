@@ -2,10 +2,9 @@ import {
   films, people, series, collections, continueWatching, recentlyAdded, stats,
   filmById, personById, seriesById, personFilms,
 } from "../assets/js/data.js";
-import { icon, mountScene, initSheen, parseHash, go, toast, esc, fmtDate } from "../assets/js/ui.js";
+import { icon, mountScene, parseHash, go, toast, esc, fmtDate } from "../assets/js/ui.js";
 
 mountScene();
-initSheen();
 
 const scroll = document.getElementById("scroll");
 const tabbar = document.getElementById("tabbar");
@@ -262,7 +261,7 @@ function viewPlayer(id) {
     <div class="m-center">
       <button id="m-toggle" aria-label="暂停">${icon("pause", "ic-24")}</button>
     </div>
-    <div class="m-controls mat mat-sheet" data-sheen>
+    <div class="m-controls mat mat-sheet">
       <div class="m-seek"><div class="track"><div class="fill" id="m-fill" style="width:${state.pct}%"></div></div></div>
       <div class="m-crow">
         <span class="tm"><b id="m-now">${stamp(now)}</b> / ${stamp(total)}</span>

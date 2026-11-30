@@ -106,27 +106,27 @@
         <div class="specimens">
           <div class="specimen">
             <div class="behind"></div>
-            <div class="demo-glass mat mat-panel" style="backdrop-filter: blur(12px) saturate(150%); background-color: rgba(18,21,28,0.42)">
+            <div class="demo-glass mat" style="backdrop-filter: blur(40px); background-color: rgba(16,18,24,0.82)">
               <b>导航与工具条</b>
-              <em>blur(40px) · saturate(180%)</em>
+              <em>blur(40px) · 底色 82%</em>
             </div>
             <strong>chrome</strong>
             <span>rail / toolbar / 播放控件</span>
           </div>
           <div class="specimen">
             <div class="behind"></div>
-            <div class="demo-glass mat mat-panel" style="backdrop-filter: blur(24px) saturate(165%); background-color: rgba(18,21,28,0.42)">
+            <div class="demo-glass mat" style="backdrop-filter: blur(26px); background-color: rgba(20,23,30,0.7)">
               <b>浮层与检视面板</b>
-              <em>blur(26px) · saturate(165%)</em>
+              <em>blur(26px) · 底色 70%</em>
             </div>
             <strong>panel</strong>
             <span>popover / inspector / drawer</span>
           </div>
           <div class="specimen">
             <div class="behind"></div>
-            <div class="demo-glass mat mat-panel" style="backdrop-filter: blur(40px) saturate(180%); background-color: rgba(18,21,28,0.42)">
+            <div class="demo-glass mat" style="backdrop-filter: blur(40px); background-color: rgba(15,17,22,0.88)">
               <b>底部面板与弹窗</b>
-              <em>blur(40px) · saturate(180%)</em>
+              <em>blur(40px) · 底色 88%</em>
             </div>
             <strong>sheet</strong>
             <span>mobile sheet / dialog / cmdk</span>
@@ -197,8 +197,8 @@
             <p>导航、工具条、检视面板、播放控件、手机底栏用玻璃；表格、表单、长文用实色表面。模糊层最多三档，统一 <code>--blur-1/2/3</code>。</p>
           </div>
           <div class="rule">
-            <b>镜面靠一层 1 px 高光</b>
-            <p>“液态”来自边缘高光、内阴影与指针跟随的柔光，而不是满屏发光。关闭动画或降低透明度后，层级与对比仍然成立。</p>
+            <b>毛玻璃只靠模糊与底色</b>
+            <p>没有镜面勾边、内高光和指针柔光。半透明底色 + 背景模糊 + 1 px 描边 + 外阴影；关闭模糊时退为实色，层级与对比仍然成立。</p>
           </div>
         </div>
       </section>

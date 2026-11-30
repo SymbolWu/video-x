@@ -6,7 +6,7 @@
 
 - Apple 在 2025 年把 Liquid Glass 描述为一种“让内容更突出”的材质，控件浮在内容之上、随上下文折射周围颜色，而不是给整页加一层模糊。[Apple Newsroom](https://www.apple.com.cn/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/)、[WWDC25 · Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)
 - 工程侧的共识是：玻璃适合 chrome（导航、工具条、浮层），不适合长篇正文与密集表格；并且要准备 `@supports` 实色降级与 `prefers-reduced-motion` 处理。见 [glass materials 实践笔记](https://github.com/njrini99-code/helmv3/blob/1dd5562/.claude/skills/modern-saas-ui/references/glass-materials.md) 的 “premium vs vibe-coded” 对照。
-- 本项目的落地：三档材质（chrome / panel / sheet），表格与表单坐在实色表面；镜面靠 1 px 渐变勾边与内外阴影，而不是多层发光；指针柔光用 CSS 变量，不触发重排。
+- 本项目的落地：三档材质（chrome / panel / sheet），表格与表单坐在实色表面；材质只保留半透明底色、背景模糊、1 px 描边与外阴影，不做镜面勾边、内高光和指针跟随的柔光，也不做玻璃叠玻璃。
 
 ## 2 媒体库：密度、版本、续播
 

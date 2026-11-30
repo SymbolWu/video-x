@@ -1,9 +1,11 @@
 @import url("tokens.css");
 
 /* ============================================================
-   材质系统
-   玻璃只出现在界面层：导航、工具条、浮层、播放控件、手机 tab。
-   密集表格与表单坐在实色表面上，避免正文压在模糊背景上。
+   毛玻璃材质
+   只做三件事：半透明底色、背景模糊、1px 描边 + 外阴影。
+   不做镜面勾边、不做内高光、不做指针跟随的柔光。
+   玻璃只出现在界面层：导航、工具条、浮层、播放控件、手机底栏；
+   表格与表单继续用实色表面。
    ============================================================ */
 
 .app-bg {
@@ -22,7 +24,7 @@
   z-index: -1;
   pointer-events: none;
   filter: blur(46px) saturate(120%);
-  opacity: 0.5;
+  opacity: 0.42;
   overflow: hidden;
 }
 .aurora i {
@@ -77,29 +79,19 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.05;
+  opacity: 0.04;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ---------- 基础材质 ---------- */
+/* ---------- 毛玻璃 ---------- */
 .mat {
   position: relative;
   background-color: var(--mat-1);
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.055),
-    rgba(255, 255, 255, 0.012) 42%,
-    rgba(255, 255, 255, 0.028)
-  );
-  /* 边框透明：可见的那 1px 由 ::after 的渐变发丝边提供，避免出现两条线 */
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.095);
   -webkit-backdrop-filter: var(--blur-1);
   backdrop-filter: var(--blur-1);
-  box-shadow:
-    0 18px 48px -26px rgba(0, 0, 0, 0.9),
-    inset 0 9px 16px -14px rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.42);
+  box-shadow: 0 16px 40px -28px rgba(0, 0, 0, 0.85);
 }
 .mat-chrome {
   background-color: var(--mat-3);
@@ -112,100 +104,17 @@
   backdrop-filter: var(--blur-2);
 }
 .mat-sheet {
-  background-color: rgba(15, 17, 22, 0.86);
+  background-color: rgba(15, 17, 22, 0.88);
   -webkit-backdrop-filter: var(--blur-3);
   backdrop-filter: var(--blur-3);
-  box-shadow:
-    0 -20px 60px -20px rgba(0, 0, 0, 0.9),
-    inset 0 9px 18px -14px rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 -18px 50px -24px rgba(0, 0, 0, 0.9);
 }
 .mat-faint {
   background-color: rgba(255, 255, 255, 0.035);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: var(--inner-hi);
-}
-
-/* 镜面勾边：一圈随角度变化的高光，是“液态”质感的主要来源 */
-.mat::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.3),
-    rgba(255, 255, 255, 0.055) 22%,
-    rgba(255, 255, 255, 0.02) 62%,
-    rgba(255, 255, 255, 0.14)
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/* 指针跟随的柔光，只在悬停时出现 */
-.mat[data-sheen] {
-  --mx: 50%;
-  --my: 0%;
-}
-.mat[data-sheen]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    320px circle at var(--mx) var(--my),
-    rgba(255, 255, 255, 0.12),
-    transparent 62%
-  );
-  opacity: 0;
-  transition: opacity var(--dur-2) var(--ease-out);
-  pointer-events: none;
-}
-.mat[data-sheen]:hover::before {
-  opacity: 1;
-}
-
-/* 液态按钮：一层内高光 + 一层边缘光 */
-.liq {
-  position: relative;
-  isolation: isolate;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.07)),
-    rgba(24, 27, 35, 0.72);
-  -webkit-backdrop-filter: var(--blur-2);
-  backdrop-filter: var(--blur-2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -2px 6px rgba(0, 0, 0, 0.45),
-    0 10px 30px -16px rgba(0, 0, 0, 0.9);
-  transition:
-    transform var(--dur-2) var(--ease-spring),
-    box-shadow var(--dur-2) var(--ease-out),
-    background var(--dur-2) var(--ease-out);
-}
-.liq:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -2px 8px rgba(0, 0, 0, 0.45),
-    0 16px 40px -18px rgba(0, 0, 0, 0.95),
-    0 0 24px -8px rgba(255, 112, 150, 0.28);
-}
-.liq:active {
-  transform: translateY(0) scale(0.995);
 }
 
 /* ---------- 浮层 ---------- */
