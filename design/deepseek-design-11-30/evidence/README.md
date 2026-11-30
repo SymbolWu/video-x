@@ -18,6 +18,8 @@
 | `mobile-discover.jpg` | 移动端 · 发现 | 393 × 852 |
 | `mobile-film.jpg` | 移动端 · 影片详情 | 393 × 852 |
 | `mobile-player.jpg` | 移动端 · 播放器 | 393 × 852 |
+| `detail-tabbar.jpg` | 移动端底栏细节（2× 渲染裁切） | 393 × 852 @2x |
+| `detail-film-head.jpg` | 观看端详情页头部细节（2× 渲染裁切） | 1440 × 900 @2x |
 
 复现：
 

@@ -275,14 +275,15 @@ svg {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 20px;
-  padding: 0 7px;
+  min-height: 20px;
+  padding: 1px 7px;
   border-radius: var(--r-xs);
   border: 1px solid var(--line-2);
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-2);
   font-size: var(--fs-11);
   font-weight: 550;
+  line-height: 1.5;
   white-space: nowrap;
 }
 .badge-accent {

@@ -98,7 +98,7 @@ body {
   box-shadow: 0 0 10px var(--accent);
 }
 .rail a.item .ic {
-  color: var(--text-4);
+  color: var(--text-3);
 }
 .rail a.item[aria-current="page"] .ic {
   color: var(--accent-hi);
@@ -156,7 +156,7 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 16px;
+  padding: 0 18px;
   border-bottom: 1px solid var(--line-1);
   background-color: rgba(10, 12, 16, 0.66);
   -webkit-backdrop-filter: var(--blur-3);
@@ -280,6 +280,7 @@ body {
   font-size: 10px;
   letter-spacing: 0.06em;
   color: var(--text-3);
+  padding-right: 96px;
 }
 .stat-tile .v {
   display: flex;
@@ -299,9 +300,11 @@ body {
 }
 .stat-tile .spark {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
-  opacity: 0.5;
+  top: 12px;
+  right: 12px;
+  font-size: 10px;
+  color: var(--text-4);
+  font-family: var(--font-num);
 }
 
 .split {
@@ -421,12 +424,12 @@ body {
 }
 .field-row {
   display: grid;
-  grid-template-columns: 66px minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  gap: 10px;
   align-items: center;
-  padding: 7px 0;
+  padding: 7.5px 0;
   border-bottom: 1px dashed var(--line-1);
-  font-size: var(--fs-12);
+  font-size: 12.5px;
 }
 .field-row:last-child {
   border-bottom: 0;
@@ -434,6 +437,7 @@ body {
 .field-row .lab {
   color: var(--text-4);
   font-size: 10.5px;
+  letter-spacing: 0.02em;
 }
 .field-row .val {
   color: var(--text-1);

@@ -33,6 +33,7 @@ const NAV = [
 ];
 function renderTopbar(active) {
   topbar.innerHTML = `
+    <div class="topbar-in">
     <a class="logo" href="#/discover" aria-label="video—x 首页">
       video<b>—</b>x<small>私人影院</small>
     </a>
@@ -47,6 +48,7 @@ function renderTopbar(active) {
       </button>
       <button class="icon-btn" data-act="cast" aria-label="投屏">${icon("cast", "ic-18")}</button>
       <a class="me" href="#/collections"><span>我的</span><i class="avatar">W</i></a>
+    </div>
     </div>`;
 }
 
