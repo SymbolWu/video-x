@@ -41,7 +41,14 @@
       "summary": "保罗与契妮及弗雷曼人并肩前行。在沙漠星球的辽阔风沙中，他必须在个人情感与未知未来之间作出选择。",
       "addedOrder": 0,
       "watched": false,
-      "mockPlayback": true
+      "mockPlayback": true,
+      "chineseSubtitles": true,
+      "stills": [
+        "assets/media/dune2-backdrop.jpg",
+        "assets/media/dune2-still-2.jpg",
+        "assets/media/dune2-still-3.jpg",
+        "assets/media/dune2-still-4.jpg"
+      ]
     },
     {
       "id": "arrival",
@@ -64,7 +71,14 @@
       "summary": "神秘飞行器抵达地球后，一位语言学家尝试理解来访者的语言，也逐渐重新认识时间、记忆与选择。",
       "addedOrder": 1,
       "watched": false,
-      "mockPlayback": true
+      "mockPlayback": true,
+      "chineseSubtitles": false,
+      "sampleResolutions": [
+        "1080p"
+      ],
+      "stills": [
+        "assets/media/arrival-backdrop.jpg"
+      ]
     },
     {
       "id": "interstellar",
@@ -74,6 +88,7 @@
       "minutes": 169,
       "category": "科幻",
       "poster": "assets/media/interstellar-poster.jpg",
+      "collectionBackdrop": "assets/media/interstellar-collection.jpg",
       "source": "https://en.wikipedia.org/wiki/Interstellar_(film)",
       "progressMinutes": 94,
       "favorite": true,
@@ -84,6 +99,10 @@
       "mockPlayback": true,
       "actors": [
         "提莫西·查拉梅"
+      ],
+      "chineseSubtitles": true,
+      "sampleResolutions": [
+        "1080p"
       ]
     },
     {
@@ -102,7 +121,11 @@
       "backdrop": null,
       "addedOrder": 3,
       "mockPlayback": true,
-      "franchise": "银翼杀手"
+      "franchise": "银翼杀手",
+      "chineseSubtitles": false,
+      "sampleResolutions": [
+        "2160p"
+      ]
     },
     {
       "id": "budapest",
@@ -146,6 +169,7 @@
       "minutes": 106,
       "category": "剧情",
       "poster": "assets/media/past-lives-poster.jpg",
+      "collectionBackdrop": "assets/media/past-lives-collection.jpg",
       "source": "https://en.wikipedia.org/wiki/Past_Lives_(film)",
       "progressMinutes": 22,
       "favorite": false,
@@ -979,7 +1003,9 @@
         "dune2",
         "interstellar",
         "dune"
-      ]
+      ],
+      "gender": "male",
+      "createdAt": "2026-11-12"
     },
     {
       "name": "赞达亚",
@@ -988,7 +1014,9 @@
       "mediaIds": [
         "dune2",
         "dune"
-      ]
+      ],
+      "gender": "female",
+      "createdAt": "2026-11-13"
     },
     {
       "name": "丽贝卡·弗格森",
@@ -997,7 +1025,9 @@
       "mediaIds": [
         "dune2",
         "dune"
-      ]
+      ],
+      "gender": "female",
+      "createdAt": "2026-11-14"
     },
     {
       "name": "乔什·布洛林",
@@ -1006,24 +1036,40 @@
       "mediaIds": [
         "dune2",
         "dune"
-      ]
+      ],
+      "gender": "male",
+      "createdAt": "2026-11-15"
     },
     {
       "name": "艾米·亚当斯",
       "image": null,
       "mediaIds": [
         "arrival"
-      ]
+      ],
+      "gender": "female",
+      "createdAt": "2026-11-16"
     },
     {
       "name": "杰瑞米·雷纳",
       "image": null,
       "mediaIds": [
         "arrival"
-      ]
+      ],
+      "gender": "male",
+      "createdAt": "2026-11-17"
     }
   ],
   "collections": [
+    {
+      "id": "screen-picks",
+      "name": "银幕精选",
+      "mediaIds": [
+        "past-lives",
+        "interstellar",
+        "spirited-away",
+        "dune2"
+      ]
+    },
     {
       "id": "weekend",
       "name": "周末片单",
@@ -1039,6 +1085,11 @@
         "interstellar",
         "dune"
       ]
+    },
+    {
+      "id": "rewatch",
+      "name": "重看片单",
+      "mediaIds": []
     }
   ],
   "series": [
@@ -1075,6 +1126,7 @@
     },
     {
       "id": "dune",
+      "coverOrientation": "landscape",
       "name": "沙丘",
       "mediaIds": [
         "dune2",

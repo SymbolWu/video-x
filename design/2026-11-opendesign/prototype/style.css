@@ -242,7 +242,7 @@ dialog{color:var(--text);background:#181e28;border:1px solid #394151;border-radi
  --glass-solid:#171e28;
  --glass-chrome:rgb(14 19 27 / .76);
  --glass-control:rgb(16 22 31 / .78);
- --glass-floating:rgb(22 29 40 / .88);
+ --glass-floating:rgb(20 26 36 / .68);
  --glass-caption:rgb(15 21 30 / .76);
  --glass-edge:rgb(224 236 255 / .12);
  --glass-highlight:inset 0 1px 0 rgb(239 246 255 / .05);
@@ -276,7 +276,7 @@ html{scroll-padding-top:calc(var(--chrome-h) + 16px);scroll-padding-bottom:calc(
 .browse-controls .filter-btn.is-active{color:var(--accent);background:color-mix(in srgb, var(--accent) 10.196%, transparent)}
 .browse-controls .scope-locked{color:#b4c0d1}
 .library-main :is(.movie-link,.person-library,.series-card){scroll-margin-top:calc(var(--chrome-h) + var(--controls-clearance) + 16px)}
-.edition-menu{background:var(--glass-solid);border-color:var(--glass-edge);box-shadow:var(--glass-menu-shadow),var(--glass-highlight)}
+.edition-menu,.filter-popover{background:var(--glass-solid);border-color:var(--glass-edge);box-shadow:var(--glass-menu-shadow),var(--glass-highlight)}
 .edition-button{background:#1a222ed9;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--glass-highlight)}
 .edition-button[aria-expanded=true]{background:#322936ed;border-color:color-mix(in srgb, var(--accent) 60.000%, transparent)}
 .edition-button:disabled{background:#1a222e;color:#b6c0ce;border-color:var(--glass-edge)}
@@ -288,7 +288,7 @@ html{scroll-padding-top:calc(var(--chrome-h) + 16px);scroll-padding-bottom:calc(
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .site-header:before{background:var(--glass-chrome);backdrop-filter:blur(var(--glass-blur)) saturate(120%);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(120%)}
  .browse-controls{background:var(--glass-control);backdrop-filter:blur(var(--glass-blur)) saturate(110%);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(110%)}
- .edition-menu{background:var(--glass-floating);backdrop-filter:blur(var(--glass-menu-blur)) saturate(120%);-webkit-backdrop-filter:blur(var(--glass-menu-blur)) saturate(120%)}
+ .edition-menu,.filter-popover{background:var(--glass-floating);backdrop-filter:blur(var(--glass-menu-blur)) saturate(120%);-webkit-backdrop-filter:blur(var(--glass-menu-blur)) saturate(120%)}
  .edition-button{background:rgb(21 28 39 / .74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
  .edition-button[aria-expanded=true]{background:rgb(46 35 48 / .92)}
  .edition-button:disabled{background:#1a222e;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -332,8 +332,8 @@ html{scroll-padding-top:calc(var(--chrome-h) + 16px);scroll-padding-bottom:calc(
  .card-favorite:before{background:var(--glass-solid)}
 }
 @media(prefers-reduced-transparency:reduce){
- .site-header:before,.browse-controls,.edition-menu,.series-caption,#toast,.edition-button,.card-state,.card-favorite,.card-favorite:before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
- .site-header:before,.browse-controls,.edition-menu,.series-caption,#toast,.edition-button,.card-state,.card-favorite:before{background:var(--glass-solid)}
+ .site-header:before,.browse-controls,.edition-menu,.filter-popover,.series-caption,#toast,.edition-button,.card-state,.card-favorite,.card-favorite:before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .site-header:before,.browse-controls,.edition-menu,.filter-popover,.series-caption,#toast,.edition-button,.card-state,.card-favorite:before{background:var(--glass-solid)}
  .site-header .main-nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  .edition-button[aria-expanded=true]{background:#322936}
  .series-art:before{display:none}

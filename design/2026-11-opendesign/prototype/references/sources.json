@@ -376,6 +376,41 @@
       "bytes": 54628,
       "ok": true,
       "error": null
+    },
+    {
+      "file": "assets/media/dune2-still-2.jpg",
+      "url": "https://www.superherohype.com/wp-content/uploads/sites/4/2024/01/EYGT3xoJMywXm28KuB2dWh.jpg?w=1024",
+      "ok": true,
+      "bytes": 128155,
+      "error": null
+    },
+    {
+      "file": "assets/media/dune2-still-3.jpg",
+      "url": "https://www.superherohype.com/wp-content/uploads/sites/4/2024/01/K4uNfi7WdwLdMuuv4HqnQh-1200-80.jpg?w=1024",
+      "ok": true,
+      "bytes": 72180,
+      "error": null
+    },
+    {
+      "file": "assets/media/dune2-still-4.jpg",
+      "url": "https://www.superherohype.com/wp-content/uploads/sites/4/2024/01/T9G5B7SUpUvBzaj4KYCTmh-1200-80.jpg?w=1024",
+      "ok": true,
+      "bytes": 68117,
+      "error": null
+    },
+    {
+      "file": "assets/media/past-lives-collection.jpg",
+      "url": "https://api-asset-production.s3.amazonaws.com/media/images/pl_thumb.jpeg",
+      "ok": true,
+      "bytes": 85499,
+      "error": null
+    },
+    {
+      "file": "assets/media/interstellar-collection.jpg",
+      "url": "https://www.legendary.com/wp-content/uploads/2015/04/film_interstellar_featureimage_desktop_1600x900-768x432.jpg",
+      "ok": true,
+      "bytes": 56638,
+      "error": null
     }
   ],
   "note": "Public movie images for local design samples. Personal state and playback progress are synthetic.",

@@ -14,3 +14,7 @@
 | 视觉与交互约束 | 仓库令牌、产品文档及本轮用户反馈；相关历史简报保存在本目录 |
 
 电影图片用于本地界面评审，来源记录与图片一起保存。个人喜欢、评分、已看和进度是合成状态。历史参考不代表当前组件实现；当前实现见 `prototype/`。
+
+《沙丘2》新增三张公开剧照，保留原图刊物标记。本地文件为 `dune2-still-2.jpg` 至 `dune2-still-4.jpg`。[发布来源](https://www.superherohype.com/movies/565473-dune-part-two-new-still-images-paul-feyd-rautha-chani-timothee-chalamet-austin-butler-zendaya)。
+
+收藏夹原型使用《过往人生》和《星际穿越》的片方公开横图作为封面样本。分别来自 [A24 影片页](https://a24films.com/films/past-lives) 和 [Legendary 影片页](https://www.legendary.com/film/interstellar/)。

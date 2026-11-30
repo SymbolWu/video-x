@@ -1,9 +1,9 @@
 {
   "schema": "video-x.asset-manifest/v1",
-  "date": "2026-11-27",
+  "date": "2026-11-28",
   "entry": "prototype/index.html",
-  "fileCount": 137,
-  "totalBytes": 23830545,
+  "fileCount": 162,
+  "totalBytes": 25858976,
   "files": [
     {
       "path": "README.md",
@@ -12,13 +12,13 @@
     },
     {
       "path": "docs/asset-sources.md",
-      "bytes": 1501,
-      "sha256": "a110c9d706382b0b4bb68d8396e2702acb606674215e3d2b3927e3cad9e35c5c"
+      "bytes": 2034,
+      "sha256": "68f44ae6741e8c99aa252162c08357e8a8bee29c70a6138978db1e8ac7b26d30"
     },
     {
       "path": "docs/design-decisions.md",
-      "bytes": 2568,
-      "sha256": "a03322948e8bf5c48d9257ae364dcc5502b6b09bf830caba5ea2d8282792f9fb"
+      "bytes": 6253,
+      "sha256": "aaefa21f5dcb5d00e1ba47734d6878cad441ba8895edd66f7713aab0b442c5ba"
     },
     {
       "path": "docs/dropdown-glass-brief.txt",
@@ -52,8 +52,8 @@
     },
     {
       "path": "docs/validation.md",
-      "bytes": 1762,
-      "sha256": "8f19bba995ec164105161f021938cf92c109ff2d792bf12c1163da7250c9c744"
+      "bytes": 4411,
+      "sha256": "ff1ca6afc0820d7514a2c20c315a3b217de7341934ead6a7b516b8e741637828"
     },
     {
       "path": "evidence/current/archive-review.json",
@@ -131,6 +131,86 @@
       "sha256": "2dea2ddda51fe0b9e27002ce8050fb3217191e547af9a50b5a974b57acc16997"
     },
     {
+      "path": "evidence/current/web-collections-amber.jpg",
+      "bytes": 86252,
+      "sha256": "82ee628e8df73d8d1435cedb9dd5bb7d042f81f64d5e5d0021efc710c85ecc97"
+    },
+    {
+      "path": "evidence/current/web-collections-fjord.jpg",
+      "bytes": 86147,
+      "sha256": "41985548f91a77e27080c939e16a5c2d1f883202c78c528dc7ceb5d827eb9335"
+    },
+    {
+      "path": "evidence/current/web-collections-iris.jpg",
+      "bytes": 85905,
+      "sha256": "22eb3f2beb0bc35043959edb65f8aaecadb88a2fd56b3bc52fbcb1db636f1042"
+    },
+    {
+      "path": "evidence/current/web-collections-mobile.jpg",
+      "bytes": 35001,
+      "sha256": "7908fd59e25d99af0b89ffa470312989efca793225b60b131bf3b6a92f7e1ddf"
+    },
+    {
+      "path": "evidence/current/web-collections-rose.jpg",
+      "bytes": 77646,
+      "sha256": "15f0ea8868ef9b1d95f8693af684d109887246be151673c3a4d30d7b1579822d"
+    },
+    {
+      "path": "evidence/current/web-discover-desktop.jpg",
+      "bytes": 139714,
+      "sha256": "1c275d66bbaaef9290c2188a83fc042e4e58949e70f37483821855dd071fbe35"
+    },
+    {
+      "path": "evidence/current/web-discover-mobile.jpg",
+      "bytes": 42748,
+      "sha256": "f34d53556d9f856fe0dd9d7253271dadd6fa96d5857f5564571443c651412af1"
+    },
+    {
+      "path": "evidence/current/web-dune-gallery.jpg",
+      "bytes": 37900,
+      "sha256": "020d884c1d2ffafeda6a86c1f1dfb8f03516ee09fb86e7e327a278a6e5aae863"
+    },
+    {
+      "path": "evidence/current/web-edition-glass.jpg",
+      "bytes": 141781,
+      "sha256": "94a03e8bf001c612b45e28fb7acdc6f08471b6a757a6bfacf0851476ff6059c4"
+    },
+    {
+      "path": "evidence/current/web-manage-entry.jpg",
+      "bytes": 121899,
+      "sha256": "b3399cccb8229c64e17b5201270a687025b24f0bdab6ebeb0ae7bebf95c8f910"
+    },
+    {
+      "path": "evidence/current/web-mobile-filter.jpg",
+      "bytes": 54208,
+      "sha256": "06fb59808ca2f44414e5ef1986e1fae1d7c2346d68c433e50fcc630771c861c6"
+    },
+    {
+      "path": "evidence/current/web-player-desktop.jpg",
+      "bytes": 239433,
+      "sha256": "d027d7afe282b3445abc72c5a08d66f6bddc32b5b46d1ef7e57156002fad7433"
+    },
+    {
+      "path": "evidence/current/web-player-mobile.jpg",
+      "bytes": 30268,
+      "sha256": "9f18a28a3bd72830e7fec39276f71cd21532fde57baa43e6362f5c690bcd1931"
+    },
+    {
+      "path": "evidence/current/web-series-landscape.jpg",
+      "bytes": 89661,
+      "sha256": "9084378178a2395c8da4410124d0016660236655165ba6eb3fd78471ef5b3350"
+    },
+    {
+      "path": "evidence/current/web-series-refinement.jpg",
+      "bytes": 121205,
+      "sha256": "0322ff7a78ac7b9648882721e1813966b8ed5628aee02a80999a3500eed1c464"
+    },
+    {
+      "path": "evidence/current/web-still-view.jpg",
+      "bytes": 161928,
+      "sha256": "f4df2c237807877caa8a78cab14f7d81e02b9de2a1442ea3982572116865dee3"
+    },
+    {
       "path": "evidence/history/favorite-glass.png",
       "bytes": 79567,
       "sha256": "4def426b557e1723cc1fd50573d899c819dba95cdb9528608fcef6b2ffb0dab4"
@@ -197,8 +277,8 @@
     },
     {
       "path": "prototype/app.js",
-      "bytes": 42504,
-      "sha256": "32f8f826f55a3ea4f2cfc72cf14e83c86b236b164764d68b47e800fe37967449"
+      "bytes": 53452,
+      "sha256": "3d1882b03c2cb6deb832ba6c2e90e1363a12a2e3c45b227bf8b02fe91ce8adc9"
     },
     {
       "path": "prototype/assets/brand/video-x-mark.svg",
@@ -366,6 +446,21 @@
       "sha256": "a4b1fb15c82ee0cbffe6f04f55057bfc9b5636a429e1e1202aef6ec84ae74f04"
     },
     {
+      "path": "prototype/assets/media/dune2-still-2.jpg",
+      "bytes": 128155,
+      "sha256": "4b70dce2eecd044fd5db1a10f5037c2816f98103e4311752ef3d1a039997fb73"
+    },
+    {
+      "path": "prototype/assets/media/dune2-still-3.jpg",
+      "bytes": 72180,
+      "sha256": "8f5ec5bae76a46e9c7149cffac24e436ca12f5270f5d91e5fc94722f3ffe6f42"
+    },
+    {
+      "path": "prototype/assets/media/dune2-still-4.jpg",
+      "bytes": 68117,
+      "sha256": "e4d285b39b1a7b4fe8d84ecee8760918eae8fc794994fb45fc22d378c1966252"
+    },
+    {
       "path": "prototype/assets/media/everything-poster.jpg",
       "bytes": 87817,
       "sha256": "9651e85ec07ab473b157b50ae9633597cead207e6a0289701c11a88140cbb9ec"
@@ -374,6 +469,11 @@
       "path": "prototype/assets/media/furiosa-poster.jpg",
       "bytes": 57028,
       "sha256": "045739f8f592ea9114ebd0c280513a7b4b4a40335558b291d4295ca7940f2fe3"
+    },
+    {
+      "path": "prototype/assets/media/interstellar-collection.jpg",
+      "bytes": 56638,
+      "sha256": "43a397350e54fdfb51338c5029e06aadfd8df8260f3512e39b70667270af0dca"
     },
     {
       "path": "prototype/assets/media/interstellar-poster.jpg",
@@ -414,6 +514,11 @@
       "path": "prototype/assets/media/moonlight-poster.jpg",
       "bytes": 44122,
       "sha256": "dc4af145c421958d9661ded36fc57e274becd71c9d5df440f5a44bdbfcc80954"
+    },
+    {
+      "path": "prototype/assets/media/past-lives-collection.jpg",
+      "bytes": 85499,
+      "sha256": "1230c2c868e13c3978d03fec569dd0118628f0dba86fa2c542709df13e16e4b7"
     },
     {
       "path": "prototype/assets/media/past-lives-poster.jpg",
@@ -466,9 +571,14 @@
       "sha256": "4cd3b1a4740eca2a4a3632e4b8a44b587ca7a478911e9af7ce543cc7a28906ef"
     },
     {
+      "path": "prototype/collections.html",
+      "bytes": 855,
+      "sha256": "33e8021babe7af959fd88ed81f25cf04fa87cf5a7d69733a96ed2e5d9bc669f1"
+    },
+    {
       "path": "prototype/data/library.json",
-      "bytes": 30177,
-      "sha256": "c8770f557dd7b566ccc1031b1965bb095089a1e569740d51827394721ef4b66d"
+      "bytes": 31537,
+      "sha256": "ecc238e2143a09b30bd004c912147729d88067163965997b71bae5b34a4d0dc6"
     },
     {
       "path": "prototype/design-notes-brand-motion.json",
@@ -494,6 +604,11 @@
       "path": "prototype/detail.html.artifact.json",
       "bytes": 339,
       "sha256": "1752bbe7ff4360ebbd3b61ae86158b465466e203a250e5ef014cd3876b94b971"
+    },
+    {
+      "path": "prototype/discover.html",
+      "bytes": 849,
+      "sha256": "5774ce6ce1127b59645ab99c75a70bbe26e5883ebc57231e7af9c7314809c81a"
     },
     {
       "path": "prototype/edition-menu.js",
@@ -526,9 +641,14 @@
       "sha256": "3da9b0c5a61cdf4f1cfc3759771328238cd64637bd59ffaf9efe8589715e5c9c"
     },
     {
+      "path": "prototype/player.js",
+      "bytes": 8894,
+      "sha256": "0900d37d490382f04cb1239d1a3c8e7a571575f7dc561c5fc86695554c87ae33"
+    },
+    {
       "path": "prototype/polish.css",
-      "bytes": 10208,
-      "sha256": "eba53adc8fe0bdd2c9216019c456239386dec6f9dc76e65775bc8b6665a66228"
+      "bytes": 27471,
+      "sha256": "522f91fc5bb8f21c052f1027541647bfb6bded012330ef0853a4ab3a9f74bdb1"
     },
     {
       "path": "prototype/references/before-detail.png",
@@ -552,8 +672,8 @@
     },
     {
       "path": "prototype/references/sources.json",
-      "bytes": 12562,
-      "sha256": "ea864775c8395ae61c0906f37939297b66940f08b0f1d84717e5a0f99f479abb"
+      "bytes": 13765,
+      "sha256": "f7f43d2e25702aad34401c3892907675475099337fc5df8424f3c252715cbbcd"
     },
     {
       "path": "prototype/references/user-actors.png",
@@ -592,8 +712,8 @@
     },
     {
       "path": "prototype/series-stack.css",
-      "bytes": 1935,
-      "sha256": "9cb366f3e59f0f35a86b7221ada04aa3380baf003d7bb1e8ff83a64c5e20dda4"
+      "bytes": 3489,
+      "sha256": "0ae30c3acb02724454763d099c2f6b35bd8874fb0acfeaec0d6cbad770eae480"
     },
     {
       "path": "prototype/series.html",
@@ -607,8 +727,8 @@
     },
     {
       "path": "prototype/style.css",
-      "bytes": 58320,
-      "sha256": "c97275058481e84d457bd9580c230ad2e16d8a25ce0954922580ef69815801cd"
+      "bytes": 58384,
+      "sha256": "eb2d46f73e2e882e75fad9cdd0a17f9067c8f28fa1f4e9109330da4a5944fecc"
     },
     {
       "path": "prototype/theme-tokens.css",
@@ -689,6 +809,11 @@
       "path": "scripts/preview.mjs",
       "bytes": 1866,
       "sha256": "f9c81e5adc309b496b19495bf6271e956e093112a7c3127dad770d583001b010"
+    },
+    {
+      "path": "scripts/watch-regression.mjs",
+      "bytes": 16289,
+      "sha256": "04820eb990f055dfabf44e7202587a0aea06ace48c9dbc76ffec2fc77dc35f8b"
     }
   ]
 }

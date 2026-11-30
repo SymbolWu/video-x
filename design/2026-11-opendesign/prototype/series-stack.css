@@ -1,37 +1,26 @@
-/* A consistent stack of distinct member covers, inspired by the supplied books. */
 .series-art .series-posters {
   display: block;
   position: relative;
   isolation: isolate;
   width: 100%;
-  aspect-ratio: 1.9/1;
+  aspect-ratio: 1.55;
   padding: 0;
-  gap: 0;
   overflow: visible;
-  transform: translateY(0);
-  transition: transform var(--motion-normal) var(--motion-ease);
 }
 .series-posters .member-poster {
   position: absolute;
-  left: 50%;
   top: 50%;
-  width: 28%;
+  left: 50%;
+  width: 37%;
   height: auto;
-  aspect-ratio: 2/3;
   min-width: 0;
-  flex: none;
-  align-self: auto;
+  aspect-ratio: 2/3;
   margin: 0;
   border: 1px solid #ffffff32;
-  border-radius: 3px;
+  border-radius: 7px;
   background: var(--bg);
   overflow: hidden;
-  box-shadow:
-    1px 2px 0 #c7ced429,
-    3px 4px 0 #151a23,
-    0 9px 16px #0007;
-  transform-origin: center;
-  backface-visibility: hidden;
+  box-shadow: 4px 5px 14px #0008;
 }
 .series-posters .member-poster .poster {
   width: 100%;
@@ -40,46 +29,105 @@
 }
 .series-posters .member-0 {
   z-index: 3;
-  transform: translate(-30%, -56%) rotate(-10deg);
+  transform: translate(-70%, -50%);
 }
 .series-posters .member-1 {
   z-index: 2;
-  transform: translate(-55%, -49%) rotate(-10deg);
-  filter: brightness(0.92);
+  transform: translate(-48%, -50%) scale(.92);
+  filter: brightness(.83);
 }
 .series-posters .member-2 {
   z-index: 1;
-  transform: translate(-80%, -42%) rotate(-10deg);
-  filter: brightness(0.82);
+  transform: translate(-25%, -50%) scale(.84);
+  filter: brightness(.69);
 }
-.series-posters.member-count-2 .member-0 {
-  transform: translate(-35%, -54%) rotate(-10deg);
+.series-posters.member-count-2 .member-0 { transform: translate(-61%, -50%); }
+.series-posters.member-count-2 .member-1 { transform: translate(-36%, -50%) scale(.92); }
+.series-posters.member-count-1 .member-0 { transform: translate(-50%, -50%); }
+
+/* The catalog artwork consists only of the member posters. */
+.series-library {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 152px), 194px));
+  gap: 24px 20px;
 }
-.series-posters.member-count-2 .member-1 {
-  transform: translate(-65%, -46%) rotate(-10deg);
-}
-.series-posters.member-count-1 .member-0 {
-  left: 40%;
-  transform: translate(-50%, -50%) rotate(-10deg);
-}
-.series-posters .single-collection-note {
-  position: absolute;
-  left: 69%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border: 0;
+.series-library .series-posters {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 100 / 114;
   padding: 0;
-  flex: none;
-  gap: 3px;
+  overflow: visible;
 }
-@media (hover: hover) {
-  .series-card:hover .series-posters {
-    transform: translateY(-2px);
-  }
+.series-library .member-poster {
+  top: 0;
+  left: 0;
+  width: 76%;
+  isolation: isolate;
+  border-radius: 7px;
+  transform-origin: top left;
+  box-shadow: 2px 4px 9px #0007;
 }
-@media (prefers-reduced-motion: reduce) {
-  .series-art .series-posters {
-    transition: none;
-    transform: none;
+.series-library .member-0,
+.series-library .member-count-1 .member-0,
+.series-library .member-count-2 .member-0 { transform: none; }
+.series-library .member-1,
+.series-library .member-count-2 .member-1 {
+  transform: translate(21%, 4%) scale(.92);
+  filter: brightness(.86);
+}
+.series-library .member-2 {
+  transform: translate(43%, 8%) scale(.84);
+  filter: brightness(.73);
+}
+.series-library .series-caption {
+  gap: 2px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+.series-library .series-caption h3 {
+  font-size: 14px;
+  line-height: 20px;
+  min-height: 0;
+}
+.series-library .series-caption > span {
+  font-size: 11px;
+  line-height: 16px;
+}
+@media (max-width: 520px) {
+  .series-library {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
   }
+  .series-library .series-caption h3 { font-size: 13px; }
+}
+
+/* Each layer is an artwork frame, independent of its source image ratio. */
+.series-library.landscape {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 280px));
+}
+.series-library.landscape .series-posters { aspect-ratio: 100 / 53; }
+.series-library .member-poster::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  background: center / cover no-repeat var(--art);
+  filter: blur(13px) brightness(.53);
+}
+.series-library.landscape .member-poster,
+.series-library.landscape .series-posters.landscape-stack .landscape-cover {
+  width: 76%;
+  aspect-ratio: 3 / 2;
+}
+.scope-series-cover .landscape-stack .landscape-cover { width: 53%; aspect-ratio: 16 / 9; }
+@media (max-width: 520px) {
+  .series-library.landscape { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .series-library .member-poster::before { display: none; }
 }
