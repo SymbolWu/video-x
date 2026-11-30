@@ -42,7 +42,7 @@ export function CollectionsPage() {
     }
   }
   return (
-    <section className="studio-extra">
+    <section className="studio-extra studio-collections">
       <div className="heading">
         <h1>收藏夹</h1>
         {
@@ -76,7 +76,18 @@ export function CollectionsPage() {
           />
         ))}
         {folders.data?.length === 0 && (
-          <div className="empty">还没有收藏夹</div>
+          <div className="studio-empty">
+            <h2>还没有收藏夹</h2>
+            <p>新建收藏夹，把想一起整理的影片收在同一个地方。</p>
+            <button
+              onClick={() => {
+                fail("");
+                edit("new");
+              }}
+            >
+              创建收藏夹
+            </button>
+          </div>
         )}
       </div>
       {editor && (

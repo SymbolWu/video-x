@@ -11,6 +11,7 @@ export function Select({
   name,
   required,
   disabled,
+  portalContainer,
 }: {
   options: SelectOption[];
   value?: string;
@@ -20,6 +21,7 @@ export function Select({
   name?: string;
   required?: boolean;
   disabled?: boolean;
+  portalContainer?: HTMLElement;
 }) {
   const encode = (value: string) => value || EMPTY_SELECT_VALUE;
   return (
@@ -55,7 +57,7 @@ export function Select({
           </svg>
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
-      <SelectPrimitive.Portal>
+      <SelectPrimitive.Portal container={portalContainer}>
         <SelectPrimitive.Content
           className="select-content"
           position="popper"

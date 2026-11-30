@@ -158,3 +158,39 @@
 .sys-disks .sys-space > div {
   justify-content: flex-end;
 }
+
+.sys-page {
+  --sys-line: var(--line);
+  --sys-muted: var(--muted);
+}
+.sys-page > header > button {
+  min-height: 36px;
+  border-radius: 8px;
+}
+.sys-grid {
+  gap: 14px;
+}
+.sys-card {
+  background: var(--panel);
+  border-radius: 11px;
+  padding: clamp(15px, 2vw, 24px);
+}
+.sys-card h2 {
+  gap: 9px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 0;
+}
+.sys-card h2 svg {
+  color: var(--accent);
+}
+.sys-space progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.sys-space progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.sys-space span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

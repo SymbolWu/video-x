@@ -15,8 +15,12 @@ export function ProfilePage({
 }) {
   return (
     <section className="vx-profile">
-      <span className="vx-profile-avatar">{name.slice(0, 1)}</span>
-      <h2>{name}</h2>
+      <header className="vx-profile-identity">
+        <span className="vx-profile-avatar" aria-hidden="true">
+          {name.slice(0, 1)}
+        </span>
+        <h2>{name}</h2>
+      </header>
 
       <div className="vx-profile-stats">
         <div>
@@ -29,26 +33,28 @@ export function ProfilePage({
           <strong>{facts?.watched ?? 0}</strong>已看
         </div>
       </div>
-      <button onClick={folders}>
-        <Icon name="folder" />
-        我的收藏
-        <Icon name="chevron" />
-      </button>
-      <button onClick={watched}>
-        <Icon name="check" />
-        看过的影片
-        <Icon name="chevron" />
-      </button>
-      <a href="/manage/">
-        <Icon name="grid" />
-        进入管理端
-        <Icon name="chevron" />
-      </a>
-      <button onClick={logout}>
-        <Icon name="discover" />
-        退出登录
-        <Icon name="chevron" />
-      </button>
+      <div className="vx-profile-actions">
+        <button onClick={folders}>
+          <Icon name="folder" />
+          我的收藏
+          <Icon name="chevron" />
+        </button>
+        <button onClick={watched}>
+          <Icon name="check" />
+          看过的影片
+          <Icon name="chevron" />
+        </button>
+        <a href="/manage/">
+          <Icon name="grid" />
+          进入管理端
+          <Icon name="chevron" />
+        </a>
+        <button onClick={logout}>
+          <Icon name="discover" />
+          退出登录
+          <Icon name="chevron" />
+        </button>
+      </div>
     </section>
   );
 }

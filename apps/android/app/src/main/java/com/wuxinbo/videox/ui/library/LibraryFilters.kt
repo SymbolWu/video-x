@@ -1,5 +1,8 @@
 package com.wuxinbo.videox.ui.library
 
+import com.wuxinbo.videox.ui.components.Bg
+import com.wuxinbo.videox.ui.components.Glass
+import com.wuxinbo.videox.ui.components.GlassBackdropBlur
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +21,7 @@ import com.wuxinbo.videox.Section
 import com.wuxinbo.videox.ui.components.Chip
 import com.wuxinbo.videox.ui.components.Dim
 import com.wuxinbo.videox.ui.components.Panel
+import com.wuxinbo.videox.ui.components.CoralTint
 import com.wuxinbo.videox.ui.components.Pink
 import com.wuxinbo.videox.ui.components.SmallButton
 import com.wuxinbo.videox.ui.components.TextColor
@@ -62,7 +66,9 @@ fun CinemaFilters(vm: LibraryViewModel, sortOnly: Boolean, close: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Panel,
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        containerColor = Glass,
+        scrimColor = Bg.copy(alpha = .30f),
         contentColor = TextColor,
         dragHandle = {
             Box(Modifier.fillMaxWidth().height(22.dp), contentAlignment = Alignment.Center) {
@@ -70,6 +76,7 @@ fun CinemaFilters(vm: LibraryViewModel, sortOnly: Boolean, close: () -> Unit) {
             }
         },
     ) {
+        GlassBackdropBlur()
         Column(
             Modifier.fillMaxWidth()
                 .heightIn(
@@ -203,7 +210,7 @@ private fun Choices(title: String, list: List<String>, selected: Int, choose: (I
                         Modifier.weight(1f)
                             .heightIn(min = 44.dp)
                             .clip(RoundedCornerShape(7.dp))
-                            .background(if (active) Color(0xFF382D34) else Chip)
+                            .background(if (active) CoralTint else Chip)
                             .clickable { choose(index) }
                             .padding(2.dp),
                         contentAlignment = Alignment.Center,

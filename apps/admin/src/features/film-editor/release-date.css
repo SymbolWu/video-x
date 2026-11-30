@@ -133,3 +133,8 @@
   color: var(--text);
   background: var(--editor-raised);
 }
+
+.film-editor [role="gridcell"][aria-selected="true"] button {
+  background: var(--accent);
+  color: var(--accent-ink);
+}

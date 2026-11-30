@@ -72,9 +72,9 @@
   place-items: center;
 }
 .vx-checkbox.selected {
-  color: #172037;
-  background: #b7c0ff;
-  border-color: #b7c0ff;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .vx-desktop .vx-collection {
   max-width: 500px;
@@ -127,4 +127,33 @@
 }
 .vx-create-folder input {
   margin: 0;
+}
+
+.collection-grid .vx-collection {
+  padding: 12px !important;
+  min-height: 80px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.collection-grid .vx-collection:hover {
+  border-color: var(--accent-border);
+  background: var(--raised);
+}
+.vx-cover-stack {
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.vx-cover-stack svg {
+  width: 22px;
+}
+.vx-folder-choice {
+  border-bottom: 1px solid var(--line);
+}
+.vx-collection-empty {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
 }

@@ -145,3 +145,26 @@
 .vx-desktop .vx-filter-content {
   padding-bottom: 24px;
 }
+
+.vx-overlay {
+  background: #090a1099;
+  backdrop-filter: var(--glass-blur);
+}
+.vx-panel {
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+}
+.vx-panel-head {
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+}
+.vx-picks button.selected,
+.vx-direction button.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+.vx-panel-footer {
+  background: var(--glass-overlay);
+  border-top-color: var(--line);
+}

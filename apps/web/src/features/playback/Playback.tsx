@@ -18,7 +18,7 @@ export function Playback({
   mediaId: string;
   editionId?: string;
   title: string;
-  selector: React.ReactNode;
+  selector: (container: HTMLElement) => React.ReactNode;
   startOnChange: boolean;
   profileId: string;
 }) {

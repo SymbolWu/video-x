@@ -68,3 +68,27 @@
     height: min(58dvh, 90vw);
   }
 }
+
+.film-stills button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.film-stills button:hover {
+  border-color: var(--accent-border);
+}
+.still-preview {
+  border-color: var(--glass-line);
+  border-radius: 12px;
+  background: var(--glass);
+}
+.still-preview::backdrop {
+  backdrop-filter: var(--glass-blur);
+}
+.still-preview-toolbar {
+  min-height: 52px;
+  background: var(--glass-overlay);
+  border-bottom: 1px solid var(--line);
+}
+.still-preview-toolbar button:hover {
+  background: var(--raised);
+}

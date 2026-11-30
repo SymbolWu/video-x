@@ -524,3 +524,74 @@
 .vx-cover:focus-visible {
   outline-offset: 2px;
 }
+
+.vx-design .vx-entity-tabs {
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--glass);
+}
+.vx-design .vx-entity-tabs button {
+  min-height: 36px;
+  height: auto;
+  padding: 6px clamp(8px, 2vw, 14px);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.vx-design .vx-entity-tabs button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.vx-design .vx-entity-tabs button::after {
+  display: none;
+}
+.vx-design .vx-category-bar button.active {
+  border-color: var(--accent-border);
+  color: var(--text);
+  background: var(--accent-soft);
+}
+.vx-design .vx-list-controls {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.vx-design .vx-toolbar button {
+  min-height: 36px;
+  border-radius: 7px;
+}
+.vx-design .vx-toolbar button:hover {
+  background: var(--panel);
+}
+.vx-design .vx-people-grid .vx-person {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+  padding: 13px 7px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.vx-design .vx-people-grid .vx-person:hover,
+.vx-design .vx-series:hover {
+  border-color: var(--accent-border);
+}
+.vx-person h3 {
+  overflow-wrap: anywhere;
+}
+.vx-design .vx-series {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.vx-design .vx-empty {
+  margin: 12px 0;
+  padding: clamp(24px, 6vw, 55px) 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.vx-empty > svg {
+  color: var(--accent);
+}

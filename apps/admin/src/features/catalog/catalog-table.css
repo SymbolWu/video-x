@@ -561,3 +561,51 @@ button.primary:focus-visible {
     margin-left: auto;
   }
 }
+
+.catalog-index .catalog-heading {
+  min-height: 52px;
+  margin: 4px 0 12px;
+}
+.catalog-index .catalog-tools {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+}
+.catalog-index .catalog-search {
+  min-width: min(100%, 180px);
+  border-radius: 7px;
+  background: var(--bg);
+}
+.catalog-index .catalog-tools :is(button, .select-trigger) {
+  min-height: 34px;
+}
+.catalog-index .catalog-view-switch {
+  border-color: var(--line);
+  background: var(--bg);
+}
+.catalog-view-switch button[aria-pressed="true"],
+.catalog-tools button[aria-expanded="true"] {
+  color: #ff9aad;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.catalog-table-frame {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.catalog-table th {
+  background: var(--raised);
+}
+.catalog-film-grid .catalog-film-card {
+  border-color: var(--line);
+  background: var(--panel);
+}
+.catalog-film-grid .catalog-film-card:is(:hover, :focus-visible) {
+  border-color: var(--accent-border);
+}
+.catalog-index .empty {
+  background: var(--panel);
+  border-style: solid;
+}

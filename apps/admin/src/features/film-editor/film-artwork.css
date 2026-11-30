@@ -103,3 +103,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.film-editor :is(.editor-cover, .editor-still-grid > li) {
+  border-radius: 9px;
+}
+.film-editor input[type="file"]::file-selector-button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--panel);
+  padding: 6px 10px;
+  margin-right: 8px;
+}

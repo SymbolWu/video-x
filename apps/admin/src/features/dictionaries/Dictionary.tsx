@@ -55,7 +55,7 @@ export function DictionaryPage({ tags }: { tags: boolean }) {
       e.name.toLocaleLowerCase().includes(q.toLocaleLowerCase()),
   );
   return (
-    <section>
+    <section className="studio-extra dictionary-page">
       <div className="heading">
         <h1>{tags ? "标签维护" : "片商 / 发行机构"}</h1>
         <button

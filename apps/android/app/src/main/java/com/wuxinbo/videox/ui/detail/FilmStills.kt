@@ -1,7 +1,9 @@
 package com.wuxinbo.videox.ui.detail
 
+import com.wuxinbo.videox.ui.components.Glass
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
@@ -46,7 +48,10 @@ internal fun FilmStills(vm: LibraryViewModel, ids: List<UUID>) {
             val scope = rememberCoroutineScope()
             Surface(modifier = Modifier.fillMaxSize(), color = Bg) {
                 Column(Modifier.safeDrawingPadding()) {
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxWidth().background(Glass).padding(start = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text("剧照 ${pager.currentPage + 1} / ${ids.size}", Modifier.weight(1f))
                         if (ids.size > 1) {
                             IconButton(enabled = pager.currentPage > 0, onClick = {

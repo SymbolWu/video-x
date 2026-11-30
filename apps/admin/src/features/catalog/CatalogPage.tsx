@@ -276,7 +276,11 @@ export function CatalogPage({
           editFilm={editListedFilm}
         />
       ) : (
-        <div className={isRecordList ? "record-index" : undefined}>
+        <div
+          className={
+            isRecordList ? "catalog-index record-index" : "catalog-index"
+          }
+        >
           <div className="catalog-heading">
             <div>
               <h1>

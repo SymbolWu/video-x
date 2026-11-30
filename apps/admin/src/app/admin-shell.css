@@ -9,8 +9,8 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
 .vx-admin {
   --vx-rail-width: 184px;
   min-height: 100dvh;
-  background: #141517;
-  color: #eeeaf0;
+  background: var(--bg);
+  color: var(--text);
 }
 .vx-rail {
   position: fixed;
@@ -19,7 +19,7 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
   display: flex;
   flex-direction: column;
   z-index: 10;
-  background: #101113;
+  background: #111216;
   border-right: 1px solid #302d33;
   padding: 0 15px 13px;
 }
@@ -32,7 +32,7 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
   padding: 16px 10px 18px;
 }
 .vx-logo span {
-  color: #dea2b6;
+  color: var(--accent);
 }
 .vx-rail nav {
   overflow: auto;
@@ -75,7 +75,7 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
   position: absolute;
   inset: 9px auto 9px 0;
   width: 2px;
-  background: #da9fae;
+  background: var(--accent);
 }
 .vx-admin svg.icon {
   flex: none;
@@ -89,7 +89,7 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
   border-radius: 4px;
   padding: 0 5px;
   background: transparent;
-  color: #e5b7c9;
+  color: var(--accent);
   font-weight: 600;
 }
 .vx-rail footer {
@@ -102,8 +102,8 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
   font-size: 12px;
 }
 .vx-rail footer b {
-  background: #382a35;
-  color: #e6b8ca;
+  background: var(--accent-soft);
+  color: var(--accent);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -119,6 +119,9 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
   min-width: 0;
 }
 .vx-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
   height: 46px;
   box-sizing: border-box;
   border-bottom: 1px solid #302d33;
@@ -127,7 +130,8 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  background: #141517;
+  background: var(--glass-overlay);
+  backdrop-filter: var(--glass-blur);
 }
 .vx-toolbar div,
 .vx-toolbar a {
@@ -168,9 +172,8 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
 .intake-layout,
 .dialog-backdrop:has(.storage-picker),
 body:has(.intake-layout) .dialog-backdrop {
-  --studio-rose: #e9a4b7;
-  --primary: #d89aaf;
-  --accent: #e9a4b7;
+  --studio-rose: var(--accent);
+  --primary: var(--accent);
   --paper: #1c1c20;
   --bg: #151518;
   --line: #303137;
@@ -220,4 +223,21 @@ body:has(.intake-layout) .dialog-backdrop {
   .vx-content {
     padding: 16px;
   }
+}
+
+.vx-rail nav a {
+  min-height: 36px;
+  border-radius: 7px;
+  padding-inline: 11px;
+}
+.vx-rail nav a[aria-current="page"] {
+  background: var(--accent-soft);
+}
+.vx-rail nav a[aria-current="page"] svg {
+  color: var(--accent);
+}
+.vx-toolbar a:hover,
+.vx-toolbar button:hover {
+  border-color: var(--glass-line);
+  background: var(--raised);
 }
