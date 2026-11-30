@@ -11,6 +11,26 @@
   </head>
   <body>
     <div id="app"></div>
+    <script>
+      // 直接双击打开时给出可执行的提示；通过 http 访问时这段不会触发。
+      if (location.protocol === "file:") {
+        document.addEventListener("DOMContentLoaded", function () {
+          var box = document.createElement("div");
+          box.setAttribute("role", "alert");
+          box.style.cssText =
+            "position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;padding:14px 16px;" +
+            "border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(20,23,30,.97);" +
+            "color:#f4f5f8;font:13px/1.75 -apple-system,'PingFang SC',sans-serif;" +
+            "box-shadow:0 24px 60px rgba(0,0,0,.7)";
+          box.innerHTML =
+            "<b>这个原型需要通过本地服务器打开</b><br>" +
+            "直接双击 index.html 时，ES Module 和相对路径会被浏览器的同源策略拦下，链接与图片都会失败。<br>" +
+            "在仓库根目录执行：<br><code style='color:#ffa0b8;font-family:ui-monospace,monospace'>node design/deepseek-design-11-30/scripts/preview.mjs</code><br>" +
+            "然后访问 <a style='color:#ffa0b8' href='http://127.0.0.1:4181/index.html'>http://127.0.0.1:4181/index.html</a>";
+          document.body.appendChild(box);
+        });
+      }
+    </script>
     <script type="module" src="admin.js"></script>
   </body>
 </html>
