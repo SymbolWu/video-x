@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <script src="../assets/js/theme-boot.js"></script>
+    <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+    <title>video—x · 原生移动端</title>
+    <link rel="stylesheet" href="../assets/css/base.css" />
+    <link rel="stylesheet" href="../assets/css/glass.css" />
+    <link rel="stylesheet" href="mobile.css" />
+  </head>
+  <body>
+    <div class="stage-glow"></div>
+    <div class="stage">
+      <aside class="stage-side">
+        <span class="eyebrow">原生移动端 · Android</span>
+        <h1>video—x 手机原型</h1>
+        <p>393 × 852。底栏四项：发现、片库、收藏、我的。片库的影片 / 演员 / 系列与 Web 同义，玻璃只出现在导航、播放控件与浮层。</p>
+        <nav class="screen-list" id="list" aria-label="原型页面"></nav>
+        <div class="note">点击左侧可跳到对应页面；手机打开时自动全屏。播放器里的进度是模拟的，用来观察控件层次。</div>
+      </aside>
+      <div class="device-wrap">
+        <div class="device">
+          <div class="screen" id="screen">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span class="icons">
+                <svg class="ic ic-12" viewBox="0 0 24 24"><path d="M4 9a13 13 0 0 1 16 0M7 12.5a8.5 8.5 0 0 1 10 0M10 16a3.5 3.5 0 0 1 4 0M12 19.5h.01"/></svg>
+                <svg class="ic ic-12" viewBox="0 0 24 24"><path d="M6 19V13M12 19V8M18 19V4"/></svg>
+                <span class="battery"><i></i></span>
+              </span>
+            </div>
+            <div class="m-scroll" id="scroll"></div>
+            <nav class="tabbar" id="tabbar" aria-label="底部导航"></nav>
+            <div class="home-bar" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      // 直接双击打开时给出可执行的提示；通过 http 访问时这段不会触发。
+      if (location.protocol === "file:") {
+        document.addEventListener("DOMContentLoaded", function () {
+          var box = document.createElement("div");
+          box.setAttribute("role", "alert");
+          box.style.cssText =
+            "position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;padding:14px 16px;" +
+            "border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(20,23,30,.97);" +
+            "color:#f4f5f8;font:13px/1.75 -apple-system,'PingFang SC',sans-serif;" +
+            "box-shadow:0 24px 60px rgba(0,0,0,.7)";
+          box.innerHTML =
+            "<b>这个原型需要通过本地服务器打开</b><br>" +
+            "直接双击 index.html 时，ES Module 和相对路径会被浏览器的同源策略拦下，链接与图片都会失败。<br>" +
+            "在仓库根目录执行：<br><code style='color:#ffa0b8;font-family:ui-monospace,monospace'>node design/deepseek-design-11-30-ultra/scripts/preview.mjs</code><br>" +
+            "然后访问 <a style='color:#ffa0b8' href='http://127.0.0.1:4192/index.html'>http://127.0.0.1:4192/index.html</a>";
+          document.body.appendChild(box);
+        });
+      }
+    </script>
+    <script type="module" src="mobile.js"></script>
+  </body>
+</html>
