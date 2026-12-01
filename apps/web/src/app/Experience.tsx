@@ -90,6 +90,7 @@ export function Experience({
       setViewingQueue((items) => items.filter((item) => item.id !== id)),
   };
   const mainRef = useRef<HTMLElement>(null);
+  const firstView = useRef(true);
   const backStack = useRef<Array<() => void>>([]);
   useEffect(() => {
     if (!notice) return;
@@ -329,6 +330,22 @@ export function Experience({
     setDraft({ ...filters });
     setPanel(mode);
   };
+  useEffect(() => {
+    const view = mainRef.current;
+    if (!view) return;
+    if (firstView.current) {
+      firstView.current = false;
+      return;
+    }
+    view.classList.remove("view-enter");
+    void view.offsetWidth;
+    view.classList.add("view-enter");
+    view.scrollTo({ top: 0 });
+    const clear = () => view.classList.remove("view-enter");
+    view.addEventListener("animationend", clear, { once: true });
+    return () => view.removeEventListener("animationend", clear);
+  }, [nav, scope?.kind, scope?.id]);
+
   const card = (m: Film) => (
     <FilmCard
       key={m.id}
