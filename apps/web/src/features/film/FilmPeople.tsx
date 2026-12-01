@@ -13,14 +13,20 @@ export function FilmPeople({
   if (!people.length) return null;
   return (
     <section>
-      <h3>{title}</h3>
+      <h3>
+        {title}
+        <span className="detail-people-count">{people.length} 位</span>
+      </h3>
       <div className="detail-people">
         {people.map((p) => (
           <Person key={p.id} onClick={open ? () => open(p) : undefined}>
             <span className="detail-person-art">
               <Art id={p.portraitId} alt="" fallback="user" />
             </span>
-            <span>{p.fullName}</span>
+            <span className="detail-person-copy">
+              <b>{p.fullName}</b>
+              <small>{p.workCount} 部馆藏</small>
+            </span>
           </Person>
         ))}
       </div>

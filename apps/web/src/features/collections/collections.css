@@ -306,3 +306,128 @@
   object-fit: contain;
   background: var(--raised);
 }
+
+/* Ultra 收藏页：标题、分段页签、三张封面拼接的卡片 */
+.vx-design .vx-collections {
+  padding-top: 18px;
+}
+.vx-design .vx-collection-title {
+  font-size: 25px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+}
+.vx-design .vx-collection-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.vx-design .vx-collection-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #00000047;
+}
+.vx-design .vx-collection-tabs button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: var(--vx-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.vx-design .vx-collection-tabs button[aria-pressed="true"] {
+  color: var(--vx-text);
+  background: #ffffff14;
+  box-shadow: inset 0 1px 0 #ffffff1f;
+}
+.vx-design .vx-collection-new {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #ffffff0a;
+  color: var(--vx-text);
+  font-size: 12px;
+}
+.vx-design .collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 282px), 1fr));
+  gap: 12px;
+}
+.vx-design .collection-grid .vx-collection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0;
+  padding: 10px !important;
+  margin: 0;
+  border: 1px solid var(--vx-line);
+  border-radius: 13px;
+  background: #ffffff05;
+  text-align: left;
+  overflow: hidden;
+}
+.vx-design .collection-grid .vx-collection:hover {
+  background: #ffffff0a;
+  border-color: #ffffff2e;
+}
+.vx-design .vx-folder-art {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  aspect-ratio: 16 / 8.4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #101218;
+}
+.vx-design .vx-folder-art > :is(img, div) {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+}
+.vx-design .vx-folder-art > :is(img, div) img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vx-design .vx-collection-copy {
+  display: grid;
+  gap: 4px;
+  padding: 11px 4px 3px;
+  min-width: 0;
+}
+.vx-design .vx-collection-copy b {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.vx-design .vx-collection-desc {
+  margin: 0;
+  color: var(--vx-muted);
+  font-size: 11px;
+  line-height: 1.55;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+.vx-design .vx-collection-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+  color: var(--vx-muted);
+  font-size: 10.5px;
+}
+.vx-design .vx-collection-foot svg {
+  color: var(--vx-muted);
+}

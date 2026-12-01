@@ -31,7 +31,7 @@ export function EditionPlayback({
     return {
       value: v.id,
       label:
-        resolution && v.name !== resolution
+        resolution && !v.name.includes(resolution) && !v.name.includes("4K")
           ? v.name + " · " + resolution
           : v.name,
     };
@@ -84,6 +84,11 @@ export function EditionPlayback({
         <div className="detail-edition-compact">{selector()}</div>
         {edition?.filename && (
           <code title={edition.filename}>{edition.filename}</code>
+        )}
+        {edition?.availability === "present" && (
+          <span className="detail-edition-state">
+            <i aria-hidden="true" /> 可播
+          </span>
         )}
       </aside>
       <div className="detail-play-controls">

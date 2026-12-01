@@ -171,8 +171,13 @@ export function ScreeningRoom({
           onChange={(event) => changeTime(Number(event.target.value))}
         />
         <div>
-          <button disabled={!ready} onClick={switchPlayback}>
-            {clock.paused ? "播放" : "暂停"}
+          <button
+            className="screening-toggle"
+            disabled={!ready}
+            onClick={switchPlayback}
+            aria-label={clock.paused ? "播放" : "暂停"}
+          >
+            <Icon name={clock.paused ? "play" : "pause"} size={16} />
           </button>
           <button
             disabled={!ready}

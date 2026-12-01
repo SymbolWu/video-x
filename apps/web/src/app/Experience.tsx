@@ -433,6 +433,7 @@ export function Experience({
               facts={facts}
               explore={explore}
               resume={(film) => openFilm(film, true)}
+              open={(film) => openFilm(film)}
               openLibrary={() => openNav("片库")}
               card={card}
             />

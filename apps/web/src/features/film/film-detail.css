@@ -578,3 +578,366 @@
 .vx-desktop .film-detail {
   inset-block-start: 56px;
 }
+
+/* ===== Ultra 影片详情：整幅剧照、叠放海报、右侧版本 ===== */
+.vx-design .film-detail .detail-page {
+  width: min(100%, 1440px);
+  padding: 0 28px 88px;
+}
+.vx-design .film-detail .detail-hero,
+.vx-design .film-detail .detail-hero.has-backdrop {
+  position: relative;
+  align-items: flex-start;
+  gap: 26px;
+  min-height: 0;
+  padding: 92px 0 26px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.vx-design .film-detail .detail-scenery {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: 430px;
+  transform: translateX(-50%);
+  z-index: -1;
+}
+.vx-design .film-detail .detail-scenery > img {
+  object-position: 50% 26%;
+}
+.vx-design .film-detail .detail-scenery::after {
+  background:
+    linear-gradient(
+      180deg,
+      #08090c00 0%,
+      #08090c33 38%,
+      #08090ce6 82%,
+      #08090c 100%
+    ),
+    linear-gradient(90deg, #08090cd9 0%, #08090c66 46%, transparent 78%);
+}
+.vx-design .film-detail .detail-breadcrumb {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  z-index: 3;
+  min-height: 0;
+  gap: 8px;
+  background: none;
+  backdrop-filter: none;
+  color: #9aa0ad;
+  font-size: 11px;
+}
+.vx-design .film-detail .detail-breadcrumb button {
+  min-height: 24px;
+  gap: 5px;
+  color: #b9bdc8;
+  font-size: 11px;
+}
+.vx-design .film-detail .detail-art-column {
+  flex: 0 0 196px;
+  padding-top: 2px;
+}
+.vx-design .film-detail .detail-poster {
+  flex: none;
+  border-radius: 12px;
+  border: 1px solid #ffffff26;
+  box-shadow: 0 24px 60px -28px #000;
+}
+.vx-design .film-detail .detail-intro {
+  max-width: min(58%, 780px);
+  padding-top: 2px;
+}
+.vx-design .film-detail .detail-intro h1 {
+  font-size: clamp(30px, 2.7vw, 40px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.vx-design .film-detail .detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  color: #b9bdc8;
+  font-size: 11.5px;
+}
+.vx-design .film-detail .detail-meta i {
+  color: #5f6675;
+  font-style: normal;
+}
+.vx-design .film-detail .detail-meta-rating {
+  color: #f3b57a;
+}
+.vx-design .film-detail .detail-synopsis,
+.vx-design .film-detail .detail-intro .detail-synopsis {
+  margin: 12px 0;
+  max-width: 62ch;
+  color: #c3c7d1;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.vx-design .film-detail .detail-playback {
+  margin-top: 14px;
+}
+.vx-design .film-detail .detail-playback .actions,
+.vx-design .film-detail .detail-tools {
+  gap: 7px;
+}
+.vx-design .film-detail .detail-playback .actions button,
+.vx-design .film-detail .detail-tools button {
+  min-height: 32px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  font-size: 11.5px;
+}
+.vx-design .film-detail .detail-play-tags {
+  margin-top: 10px;
+  gap: 6px;
+}
+.vx-design .film-detail .detail-play-tags > span {
+  border: 0;
+  background: #ffffff0f;
+  border-radius: 5px;
+  padding: 3px 8px;
+  color: #b9bdc8;
+  font-size: 10.5px;
+}
+.vx-design .film-detail .detail-editions {
+  width: 328px;
+  padding: 13px;
+  border-radius: 13px;
+  border: 1px solid #ffffff1a;
+  background: #ffffff08;
+  backdrop-filter: blur(26px);
+}
+.vx-design .film-detail .detail-editions h3 {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8f94a1;
+}
+.vx-design .film-detail .detail-edition-rows button {
+  padding: 9px 10px;
+  border-radius: 9px;
+}
+.vx-design .film-detail .detail-edition-rows button strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.vx-design .film-detail .detail-edition-rows small {
+  font-size: 10px;
+  color: #7f8492;
+}
+.vx-design .film-detail .detail-editions code {
+  font-size: 10.5px;
+  color: #9298a5;
+}
+.vx-design .film-detail .detail-personal-bar {
+  margin: 18px 0 0;
+  padding: 12px 0;
+  border-top: 1px solid #ffffff0f;
+  border-bottom: 1px solid #ffffff0f;
+  gap: 18px;
+}
+.vx-design .film-detail .detail-rating span {
+  font-size: 10.5px;
+  color: #8f94a1;
+}
+.vx-design .film-detail .detail-lower {
+  grid-template-columns: minmax(0, 1fr) 328px;
+  gap: 28px;
+  margin-top: 26px;
+}
+.vx-design .film-detail .detail-lower h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #c9cdd6;
+  font-size: 12px;
+  font-weight: 600;
+}
+.vx-design .film-detail .detail-people-count {
+  margin-left: auto;
+  color: #7f8492;
+  font-size: 10px;
+  font-weight: 400;
+}
+.vx-design .film-detail .detail-people {
+  gap: 18px;
+}
+.vx-design .film-detail .detail-people > :is(button, div) {
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 9px;
+  min-width: 150px;
+}
+.vx-design .film-detail .detail-person-art {
+  width: 40px;
+  height: 40px;
+}
+.vx-design .film-detail .detail-person-copy b {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+.vx-design .film-detail .detail-person-copy small {
+  display: block;
+  margin-top: 2px;
+  color: #7f8492;
+  font-size: 9.5px;
+}
+.vx-design .film-detail .detail-series-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px;
+  border-radius: 10px;
+  border: 1px solid #ffffff14;
+  background: #ffffff06;
+  text-align: left;
+}
+.vx-design .film-detail .detail-series-card:hover {
+  background: #ffffff0c;
+  border-color: #ffffff2b;
+}
+.vx-design .film-detail .detail-series-cover {
+  width: 40px;
+  aspect-ratio: 2 / 3;
+  border-radius: 5px;
+  overflow: hidden;
+  flex: none;
+}
+.vx-design .film-detail .detail-series-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vx-design .film-detail .detail-series-card b {
+  display: block;
+  font-size: 12px;
+  font-weight: 550;
+}
+.vx-design .film-detail .detail-series-card small {
+  display: block;
+  margin-top: 2px;
+  color: #7f8492;
+  font-size: 9.5px;
+}
+.vx-design .film-detail .detail-series-card > svg {
+  margin-left: auto;
+  color: #7f8492;
+}
+.vx-design .film-detail .detail-lower dl div {
+  font-size: 10.5px;
+}
+@media (max-width: 1100px) {
+  .vx-design .film-detail .detail-intro {
+    max-width: 56%;
+  }
+  .vx-design .film-detail .detail-editions {
+    width: 290px;
+  }
+  .vx-design .film-detail .detail-lower {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+}
+@media (max-width: 900px) {
+  .vx-design .film-detail .detail-page {
+    padding: 0 16px 60px;
+  }
+  .vx-design .film-detail .detail-hero,
+  .vx-design .film-detail .detail-hero.has-backdrop {
+    flex-wrap: wrap;
+    padding-top: 76px;
+  }
+  .vx-design .film-detail .detail-art-column {
+    flex: 0 0 132px;
+  }
+  .vx-design .film-detail .detail-intro {
+    max-width: none;
+    flex: 1 1 260px;
+  }
+  .vx-design .film-detail .detail-editions {
+    width: 100%;
+  }
+  .vx-design .film-detail .detail-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 版本面板与评分行 */
+.vx-design .film-detail .detail-editions {
+  background: rgba(14, 17, 23, 0.84);
+  border-color: #ffffff17;
+  box-shadow: 0 18px 40px -26px #000;
+}
+.vx-design .film-detail .detail-editions h3 {
+  color: #8f94a1;
+}
+.vx-design .film-detail .detail-edition-rows button[aria-pressed="true"] {
+  background: rgb(var(--accent-rgb, 255 112 150) / 0.14);
+  border-color: rgb(var(--accent-rgb, 255 112 150) / 0.4);
+}
+.vx-design .film-detail .detail-edition-rows button strong {
+  color: #eceef3;
+}
+.vx-design .film-detail .detail-editions code {
+  color: #8f94a1;
+  border-top-color: #ffffff14;
+}
+.vx-design .film-detail .detail-personal-bar {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding: 9px 0;
+}
+.vx-design .film-detail .detail-rating {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.vx-design .film-detail .detail-rating > span {
+  margin-right: 8px;
+}
+.vx-design .film-detail .detail-rating button {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: #4b5160;
+}
+.vx-design .film-detail .detail-rating button.rated,
+.vx-design .film-detail .detail-rating button[aria-pressed="true"] {
+  color: #f3b57a;
+}
+.vx-design .film-detail .detail-lower h3 {
+  font-size: 12px;
+  color: #c9cdd6;
+}
+.vx-design .film-detail .detail-breadcrumb span {
+  color: #8f94a1;
+}
+.vx-design .film-detail .detail-breadcrumb span:last-child {
+  color: #c9cdd6;
+}
+
+.vx-design .film-detail .detail-lower .detail-content h3,
+.vx-design .film-detail .detail-lower .detail-sidebar h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #c9cdd6;
+  margin-bottom: 11px;
+}
+.vx-design
+  .film-detail
+  .detail-edition-rows
+  button[aria-pressed="true"]
+  strong {
+  color: #fff;
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
-import { filmMetadata } from "../../shared/mediaText";
+import { playTime } from "../../shared/mediaText";
 import type { QueueActions } from "../playback/QueueList";
 import { EditionPlayback } from "../playback/EditionPlayback";
 import { FilmPeople } from "./FilmPeople";
@@ -81,17 +81,7 @@ export function FilmDetail({
     };
   }, []);
   const movie = info ?? detail;
-  const time = movie.durationMs;
-  const metadata = filmMetadata(
-    info?.releaseDate ?? movie.releaseYear,
-    movie.categoryName,
-    time == null
-      ? null
-      : time < 60000
-        ? Math.floor(time / 1000) + " 秒"
-        : Math.round(time / 60000) + " 分钟",
-    movie.watchedAt ? "已看" : "未看",
-  );
+
   const person = (p: Schemas["Person"]) => explore(p.fullName, "演员", p.id);
   return (
     <div
@@ -104,16 +94,6 @@ export function FilmDetail({
       aria-label={movie.title}
     >
       <div className="detail-page">
-        <nav className="detail-breadcrumb">
-          <button aria-label="返回列表" onClick={onClose}>
-            <Icon name="arrow" size={16} />
-            返回
-          </button>
-          <span aria-hidden="true">/</span>
-          <span>{movie.categoryName}</span>
-          <span aria-hidden="true">/</span>
-          <span>{movie.title}</span>
-        </nav>
         <header
           className={
             "detail-hero" +
@@ -121,6 +101,15 @@ export function FilmDetail({
             (movie.posterId || movie.backdropId ? " has-poster" : "")
           }
         >
+          <nav className="detail-breadcrumb">
+            <button aria-label="返回片库" onClick={onClose}>
+              片库
+            </button>
+            <span aria-hidden="true">›</span>
+            <span>{movie.categoryName}</span>
+            <span aria-hidden="true">›</span>
+            <span>{movie.title}</span>
+          </nav>
           {movie.backdropId && (
             <div className="detail-scenery" aria-hidden="true">
               <Art id={movie.backdropId} alt="" />
@@ -154,7 +143,33 @@ export function FilmDetail({
           </div>
           <div className="detail-intro">
             <h1>{movie.title}</h1>
-            {metadata && <p className="detail-meta">{metadata}</p>}
+            <p className="detail-meta">
+              <span>{movie.releaseYear ?? "—"}</span>
+              <i aria-hidden="true">·</i>
+              <span>
+                {movie.durationMs
+                  ? `${Math.floor(movie.durationMs / 3600000)} 小时 ${Math.round(
+                      (movie.durationMs % 3600000) / 60000,
+                    )} 分`
+                  : "时长未知"}
+              </span>
+              <i aria-hidden="true">·</i>
+              <span>{movie.categoryName}</span>
+              {movie.rating != null && (
+                <>
+                  <i aria-hidden="true">·</i>
+                  <span className="detail-meta-rating">★ {movie.rating}</span>
+                </>
+              )}
+              <i aria-hidden="true">·</i>
+              <span>{movie.watchedAt ? "已看" : "未看"}</span>
+              {!!movie.resumeMs && (
+                <>
+                  <i aria-hidden="true">·</i>
+                  <span>看到 {playTime(movie.resumeMs)}</span>
+                </>
+              )}
+            </p>
             {movie.summary?.trim() && (
               <p className="detail-synopsis">{movie.summary.trim()}</p>
             )}
@@ -246,7 +261,7 @@ export function FilmDetail({
               </section>
             )}
             <FilmPeople
-              title="主要演员"
+              title="演员"
               people={info?.actors ?? []}
               open={person}
             />
@@ -256,14 +271,20 @@ export function FilmDetail({
             {!!info?.franchises.length && (
               <section>
                 <h3>所属系列</h3>
-                <div className="detail-links">
+                <div className="detail-series-list">
                   {info.franchises.map((f) => (
                     <button
                       key={f.id}
+                      className="detail-series-card"
                       onClick={() => explore(f.name, "系列", f.id)}
                     >
-                      {f.name}
-                      <small>{f.workCount} 部作品</small>
+                      <span className="detail-series-cover">
+                        <Art id={f.coverId ?? f.coverIds?.[0]} alt="" />
+                      </span>
+                      <span>
+                        <b>{f.name}</b>
+                        <small>{f.workCount} 部馆藏</small>
+                      </span>
                       <Icon name="chevron" size={15} />
                     </button>
                   ))}
@@ -286,6 +307,10 @@ export function FilmDetail({
                 <div>
                   <dt>分类</dt>
                   <dd>{movie.categoryName}</dd>
+                </div>
+                <div>
+                  <dt>入库</dt>
+                  <dd>{movie.createdAt.slice(0, 10).replaceAll("-", ".")}</dd>
                 </div>
                 {info?.editions?.length ? (
                   <div>

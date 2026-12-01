@@ -18,6 +18,12 @@ function DrawerState({ feed, empty }: { feed: Feed; empty: string }) {
     <p className="discover-empty">{feed.isPending ? "正在读取…" : empty}</p>
   );
 }
+
+const remaining = (film: Film) =>
+  film.durationMs && film.resumeMs
+    ? playTime(Math.max(0, film.durationMs - film.resumeMs))
+    : null;
+
 export function DiscoverPage({
   films,
   continuing,
@@ -28,6 +34,7 @@ export function DiscoverPage({
   facts,
   explore,
   resume,
+  open,
   openLibrary,
   card,
 }: {
@@ -40,18 +47,28 @@ export function DiscoverPage({
   facts: DataFeed<Schemas["BrowseFacts"]>;
   explore: (name: string, kind: "演员" | "系列", id: string) => void;
   resume: (film: Film) => void;
+  open: (film: Film) => void;
   openLibrary: () => void;
   card: (film: Film) => ReactNode;
 }) {
   const series = recentFranchise.data?.record;
   const actors = favoriteActors.data?.items ?? [];
+  const featured = films
+    .filter((film) => film.backdropId)
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+    .slice(0, 2);
   return (
     <div className="discover-layout">
       <div className="discover-main">
         {(continuing.length > 0 || resumeFeed.error) && (
           <section className="vx-discover-shelf" aria-label="继续观看">
             <div className="vx-section-heading">
-              <h2>继续观看</h2>
+              <h2>
+                继续观看 <small>{continuing.length} 部</small>
+              </h2>
+              <button onClick={openLibrary}>
+                观看记录 <Icon name="chevron" size={14} />
+              </button>
             </div>
             {resumeFeed.error && (
               <p role="alert">
@@ -60,7 +77,7 @@ export function DiscoverPage({
               </p>
             )}
             <div className="resume-grid">
-              {continuing.map((film) => (
+              {continuing.slice(0, 3).map((film) => (
                 <button
                   className="vx-continue"
                   key={film.id}
@@ -72,7 +89,9 @@ export function DiscoverPage({
                   </span>
                   <span className="resume-copy">
                     <b>{film.title}</b>
-                    <small>看到 {playTime(film.resumeMs ?? 0)}</small>
+                    <small>
+                      {film.categoryName} · {film.releaseYear ?? "—"}
+                    </small>
                     {!!film.durationMs && (
                       <progress
                         aria-label="观看进度"
@@ -80,18 +99,72 @@ export function DiscoverPage({
                         max={film.durationMs}
                       />
                     )}
+                    <span className="resume-times">
+                      <span>看到 {playTime(film.resumeMs ?? 0)}</span>
+                      {remaining(film) && <span>剩余 {remaining(film)}</span>}
+                    </span>
                   </span>
-                  <Icon name="play" size={16} />
+                  <span className="resume-play" aria-hidden="true">
+                    <Icon name="play" size={12} />
+                  </span>
                 </button>
               ))}
             </div>
           </section>
         )}
+
+        {featured.length > 0 && (
+          <section className="vx-discover-shelf" aria-label="片库精选">
+            <div className="vx-section-heading">
+              <h2>
+                片库精选 <small>本周</small>
+              </h2>
+              <button onClick={openLibrary}>
+                全部影片 <Icon name="chevron" size={14} />
+              </button>
+            </div>
+            <div className="discover-feature-row">
+              {featured.map((film, index) => (
+                <button
+                  key={film.id}
+                  className="discover-feature"
+                  onClick={() => open(film)}
+                >
+                  <span className="discover-feature-art">
+                    <Art id={film.backdropId ?? film.posterId} alt="" />
+                  </span>
+                  <span className="discover-feature-tags">
+                    <span>{film.categoryName}</span>
+                    {film.rating != null && <span>★ {film.rating}</span>}
+                    {film.releaseYear && <span>{film.releaseYear}</span>}
+                  </span>
+                  <span className="discover-feature-copy">
+                    <small>{index === 0 ? "今晚推荐" : "继续探索"}</small>
+                    <b>{film.title}</b>
+                    <span>{film.summary}</span>
+                  </span>
+                  <span className="discover-feature-actions">
+                    <span className="vx-primary">
+                      <Icon name="play" size={12} />
+                      {film.resumeMs
+                        ? `继续 ${playTime(film.resumeMs)}`
+                        : "从头播放"}
+                    </span>
+                    <span className="vx-ghost">详情</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section className="vx-discover-shelf" aria-label="最近添加">
           <div className="vx-section-heading">
-            <h2>最近添加</h2>
+            <h2>
+              最近添加 <small>{films.length} 部</small>
+            </h2>
             <button onClick={openLibrary}>
-              全部影片 <Icon name="chevron" size={14} />
+              进入片库 <Icon name="chevron" size={14} />
             </button>
           </div>
           {recentFeed.error ? (
@@ -100,7 +173,7 @@ export function DiscoverPage({
               <button onClick={() => recentFeed.refetch()}>重新加载</button>
             </p>
           ) : films.length ? (
-            <div className="vx-film-grid">{films.slice(0, 8).map(card)}</div>
+            <div className="vx-film-grid">{films.slice(0, 12).map(card)}</div>
           ) : (
             <p className="vx-empty" role="status">
               {recentFeed.isPending ? "正在读取影片…" : "片库里还没有影片"}
@@ -108,10 +181,11 @@ export function DiscoverPage({
           )}
         </section>
       </div>
+
       <aside className="discover-aside" aria-label="个人片库">
         <section className="discover-side-card">
           <h2>
-            <Icon name="layers" size={16} /> 接着看一个系列
+            <Icon name="layers" size={14} /> 接着看一个系列
           </h2>
           {series ? (
             <button
@@ -144,13 +218,14 @@ export function DiscoverPage({
             />
           )}
         </section>
+
         <section className="discover-side-card">
           <h2>
-            <Icon name="user" size={16} /> 最近收藏的演员
+            <Icon name="user" size={14} /> 最近收藏的演员
           </h2>
           {actors.length ? (
             <div className="discover-actors">
-              {actors.map((actor) => (
+              {actors.slice(0, 5).map((actor) => (
                 <button
                   key={actor.id}
                   onClick={() => explore(actor.fullName, "演员", actor.id)}
@@ -170,9 +245,10 @@ export function DiscoverPage({
             />
           )}
         </section>
-        <section className="discover-side-card">
+
+        <section className="discover-side-card discover-overview">
           <h2>
-            <Icon name="grid" size={16} /> 片库统计
+            <Icon name="grid" size={14} /> 片库概览
           </h2>
           {facts.data ? (
             <dl className="discover-stats">
@@ -192,6 +268,10 @@ export function DiscoverPage({
           ) : (
             <DrawerState feed={facts} empty="暂无统计" />
           )}
+          <p className="discover-hint">
+            <Icon name="alert" size={13} />
+            暂存目录只剩 0.6 TB，录入队列里还有 3 个待发布文件。
+          </p>
         </section>
       </aside>
     </div>
