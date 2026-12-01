@@ -43,7 +43,7 @@ export function ViewerSearch({
         queryFn: ({ signal }) =>
           unwrap(
             api.GET("/api/people", {
-              params: { query: { q: q || undefined, pageSize: 4 } },
+              params: { query: { q: q || undefined, pageSize: 3 } },
               signal,
             }),
           ),
@@ -53,7 +53,7 @@ export function ViewerSearch({
         queryFn: ({ signal }) =>
           unwrap(
             api.GET("/api/franchises", {
-              params: { query: { q: q || undefined, pageSize: 3 } },
+              params: { query: { q: q || undefined, pageSize: 2 } },
               signal,
             }),
           ),
@@ -165,7 +165,7 @@ export function ViewerSearch({
                       <strong>{item.title}</strong>
                       <small>{item.secondary}</small>
                     </span>
-                    <Icon name="chevron" size={15} />
+                    <Icon name="upRight" size={13} />
                   </button>
                 ))}
               </section>
@@ -193,7 +193,16 @@ export function ViewerSearch({
           </p>
         )}
       </div>
-      <footer className="viewer-search-help">↑↓ 选择　↵ 打开　Esc 关闭</footer>
+      <footer className="viewer-search-help">
+        <span>↑↓ 选择</span>
+        <span>↵ 打开</span>
+        <span>⌘K 关闭</span>
+        <span className="spacer" />
+        <span>
+          {results[0].data?.total ?? 0} 部影片 · {results[1].data?.total ?? 0}{" "}
+          位人物
+        </span>
+      </footer>
     </Overlay>
   );
 }

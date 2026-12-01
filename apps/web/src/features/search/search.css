@@ -76,3 +76,164 @@
   padding: 8px 14px;
   border-top: 1px solid var(--vx-line);
 }
+
+/* ===== Ultra 搜索面板 ===== */
+.vx-overlay:has(.viewer-search) {
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: rgba(4, 5, 8, 0.26);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.vx-desktop .vx-panel.viewer-search {
+  width: min(680px, calc(100% - 32px));
+  max-height: none;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background-color: rgba(14, 17, 23, 0.88);
+  -webkit-backdrop-filter: blur(64px) saturate(130%);
+  backdrop-filter: blur(64px) saturate(130%);
+  box-shadow: 0 24px 54px #0008;
+  animation: vx-rise 200ms cubic-bezier(0.22, 1.08, 0.36, 1);
+  padding: 0;
+}
+@keyframes vx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+}
+.viewer-search-input {
+  min-height: 0;
+  padding: 14px 16px;
+  gap: 10px;
+  border-bottom: 1px solid #ffffff12;
+}
+.viewer-search-input > svg {
+  width: 17px;
+  height: 17px;
+  color: #9096a3;
+}
+.viewer-search-input input {
+  padding: 0;
+  font-size: 15px;
+  color: #f4f5f8;
+}
+.viewer-search-input > button {
+  min-height: 0;
+  padding: 0;
+}
+.viewer-search-input kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid #ffffff14;
+  border-radius: 5px;
+  background: #ffffff0a;
+  color: #9096a3;
+  font-size: 10px;
+}
+.viewer-search-results {
+  max-height: 52vh;
+  padding: 8px;
+  overflow: auto;
+}
+.viewer-search-results h3 {
+  margin: 0;
+  padding: 8px 8px 4px;
+  color: #9096a3;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.viewer-search-results section {
+  margin: 0;
+}
+.viewer-search-results section button {
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  min-height: 0;
+  padding: 7px 8px;
+  gap: 10px;
+  border-radius: 9px;
+}
+.viewer-search-results section button > :is(img, .vx-art-empty) {
+  width: 26px;
+  height: 38px;
+  border-radius: 4px;
+}
+.viewer-search-results section button strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 550;
+  color: #f4f5f8;
+}
+.viewer-search-results section button small {
+  margin-top: 1px;
+  color: #9096a3;
+  font-size: 10px;
+}
+.viewer-search-results button:is(:hover, [data-current="true"]) {
+  background: rgba(255, 255, 255, 0.07);
+}
+.viewer-search-results button > svg {
+  color: #7b8494;
+  width: 12px;
+}
+.viewer-search-help {
+  display: flex;
+  gap: 12px;
+  padding: 8px 14px;
+  border-top: 1px solid #ffffff12;
+  color: #7b8494;
+  font-size: 10px;
+}
+.viewer-search-help .spacer {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer-search {
+    animation: none;
+  }
+}
+
+/* 让海报颜色真正透上来 */
+.vx-desktop .vx-panel.viewer-search {
+  background-color: rgba(14, 17, 23, 0.74);
+}
+
+/* 父层 backdrop-filter 会让子面板的 blur 失效：把遮罩模糊放到伪元素，
+   面板作为兄弟节点自己模糊页面 */
+.vx-overlay:has(.viewer-search) {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.vx-overlay:has(.viewer-search)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 5, 8, 0.26);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.vx-overlay:has(.viewer-search) > .vx-panel {
+  position: relative;
+  z-index: 1;
+}
+.vx-desktop .vx-panel.viewer-search {
+  background-color: rgba(14, 17, 23, 0.78);
+}
+
+.vx-desktop .vx-panel.viewer-search {
+  background-color: rgba(14, 17, 23, 0.7);
+  -webkit-backdrop-filter: blur(64px) saturate(140%);
+  backdrop-filter: blur(64px) saturate(140%);
+}
+.viewer-search-results section button > svg {
+  width: 12px;
+  height: 12px;
+}

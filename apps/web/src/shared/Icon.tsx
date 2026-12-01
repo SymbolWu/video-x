@@ -43,6 +43,7 @@ const paths: Record<string, React.ReactNode> = {
     </>
   ),
   arrow: <path d="m14 5-7 7 7 7" />,
+  upRight: <path d="M7 17 17 7M9 7h8v8" />,
   chevron: <path d="m9 5 7 7-7 7" />,
   close: <path d="m6 6 12 12M6 18 18 6" />,
   sort: (
