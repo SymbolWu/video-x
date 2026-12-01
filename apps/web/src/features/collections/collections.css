@@ -431,3 +431,221 @@
 .vx-design .vx-collection-foot svg {
   color: var(--vx-muted);
 }
+
+/* ===== 加入收藏夹：对齐 Ultra ===== */
+.vx-desktop .vx-panel.folder-picker {
+  width: min(760px, calc(100% - 24px));
+  max-height: min(730px, calc(100dvh - 24px));
+  padding: 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(20, 23, 30, 0.58);
+  -webkit-backdrop-filter: blur(26px);
+  backdrop-filter: blur(26px);
+  overflow: hidden;
+  gap: 12px;
+}
+.vx-panel.folder-picker .vx-panel-head {
+  display: none;
+}
+.vx-panel.folder-picker {
+  display: flex;
+  flex-direction: column;
+}
+.vx-collector-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.vx-collector-thumb {
+  width: 38px;
+  height: 57px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #17181b;
+}
+.vx-collector-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.vx-collector-heading {
+  display: grid;
+  min-width: 0;
+}
+.vx-collector-heading h2 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.vx-collector-heading p {
+  margin-top: 2px;
+  color: #9aa2b1;
+  font-size: 12px;
+}
+.vx-collector-close {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #b9bdc8;
+}
+.vx-collector-close:hover {
+  background: #ffffff0a;
+  color: #f4f5f8;
+}
+.vx-collector-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.vx-collector-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #ffffff1f;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.18);
+  color: #9aa2b1;
+}
+.vx-collector-search:focus-within {
+  border-color: var(--accent);
+}
+.vx-collector-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: #f4f5f8;
+  font-size: 12px;
+}
+.vx-collector-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  border: 0;
+  background: #ffffff0a;
+  color: #f4f5f8;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.vx-collector-new:hover {
+  background: #ffffff14;
+}
+.vx-collector-list {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+.vx-collector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.vx-collector-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #ffffff0f;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.12);
+  text-align: left;
+}
+.vx-collector-row:hover,
+.vx-collector-row[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.vx-collector-covers {
+  width: 96px;
+  flex: none;
+}
+.vx-collector-covers .vx-folder-art {
+  width: 96px;
+  aspect-ratio: 2 / 1;
+  border-radius: 5px;
+}
+.vx-collector-covers .vx-folder-art > * {
+  height: 100%;
+  object-fit: cover;
+}
+.vx-collector-meta {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.vx-collector-meta strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.vx-collector-meta small {
+  margin-top: 3px;
+  color: #9aa2b1;
+  font-size: 10px;
+  font-family: var(--font-num, ui-monospace), monospace;
+}
+.vx-collector-check {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  border: 1px solid #5e6270;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: #1a1208;
+}
+.vx-collector-check.checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.vx-collector-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding-top: 12px;
+  border-top: 1px solid #ffffff0f;
+}
+.vx-collector-count {
+  flex: 1;
+  color: #9aa2b1;
+  font-size: 11px;
+}
+.vx-collector-foot button {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.vx-collector-foot .vx-primary {
+  flex: 0 0 auto;
+  width: auto;
+}
+@media (max-width: 600px) {
+  .vx-panel.folder-picker {
+    padding: 12px;
+  }
+  .vx-collector-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
