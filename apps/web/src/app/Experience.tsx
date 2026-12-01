@@ -386,8 +386,22 @@ export function Experience({
       className={`vx-design ${desktop ? "vx-desktop" : "vx-mobile"}`}
       data-covers={collectionsHome ? "poster" : coverView}
       data-series-covers={seriesView}
-      style={{ "--accent": theme.color, "--bg": theme.bg } as CSSProperties}
+      style={
+        {
+          "--accent": theme.color,
+          "--accent-rgb": theme.rgb,
+          "--glow-a-rgb": theme.glow[0],
+          "--glow-b-rgb": theme.glow[1],
+          "--glow-c-rgb": theme.glow[2],
+          "--bg": theme.bg,
+        } as CSSProperties
+      }
     >
+      <div className="vx-aurora" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
       <div className="vx-body" inert={!!detail || !!panel}>
         <WatchHeader
           desktop={desktop}

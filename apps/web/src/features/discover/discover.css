@@ -432,21 +432,6 @@
 /* ===== Ultra 发现页精修 ===== */
 
 /* 更大的主题光晕 */
-.vx-design {
-  background:
-    radial-gradient(
-      46vw 46vw at 6% 4%,
-      color-mix(in srgb, var(--accent) 26%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(38vw 38vw at 96% 0%, #6fa8ff2e, transparent 62%),
-    radial-gradient(
-      42vw 42vw at 82% 88%,
-      color-mix(in srgb, var(--accent) 13%, transparent),
-      transparent 62%
-    ),
-    var(--vx-bg);
-}
 
 /* 继续观看：定宽卡片 + 横向滚动 */
 .vx-design .resume-grid {
@@ -621,22 +606,10 @@
 }
 
 /* 覆盖库页的高优先级网格与背景规则 */
-.vx-design.vx-design {
-  background:
-    radial-gradient(
-      46vw 46vw at 6% 4%,
-      color-mix(in srgb, var(--accent) 26%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(38vw 38vw at 96% 0%, #6fa8ff2e, transparent 62%),
-    radial-gradient(
-      42vw 42vw at 82% 88%,
-      color-mix(in srgb, var(--accent) 13%, transparent),
-      transparent 62%
-    ),
-    var(--vx-bg);
-}
-.vx-design.vx-desktop[data-covers="poster"] .discover-main .vx-film-grid {
+.vx-design
+  .vx-design.vx-desktop[data-covers="poster"]
+  .discover-main
+  .vx-film-grid {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 20px 14px;
 }
@@ -656,21 +629,7 @@
   min-height: 34px;
   line-height: 1;
 }
-.vx-design.vx-design {
-  background:
-    radial-gradient(
-      46vw 46vw at 6% 4%,
-      color-mix(in srgb, var(--accent) 20%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(38vw 38vw at 96% 0%, #6fa8ff26, transparent 62%),
-    radial-gradient(
-      42vw 42vw at 82% 88%,
-      color-mix(in srgb, var(--accent) 11%, transparent),
-      transparent 62%
-    ),
-    var(--vx-bg);
-}
+.vx-design
 
 /* 横向滚动右侧淡出，提示还有内容 */
 .vx-design .resume-grid {
@@ -704,4 +663,89 @@
     #000 calc(100% - 12px),
     transparent 100%
   );
+}
+
+/* ===== 原型同款背景：app-bg + aurora ===== */
+.vx-design.vx-design {
+  background:
+    radial-gradient(1200px 800px at 8% -12%, #1a1220 0%, transparent 58%),
+    radial-gradient(1000px 700px at 92% -6%, #101a2b 0%, transparent 55%),
+    radial-gradient(900px 600px at 50% 115%, #141018 0%, transparent 60%),
+    linear-gradient(180deg, #090a0e, #06070a 60%, #05060a);
+}
+.vx-aurora {
+  position: fixed;
+  inset: -18% -6% -10%;
+  z-index: 0;
+  pointer-events: none;
+  filter: blur(46px) saturate(120%);
+  opacity: 0.42;
+  overflow: hidden;
+}
+.vx-aurora i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.vx-aurora i:nth-child(1) {
+  width: 46vw;
+  height: 46vw;
+  left: 4%;
+  top: 2%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--glow-a-rgb) / 0.26),
+    transparent 62%
+  );
+  animation: vx-drift-a 34s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+.vx-aurora i:nth-child(2) {
+  width: 38vw;
+  height: 38vw;
+  right: 6%;
+  top: 18%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--glow-b-rgb) / 0.22),
+    transparent 64%
+  );
+  animation: vx-drift-b 42s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+.vx-aurora i:nth-child(3) {
+  width: 34vw;
+  height: 34vw;
+  left: 34%;
+  bottom: -8%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--glow-c-rgb) / 0.14),
+    transparent 66%
+  );
+  animation: vx-drift-c 50s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+@keyframes vx-drift-a {
+  to {
+    transform: translate3d(6%, 8%, 0) scale(1.12);
+  }
+}
+@keyframes vx-drift-b {
+  to {
+    transform: translate3d(-8%, 6%, 0) scale(0.94);
+  }
+}
+@keyframes vx-drift-c {
+  to {
+    transform: translate3d(4%, -6%, 0) scale(1.08);
+  }
+}
+.vx-body {
+  position: relative;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-aurora i {
+    animation: none;
+  }
 }
