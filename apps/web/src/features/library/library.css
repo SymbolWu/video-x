@@ -910,3 +910,92 @@
   object-fit: cover;
   background: #17181b;
 }
+
+/* ===== 系列卡片对齐 Ultra：叠放封面 ===== */
+.vx-design .vx-series-grid {
+  grid-template-columns: repeat(auto-fill, minmax(148px, 192px));
+  gap: 24px 18px;
+}
+.vx-design .vx-series {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  overflow: visible;
+}
+.vx-design .vx-series .vx-series-art {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1 / 1.24;
+  margin: 0 0 8px;
+}
+.vx-design .vx-series-layer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 82.666%;
+  height: 100%;
+  border-radius: 13px;
+  background: #17181b;
+  overflow: hidden;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.7);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.vx-design .vx-series-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+.vx-design .vx-series-layer > :is(img, .vx-art-empty) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.vx-design .vx-series-layer:nth-child(1) {
+  z-index: 3;
+}
+.vx-design .vx-series-layer:nth-child(2) {
+  z-index: 2;
+  filter: brightness(0.84);
+  transform: translateX(14%) scale(0.96);
+}
+.vx-design .vx-series-layer:nth-child(3) {
+  z-index: 1;
+  filter: brightness(0.69);
+  transform: translateX(34%) scale(0.86);
+}
+.vx-design .vx-series-art[data-layers="2"] .vx-series-layer:nth-child(2) {
+  transform: translateX(23%) scale(0.92);
+}
+.vx-design .vx-series:hover .vx-series-layer:first-child {
+  transform: translateY(-3px);
+}
+.vx-design .vx-series h3 {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.vx-design .vx-series > span {
+  display: block;
+  margin-top: 3px;
+  color: #9096a3;
+  font-size: 11px;
+  font-family: var(--font-num, ui-monospace), monospace;
+}
+.vx-design .vx-series:hover h3 {
+  color: var(--accent-hi, var(--accent));
+}
+[data-series-covers="backdrop"] .vx-design .vx-series-layer {
+  width: auto;
+  aspect-ratio: 3 / 2;
+  height: 100%;
+}
+.vx-design[data-series-covers="backdrop"] .vx-series-art {
+  aspect-ratio: 1 / 0.5511;
+}

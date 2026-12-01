@@ -90,26 +90,28 @@ export function LibraryResults({
         </div>
       ) : (
         <div className="vx-series-grid">
-          {visibleSeries.map((s) => (
-            <button
-              className="vx-series"
-              key={s.id}
-              onClick={() => explore(s.name, "系列", s.id)}
-            >
-              <div className="vx-series-art">
-                {Array.from(
-                  new Set([s.coverId, ...(s.coverIds ?? [])].filter(Boolean)),
-                )
-                  .slice(0, 3)
-                  .map((id) => (
-                    <Art key={id} id={id} alt="" />
+          {visibleSeries.map((s) => {
+            const ids = Array.from(
+              new Set([s.coverId, ...(s.coverIds ?? [])].filter(Boolean)),
+            ).slice(0, 3);
+            return (
+              <button
+                className="vx-series"
+                key={s.id}
+                onClick={() => explore(s.name, "系列", s.id)}
+              >
+                <div className="vx-series-art" data-layers={ids.length || 1}>
+                  {(ids.length ? ids : [null]).map((id) => (
+                    <span className="vx-series-layer" key={id ?? "empty"}>
+                      <Art id={id ?? undefined} alt="" />
+                    </span>
                   ))}
-                {!s.coverId && !s.coverIds?.length && <Art alt="" />}
-              </div>
-              <h3>{s.name}</h3>
-              <span>{s.workCount} 部作品</span>
-            </button>
-          ))}
+                </div>
+                <h3>{s.name}</h3>
+                <span>{s.workCount} 部馆藏</span>
+              </button>
+            );
+          })}
         </div>
       )}
       {(total ?? 0) > 48 && (
