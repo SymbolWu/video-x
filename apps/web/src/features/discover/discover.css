@@ -428,3 +428,280 @@
 .vx-design .resume-grid .vx-continue {
   grid-template-columns: 108px minmax(0, 1fr);
 }
+
+/* ===== Ultra 发现页精修 ===== */
+
+/* 更大的主题光晕 */
+.vx-design {
+  background:
+    radial-gradient(
+      46vw 46vw at 6% 4%,
+      color-mix(in srgb, var(--accent) 26%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(38vw 38vw at 96% 0%, #6fa8ff2e, transparent 62%),
+    radial-gradient(
+      42vw 42vw at 82% 88%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 62%
+    ),
+    var(--vx-bg);
+}
+
+/* 继续观看：定宽卡片 + 横向滚动 */
+.vx-design .resume-grid {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding: 2px 0 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff1f transparent;
+}
+.vx-design .resume-grid::-webkit-scrollbar {
+  height: 6px;
+}
+.vx-design .resume-grid::-webkit-scrollbar-thumb {
+  background: #ffffff1f;
+  border-radius: 3px;
+}
+.vx-design .resume-grid .vx-continue {
+  flex: 0 0 332px;
+  scroll-snap-align: start;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px;
+  border-radius: 13px;
+  border-color: #ffffff12;
+  background: rgba(255, 255, 255, 0.028);
+  transition:
+    background 200ms,
+    border-color 200ms,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.vx-design .resume-grid .vx-continue:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: #ffffff1f;
+  transform: translateY(-2px);
+}
+.vx-design .resume-art {
+  width: 104px;
+  border-radius: 9px;
+}
+.vx-design .resume-copy b {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.vx-design .resume-copy small {
+  font-size: 11px;
+  color: #9096a3;
+}
+.vx-design .resume-copy progress {
+  margin-top: 9px;
+  margin-bottom: 6px;
+}
+.vx-design .resume-times {
+  font-size: 10px;
+  color: #7b8494;
+  font-family: var(--font-num, ui-monospace), monospace;
+}
+.vx-design .resume-times span:last-child {
+  color: #7b8494;
+}
+
+/* 片库精选 */
+.vx-design .discover-feature-row {
+  grid-template-columns: 1.35fr 1fr;
+  gap: 12px;
+}
+.vx-design .discover-feature {
+  min-height: 208px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.vx-design .discover-feature::after {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(8, 9, 12, 0.94) 0%,
+      rgba(8, 9, 12, 0.6) 46%,
+      rgba(8, 9, 12, 0.15) 100%
+    ),
+    linear-gradient(0deg, rgba(8, 9, 12, 0.85), transparent 55%);
+}
+.vx-design .discover-feature-tags {
+  top: 14px;
+  left: 16px;
+  gap: 6px;
+}
+.vx-design .discover-feature-tags span {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 9, 12, 0.5);
+  color: #e7e8ee;
+  font-size: 9.5px;
+  font-weight: 500;
+}
+.vx-design .discover-feature-copy {
+  gap: 0;
+}
+.vx-design .discover-feature-copy small {
+  color: #a9adba;
+  font-size: 9.5px;
+}
+.vx-design .discover-feature-copy b {
+  margin: 8px 0 6px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.vx-design .discover-feature:nth-child(2) .discover-feature-copy b {
+  font-size: 17px;
+}
+.vx-design .discover-feature-copy > span {
+  max-width: 42ch;
+  color: #b9bdc8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.vx-design .discover-feature-actions {
+  gap: 8px;
+  margin-top: 14px;
+}
+.vx-design .discover-feature-actions .vx-primary,
+.vx-design .discover-feature-actions .vx-ghost {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.vx-design .discover-feature-actions .vx-ghost {
+  border: 1px solid #ffffff16;
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4f5f8;
+}
+
+/* 最近添加：6 列，封面圆角/描边/阴影对齐 */
+.vx-design .discover-main .vx-film-grid {
+  gap: 20px 14px;
+}
+.vx-design .discover-main .vx-cover {
+  border-radius: 13px;
+  box-shadow: 0 12px 24px -18px #000;
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms;
+}
+.vx-design .discover-main .vx-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.vx-design .discover-main .vx-film:hover .vx-cover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 40px -24px rgba(0, 0, 0, 0.95);
+}
+.vx-design .discover-main .vx-poster-rating {
+  height: 19px;
+  font-size: 10px;
+  color: #ffd9a3;
+  background: rgba(8, 9, 12, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+}
+
+/* 覆盖库页的高优先级网格与背景规则 */
+.vx-design.vx-design {
+  background:
+    radial-gradient(
+      46vw 46vw at 6% 4%,
+      color-mix(in srgb, var(--accent) 26%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(38vw 38vw at 96% 0%, #6fa8ff2e, transparent 62%),
+    radial-gradient(
+      42vw 42vw at 82% 88%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 62%
+    ),
+    var(--vx-bg);
+}
+.vx-design.vx-desktop[data-covers="poster"] .discover-main .vx-film-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px 14px;
+}
+.vx-design .resume-grid .vx-continue {
+  flex-basis: 300px;
+}
+
+/* 主按钮被全局 min-height:44 撑高，和“详情”不一致 */
+.vx-design .discover-feature-actions .vx-primary {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 14px;
+  line-height: 1;
+}
+.vx-design .discover-feature-actions .vx-ghost {
+  height: 34px;
+  min-height: 34px;
+  line-height: 1;
+}
+.vx-design.vx-design {
+  background:
+    radial-gradient(
+      46vw 46vw at 6% 4%,
+      color-mix(in srgb, var(--accent) 20%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(38vw 38vw at 96% 0%, #6fa8ff26, transparent 62%),
+    radial-gradient(
+      42vw 42vw at 82% 88%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 62%
+    ),
+    var(--vx-bg);
+}
+
+/* 横向滚动右侧淡出，提示还有内容 */
+.vx-design .resume-grid {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0,
+    #000 calc(100% - 26px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 0,
+    #000 calc(100% - 26px),
+    transparent 100%
+  );
+}
+
+.vx-design .resume-grid .vx-continue {
+  flex-basis: 292px;
+}
+.vx-design .resume-grid {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0,
+    #000 calc(100% - 12px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 0,
+    #000 calc(100% - 12px),
+    transparent 100%
+  );
+}

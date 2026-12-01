@@ -77,7 +77,7 @@ export function DiscoverPage({
               </p>
             )}
             <div className="resume-grid">
-              {continuing.slice(0, 3).map((film) => (
+              {continuing.slice(0, 8).map((film) => (
                 <button
                   className="vx-continue"
                   key={film.id}

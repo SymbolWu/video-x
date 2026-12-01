@@ -1102,3 +1102,12 @@
 .vh-line {
   bottom: 2px;
 }
+
+/* 去掉 Header 下边框 */
+.vh-bar {
+  box-shadow: 0 10px 30px -24px #000;
+}
+
+.vh-bar {
+  box-shadow: none;
+}
