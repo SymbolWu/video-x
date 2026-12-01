@@ -1504,3 +1504,14 @@
   background: var(--accent);
   color: var(--accent-ink);
 }
+
+.vx-design .film-detail .detail-poster {
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 30px 60px -30px #000,
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.vx-design .film-detail .detail-scenery {
+  height: 210px;
+}
