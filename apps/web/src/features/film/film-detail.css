@@ -1435,3 +1435,21 @@
 .vx-design .film-detail .detail-lower {
   margin-top: 19px;
 }
+
+/* 面包屑必须压在剧照层之上 */
+.vx-design .film-detail .detail-breadcrumb {
+  position: relative;
+  z-index: 3;
+}
+/* 下半区去掉多余 padding，只保留 margin */
+.vx-design .film-detail .detail-lower {
+  margin-top: 19px;
+  padding-top: 0;
+}
+
+.vx-design .film-detail .detail-breadcrumb {
+  position: relative;
+  inset: auto;
+  top: auto;
+  left: auto;
+}
