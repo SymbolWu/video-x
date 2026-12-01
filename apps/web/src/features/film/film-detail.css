@@ -1340,3 +1340,33 @@
   opacity: 0.45;
   filter: blur(24px) saturate(135%) brightness(0.62);
 }
+
+/* 播放版本：圆角/行高/字号对齐原型 */
+.vx-design .film-detail .detail-editions {
+  border-radius: 18px;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.07), transparent 46%),
+    rgba(17, 21, 29, 0.48);
+  padding: 14px;
+}
+.vx-design .film-detail .detail-edition-rows button {
+  padding: 9px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 13px;
+  min-height: 55px;
+}
+.vx-design .film-detail .detail-edition-rows button strong {
+  font-size: 13px;
+}
+.vx-design .film-detail .detail-edition-rows button small {
+  font-size: 10px;
+}
+.vx-design .film-detail .detail-edition-rows button[aria-pressed="true"] {
+  background: rgb(var(--accent-rgb, 255 112 150) / 0.12);
+  border-color: rgb(var(--accent-rgb, 255 112 150) / 0.34);
+}
+.vx-design .film-detail .detail-editions code {
+  font-size: 10px;
+}
