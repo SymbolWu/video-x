@@ -355,6 +355,15 @@ export function Experience({
       onFavorite={() => personal(m, { isFavorite: !m.isFavorite })}
     />
   );
+  const discoverCard = (m: Film) => (
+    <FilmCard
+      key={m.id}
+      m={m}
+      coverView="poster"
+      onOpen={() => openFilm(m)}
+      onFavorite={() => personal(m, { isFavorite: !m.isFavorite })}
+    />
+  );
   useEffect(() => {
     if (!desktop || detail) return;
     const search = (event: KeyboardEvent) => {
@@ -466,7 +475,7 @@ export function Experience({
               resume={(film) => openFilm(film, true)}
               open={(film) => openFilm(film)}
               openLibrary={() => openNav("片库")}
-              card={card}
+              card={discoverCard}
             />
           ) : nav === "我的" ? (
             <ProfilePage

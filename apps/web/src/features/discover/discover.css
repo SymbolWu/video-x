@@ -749,3 +749,17 @@
     animation: none;
   }
 }
+
+/* 发现页不跟随片库的横图/竖图切换，始终是原型的 6 列海报 */
+.vx-design.vx-desktop .discover-main .vx-film-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px 14px;
+}
+.vx-design.vx-desktop .discover-main .vx-cover {
+  aspect-ratio: 2 / 3;
+  border-radius: 13px;
+}
+.vx-design.vx-desktop .discover-main .vx-cover img {
+  object-fit: cover;
+  background: #17181b;
+}
