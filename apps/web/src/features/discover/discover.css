@@ -763,3 +763,14 @@
   object-fit: cover;
   background: #17181b;
 }
+
+/* 发现页右侧栏固定，不随主内容滚动 */
+.vx-design .discover-aside {
+  position: sticky;
+  top: 74px;
+  align-self: start;
+}
+
+.vx-design .discover-aside {
+  top: 0;
+}

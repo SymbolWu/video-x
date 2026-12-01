@@ -1111,3 +1111,48 @@
 .vh-bar {
   box-shadow: none;
 }
+
+/* 细滚动条 */
+.vx-design .vx-main {
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff1f transparent;
+}
+.vx-design .vx-main::-webkit-scrollbar,
+.vx-design .film-detail::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.vx-design .vx-main::-webkit-scrollbar-track,
+.vx-design .film-detail::-webkit-scrollbar-track {
+  background: transparent;
+}
+.vx-design .vx-main::-webkit-scrollbar-thumb,
+.vx-design .film-detail::-webkit-scrollbar-thumb {
+  background: #ffffff1f;
+  border-radius: 3px;
+}
+.vx-design .vx-main::-webkit-scrollbar-thumb:hover,
+.vx-design .film-detail::-webkit-scrollbar-thumb:hover {
+  background: #ffffff33;
+}
+
+/* Chrome 用 6px 的 webkit 滚动条，Firefox 用 thin */
+.vx-design .vx-main {
+  scrollbar-width: auto;
+}
+@supports (-moz-appearance: none) {
+  .vx-design .vx-main {
+    scrollbar-width: thin;
+  }
+}
+
+.vx-design .vx-main {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+@supports (-moz-appearance: none) {
+  .vx-design .vx-main {
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff1f transparent;
+  }
+}

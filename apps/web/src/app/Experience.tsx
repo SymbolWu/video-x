@@ -18,6 +18,12 @@ import { Overlay } from "../shared/Overlay";
 import { loadViewerTheme } from "./ViewerTheme";
 import { ViewerSearch } from "../features/search/ViewerSearch";
 import { WatchHeader } from "./WatchHeader";
+import {
+  hashForRoute,
+  routeFromHash,
+  sameRoute,
+  type ViewerNav,
+} from "./routes";
 import { LibraryResults } from "../features/library/LibraryResults";
 import { BrowseFilters } from "../features/library/BrowseFilters";
 import { FilmCard } from "../features/library/FilmCard";
@@ -57,7 +63,8 @@ export function Experience({
     [busy, setBusy] = useState(false),
     [name, setName] = useState("");
   const [coverView, setCoverView] = useState<"poster" | "backdrop">("poster");
-  const [nav, setNav] = useState("片库"),
+  const initialRoute = useRef(routeFromHash(window.location.hash)).current;
+  const [nav, setNav] = useState<ViewerNav>(initialRoute.nav),
     [entity, setEntity] = useState("影片"),
     [filters, setFilters] = useState<Filters>(defaults),
     [draft, setDraft] = useState<Filters>(defaults),
@@ -66,7 +73,9 @@ export function Experience({
     [resumeOnOpen, setResumeOnOpen] = useState(false),
     [query, setQuery] = useState(""),
     [searchOpen, setSearchOpen] = useState(false),
-    [scope, setScope] = useState<LibraryScope | null>(null);
+    [scope, setScope] = useState<LibraryScope | null>(
+      initialRoute.scope ?? null,
+    );
   const [collectionTab, setCollectionTab] = useState<"folders" | "likes">(
     "folders",
   );
@@ -91,6 +100,46 @@ export function Experience({
   };
   const mainRef = useRef<HTMLElement>(null);
   const firstView = useRef(true);
+  const navRef = useRef(nav);
+  navRef.current = nav;
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  const firstHash = useRef(true);
+  useEffect(() => {
+    const next = hashForRoute(nav, scope);
+    if (window.location.hash === next) {
+      firstHash.current = false;
+      return;
+    }
+    if (firstHash.current) {
+      window.history.replaceState(null, "", next);
+      firstHash.current = false;
+      return;
+    }
+    window.location.hash = next;
+  }, [nav, scope]);
+  useEffect(() => {
+    const apply = () => {
+      const route = routeFromHash(window.location.hash);
+      if (sameRoute(navRef.current, scopeRef.current, route)) return;
+      setNav(route.nav);
+      setScope(route.scope ?? null);
+      setPage(1);
+      setDetail(null);
+      setPanel(null);
+      setSearchOpen(false);
+      setEntity("影片");
+      setFilters(defaults);
+      setQuery("");
+      mainRef.current?.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", apply);
+    window.addEventListener("popstate", apply);
+    return () => {
+      window.removeEventListener("hashchange", apply);
+      window.removeEventListener("popstate", apply);
+    };
+  }, []);
   const backStack = useRef<Array<() => void>>([]);
   useEffect(() => {
     if (!notice) return;
@@ -111,7 +160,7 @@ export function Experience({
     backStack.current = [];
     mainRef.current?.scrollTo(0, 0);
     setPage(1);
-    setNav(name);
+    setNav(name as ViewerNav);
     setCollectionTab("folders");
     setSearchOpen(false);
     setScope(null);
