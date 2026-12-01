@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
-import { playTime } from "../../shared/mediaText";
+import { playTimeLong } from "../../shared/mediaText";
 import type { QueueActions } from "../playback/QueueList";
 import { EditionPlayback } from "../playback/EditionPlayback";
 import { FilmPeople } from "./FilmPeople";
@@ -194,7 +194,7 @@ export function FilmDetail({
                 {!!movie.resumeMs && (
                   <>
                     <i aria-hidden="true" className="sep" />
-                    <span>看到 {playTime(movie.resumeMs)}</span>
+                    <span>看到 {playTimeLong(movie.resumeMs)}</span>
                   </>
                 )}
               </p>
@@ -227,7 +227,7 @@ export function FilmDetail({
                 actions={
                   <div className="detail-tools">
                     <button onClick={enqueue}>
-                      <Icon name="queue" size={15} /> 加入播放列表
+                      <Icon name="queue" size={15} /> 加入队列
                     </button>
                     <button
                       aria-pressed={!!movie.watchedAt}
@@ -303,7 +303,7 @@ export function FilmDetail({
             {relatedItems.length > 0 && (
               <section className="detail-related">
                 <h3>
-                  同分类{movie.categoryName}
+                  <Icon name="film" size={13} /> 同分类{movie.categoryName}
                   <button className="detail-more" onClick={openLibrary}>
                     进入片库 →
                   </button>
@@ -334,7 +334,21 @@ export function FilmDetail({
           <aside className="detail-content detail-sidebar">
             {!!info?.franchises.length && (
               <section>
-                <h3>所属系列</h3>
+                <h3>
+                  <Icon name="layers" size={13} /> 所属系列
+                  <button
+                    className="detail-more"
+                    onClick={() =>
+                      explore(
+                        info.franchises[0]!.name,
+                        "系列",
+                        info.franchises[0]!.id,
+                      )
+                    }
+                  >
+                    查看系列 →
+                  </button>
+                </h3>
                 <div className="detail-series-list">
                   {info.franchises.map((f) => (
                     <button
@@ -356,7 +370,9 @@ export function FilmDetail({
               </section>
             )}
             <section>
-              <h3>资料</h3>
+              <h3>
+                <Icon name="info" size={13} /> 资料
+              </h3>
               <dl>
                 {info?.directors?.length ? (
                   <div>
@@ -385,7 +401,9 @@ export function FilmDetail({
               </dl>
             </section>
             <section>
-              <h3>在收藏夹里</h3>
+              <h3>
+                <Icon name="bookmark" size={13} /> 在收藏夹里
+              </h3>
               <div className="detail-folder-tags">
                 {folders.some((folder) =>
                   folder.mediaIds.includes(movie.id),

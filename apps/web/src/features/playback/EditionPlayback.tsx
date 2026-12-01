@@ -106,7 +106,7 @@ export function EditionPlayback({
       </div>
       <div className="detail-play-tags">
         {edition?.height && (
-          <span>
+          <span className="tag">
             {edition.height === 2160 ? "4K UHD" : `${edition.height}p`}
           </span>
         )}
@@ -116,7 +116,9 @@ export function EditionPlayback({
           </span>
         )}
         {edition?.videoCodec && <span>{edition.videoCodec.toUpperCase()}</span>}
-        {media.supportsChinese === true && <span>支持中文</span>}
+        {media.supportsChinese === true && (
+          <span className="ice">支持中文</span>
+        )}
       </div>
     </>
   );

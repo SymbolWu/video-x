@@ -1,5 +1,6 @@
 import type { Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
+import { Icon } from "../../shared/Icon";
 export function FilmPeople({
   title,
   people,
@@ -14,6 +15,7 @@ export function FilmPeople({
   return (
     <section>
       <h3>
+        <Icon name="user" size={13} />
         {title}
         <span className="detail-people-count">全部 {people.length} 位</span>
       </h3>

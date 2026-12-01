@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { playTime } from "../../shared/mediaText";
+import { playTimeLong } from "../../shared/mediaText";
+import { Icon } from "../../shared/Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 
@@ -291,10 +292,11 @@ export function Playback({
               void open(plan?.mode === "resume" ? "resume" : "play")
             }
           >
+            <Icon name="play" size={12} />
             {busy
               ? "准备中…"
               : plan?.mode === "resume"
-                ? "继续播放 · " + playTime(plan.positionMs)
+                ? "继续播放 · " + playTimeLong(plan.positionMs)
                 : plan?.completed
                   ? "重新播放"
                   : "播放"}
