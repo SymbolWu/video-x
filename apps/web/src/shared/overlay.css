@@ -244,3 +244,178 @@
   padding: 4px 8px;
   font-size: 12px;
 }
+
+/* ===== 片库排序 / 筛选下拉，对齐 Ultra ===== */
+.vx-desktop .vx-overlay.vx-anchored .vx-panel {
+  width: auto;
+  max-height: min(80dvh, 640px);
+  border: 1px solid rgba(255, 255, 255, 0.094);
+  border-radius: 13px;
+  background-color: rgba(18, 22, 30, 0.82);
+  -webkit-backdrop-filter: blur(26px);
+  backdrop-filter: blur(26px);
+  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.8);
+  animation: none;
+  overflow: auto;
+}
+.vx-anchored .vx-panel.library-sort {
+  width: 196px;
+  padding: 6px;
+  max-height: none;
+  overflow: visible;
+}
+.vx-anchored .vx-panel.library-filter {
+  width: 330px;
+  padding: 0;
+}
+.vx-anchored .library-filter .vx-panel-head {
+  display: none;
+}
+.vx-anchored .library-sort .vx-filter-content {
+  padding: 0;
+}
+.vx-anchored .library-filter .vx-filter-content {
+  padding: 13px 14px 0;
+}
+.vx-anchored .library-sort .vx-filter-content h3 {
+  display: none;
+}
+.vx-anchored .library-sort :is(.vx-picks, .vx-direction) {
+  display: grid;
+  gap: 1px;
+}
+.vx-anchored .library-sort .vx-direction {
+  margin-top: 5px;
+  padding: 5px 0 0;
+  border-top: 1px solid #ffffff12;
+  background: transparent;
+}
+.vx-anchored .library-sort :is(.vx-picks, .vx-direction) button {
+  width: 100%;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #b9bdc8;
+  font-size: 12px;
+  box-shadow: none;
+  justify-content: space-between;
+}
+.vx-anchored .library-sort :is(.vx-picks, .vx-direction) button:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4f5f8;
+}
+.vx-anchored .library-sort :is(.vx-picks, .vx-direction) button.selected {
+  background: transparent;
+  color: #f4f5f8;
+}
+.vx-anchored .library-sort button.selected svg {
+  color: var(--accent);
+}
+.vx-anchored .library-sort :is(.vx-picks, .vx-direction) button svg {
+  width: 13px;
+  height: 13px;
+}
+.vx-anchored .library-filter .vx-filter-content h3 {
+  margin: 13px 0 6px;
+  color: #c9cdd6;
+  font-size: 12px;
+  font-weight: 550;
+}
+.vx-anchored .library-filter .vx-filter-content h3:first-child {
+  margin-top: 0;
+}
+.vx-anchored .library-filter .vx-picks {
+  gap: 6px;
+}
+.vx-anchored .library-filter .vx-picks button {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 11px;
+  flex: initial;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #b9bdc8;
+  font-size: 12px;
+  box-shadow: none;
+}
+.vx-anchored .library-filter .vx-picks button:hover {
+  color: #f4f5f8;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+}
+.vx-anchored .library-filter .vx-picks button.selected {
+  color: #fff;
+  border-color: rgb(var(--accent-rgb) / 0.45);
+  background: linear-gradient(
+    180deg,
+    rgb(var(--accent-rgb) / 0.24),
+    rgb(var(--accent-rgb) / 0.14)
+  );
+  box-shadow: 0 6px 18px -10px rgb(var(--accent-rgb) / 0.8);
+}
+.vx-anchored .library-filter .vx-picks button svg {
+  display: none;
+}
+.vx-anchored .library-filter select {
+  width: 132px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 26px 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #f4f5f8;
+  font-size: 12px;
+}
+.vx-anchored .vx-panel-footer {
+  padding: 9px 12px;
+  gap: 8px;
+  background: transparent;
+  border-top: 1px solid #ffffff12;
+}
+.vx-anchored .library-sort .vx-panel-footer {
+  margin-top: 5px;
+  padding: 8px 3px 2px;
+}
+.vx-anchored .vx-panel-footer > .vx-primary {
+  flex: 0 0 auto;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  box-shadow: none;
+}
+.vx-anchored .vx-panel-footer .vx-reset {
+  min-width: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12px !important;
+}
+.vx-anchored .vx-panel-footer .vx-primary svg {
+  display: none;
+}
+
+.vx-anchored .library-filter .vx-picks button {
+  background: transparent;
+  border-color: transparent;
+  color: #bcc2ce;
+  box-shadow: none;
+}
+.vx-anchored .library-filter .vx-picks button:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: transparent;
+  color: #f4f5f8;
+}
+.vx-anchored .library-filter .vx-picks button.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: #f4f5f8;
+  box-shadow: none;
+}
