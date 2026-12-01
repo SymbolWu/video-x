@@ -168,3 +168,79 @@
   background: var(--glass-overlay);
   border-top-color: var(--line);
 }
+
+.vx-desktop .vx-overlay.vx-anchored {
+  background: transparent;
+  backdrop-filter: none;
+}
+.vx-desktop .vx-overlay.vx-anchored .vx-panel {
+  position: absolute;
+  width: 345px;
+  max-height: min(68dvh, 460px);
+  border: 1px solid #ffffff22;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--vx-panel) 94%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 40px #0008;
+  animation: none;
+}
+.vx-anchored .vx-panel .vx-panel-footer {
+  background: transparent;
+  padding: 9px 15px;
+}
+
+.vx-anchored .library-sort .vx-panel-head {
+  display: none;
+}
+.vx-anchored .library-sort .vx-filter-content {
+  padding: 5px 9px 8px;
+}
+.vx-anchored .library-sort .vx-filter-content h3 {
+  display: none;
+}
+.vx-anchored .library-sort :is(.vx-picks, .vx-direction) {
+  display: grid;
+  gap: 1px;
+}
+.vx-anchored .library-sort .vx-direction {
+  margin-top: 4px;
+  padding: 5px 0 0;
+  border-top: 1px solid var(--vx-line);
+  background: transparent;
+}
+.vx-anchored .library-sort :is(.vx-picks, .vx-direction) button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  justify-content: space-between;
+  min-height: 29px;
+  height: auto;
+  padding: 4px 6px;
+}
+.vx-anchored .library-sort :is(.vx-picks, .vx-direction) button:hover {
+  background: var(--accent-soft);
+}
+.vx-anchored .library-sort button.selected svg {
+  color: var(--accent);
+}
+.vx-anchored .library-sort .vx-panel-footer {
+  gap: 5px;
+  padding: 5px 9px 8px;
+}
+.vx-anchored .library-sort .vx-panel-footer button {
+  min-height: 28px;
+}
+.vx-anchored .library-filter .vx-filter-content h3 {
+  margin: 10px 0 6px;
+}
+.vx-anchored .library-filter .vx-picks button {
+  min-height: 26px;
+  border-radius: 999px;
+  padding-inline: 8px;
+  flex: initial;
+  min-width: 0;
+}
+.vx-anchored .library-filter select {
+  padding: 4px 8px;
+  font-size: 12px;
+}

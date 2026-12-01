@@ -1,14 +1,22 @@
 import "./profile.css";
+import { viewerThemes, type ViewerTheme } from "../../app/ViewerTheme";
+import type { CSSProperties } from "react";
 import { Icon } from "../../shared/Icon";
 export function ProfilePage({
   name,
   facts,
+  theme,
+  chooseTheme,
+  likes,
   folders,
   watched,
   logout,
 }: {
   name: string;
   facts?: { films: number; favorites: number; watched: number };
+  theme: ViewerTheme;
+  chooseTheme: (theme: ViewerTheme) => void;
+  likes: () => void;
   folders: () => void;
   watched: () => void;
   logout: () => void;
@@ -26,13 +34,14 @@ export function ProfilePage({
         <div>
           <strong>{facts?.films ?? 0}</strong>影片
         </div>
-        <div>
-          <strong>{facts?.favorites ?? 0}</strong>喜欢
-        </div>
-        <div>
+        <button onClick={likes}>
+          <strong>{facts?.favorites ?? 0}</strong>已喜欢
+        </button>
+        <button onClick={watched}>
           <strong>{facts?.watched ?? 0}</strong>已看
-        </div>
+        </button>
       </div>
+      <h3>观看与收藏</h3>
       <div className="vx-profile-actions">
         <button onClick={folders}>
           <Icon name="folder" />
@@ -49,6 +58,26 @@ export function ProfilePage({
           进入管理端
           <Icon name="chevron" />
         </a>
+      </div>
+      <h3>外观</h3>
+      <div
+        className="vx-settings-themes vx-profile-themes"
+        aria-label="主题配色"
+        role="group"
+      >
+        {viewerThemes.map((option) => (
+          <button
+            key={option.id}
+            style={{ "--swatch": option.color } as CSSProperties}
+            aria-pressed={theme.id === option.id}
+            onClick={() => chooseTheme(option)}
+          >
+            <i aria-hidden="true" />
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <div className="vx-profile-actions">
         <button onClick={logout}>
           <Icon name="discover" />
           退出登录

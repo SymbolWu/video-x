@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, unwrap } from "@video-x/sdk-ts";
+import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
+import { CollectionCover } from "../collections/CollectionShelf";
 import { Icon } from "../../shared/Icon";
 import "./work-profile.css";
 
@@ -11,10 +12,16 @@ export type LibraryScope = {
 };
 export function WorkProfile({
   scope,
+  folder,
   back,
+  favorite,
+  busy,
 }: {
   scope: LibraryScope;
+  folder?: Schemas["Collection"];
   back: () => void;
+  favorite: (id: string, isFavorite: boolean) => void;
+  busy: boolean;
 }) {
   const { kind, id, name } = scope;
   const details = useQuery({
@@ -28,6 +35,7 @@ export function WorkProfile({
         );
         return {
           art: record.portraitId,
+          favorite: record.isFavorite,
           description:
             record.detailedName !== record.fullName
               ? record.detailedName
@@ -56,12 +64,13 @@ export function WorkProfile({
     ...new Set([profile?.firstYear, profile?.lastYear].filter(Boolean)),
   ].join("–");
   return (
-    <header className="work-profile">
+    <header className="work-profile" data-kind={kind}>
       <button className="work-back" onClick={back}>
         <Icon name="arrow" size={15} />
         返回上一页
       </button>
       <div className="work-identity">
+        {folder && <CollectionCover folder={folder} />}
         {kind !== "收藏夹" && (
           <span
             className={
@@ -76,8 +85,22 @@ export function WorkProfile({
           </span>
         )}
         <div>
-          <small>{kind}</small>
+          {kind !== "收藏夹" && <small>{kind}</small>}
           <h1>{name}</h1>
+          {profile && "favorite" in profile && (
+            <button
+              className="work-back"
+              disabled={busy}
+              aria-label="收藏演员"
+              aria-pressed={profile.favorite}
+              onClick={() => favorite(id, !profile.favorite)}
+            >
+              <Icon name="heart" size={15} />{" "}
+              {profile.favorite ? "已收藏" : "收藏演员"}
+            </button>
+          )}
+          {folder?.description && <p>{folder.description}</p>}
+          {folder && <p>{folder.mediaIds.length} 部影片</p>}
           {profile?.description && <p>{profile.description}</p>}
           {profile && (
             <p>

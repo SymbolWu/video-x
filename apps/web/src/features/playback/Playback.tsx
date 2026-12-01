@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 
 import { flush, queue } from "./playbackQueue";
+import type { QueueActions } from "./QueueList";
 import { ScreeningRoom } from "./ScreeningRoom";
 type Event = Schemas["PlaybackEvent"];
 type Session = Schemas["PlaybackSession"];
@@ -14,6 +15,7 @@ export function Playback({
   selector,
   startOnChange,
   profileId,
+  viewingQueue,
 }: {
   mediaId: string;
   editionId?: string;
@@ -21,6 +23,7 @@ export function Playback({
   selector: (container: HTMLElement) => React.ReactNode;
   startOnChange: boolean;
   profileId: string;
+  viewingQueue: QueueActions;
 }) {
   const cache = useQueryClient();
   const prefix = "vx.play/" + profileId + "/" + mediaId + "/";
@@ -204,14 +207,16 @@ export function Playback({
         <ScreeningRoom
           title={title}
           selector={selector}
+          viewingQueue={{ ...viewingQueue, currentId: mediaId }}
           onClose={exit}
+          videoRef={ref}
+          ready={ready}
           message={message}
         >
           <video
             ref={ref}
             key={session.sessionId}
             src={session.streamUrl}
-            controls={ready}
             playsInline
             preload="metadata"
             onLoadedMetadata={(e) => {
@@ -251,7 +256,13 @@ export function Playback({
               active.current = undefined;
               setSession(undefined);
               setReady(false);
-              void refresh().catch(() => {});
+              const index = viewingQueue.items.findIndex(
+                (film) => film.id === mediaId,
+              );
+              const next =
+                index < 0 ? undefined : viewingQueue.items[index + 1];
+              if (next) viewingQueue.play(next);
+              else void refresh().catch(() => {});
             }}
             onError={() => {
               positioned.current = false;

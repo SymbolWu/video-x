@@ -8,17 +8,25 @@ import {
 } from "../features/library/WorkProfile";
 import { DiscoverPage } from "../features/discover/DiscoverPage";
 import { ProfilePage } from "../features/account/ProfilePage";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../shared/Icon";
+import { QueueList, type QueueActions } from "../features/playback/QueueList";
+import { Overlay } from "../shared/Overlay";
+import { loadViewerTheme } from "./ViewerTheme";
+import { ViewerSearch } from "../features/search/ViewerSearch";
 import { WatchHeader } from "./WatchHeader";
 import { LibraryResults } from "../features/library/LibraryResults";
 import { BrowseFilters } from "../features/library/BrowseFilters";
 import { FilmCard } from "../features/library/FilmCard";
 import { FilmDetail } from "../features/film/FilmDetail";
-import { defaults, type Filters } from "../features/library/filterModel";
+import {
+  defaultFilters,
+  defaults,
+  type Filters,
+} from "../features/library/filterModel";
 import { useLibraryData } from "../features/library/useLibraryData";
 type Film = Schemas["Media"];
 export function Experience({
@@ -28,6 +36,15 @@ export function Experience({
   profile: Schemas["Profile"];
   logout: () => Promise<void>;
 }) {
+  const [theme, setTheme] = useState(loadViewerTheme);
+  function updateTheme(next: typeof theme) {
+    setTheme(next);
+    try {
+      localStorage.setItem("video-x-viewer-theme", next.id);
+    } catch {
+      // The theme also applies when storage is unavailable.
+    }
+  }
   const [desktop, setDesktop] = useState(() => window.innerWidth >= 740);
   useEffect(() => {
     const m = matchMedia("(min-width:740px)");
@@ -50,7 +67,28 @@ export function Experience({
     [query, setQuery] = useState(""),
     [searchOpen, setSearchOpen] = useState(false),
     [scope, setScope] = useState<LibraryScope | null>(null);
+  const [collectionTab, setCollectionTab] = useState<"folders" | "likes">(
+    "folders",
+  );
+  const [seriesView, setSeriesView] = useState<"poster" | "backdrop">("poster");
+  const [filterAnchor, setFilterAnchor] = useState<DOMRect>();
+  const collectionsHome = nav === "收藏" && !scope;
+  const foldersOnly = collectionsHome && collectionTab === "folders";
   const [notice, setNotice] = useState("");
+  const [viewingQueue, setViewingQueue] = useState<Film[]>([]);
+  const queueActions: QueueActions = {
+    items: viewingQueue,
+    play: (film) => {
+      setPanel(null);
+      if (detail) {
+        episodeParents.current = [];
+        setDetail(film);
+        setResumeOnOpen(true);
+      } else openFilm(film, true);
+    },
+    remove: (id) =>
+      setViewingQueue((items) => items.filter((item) => item.id !== id)),
+  };
   const mainRef = useRef<HTMLElement>(null);
   const backStack = useRef<Array<() => void>>([]);
   useEffect(() => {
@@ -64,9 +102,8 @@ export function Experience({
     setEntity(tab);
     setScope(null);
     setFilters({
-      ...defaults,
+      ...defaultFilters(tab),
       category: filters.category,
-      sort: tab === "影片" ? "添加时间" : "作品数量",
     });
   };
   const openNav = (name: string) => {
@@ -74,6 +111,7 @@ export function Experience({
     mainRef.current?.scrollTo(0, 0);
     setPage(1);
     setNav(name);
+    setCollectionTab("folders");
     setSearchOpen(false);
     setScope(null);
     setDetail(null);
@@ -109,6 +147,8 @@ export function Experience({
     collectionList,
     detailReq,
     continuing,
+    recentFranchise,
+    favoriteActors,
     films,
     total,
     visiblePeople,
@@ -175,20 +215,25 @@ export function Experience({
       setDetail((old) => (old?.id === next.id ? next : old));
     });
   }
-  function setFolder(f: Schemas["Collection"], id: string) {
-    void mutate(() =>
-      unwrap(
-        api.PUT("/api/collections/{id}/items", {
-          params: { path: { id: f.id } },
-          body: {
-            expectedRevision: f.revision,
-            mediaIds: f.mediaIds.includes(id)
-              ? f.mediaIds.filter((x) => x !== id)
-              : [...f.mediaIds, id],
-          },
-        }),
-      ),
-    );
+  function saveFolders(draft: Record<string, boolean>, id: string) {
+    void mutate(async () => {
+      for (const folder of folders) {
+        const wanted = draft[folder.id];
+        if (wanted == null || wanted === folder.mediaIds.includes(id)) continue;
+        await unwrap(
+          api.PUT("/api/collections/{id}/items", {
+            params: { path: { id: folder.id } },
+            body: {
+              expectedRevision: folder.revision,
+              mediaIds: wanted
+                ? [...folder.mediaIds, id]
+                : folder.mediaIds.filter((item) => item !== id),
+            },
+          }),
+        );
+      }
+      setPanel(null);
+    });
   }
   const newFolder = () =>
     void mutate(async () => {
@@ -203,7 +248,22 @@ export function Experience({
   const loadError =
     (nav === "收藏" || panel === "collection" ? collectionList.error : null) ||
     facts.error;
+  const recentSeriesWrite = useRef(Promise.resolve());
   const explore = (name: string, kind: LibraryScope["kind"], id: string) => {
+    if (kind === "系列") {
+      recentSeriesWrite.current = recentSeriesWrite.current
+        .then(async () => {
+          const recent = await unwrap(
+            api.PUT("/api/discover/recent-franchise", {
+              body: { franchiseId: id },
+            }),
+          );
+          cache.setQueryData(["recent-franchise"], recent);
+        })
+        .catch(() => {
+          void cache.invalidateQueries({ queryKey: ["recent-franchise"] });
+        });
+    }
     const previousPage = page;
     const restoreFocus =
       document.activeElement instanceof HTMLElement
@@ -264,7 +324,8 @@ export function Experience({
     setPage(1);
     setQuery(value);
   };
-  const openFilters = (mode = "filters") => {
+  const openFilters = (mode: string, anchor: HTMLElement) => {
+    setFilterAnchor(desktop ? anchor.getBoundingClientRect() : undefined);
     setDraft({ ...filters });
     setPanel(mode);
   };
@@ -272,11 +333,31 @@ export function Experience({
     <FilmCard
       key={m.id}
       m={m}
-      coverView={coverView}
+      coverView={collectionsHome ? "poster" : coverView}
       onOpen={() => openFilm(m)}
       onFavorite={() => personal(m, { isFavorite: !m.isFavorite })}
     />
   );
+  useEffect(() => {
+    if (!desktop || detail) return;
+    const search = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPanel((current) =>
+          current === "global-search" ? null : (current ?? "global-search"),
+        );
+      } else if (
+        event.key === "/" &&
+        !panel &&
+        !(event.target instanceof HTMLInputElement)
+      ) {
+        event.preventDefault();
+        setPanel("global-search");
+      }
+    };
+    window.addEventListener("keydown", search);
+    return () => window.removeEventListener("keydown", search);
+  }, [desktop, detail, panel]);
   const navItems: [string, string][] = [
     ["发现", "discover"],
     ["片库", "grid"],
@@ -286,7 +367,9 @@ export function Experience({
   return (
     <div
       className={`vx-design ${desktop ? "vx-desktop" : "vx-mobile"}`}
-      data-covers={coverView}
+      data-covers={collectionsHome ? "poster" : coverView}
+      data-series-covers={seriesView}
+      style={{ "--accent": theme.color, "--bg": theme.bg } as CSSProperties}
     >
       <div className="vx-body" inert={!!detail || !!panel}>
         <WatchHeader
@@ -297,23 +380,58 @@ export function Experience({
           query={query}
           name={profile.displayName}
           searchOpen={searchOpen}
+          theme={theme}
+          chooseTheme={updateTheme}
+          queueCount={viewingQueue.length}
+          openQueue={() => setPanel("viewing-queue")}
           openNav={openNav}
           changeSearch={changeSearch}
-          toggleSearch={() => setSearchOpen((v) => !v)}
+          toggleSearch={() =>
+            desktop ? setPanel("global-search") : setSearchOpen((v) => !v)
+          }
           cancelSearch={() => {
             setQuery("");
             setSearchOpen(false);
           }}
         />
-        <main ref={mainRef} className="vx-main">
-          {scope && <WorkProfile scope={scope} back={returnToBrowse} />}
+        <main
+          ref={mainRef}
+          className="vx-main"
+          data-view={nav}
+          data-scoped={Boolean(scope)}
+        >
+          {scope && (
+            <WorkProfile
+              scope={scope}
+              folder={
+                scope.kind === "收藏夹"
+                  ? folders.find((folder) => folder.id === scope.id)
+                  : undefined
+              }
+              back={returnToBrowse}
+              favorite={(id, isFavorite) => {
+                void mutate(() =>
+                  unwrap(
+                    api.PUT("/api/people/{id}/favorite", {
+                      params: { path: { id } },
+                      body: { isFavorite },
+                    }),
+                  ),
+                );
+              }}
+              busy={busy}
+            />
+          )}
           {nav === "发现" ? (
             <DiscoverPage
               films={films}
               continuing={continuing.data?.items ?? []}
               recentFeed={movies}
               resumeFeed={continuing}
-              open={openFilm}
+              recentFranchise={recentFranchise}
+              favoriteActors={favoriteActors}
+              facts={facts}
+              explore={explore}
               resume={(film) => openFilm(film, true)}
               openLibrary={() => openNav("片库")}
               card={card}
@@ -322,6 +440,12 @@ export function Experience({
             <ProfilePage
               name={profile.displayName}
               facts={facts.data}
+              theme={theme}
+              chooseTheme={updateTheme}
+              likes={() => {
+                openNav("收藏");
+                setCollectionTab("likes");
+              }}
               folders={() => openNav("收藏")}
               watched={() => {
                 openNav("片库");
@@ -331,18 +455,23 @@ export function Experience({
             />
           ) : (
             <>
-              {nav === "收藏" && !scope && (
-                <>
-                  <CollectionShelf
-                    folders={folders}
-                    open={(name, id) => explore(name, "收藏夹", id)}
-                    create={() => {
-                      setName("");
-                      setPanel("new-folder");
-                    }}
-                    favorites={facts.data?.favorites}
-                  />
-                </>
+              {collectionsHome && (
+                <CollectionShelf
+                  folders={folders}
+                  open={(name, id) => explore(name, "收藏夹", id)}
+                  create={() => {
+                    setName("");
+                    setPanel("new-folder");
+                  }}
+                  selected={collectionTab}
+                  setTab={(tab) => {
+                    setCollectionTab(tab);
+                    setPage(1);
+                    setFilters(defaults);
+                    setQuery("");
+                  }}
+                  favorites={facts.data?.favorites}
+                />
               )}
               {!scope && nav === "片库" && (
                 <LibraryTabs
@@ -352,51 +481,58 @@ export function Experience({
                   setTab={setTab}
                 />
               )}
-              <LibraryToolbar
-                scope={scope}
-                entity={entity}
-                filters={filters}
-                categories={categories}
-                catName={catName}
-                total={total}
-                coverView={coverView}
-                setCoverView={setCoverView}
-                openFilters={openFilters}
-                active={active}
-                setFilters={(value) => {
-                  setPage(1);
-                  setFilters(value);
-                }}
-              />
-              <LibraryResults
-                entity={entity}
-                films={films}
-                visiblePeople={visiblePeople}
-                visibleSeries={visibleSeries}
-                renderFilm={card}
-                explore={explore}
-                resetFilters={() => {
-                  setPage(1);
-                  setQuery("");
-                  setFilters(defaults);
-                }}
-                page={page}
-                setPage={setPage}
-                total={total}
-                filtered={Boolean(query || active)}
-                emptyTitle={
-                  scope
-                    ? scope.kind === "收藏夹"
-                      ? "收藏夹里还没有影片"
-                      : "暂无收录作品"
-                    : nav === "收藏"
-                      ? "还没有喜欢的影片"
-                      : undefined
-                }
-                pending={browseQuery.isPending}
-                error={browseQuery.error}
-                retry={() => void browseQuery.refetch()}
-              />
+              {!foldersOnly && (
+                <>
+                  <LibraryToolbar
+                    scope={scope}
+                    entity={entity}
+                    filters={filters}
+                    categories={categories}
+                    catName={catName}
+                    total={total}
+                    coverView={entity === "系列" ? seriesView : coverView}
+                    setCoverView={
+                      entity === "系列" ? setSeriesView : setCoverView
+                    }
+                    openFilters={openFilters}
+                    active={active}
+                    panel={panel}
+                    setFilters={(value) => {
+                      setPage(1);
+                      setFilters(value);
+                    }}
+                  />
+                  <LibraryResults
+                    entity={entity}
+                    films={films}
+                    visiblePeople={visiblePeople}
+                    visibleSeries={visibleSeries}
+                    renderFilm={card}
+                    explore={explore}
+                    resetFilters={() => {
+                      setPage(1);
+                      setQuery("");
+                      setFilters(defaultFilters(entity));
+                    }}
+                    page={page}
+                    setPage={setPage}
+                    total={total}
+                    filtered={Boolean(query || active)}
+                    emptyTitle={
+                      scope
+                        ? scope.kind === "收藏夹"
+                          ? "收藏夹里还没有影片"
+                          : "暂无收录作品"
+                        : nav === "收藏"
+                          ? "还没有喜欢的影片"
+                          : undefined
+                    }
+                    pending={browseQuery.isPending}
+                    error={browseQuery.error}
+                    retry={() => void browseQuery.refetch()}
+                  />
+                </>
+              )}
             </>
           )}
         </main>
@@ -436,6 +572,15 @@ export function Experience({
           retry={() => void detailReq.refetch()}
           profileId={profile.id}
           resume={resumeOnOpen}
+          queue={queueActions}
+          enqueue={() => {
+            if (viewingQueue.some((item) => item.id === detail.id)) {
+              setNotice("这部影片已在播放列表里");
+              return;
+            }
+            setViewingQueue((items) => [...items, detail]);
+            setNotice("已加入播放列表");
+          }}
           onClose={closeFilm}
           openEpisode={(film) => {
             episodeParents.current.push(detail);
@@ -443,9 +588,15 @@ export function Experience({
             setDetail(film);
           }}
           personal={personal}
+          folders={folders}
           collections={() => setPanel("collection")}
           explore={explore}
         />
+      )}
+      {panel === "viewing-queue" && (
+        <Overlay title="播放列表" onClose={() => setPanel(null)}>
+          <QueueList {...queueActions} />
+        </Overlay>
       )}
       {(panel === "filters" || panel === "sort") && (
         <BrowseFilters
@@ -454,8 +605,7 @@ export function Experience({
           entity={entity}
           draft={draft}
           setDraft={setDraft}
-          categories={categories}
-          catName={catName}
+          anchor={filterAnchor}
           releaseYears={releaseYears}
           total={preview.data?.total}
           onClose={() => setPanel(null)}
@@ -466,6 +616,13 @@ export function Experience({
           }}
         />
       )}
+      {panel === "global-search" && (
+        <ViewerSearch
+          close={() => setPanel(null)}
+          film={openFilm}
+          related={explore}
+        />
+      )}
       <CollectionDialogs
         panel={panel}
         detail={detail}
@@ -474,7 +631,7 @@ export function Experience({
         name={name}
         setName={setName}
         setPanel={setPanel}
-        setFolder={setFolder}
+        saveFolders={saveFolders}
         newFolder={newFolder}
       />
       {loadError && (

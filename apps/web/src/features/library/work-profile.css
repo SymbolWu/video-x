@@ -97,3 +97,17 @@
 .work-identity small {
   color: var(--accent);
 }
+
+.work-profile[data-kind="收藏夹"] {
+  margin: 0;
+  padding: 0 0 12px;
+  border: 0;
+  background: transparent;
+}
+.work-profile[data-kind="收藏夹"] .vx-folder-art {
+  width: min(36%, 280px);
+  flex: none;
+}
+.work-profile[data-kind="收藏夹"] .work-identity {
+  align-items: center;
+}

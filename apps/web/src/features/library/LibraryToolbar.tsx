@@ -1,5 +1,5 @@
 import { Icon } from "../../shared/Icon";
-import { defaults, type Filters } from "./filterModel";
+import { defaultFilters, type Filters } from "./filterModel";
 import type { LibraryScope } from "./WorkProfile";
 export function LibraryToolbar({
   scope,
@@ -13,6 +13,7 @@ export function LibraryToolbar({
   setCoverView,
   openFilters,
   active,
+  panel,
 }: {
   scope: LibraryScope | null;
   entity: string;
@@ -23,8 +24,9 @@ export function LibraryToolbar({
   total?: number;
   coverView: "poster" | "backdrop";
   setCoverView: (view: "poster" | "backdrop") => void;
-  openFilters: (mode?: string) => void;
+  openFilters: (mode: string, anchor: HTMLElement) => void;
   active: number;
+  panel: string | null;
 }) {
   return (
     <>
@@ -60,6 +62,26 @@ export function LibraryToolbar({
                 : `${total ?? 0} 个系列`}
           </span>
           <div>
+            <button
+              aria-haspopup="dialog"
+              aria-expanded={panel === "sort"}
+              onClick={(e) => openFilters("sort", e.currentTarget)}
+            >
+              <Icon name="sort" size={16} />
+              {filters.sort}
+              <span>{filters.direction === "desc" ? "↓" : "↑"}</span>
+            </button>
+            {!scope && entity !== "系列" && (
+              <button
+                className={active ? "active" : ""}
+                aria-haspopup="dialog"
+                aria-expanded={panel === "filters"}
+                onClick={(e) => openFilters("filters", e.currentTarget)}
+              >
+                <Icon name="filter" size={17} />
+                <span>筛选{active ? ` ${active}` : ""}</span>
+              </button>
+            )}
             {entity === "影片" && (
               <button
                 className="vx-cover-toggle"
@@ -74,23 +96,25 @@ export function LibraryToolbar({
                 {coverView === "poster" ? "横图" : "海报"}
               </button>
             )}
-            <button onClick={() => openFilters("sort")}>
-              <Icon name="sort" size={16} />
-              {filters.sort === "添加时间"
-                ? filters.direction === "desc"
-                  ? "最近添加"
-                  : "最早添加"
-                : filters.sort}
-              <span>{filters.direction === "desc" ? "↓" : "↑"}</span>
-            </button>
-            {!scope && (
-              <button
-                className={active ? "active" : ""}
-                onClick={() => openFilters()}
+            {entity === "系列" && (
+              <div
+                className="vx-series-views"
+                role="group"
+                aria-label="系列封面布局"
               >
-                <Icon name="filter" size={17} />
-                <span>筛选{active ? ` ${active}` : ""}</span>
-              </button>
+                <button
+                  aria-pressed={coverView === "poster"}
+                  onClick={() => setCoverView("poster")}
+                >
+                  海报
+                </button>
+                <button
+                  aria-pressed={coverView === "backdrop"}
+                  onClick={() => setCoverView("backdrop")}
+                >
+                  横图
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -115,7 +139,8 @@ export function LibraryToolbar({
           <button
             onClick={() =>
               setFilters({
-                ...defaults,
+                ...defaultFilters(entity),
+                category: filters.category,
                 sort: filters.sort,
                 direction: filters.direction,
               })

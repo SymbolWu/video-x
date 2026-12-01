@@ -3,6 +3,7 @@ import type { Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import { filmMetadata } from "../../shared/mediaText";
+import type { QueueActions } from "../playback/QueueList";
 import { EditionPlayback } from "../playback/EditionPlayback";
 import { FilmPeople } from "./FilmPeople";
 import { FilmStills } from "./FilmStills";
@@ -15,6 +16,8 @@ export function FilmDetail({
   info,
   profileId,
   resume,
+  queue,
+  enqueue,
   covered,
   error,
   retry,
@@ -22,12 +25,15 @@ export function FilmDetail({
   openEpisode,
   personal,
   collections,
+  folders,
   explore,
 }: {
   detail: Film;
   info?: Schemas["MediaDetail"];
   profileId: string;
   resume: boolean;
+  queue: QueueActions;
+  enqueue: () => void;
   covered: boolean;
   error: unknown;
   retry: () => void;
@@ -35,6 +41,7 @@ export function FilmDetail({
   openEpisode: (film: Film) => void;
   personal: (film: Film, patch: Partial<Schemas["MediaStatePatch"]>) => void;
   collections: () => void;
+  folders: Schemas["Collection"][];
   explore: (name: string, kind: "演员" | "系列", id: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -83,7 +90,7 @@ export function FilmDetail({
       : time < 60000
         ? Math.floor(time / 1000) + " 秒"
         : Math.round(time / 60000) + " 分钟",
-    info?.identifier,
+    movie.watchedAt ? "已看" : "未看",
   );
   const person = (p: Schemas["Person"]) => explore(p.fullName, "演员", p.id);
   return (
@@ -103,24 +110,54 @@ export function FilmDetail({
             返回
           </button>
           <span aria-hidden="true">/</span>
-          <span>影片详情</span>
+          <span>{movie.categoryName}</span>
+          <span aria-hidden="true">/</span>
+          <span>{movie.title}</span>
         </nav>
         <header
-          className={"detail-hero" + (movie.backdropId ? " has-backdrop" : "")}
+          className={
+            "detail-hero" +
+            (movie.backdropId ? " has-backdrop" : "") +
+            (movie.posterId || movie.backdropId ? " has-poster" : "")
+          }
         >
           {movie.backdropId && (
             <div className="detail-scenery" aria-hidden="true">
               <Art id={movie.backdropId} alt="" />
             </div>
           )}
-          {movie.posterId && (
-            <div className="detail-poster">
-              <Art id={movie.posterId} alt={movie.title + "海报"} />
+          <div className="detail-art-column">
+            {(movie.posterId || movie.backdropId) && (
+              <div className="detail-poster">
+                <Art
+                  id={movie.posterId ?? movie.backdropId}
+                  alt={movie.title + "海报"}
+                />
+              </div>
+            )}
+            <div className="detail-tools">
+              <button
+                aria-label="喜欢影片"
+                aria-pressed={movie.isFavorite}
+                onClick={() =>
+                  personal(movie, { isFavorite: !movie.isFavorite })
+                }
+              >
+                <Icon name="heart" size={15} />
+                {movie.isFavorite ? "已喜欢" : "喜欢"}
+              </button>
+              <button onClick={collections}>
+                <Icon name="folder" size={15} />
+                收藏夹
+              </button>
             </div>
-          )}
+          </div>
           <div className="detail-intro">
             <h1>{movie.title}</h1>
             {metadata && <p className="detail-meta">{metadata}</p>}
+            {movie.summary?.trim() && (
+              <p className="detail-synopsis">{movie.summary.trim()}</p>
+            )}
             <div className="detail-playback">
               {!!error ? (
                 <p role="alert">
@@ -138,6 +175,23 @@ export function FilmDetail({
                   media={info}
                   profileId={profileId}
                   resume={resume}
+                  queue={queue}
+                  actions={
+                    <div className="detail-tools">
+                      <button onClick={enqueue}>
+                        <Icon name="queue" size={15} /> 加入播放列表
+                      </button>
+                      <button
+                        aria-pressed={!!movie.watchedAt}
+                        onClick={() =>
+                          personal(movie, { watched: !movie.watchedAt })
+                        }
+                      >
+                        <Icon name="check" size={15} />
+                        {movie.watchedAt ? "已看过" : "标记已看"}
+                      </button>
+                    </div>
+                  }
                 />
               ) : (
                 <span className="detail-availability" role="status">
@@ -148,27 +202,17 @@ export function FilmDetail({
           </div>
         </header>
         <div className="detail-personal-bar">
-          <div className="detail-tools">
-            <button
-              aria-label="喜欢影片"
-              aria-pressed={movie.isFavorite}
-              onClick={() => personal(movie, { isFavorite: !movie.isFavorite })}
-            >
-              <Icon name="heart" size={17} />
-              {movie.isFavorite ? "已喜欢" : "喜欢"}
-            </button>
-            <button onClick={collections}>
-              <Icon name="folder" size={17} />
-              收藏夹
-            </button>
-            <button
-              aria-pressed={!!movie.watchedAt}
-              onClick={() => personal(movie, { watched: !movie.watchedAt })}
-            >
-              <Icon name="check" size={16} />
-              {movie.watchedAt ? "已看过" : "标记已看"}
-            </button>
-          </div>
+          {!info?.linkedFileCount && (
+            <div className="detail-tools">
+              <button
+                aria-pressed={!!movie.watchedAt}
+                onClick={() => personal(movie, { watched: !movie.watchedAt })}
+              >
+                <Icon name="check" size={15} />
+                {movie.watchedAt ? "已看过" : "标记已看"}
+              </button>
+            </div>
+          )}
           <div role="group" aria-label="我的评分" className="detail-rating">
             <span>我的评分</span>
             {[1, 2, 3, 4, 5].map((n) => (
@@ -186,50 +230,93 @@ export function FilmDetail({
             ))}
           </div>
         </div>
-        <div className="detail-content">
-          {!!info?.episodes?.length && (
+        <div className="detail-lower">
+          <div className="detail-content">
+            {!!info?.episodes?.length && (
+              <section>
+                <h3>分集</h3>
+                <div className="detail-links">
+                  {info.episodes.map((m) => (
+                    <button key={m.id} onClick={() => openEpisode(m)}>
+                      第 {m.episodeNumber} 集 · {m.title}
+                      <Icon name="chevron" size={15} />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            <FilmPeople
+              title="主要演员"
+              people={info?.actors ?? []}
+              open={person}
+            />
+            <FilmStills key={movie.id} ids={info?.stillIds ?? []} />
+          </div>
+          <aside className="detail-content detail-sidebar">
+            {!!info?.franchises.length && (
+              <section>
+                <h3>所属系列</h3>
+                <div className="detail-links">
+                  {info.franchises.map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => explore(f.name, "系列", f.id)}
+                    >
+                      {f.name}
+                      <small>{f.workCount} 部作品</small>
+                      <Icon name="chevron" size={15} />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             <section>
-              <h3>分集</h3>
-              <div className="detail-links">
-                {info.episodes.map((m) => (
-                  <button key={m.id} onClick={() => openEpisode(m)}>
-                    第 {m.episodeNumber} 集 · {m.title}
-                    <Icon name="chevron" size={15} />
-                  </button>
-                ))}
+              <h3>资料</h3>
+              <dl>
+                {info?.directors?.length ? (
+                  <div>
+                    <dt>导演</dt>
+                    <dd>
+                      {info.directors
+                        .map((director) => director.fullName)
+                        .join("、")}
+                    </dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt>分类</dt>
+                  <dd>{movie.categoryName}</dd>
+                </div>
+                {info?.editions?.length ? (
+                  <div>
+                    <dt>版本</dt>
+                    <dd>{info.editions.length} 个</dd>
+                  </div>
+                ) : null}
+                {info?.identifier && (
+                  <div>
+                    <dt>编号</dt>
+                    <dd>{info.identifier}</dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+            <section>
+              <h3>在收藏夹里</h3>
+              <div className="detail-folder-tags">
+                {folders.some((folder) =>
+                  folder.mediaIds.includes(movie.id),
+                ) ? (
+                  folders
+                    .filter((folder) => folder.mediaIds.includes(movie.id))
+                    .map((folder) => <span key={folder.id}>{folder.name}</span>)
+                ) : (
+                  <small>还没有放进收藏夹</small>
+                )}
+                <button onClick={collections}>+ 加入</button>
               </div>
             </section>
-          )}
-          {movie.summary?.trim() && (
-            <section className="detail-synopsis">
-              <h3>故事简介</h3>
-              <p>{movie.summary.trim()}</p>
-            </section>
-          )}
-          <FilmStills key={movie.id} ids={info?.stillIds ?? []} />
-          <FilmPeople
-            title="主要演员"
-            people={info?.actors ?? []}
-            open={person}
-          />
-          <FilmPeople title="导演" people={info?.directors ?? []} />
-          {!!info?.franchises.length && (
-            <section>
-              <h3>所属系列</h3>
-              <div className="detail-links">
-                {info.franchises.map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => explore(f.name, "系列", f.id)}
-                  >
-                    {f.name}
-                    <small>{f.workCount} 部作品</small>
-                    <Icon name="chevron" size={15} />
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+          </aside>
         </div>
       </div>
     </div>

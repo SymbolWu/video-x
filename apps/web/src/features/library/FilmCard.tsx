@@ -16,47 +16,68 @@ export function FilmCard({
 }) {
   return (
     <article className="vx-film" key={m.id}>
-      <button
-        className="vx-cover"
-        onClick={onOpen}
-        aria-label={`查看${m.title}`}
-      >
-        <Art
-          id={
-            coverView === "poster"
-              ? (m.posterId ?? m.backdropId)
-              : (m.backdropId ?? m.posterId)
-          }
-          alt={m.title}
-        />
-        {m.durationMs != null && (
-          <span className="vx-runtime">
-            {m.durationMs < 60000
-              ? Math.floor(m.durationMs / 1000) + " 秒"
-              : Math.round(m.durationMs / 60000) + " 分钟"}
-          </span>
-        )}
-        {!!m.watchedAt && (
-          <span className="vx-seen">
-            <Icon name="check" size={11} />
-            已看
-          </span>
-        )}
-      </button>
-      <button
-        className={`vx-love ${m.isFavorite ? "chosen" : ""}`}
-        onClick={onFavorite}
-        aria-label={`${m.isFavorite ? "取消喜欢" : "喜欢"}${m.title}`}
-        aria-pressed={m.isFavorite}
-      >
-        <Icon name="heart" size={17} />
-      </button>
+      <div className="vx-film-art">
+        <button
+          className="vx-cover"
+          onClick={onOpen}
+          aria-label={`查看${m.title}`}
+        >
+          <Art
+            id={
+              coverView === "poster"
+                ? (m.posterId ?? m.backdropId)
+                : (m.backdropId ?? m.posterId)
+            }
+            alt={m.title}
+          />
+          {m.rating != null && (
+            <span className="vx-poster-rating">
+              <Icon name="star" size={11} /> {m.rating}
+            </span>
+          )}
+          {m.resumeMs && m.durationMs ? (
+            <span
+              className="vx-poster-progress"
+              aria-hidden="true"
+              style={{
+                width: `${Math.min(100, (m.resumeMs / m.durationMs) * 100)}%`,
+              }}
+            />
+          ) : null}
+          {m.durationMs != null && (
+            <span className="vx-runtime">
+              {m.durationMs < 60000
+                ? Math.floor(m.durationMs / 1000) + " 秒"
+                : Math.round(m.durationMs / 60000) + " 分钟"}
+            </span>
+          )}
+          {!!m.watchedAt && (
+            <span className="vx-seen">
+              <Icon name="check" size={11} />
+              已看
+            </span>
+          )}
+        </button>
+        <button
+          className={`vx-love ${m.isFavorite ? "chosen" : ""}`}
+          onClick={onFavorite}
+          aria-label={`${m.isFavorite ? "取消喜欢" : "喜欢"}${m.title}`}
+          aria-pressed={m.isFavorite}
+        >
+          <Icon name="heart" size={17} />
+        </button>
+      </div>
       <button className="vx-title" onClick={onOpen}>
         {m.title}
       </button>
       <div className="vx-film-meta">
-        <span>{filmMetadata(m.releaseYear, m.categoryName)}</span>
-        {m.rating && <span className="vx-score">★ {m.rating}</span>}
+        <span>
+          {filmMetadata(
+            m.releaseYear,
+            m.categoryName,
+            m.watchedAt ? "已看" : null,
+          )}
+        </span>
       </div>
     </article>
   );

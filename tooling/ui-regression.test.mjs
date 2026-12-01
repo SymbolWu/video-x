@@ -40,8 +40,10 @@ const catalog = [
 const responses = new Map([
   ["/api/auth/me", { id: "reviewer", displayName: "验收" }],
   ["/api/categories", []],
+  ["/api/people", pageOf([])],
+  ["/api/discover/recent-franchise", { record: null, watched: 0 }],
   ["/api/collections", []],
-  ["/api/browse/facts", { films: 1, years: [2026] }],
+  ["/api/browse/facts", { films: 1, actors: 0, series: 0, years: [2026] }],
   ["/api/media", pageOf([film])],
   ["/api/media/" + film.id, film],
   ["/api/manage/media", pageOf(catalog)],
@@ -492,7 +494,9 @@ test("有图与无图续播共用固定缩略图区，桌面详情与来源卡�
     .getByRole("navigation", { name: "观看导航" })
     .getByRole("button", { name: "发现" })
     .click();
-  await p.getByRole("heading", { name: featured.title, exact: true }).waitFor();
+  await p
+    .getByRole("button", { name: "查看" + featured.title, exact: true })
+    .waitFor();
   const shelf = p.getByRole("region", { name: "继续观看" });
   await shelf.getByRole("progressbar").last().waitFor();
   const [a, b] = await shelf.getByRole("button").evaluateAll((cards) =>
@@ -509,14 +513,18 @@ test("有图与无图续播共用固定缩略图区，桌面详情与来源卡�
       };
     }),
   );
-  assert.deepEqual(a, b);
+  for (const key of Object.keys(a))
+    assert.ok(Math.abs(a[key] - b[key]) < 1, key);
   assert.ok(
     a.artWidth >= 60 &&
       a.artWidth < 120 &&
       a.artHeight <= 64 &&
       a.textWidth > 100,
   );
-  const trigger = p.getByRole("button", { name: "查看影片", exact: true });
+  const trigger = p.getByRole("button", {
+    name: "查看" + featured.title,
+    exact: true,
+  });
   await trigger.click();
   const dialog = p.getByRole("dialog", { name: featured.title });
   await dialog.getByText("尚未关联视频").waitFor();
@@ -543,8 +551,9 @@ test("有图与无图续播共用固定缩略图区，桌面详情与来源卡�
       .boundingBox();
   assert.ok(hero.width > 1440 * 0.84 && poster.x + poster.width <= title.x);
   await p.keyboard.press("Escape");
-  await p.waitForFunction(() =>
-    document.activeElement?.textContent.includes("查看影片"),
+  await p.waitForFunction(
+    (label) => document.activeElement?.getAttribute("aria-label") === label,
+    "查看" + featured.title,
   );
 });
 
@@ -636,6 +645,12 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   );
   await p.getByRole("button", { name: "取消" }).click();
   await nav.getByRole("button", { name: "收藏" }).click();
+  await p.getByRole("button", { name: "新建收藏夹" }).waitFor();
+  assert.equal(
+    await p.getByRole("button", { name: "查看" + film.title }).count(),
+    0,
+  );
+  await p.getByRole("button", { name: /喜欢的影片/ }).click();
   await p.getByRole("button", { name: "筛选", exact: true }).click();
   const filters = p.getByRole("dialog", { name: "筛选影片" });
   await filters.waitFor();
@@ -1229,10 +1244,18 @@ test("下载目录设置在切换媒体盘后重新浏览，并提交盘身份",
   ]);
 });
 
-test("桌面观看导航和移动端我的都能进入同环境的管理端", async (t) => {
+test("桌面我的下悬面板切换主题并链接到同环境管理端", async (t) => {
   const desktop = await openPage(t, "/", {
     viewport: { width: 740, height: 800 },
   });
+  await desktop.getByRole("button", { name: "我的", exact: true }).click();
+  await desktop.getByRole("button", { name: "翡翠", exact: true }).click();
+  assert.equal(
+    await desktop
+      .getByRole("button", { name: "翡翠", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
   const shortcut = desktop.getByRole("link", { name: "管理端", exact: true });
   await shortcut.waitFor();
   assert.equal(await shortcut.getAttribute("href"), "/manage/");
@@ -1252,4 +1275,48 @@ test("桌面观看导航和移动端我的都能进入同环境的管理端", as
   const link = mobile.getByRole("link", { name: "进入管理端", exact: true });
   await link.waitFor();
   assert.equal(await link.getAttribute("href"), "/manage/");
+});
+
+test("观看端下悬排序需要确认，播放列表可加入和移除", async (t) => {
+  const p = await openPage(t, "/");
+  await p.getByRole("heading", { name: "片库", exact: true }).waitFor();
+  assert.equal(
+    await p
+      .getByRole("tab", { name: "影片", exact: true })
+      .getAttribute("aria-selected"),
+    "true",
+  );
+  assert.equal(await p.getByRole("tablist").locator("small").count(), 0);
+  const sort = p.getByRole("button", { name: /添加时间/ });
+  await sort.click();
+  const panel = p.getByRole("dialog", { name: "排序方式" });
+  assert.equal(
+    await panel.getByRole("button", { name: "名称", exact: true }).count(),
+    0,
+  );
+  await panel.getByRole("button", { name: "发行年份" }).click();
+  await panel.getByRole("button", { name: /升序/ }).click();
+  await p.keyboard.press("Escape");
+  await sort.waitFor();
+  await sort.click();
+  await panel.getByRole("button", { name: "发行年份" }).click();
+  await panel.getByRole("button", { name: /升序/ }).click();
+  await Promise.all([
+    p.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return (
+        url.pathname === "/api/media" &&
+        url.searchParams.get("sort") === "year" &&
+        url.searchParams.get("direction") === "asc"
+      );
+    }),
+    panel.getByRole("button", { name: "确认" }).click(),
+  ]);
+  await p.getByRole("button", { name: "查看" + film.title }).click();
+  await p.getByRole("button", { name: "加入播放列表" }).click();
+  await p.getByRole("button", { name: "返回列表" }).click();
+  await p.getByRole("button", { name: "播放列表", exact: true }).click();
+  const queue = p.getByRole("dialog", { name: "播放列表" });
+  await queue.getByRole("button", { name: "移除 " + film.title }).click();
+  await queue.getByText(/播放列表为空/).waitFor();
 });

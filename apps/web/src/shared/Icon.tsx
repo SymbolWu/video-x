@@ -50,6 +50,8 @@ const paths: Record<string, React.ReactNode> = {
       <path d="M8 4v16m-4-4 4 4 4-4M15 5h6M15 10h4M15 15h2" />
     </>
   ),
+  layers: <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" />,
+  queue: <path d="M3 6h17M3 12h11M3 18h11m3-4 4 3-4 3Z" />,
   play: <path d="m8 4 12 8-12 8Z" fill="currentColor" strokeWidth="0" />,
   folder: <path d="M3 7V5h6l2 3h10v12H3Z" />,
   check: <path d="m5 12 4 4 10-10" />,

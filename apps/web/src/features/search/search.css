@@ -1,0 +1,78 @@
+.vx-desktop .vx-panel.viewer-search {
+  width: min(680px, calc(100% - 32px));
+  max-height: min(80dvh, 720px);
+  background: rgb(14 17 24 / 0.96);
+  box-shadow: 0 24px 54px #0008;
+}
+.viewer-search .vx-panel-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.viewer-search-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 55px;
+  padding: 4px 16px;
+  border-bottom: 1px solid var(--vx-line);
+}
+.viewer-search-input input {
+  flex: 1;
+  padding: 8px 0;
+  font-size: 15px;
+  color: var(--text);
+  caret-color: var(--accent);
+  background: transparent;
+  border: 0;
+}
+.viewer-search-input input:focus-visible {
+  outline: none;
+}
+.viewer-search-input kbd,
+.viewer-search-help {
+  color: var(--vx-muted);
+  font-size: 11px;
+}
+.viewer-search-results {
+  padding: 10px 14px;
+  overflow: auto;
+}
+.viewer-search-results h3,
+.viewer-search-results > p {
+  color: var(--vx-muted);
+  margin: 6px 4px;
+  font-size: 11px;
+}
+.viewer-search-results section {
+  margin-bottom: 8px;
+}
+.viewer-search-results section button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  width: 100%;
+  text-align: start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px;
+  border-radius: 6px;
+}
+.viewer-search-results button:is(:hover, [data-current="true"]) {
+  background: var(--accent-soft);
+}
+.viewer-search-results section button > :is(img, .vx-art-empty) {
+  width: 28px;
+  height: 36px;
+  border-radius: 4px;
+}
+.viewer-search-results small {
+  display: block;
+  font-size: 11px;
+}
+.viewer-search-help {
+  padding: 8px 14px;
+  border-top: 1px solid var(--vx-line);
+}

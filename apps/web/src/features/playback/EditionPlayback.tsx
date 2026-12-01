@@ -1,15 +1,20 @@
 import { useState } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 import { Select } from "@video-x/ui";
+import type { QueueActions } from "./QueueList";
 import { Playback } from "./Playback";
 
 export function EditionPlayback({
   media,
   profileId,
   resume = false,
+  queue,
+  actions,
 }: {
   media: Schemas["MediaDetail"];
   resume?: boolean;
+  queue: QueueActions;
+  actions?: React.ReactNode;
   profileId: string;
 }) {
   const versions = media.editions ?? [];
@@ -47,18 +52,67 @@ export function EditionPlayback({
         />
       </div>
     );
+  const spec = (item: (typeof versions)[number]) =>
+    [
+      item.width && item.height ? `${item.width}×${item.height}` : null,
+      item.videoCodec?.toUpperCase(),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   return (
     <div className="edition-playback">
-      {selector()}
-      <Playback
-        key={edition?.id ?? media.id}
-        mediaId={media.id}
-        profileId={profileId}
-        editionId={edition?.id}
-        title={media.title}
-        selector={selector}
-        startOnChange={startOnChange}
-      />
+      <aside className="detail-editions" aria-label="播放版本">
+        <h3>播放版本</h3>
+        <div className="detail-edition-rows">
+          {versions.map((item) => (
+            <button
+              key={item.id}
+              aria-pressed={edition?.id === item.id}
+              onClick={() => {
+                setStartOnChange(false);
+                choose(item.id);
+              }}
+            >
+              <i aria-hidden="true" />
+              <span>
+                <strong>{item.name}</strong>
+                {spec(item) && <small>{spec(item)}</small>}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="detail-edition-compact">{selector()}</div>
+        {edition?.filename && (
+          <code title={edition.filename}>{edition.filename}</code>
+        )}
+      </aside>
+      <div className="detail-play-controls">
+        <Playback
+          key={edition?.id ?? media.id}
+          mediaId={media.id}
+          profileId={profileId}
+          editionId={edition?.id}
+          title={media.title}
+          selector={selector}
+          viewingQueue={queue}
+          startOnChange={startOnChange}
+        />
+        {actions}
+      </div>
+      <div className="detail-play-tags">
+        {edition?.height && (
+          <span>
+            {edition.height === 2160 ? "4K UHD" : `${edition.height}p`}
+          </span>
+        )}
+        {edition?.width && edition.height && (
+          <span>
+            {edition.width}×{edition.height}
+          </span>
+        )}
+        {edition?.videoCodec && <span>{edition.videoCodec.toUpperCase()}</span>}
+        {media.supportsChinese === true && <span>支持中文</span>}
+      </div>
     </div>
   );
 }

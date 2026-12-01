@@ -92,3 +92,18 @@
 .still-preview-toolbar button:hover {
   background: var(--raised);
 }
+
+.still-preview {
+  border-radius: 18px;
+  background: rgb(17 20 28 / 0.78);
+  backdrop-filter: blur(24px) saturate(120%);
+}
+.still-preview-toolbar {
+  background: transparent;
+}
+.still-preview::backdrop {
+  background: rgb(4 5 8 / 0.6);
+}
+.still-preview-image {
+  background: transparent;
+}

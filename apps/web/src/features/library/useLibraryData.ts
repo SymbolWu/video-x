@@ -77,8 +77,7 @@ export function useLibraryData({
   });
   const preview = useQuery({
     queryKey: ["draft-count", params(draft)],
-    enabled:
-      entity === "影片" && !!panel && ["filters", "sort"].includes(panel),
+    enabled: entity === "影片" && panel === "filters",
     queryFn: () =>
       unwrap(
         api.GET("/api/media", {
@@ -99,10 +98,22 @@ export function useLibraryData({
           : ("createdAt" as const),
     direction: filters.direction,
   };
+  const peopleParams = {
+    ...rel,
+    favorite:
+      filters.favorite === "全部" ? undefined : filters.favorite === "已收藏",
+    gender:
+      filters.gender === "女演员"
+        ? ("female" as const)
+        : filters.gender === "男演员"
+          ? ("male" as const)
+          : undefined,
+  };
   const actorList = useQuery({
-    queryKey: ["people", rel],
+    queryKey: ["people", peopleParams],
     enabled: entity === "演员",
-    queryFn: () => unwrap(api.GET("/api/people", { params: { query: rel } })),
+    queryFn: () =>
+      unwrap(api.GET("/api/people", { params: { query: peopleParams } })),
   });
   const seriesList = useQuery({
     queryKey: ["series", rel],
@@ -134,6 +145,28 @@ export function useLibraryData({
         }),
       ),
   });
+  const recentFranchise = useQuery({
+    queryKey: ["recent-franchise"],
+    enabled: nav === "发现",
+    queryFn: () => unwrap(api.GET("/api/discover/recent-franchise")),
+  });
+  const favoriteActors = useQuery({
+    queryKey: ["favorite-actors"],
+    enabled: nav === "发现",
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/people", {
+          params: {
+            query: {
+              favorite: true,
+              sort: "favoritedAt",
+              direction: "desc",
+              pageSize: 5,
+            },
+          },
+        }),
+      ),
+  });
   const films = movies.data?.items ?? [],
     total =
       entity === "影片"
@@ -146,7 +179,6 @@ export function useLibraryData({
     folders = collectionList.data ?? [],
     info = detailReq.data;
   const active = [
-    filters.category,
     filters.year,
     filters.seen,
     filters.favorite,
@@ -166,6 +198,8 @@ export function useLibraryData({
     collectionList,
     detailReq,
     continuing,
+    recentFranchise,
+    favoriteActors,
     films,
     total,
     visiblePeople,

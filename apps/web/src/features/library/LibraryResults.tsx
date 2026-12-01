@@ -80,7 +80,9 @@ export function LibraryResults({
               key={p.id}
               onClick={() => explore(p.fullName, "演员", p.id)}
             >
-              <Art id={p.portraitId} alt="" fallback="user" />
+              <div className="vx-person-portrait">
+                <Art id={p.portraitId} alt="" fallback="user" />
+              </div>
               <h3>{p.fullName}</h3>
               <span>{p.workCount} 部作品</span>
             </button>
@@ -94,14 +96,18 @@ export function LibraryResults({
               key={s.id}
               onClick={() => explore(s.name, "系列", s.id)}
             >
-              <Art id={s.coverId ?? s.coverIds?.[0]} alt="" />
-              <div>
-                <span>
-                  {s.categoryName} / {s.workCount} 部作品
-                </span>
-                <h3>{s.name}</h3>
+              <div className="vx-series-art">
+                {Array.from(
+                  new Set([s.coverId, ...(s.coverIds ?? [])].filter(Boolean)),
+                )
+                  .slice(0, 3)
+                  .map((id) => (
+                    <Art key={id} id={id} alt="" />
+                  ))}
+                {!s.coverId && !s.coverIds?.length && <Art alt="" />}
               </div>
-              <Icon name="chevron" />
+              <h3>{s.name}</h3>
+              <span>{s.workCount} 部作品</span>
             </button>
           ))}
         </div>
