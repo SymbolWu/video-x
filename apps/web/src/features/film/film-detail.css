@@ -1250,3 +1250,21 @@
 .vx-design .film-detail .detail-play-tags {
   margin-top: -37px;
 }
+
+/* 顶部剧照带的阴影渐变（原型 .detail-band::after） */
+.vx-design .film-detail .detail-scenery::after {
+  background:
+    linear-gradient(
+      180deg,
+      #08090c 0,
+      #08090c 16px,
+      rgba(8, 9, 12, 0.42) 54px,
+      rgba(8, 9, 12, 0.1) 120px,
+      var(--vx-bg) 97%
+    ),
+    linear-gradient(90deg, rgba(8, 9, 12, 0.74), transparent 64%);
+}
+.vx-design .film-detail .detail-scenery > img {
+  object-position: center 28%;
+  filter: saturate(1.05);
+}
