@@ -1370,3 +1370,68 @@
 .vx-design .film-detail .detail-editions code {
   font-size: 10px;
 }
+
+/* 详情头部改为固定行高，海报绝对定位，避免 grid 拉伸产生大空隙 */
+.vx-design .film-detail .detail-breadcrumb {
+  height: 18px;
+  margin-bottom: 14px;
+}
+.vx-design .film-detail .detail-breadcrumb button {
+  min-height: 18px;
+  height: 18px;
+}
+.vx-design .film-detail .detail-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr) 320px;
+  grid-template-rows: max-content max-content max-content;
+  align-content: start;
+  align-items: start;
+  column-gap: 24px;
+  row-gap: 0;
+  min-height: 335px;
+}
+.vx-design .film-detail .detail-art-column {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 196px;
+}
+.vx-design .film-detail .detail-info {
+  grid-column: 2;
+  grid-row: 1;
+  padding-bottom: 30px;
+}
+.vx-design .film-detail .detail-play-controls {
+  grid-column: 2;
+  grid-row: 2;
+  margin-top: 10px;
+}
+.vx-design .film-detail .detail-play-tags {
+  grid-column: 2;
+  grid-row: 3;
+  margin-top: 9px;
+}
+.vx-design .film-detail .detail-editions {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+  align-self: start;
+}
+.vx-design .film-detail .detail-lower {
+  margin-top: 13px;
+  padding-top: 0;
+}
+
+.vx-design .film-detail .detail-info {
+  padding-bottom: 0;
+}
+.vx-design .film-detail .detail-play-controls {
+  margin-top: 18px;
+}
+.vx-design .film-detail .detail-play-tags {
+  margin-top: 14px;
+}
+
+.vx-design .film-detail .detail-lower {
+  margin-top: 19px;
+}
