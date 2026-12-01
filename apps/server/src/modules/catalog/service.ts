@@ -6,6 +6,7 @@ import {
   FranchiseCreate,
   FranchisePatch,
   type Query,
+  type PersonQuery,
   type ManagementMediaQuery,
   type MediaDto,
   type MediaDetailDto,
@@ -278,9 +279,11 @@ export class Catalog {
       franchises,
     };
   }
-  async listPeople(profileId: string, q: Query) {
-    rejectRelationFilters(q);
-    const where = sql`p.archived_at IS NULL AND ${categoryScope(sql`p.primary_category_id`, q.categoryId)} AND ${q.q ? sql`(p.full_name ILIKE ${textQuery(q.q)} OR p.detailed_name ILIKE ${textQuery(q.q)})` : sql`true`}`;
+  async listPeople(profileId: string, q: PersonQuery) {
+    const where = sql`p.archived_at IS NULL AND ${categoryScope(sql`p.primary_category_id`, q.categoryId)}
+      AND ${q.favorite === undefined ? sql`true` : sql`COALESCE(u.is_favorite,false)=${q.favorite}`}
+      AND ${q.gender === undefined ? sql`true` : sql`p.gender=${q.gender}`}
+      AND ${q.q ? sql`(p.full_name ILIKE ${textQuery(q.q)} OR p.detailed_name ILIKE ${textQuery(q.q)})` : sql`true`}`;
     const p = paging(q),
       sort = order(
         q,
@@ -288,6 +291,7 @@ export class Catalog {
           createdAt: sql`p.created_at`,
           name: sql`p.full_name`,
           count: sql`"workCount"`,
+          favoritedAt: sql`u.favorited_at`,
         },
         "count",
       );
@@ -295,10 +299,27 @@ export class Catalog {
       sql`${personSelect(profileId)} WHERE ${where} ORDER BY ${sort},p.id LIMIT ${p.pageSize} OFFSET ${p.offset}`,
     );
     const [count] = await this.db.query<{ total: number }>(
-      sql`SELECT count(*)::int total FROM video_x.people p WHERE ${where}`,
+      sql`SELECT count(*)::int total FROM video_x.people p LEFT JOIN video_x.user_person_state u ON u.person_id=p.id AND u.profile_id=${profileId} WHERE ${where}`,
     );
     return { items, total: count!.total, page: p.page, pageSize: p.pageSize };
   }
+  async recentFranchise(profileId: string) {
+    const [record] = await this.db.query<FranchiseDto>(
+      sql`${franchiseSelect} WHERE f.archived_at IS NULL AND EXISTS(
+        SELECT 1 FROM video_x.profiles profile
+        WHERE profile.id=${profileId} AND profile.preferences->>'recentFranchiseId'=f.id::text
+      )`,
+    );
+    if (!record) return { record: null, watched: 0 };
+    const [count] = await this.db.query<{ watched: number }>(
+      sql`SELECT count(*)::int watched FROM video_x.franchise_items fi
+          JOIN video_x.media_items m ON m.id=fi.media_id
+          JOIN video_x.user_media_state u ON u.media_id=m.id AND u.profile_id=${profileId}
+          WHERE fi.franchise_id=${record.id} AND ${live} AND u.watched_at IS NOT NULL`,
+    );
+    return { record, watched: count!.watched };
+  }
+
   async listFranchises(q: Query) {
     rejectRelationFilters(q);
     const where = sql`f.archived_at IS NULL AND ${categoryScope(sql`f.primary_category_id`, q.categoryId)} AND ${q.q ? sql`(f.name ILIKE ${textQuery(q.q)} OR f.description ILIKE ${textQuery(q.q)})` : sql`true`}`;

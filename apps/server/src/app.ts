@@ -420,18 +420,67 @@ export async function createApp(
       return catalog.detail(req.viewer.id, req.params.id);
     },
   );
-  app.get<{ Querystring: C.Query }>(
+  app.get<{ Querystring: C.PersonQuery }>(
     "/api/people",
     {
       schema: {
         ...authSchema,
         operationId: "listPeople",
         tags: ["Catalog"],
-        querystring: C.RelatedListQuery,
+        querystring: C.PersonListQuery,
         response: response(C.PersonPage),
       },
     },
     (req) => catalog.listPeople(req.viewer.id, req.query),
+  );
+  app.put<{ Params: { id: string }; Body: Static<typeof C.PersonFavorite> }>(
+    "/api/people/:id/favorite",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "setPersonFavorite",
+        tags: ["Personal"],
+        params: C.IdParams,
+        body: C.T.Ref(C.PersonFavorite),
+        response: response(C.Person),
+      },
+    },
+    async (req) => {
+      await personal.favoritePerson(
+        req.viewer.id,
+        req.params.id,
+        req.body.isFavorite,
+      );
+      return catalog.person(req.viewer.id, req.params.id);
+    },
+  );
+  app.get(
+    "/api/discover/recent-franchise",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getRecentFranchise",
+        tags: ["Personal"],
+        response: response(C.RecentFranchise),
+      },
+    },
+    (req) => catalog.recentFranchise(req.viewer.id),
+  );
+  app.put<{ Body: Static<typeof C.RecentFranchiseInput> }>(
+    "/api/discover/recent-franchise",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "setRecentFranchise",
+        tags: ["Personal"],
+        body: C.T.Ref(C.RecentFranchiseInput),
+        response: response(C.RecentFranchise),
+      },
+    },
+    async (req) => {
+      await personal.rememberFranchise(req.viewer.id, req.body.franchiseId);
+      return catalog.recentFranchise(req.viewer.id);
+    },
   );
   app.post<{ Body: Static<typeof C.PersonCreate> }>(
     "/api/people",

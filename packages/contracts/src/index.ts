@@ -145,6 +145,16 @@ export const FranchiseProfile = obj("FranchiseProfile", {
   record: T.Ref(Franchise),
   ...filmographyFacts,
 });
+export const PersonFavorite = obj("PersonFavorite", {
+  isFavorite: T.Boolean(),
+});
+export const RecentFranchiseInput = obj("RecentFranchiseInput", {
+  franchiseId: id(),
+});
+export const RecentFranchise = obj("RecentFranchise", {
+  record: nullable(T.Ref(Franchise)),
+  watched: T.Integer(),
+});
 export const FranchiseCreate = obj("FranchiseCreate", {
   coverId: T.Optional(nullable(id())),
   name: T.String({ minLength: 1, maxLength: 300 }),
@@ -412,8 +422,25 @@ export const RelatedListQuery = T.Object(
   },
   { additionalProperties: false },
 );
+export const PersonListQuery = T.Object(
+  {
+    ...RelatedListQuery.properties,
+    favorite: T.Optional(T.Boolean()),
+    gender: PersonCreate.properties.gender,
+    sort: T.Optional(
+      T.Union([
+        T.Literal("createdAt"),
+        T.Literal("name"),
+        T.Literal("count"),
+        T.Literal("favoritedAt"),
+      ]),
+    ),
+  },
+  { additionalProperties: false },
+);
+export type PersonQuery = Static<typeof PersonListQuery>;
 export type Query = Omit<Static<typeof MediaListQuery>, "sort"> & {
-  sort?: "createdAt" | "name" | "year" | "count" | "rating" | "lastPlayed";
+  sort?: PersonQuery["sort"] | "year" | "rating" | "lastPlayed";
 };
 const page = <S extends TSchema>(name: string, item: S) =>
   obj(name, {
@@ -874,6 +901,9 @@ export const schemas = [
   Person,
   PersonCreate,
   PersonPatch,
+  PersonFavorite,
+  RecentFranchiseInput,
+  RecentFranchise,
   Franchise,
   FranchiseCreate,
   FranchisePatch,

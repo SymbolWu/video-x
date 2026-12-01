@@ -573,7 +573,19 @@ interface CatalogApi {
     enum class SortListPeople(val value: kotlin.String) {
         @Json(name = "createdAt") CREATED_AT("createdAt"),
         @Json(name = "name") NAME("name"),
-        @Json(name = "count") COUNT("count")
+        @Json(name = "count") COUNT("count"),
+        @Json(name = "favoritedAt") FAVORITED_AT("favoritedAt")
+    }
+
+
+    /**
+    * enum for parameter gender
+    */
+    enum class GenderListPeople(val value: kotlin.String) {
+        @Json(name = "unknown") UNKNOWN("unknown"),
+        @Json(name = "female") FEMALE("female"),
+        @Json(name = "male") MALE("male"),
+        @Json(name = "other") OTHER("other")
     }
 
     /**
@@ -598,10 +610,12 @@ interface CatalogApi {
      * @param page  (optional, default to 1)
      * @param pageSize  (optional, default to 24)
      * @param sort  (optional)
+     * @param favorite  (optional)
+     * @param gender  (optional)
      * @return [PersonPage]
      */
     @GET("api/people")
-    suspend fun listPeople(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListPeople? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListPeople? = null): Response<PersonPage>
+    suspend fun listPeople(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListPeople? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListPeople? = null, @Query("favorite") favorite: kotlin.Boolean? = null, @Query("gender") gender: GenderListPeople? = null): Response<PersonPage>
 
     /**
      * POST api/media/{id}/editions/{editionId}/restore

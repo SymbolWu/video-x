@@ -63,6 +63,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/MoveInfo.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/NewDraft.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Person.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PersonCreate.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/PersonFavorite.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PersonPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PersonPatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PersonProfile.kt
@@ -75,6 +76,8 @@ src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackRequest.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackSession.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Profile.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PublishEdition.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/RecentFranchise.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/RecentFranchiseInput.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ReplacedEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ReplacementFileInfo.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ReplacementNameCheck.kt

@@ -102,6 +102,45 @@ test("private catalog requires a live session and public readiness checks real d
   assert.equal(r.json().id, profileId);
   assert.equal(r.json().password_hash, undefined);
 });
+test("discover stores the most recently opened series and sorts actor favorites by time", async () => {
+  assert.equal(
+    (await app.inject("/api/discover/recent-franchise")).statusCode,
+    401,
+  );
+  const recentUrl = "/api/discover/recent-franchise";
+  assert.deepEqual((await request("GET", recentUrl)).json(), {
+    record: null,
+    watched: 0,
+  });
+  const stored = await request("PUT", recentUrl, {
+    franchiseId: ids.franchise,
+  });
+  assert.equal(stored.statusCode, 200, stored.body);
+  assert.equal(stored.json().record.id, ids.franchise);
+  assert.equal(stored.json().watched, 0);
+  assert.deepEqual((await request("GET", recentUrl)).json(), stored.json());
+
+  const favorite = (id: string, isFavorite: boolean) =>
+    request("PUT", `/api/people/${id}/favorite`, { isFavorite });
+  for (const id of [ids.actor, ids.actor2, ids.actor]) {
+    const result = await favorite(id, true);
+    assert.equal(result.statusCode, 200, result.body);
+  }
+  const page = await request(
+    "GET",
+    "/api/people?favorite=true&sort=favoritedAt&direction=desc&pageSize=1",
+  );
+  assert.equal(page.statusCode, 200, page.body);
+  assert.equal(page.json().total, 2);
+  assert.equal(page.json().items[0].id, ids.actor2);
+  assert.equal(page.json().items[0].isFavorite, true);
+  assert.equal((await favorite(ids.actor2, false)).statusCode, 200);
+  assert.equal((await favorite(ids.actor, false)).statusCode, 200);
+  assert.equal(
+    (await request("GET", "/api/people?favorite=true")).json().total,
+    0,
+  );
+});
 test("password hashes and token digests are stored instead of credentials, and only one owner can be initialized", async () => {
   const [a] = await db.query(sql`SELECT password_hash FROM video_x.accounts`);
   assert.ok(a!.password_hash.startsWith("scrypt$"));

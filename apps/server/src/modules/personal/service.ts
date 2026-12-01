@@ -53,6 +53,26 @@ export class Personal {
       }
     });
   }
+  async favoritePerson(profileId: string, personId: string, favorite: boolean) {
+    await this.db.transaction(async (tx) => {
+      await checkActive(tx, "people", [personId]);
+      await tx.query(sql`INSERT INTO video_x.user_person_state AS u(profile_id,person_id,is_favorite,favorited_at)
+        VALUES(${profileId},${personId},${favorite},${favorite ? sql`now()` : sql`NULL`})
+        ON CONFLICT(profile_id,person_id) DO UPDATE
+        SET is_favorite=excluded.is_favorite, favorited_at=excluded.favorited_at
+        WHERE u.is_favorite IS DISTINCT FROM excluded.is_favorite`);
+    });
+  }
+
+  async rememberFranchise(profileId: string, franchiseId: string) {
+    await this.db.transaction(async (tx) => {
+      await checkActive(tx, "franchises", [franchiseId]);
+      await tx.query(sql`UPDATE video_x.profiles
+        SET preferences=jsonb_set(preferences,'{recentFranchiseId}',to_jsonb(${franchiseId}::text))
+        WHERE id=${profileId}`);
+    });
+  }
+
   async collections(profileId: string) {
     return this.db.query<CollectionDto>(
       sql`SELECT c.id,c.name,c.description,ARRAY(SELECT mi.asset_id FROM video_x.collection_items ci JOIN video_x.media_images mi ON mi.media_id=ci.media_id AND mi.purpose='poster' AND mi.position=1 WHERE ci.collection_id=c.id ORDER BY ci.position LIMIT 3) AS "coverIds",(SELECT mi.asset_id FROM video_x.collection_items ci JOIN video_x.media_images mi ON mi.media_id=ci.media_id AND mi.purpose='poster' WHERE ci.collection_id=c.id ORDER BY ci.position,mi.position LIMIT 1) AS "coverId",c.revision::int,COALESCE((SELECT json_agg(ci.media_id ORDER BY ci.position,ci.id) FROM video_x.collection_items ci WHERE ci.collection_id=c.id),'[]'::json) AS "mediaIds" FROM video_x.collections c WHERE c.profile_id=${profileId} AND c.archived_at IS NULL ORDER BY c.created_at DESC,c.id`,
