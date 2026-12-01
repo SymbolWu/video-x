@@ -389,3 +389,32 @@
   background: #6fd7b5;
   box-shadow: 0 0 6px #6fd7b5;
 }
+
+/* 播放大弹窗：不再铺满整页 */
+.vx-design .screening-room {
+  width: min(1440px, calc(100vw - 40px));
+  height: calc(100dvh - 40px);
+  margin: auto;
+  border: 1px solid #ffffff1f;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #06070a;
+  box-shadow: 0 40px 100px #000c;
+}
+.vx-design .screening-room::backdrop {
+  background: rgba(3, 4, 7, 0.66);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.vx-design .vx-play-launch {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+.vx-design .vx-play-launch .work-player {
+  height: 100%;
+}
+.vx-design .vx-play-launch .work-player > .actions {
+  display: none;
+}

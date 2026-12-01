@@ -14,6 +14,7 @@ import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../shared/Icon";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
+import { Playback } from "../features/playback/Playback";
 import { Overlay } from "../shared/Overlay";
 import { loadViewerTheme } from "./ViewerTheme";
 import { ViewerSearch } from "../features/search/ViewerSearch";
@@ -70,6 +71,8 @@ export function Experience({
     [draft, setDraft] = useState<Filters>(defaults),
     [panel, setPanel] = useState<string | null>(null),
     [detail, setDetail] = useState<Film | null>(null),
+    [playing, setPlaying] = useState<Film | null>(null),
+    [collectTarget, setCollectTarget] = useState<Film | null>(null),
     [resumeOnOpen, setResumeOnOpen] = useState(false),
     [query, setQuery] = useState(""),
     [searchOpen, setSearchOpen] = useState(false),
@@ -466,6 +469,11 @@ export function Experience({
       coverView={collectionsHome ? "poster" : coverView}
       onOpen={() => openFilm(m)}
       onFavorite={() => personal(m, { isFavorite: !m.isFavorite })}
+      onPlay={() => setPlaying(m)}
+      onCollect={() => {
+        setCollectTarget(m);
+        setPanel("collection");
+      }}
     />
   );
   const discoverCard = (m: Film) => (
@@ -475,6 +483,11 @@ export function Experience({
       coverView="poster"
       onOpen={() => openFilm(m)}
       onFavorite={() => personal(m, { isFavorite: !m.isFavorite })}
+      onPlay={() => setPlaying(m)}
+      onCollect={() => {
+        setCollectTarget(m);
+        setPanel("collection");
+      }}
     />
   );
   useEffect(() => {
@@ -716,6 +729,24 @@ export function Experience({
           </nav>
         )}
       </div>
+      {playing && (
+        <div className="vx-play-launch">
+          <Playback
+            key={playing.id}
+            mediaId={playing.id}
+            title={playing.title}
+            profileId={profile.id}
+            selector={() => null}
+            startOnChange
+            viewingQueue={queueActions}
+            onExit={() => setPlaying(null)}
+            onError={(message) => {
+              setNotice(message);
+              setPlaying(null);
+            }}
+          />
+        </div>
+      )}
       {detail && (
         <FilmDetail
           key={detail.id}
@@ -779,12 +810,15 @@ export function Experience({
       )}
       <CollectionDialogs
         panel={panel}
-        detail={detail}
+        detail={collectTarget ?? detail}
         folders={folders}
         busy={busy}
         name={name}
         setName={setName}
-        setPanel={setPanel}
+        setPanel={(value) => {
+          setPanel(value);
+          if (!value) setCollectTarget(null);
+        }}
         saveFolders={saveFolders}
         newFolder={newFolder}
       />

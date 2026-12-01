@@ -1058,3 +1058,48 @@
   text-align: center;
   color: #5f6675;
 }
+
+/* 卡片 hover 操作：播放 / 收藏夹 / 详情 */
+.vx-design .vx-card-actions {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 22px 8px 9px;
+  background: linear-gradient(0deg, rgba(6, 7, 10, 0.85), transparent);
+  opacity: 0;
+  transition: opacity 200ms;
+  pointer-events: none;
+}
+.vx-design .vx-film:hover .vx-card-actions,
+.vx-design .vx-film:focus-within .vx-card-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.vx-design .vx-card-actions button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(18, 20, 27, 0.72);
+  color: #fff;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.vx-design .vx-card-actions button:first-child {
+  background: #fff;
+  color: #17111a;
+}
+.vx-design .vx-card-actions button:hover {
+  background: #ffffff2b;
+  color: #fff;
+}
+.vx-design .vx-card-actions button:first-child:hover {
+  background: #f0f1f5;
+  color: #17111a;
+}

@@ -8,11 +8,15 @@ export function FilmCard({
   coverView,
   onOpen,
   onFavorite,
+  onPlay,
+  onCollect,
 }: {
   m: Film;
   coverView: "poster" | "backdrop";
   onOpen: () => void;
   onFavorite: () => void;
+  onPlay: () => void;
+  onCollect: () => void;
 }) {
   return (
     <article className="vx-film" key={m.id}>
@@ -60,6 +64,25 @@ export function FilmCard({
         >
           <Icon name="heart" size={17} />
         </button>
+        <div className="vx-card-actions">
+          <button type="button" aria-label={`播放${m.title}`} onClick={onPlay}>
+            <Icon name="play" size={12} />
+          </button>
+          <button
+            type="button"
+            aria-label={`把${m.title}加入收藏夹`}
+            onClick={onCollect}
+          >
+            <Icon name="bookmark" size={12} />
+          </button>
+          <button
+            type="button"
+            aria-label={`查看${m.title}详情`}
+            onClick={onOpen}
+          >
+            <Icon name="info" size={13} />
+          </button>
+        </div>
       </div>
       <button className="vx-title" onClick={onOpen}>
         {m.title}

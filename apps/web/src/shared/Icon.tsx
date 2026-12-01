@@ -77,6 +77,13 @@ const paths: Record<string, React.ReactNode> = {
     </>
   ),
   folder: <path d="M3 7V5h6l2 3h10v12H3Z" />,
+  bookmark: <path d="M6 4h12v17l-6-4-6 4Z" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </>
+  ),
   check: <path d="m5 12 4 4 10-10" />,
   plus: <path d="M12 5v14M5 12h14" />,
   star: (

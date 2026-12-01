@@ -16,6 +16,8 @@ export function Playback({
   startOnChange,
   profileId,
   viewingQueue,
+  onExit,
+  onError,
 }: {
   mediaId: string;
   editionId?: string;
@@ -24,6 +26,8 @@ export function Playback({
   startOnChange: boolean;
   profileId: string;
   viewingQueue: QueueActions;
+  onExit?: () => void;
+  onError?: (message: string) => void;
 }) {
   const cache = useQueryClient();
   const prefix = "vx.play/" + profileId + "/" + mediaId + "/";
@@ -170,7 +174,9 @@ export function Playback({
       active.current = s;
       setSession(s);
     } catch (e) {
-      if (mounted.current) setMessage((e as Error).message);
+      const message = (e as Error).message;
+      if (mounted.current) setMessage(message);
+      onError?.(message);
     } finally {
       opening.current = false;
       if (mounted.current) setBusy(false);
@@ -186,6 +192,7 @@ export function Playback({
     closePlayer();
     setSession(undefined);
     setReady(false);
+    onExit?.();
   }
   function prepare(v: HTMLVideoElement) {
     const s = active.current;
@@ -262,7 +269,10 @@ export function Playback({
               const next =
                 index < 0 ? undefined : viewingQueue.items[index + 1];
               if (next) viewingQueue.play(next);
-              else void refresh().catch(() => {});
+              else {
+                onExit?.();
+                void refresh().catch(() => {});
+              }
             }}
             onError={() => {
               positioned.current = false;
