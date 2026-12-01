@@ -1066,3 +1066,14 @@
     animation: none;
   }
 }
+
+/* 面板挂在 body 上，会吃到全局 button 的底色；行本身要是透明 */
+.vh-panel-row {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+}
+.vh-panel-row:hover {
+  background: #ffffff0a;
+}
