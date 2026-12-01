@@ -1007,3 +1007,62 @@
   padding-left: 0;
   padding-right: 6px;
 }
+
+/* 精修：去掉 1px 边框抖动，让 56px 内真正垂直居中 */
+.vh-bar {
+  border-bottom: 0;
+  box-shadow:
+    inset 0 -1px 0 #ffffff12,
+    0 10px 30px -24px #000;
+}
+
+/* 覆盖 .vx-design button 的 background/color 过渡，恢复宽度动画 */
+.vx-design .vh-search {
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    color 120ms ease,
+    width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 我的设置：挂在 body 的顶层面板，才能真的模糊到页面内容 */
+.vh-panel {
+  position: fixed;
+  z-index: 60;
+  width: 262px;
+  max-height: calc(100dvh - 76px);
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.094);
+  background-color: rgba(18, 22, 30, 0.82);
+  -webkit-backdrop-filter: blur(26px);
+  backdrop-filter: blur(26px);
+  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.8);
+  animation: vh-panel-drop 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  color: #f4f5f8;
+  text-align: left;
+}
+@keyframes vh-panel-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.vh-panel-head {
+  padding: 9px 9px 12px;
+  font-size: 14px;
+}
+.vh-themes {
+  padding: 10px 9px 12px;
+}
+.vh-panel-row {
+  min-height: 36px;
+  margin-top: 5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vh-panel {
+    animation: none;
+  }
+}
