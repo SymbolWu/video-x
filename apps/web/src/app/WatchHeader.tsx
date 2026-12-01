@@ -60,69 +60,152 @@ export function WatchHeader({
       document.removeEventListener("keydown", escape);
     };
   }, [settingsOpen]);
+
+  const [lineX, setLineX] = useState(0);
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!desktop) return;
+    const position = () => {
+      const el = navRef.current?.querySelector<HTMLElement>(
+        '[aria-current="page"]',
+      );
+      if (el) setLineX(el.offsetLeft + (el.offsetWidth - 22) / 2);
+    };
+    position();
+    window.addEventListener("resize", position);
+    document.fonts?.ready.then(position).catch(() => {});
+    return () => window.removeEventListener("resize", position);
+  }, [desktop, active, nav]);
+
+  if (desktop)
+    return (
+      <header className="vh-bar">
+        <div className="vh-in">
+          <button
+            className="vh-logo"
+            aria-label="video-x 首页"
+            onClick={() => openNav("发现")}
+          >
+            <span className="vh-mark" aria-hidden="true" />
+            <span className="vh-word">
+              video<b>×</b>
+            </span>
+          </button>
+          <nav className="vh-nav" aria-label="观看导航" ref={navRef}>
+            {tabs.map((item) => (
+              <button
+                key={item}
+                aria-current={
+                  (scope?.kind === "收藏夹" ? "收藏" : nav) === item
+                    ? "page"
+                    : undefined
+                }
+                onClick={() => openNav(item)}
+              >
+                {item}
+              </button>
+            ))}
+            <span
+              className="vh-line"
+              aria-hidden="true"
+              style={{ transform: `translateX(${lineX}px)` }}
+            />
+          </nav>
+          <div className="vh-actions">
+            <button
+              className="vh-search"
+              aria-label="搜索片库"
+              onClick={toggleSearch}
+            >
+              <Icon name="search" size={15} />
+              <span>搜索片库、演员、系列</span>
+              <kbd>⌘K</kbd>
+            </button>
+            <button
+              className="vh-icon watch-queue"
+              type="button"
+              onClick={openQueue}
+              aria-label="播放列表"
+            >
+              <Icon name="queue" size={18} />
+              {queueCount > 0 && <small aria-hidden="true">{queueCount}</small>}
+            </button>
+            <div className="vh-account" ref={settings}>
+              <button
+                ref={settingsButton}
+                className="vh-me"
+                aria-expanded={settingsOpen}
+                aria-controls="vx-header-settings-panel"
+                aria-label="我的"
+                onClick={() => setSettingsOpen(!settingsOpen)}
+              >
+                <span>我的</span>
+                <i aria-hidden="true">{name.slice(0, 1)}</i>
+              </button>
+              {settingsOpen && (
+                <div className="vh-panel" id="vx-header-settings-panel">
+                  <div className="vh-panel-head">
+                    <i aria-hidden="true">{name.slice(0, 1)}</i>
+                    <strong>我的设置</strong>
+                  </div>
+                  <div className="vh-themes">
+                    <p>主题配色</p>
+                    <div role="group" aria-label="主题配色">
+                      {viewerThemes.map((option) => (
+                        <button
+                          key={option.id}
+                          onClick={() => chooseTheme(option)}
+                          aria-pressed={theme.id === option.id}
+                          style={{ "--c": option.color } as CSSProperties}
+                        >
+                          <i aria-hidden="true" />
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    className="vh-panel-row"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      openNav("我的");
+                    }}
+                  >
+                    <Icon name="user" size={15} /> 我的资料
+                    <Icon name="chevron" size={12} />
+                  </button>
+                  <a className="vh-panel-row" href="/manage/">
+                    <Icon name="settings" size={15} /> 管理端
+                    <Icon name="chevron" size={12} />
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+    );
+
   return (
     <>
       <header className="vx-top">
-        {desktop ? (
-          <>
-            <button
-              className="vx-wordmark"
-              aria-label="video-x 首页"
-              onClick={() => openNav("发现")}
-            >
-              <i aria-hidden="true" />
-              video<span>×</span>
-            </button>
-            <nav
-              className="vx-watch-nav"
-              aria-label="观看导航"
-              style={
-                {
-                  "--nav-index": Math.max(0, active),
-                  "--nav-indicator": Number(active >= 0),
-                } as CSSProperties
-              }
-            >
-              {tabs.map((name) => (
-                <button
-                  key={name}
-                  aria-current={
-                    (scope?.kind === "收藏夹" ? "收藏" : nav) === name
-                      ? "page"
-                      : undefined
-                  }
-                  onClick={() => openNav(name)}
-                >
-                  {name}
-                </button>
-              ))}
-            </nav>
-          </>
-        ) : (
-          <div className="vx-heading">
-            <span className="vx-mark" aria-hidden="true">
-              v<span>×</span>
-            </span>
-            {scope ? (
-              <span>{scope.kind === "收藏夹" ? "收藏" : "片库"}</span>
-            ) : (
-              <h1>{nav}</h1>
-            )}
-          </div>
-        )}
+        <div className="vx-heading">
+          <span className="vx-mark" aria-hidden="true">
+            v<span>×</span>
+          </span>
+          {scope ? (
+            <span>{scope.kind === "收藏夹" ? "收藏" : "片库"}</span>
+          ) : (
+            <h1>{nav}</h1>
+          )}
+        </div>
         <div className="vx-top-actions">
           <button
-            className={desktop ? "vx-desktop-search" : "vx-icon"}
+            className="vx-icon"
             aria-label="搜索片库"
             onClick={toggleSearch}
           >
-            <Icon name="search" size={17} />
-            {desktop && (
-              <>
-                <span>搜索片库、演员、系列</span>
-                <kbd>⌘K</kbd>
-              </>
-            )}
+            <Icon name="search" size={19} />
           </button>
           <button
             className="vx-icon watch-queue"
@@ -133,59 +216,16 @@ export function WatchHeader({
             <Icon name="queue" size={20} />
             {queueCount > 0 && <small aria-hidden="true">{queueCount}</small>}
           </button>
-          <div className="vx-header-settings" ref={settings}>
-            <button
-              ref={settingsButton}
-              aria-expanded={desktop ? settingsOpen : undefined}
-              aria-controls={desktop ? "vx-header-settings-panel" : undefined}
-              className={desktop ? "vx-settings-button" : "vx-avatar-letter"}
-              aria-label={desktop ? "我的" : "我的资料"}
-              onClick={() =>
-                desktop ? setSettingsOpen(!settingsOpen) : openNav("我的")
-              }
-            >
-              {desktop && <span>我的</span>}
-              <span className="vx-avatar-letter">{name.slice(0, 1)}</span>
-            </button>
-            {desktop && settingsOpen && (
-              <div className="vx-settings-panel" id="vx-header-settings-panel">
-                <div
-                  className="vx-settings-themes"
-                  role="group"
-                  aria-label="主题"
-                >
-                  <p>主题配色</p>
-                  {viewerThemes.map((option) => (
-                    <button
-                      key={option.id}
-                      onClick={() => chooseTheme(option)}
-                      aria-label={option.label}
-                      aria-pressed={theme.id === option.id}
-                      style={{ "--swatch": option.color } as CSSProperties}
-                    >
-                      <i aria-hidden="true" />
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  className="vx-admin-link"
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    openNav("我的");
-                  }}
-                >
-                  <Icon name="user" size={16} /> 我的资料
-                </button>
-                <a className="vx-admin-link" href="/manage/">
-                  <Icon name="grid" size={16} /> 管理端
-                </a>
-              </div>
-            )}
-          </div>
+          <button
+            className="vx-avatar-letter"
+            aria-label="我的资料"
+            onClick={() => openNav("我的")}
+          >
+            {name.slice(0, 1)}
+          </button>
         </div>
       </header>
-      {!desktop && searchOpen && (
+      {searchOpen && (
         <div className="vx-search">
           <Icon name="search" size={18} />
           <input
@@ -199,13 +239,7 @@ export function WatchHeader({
             value={query}
             onChange={(e) => changeSearch(e.target.value)}
           />
-          <button
-            onClick={() => {
-              cancelSearch();
-            }}
-          >
-            取消
-          </button>
+          <button onClick={cancelSearch}>取消</button>
         </div>
       )}
     </>

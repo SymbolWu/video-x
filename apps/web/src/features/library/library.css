@@ -761,3 +761,53 @@
 .vx-film-art {
   position: relative;
 }
+
+/* Ultra 卡片文字：12.5 标题、10.5 次要信息 */
+.vx-design .vx-desktop .vx-title {
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+  margin-top: 9px;
+  color: #f4f5f8;
+}
+.vx-design .vx-desktop .vx-film-meta {
+  font-size: 10.5px;
+  color: #7b8494;
+  margin-top: 3px;
+}
+.vx-design .vx-desktop .vx-runtime {
+  font-size: 9.5px;
+  bottom: 7px;
+  right: 7px;
+}
+.vx-design .vx-desktop .vx-section-heading h2 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.vx-design .vx-desktop .vx-library h1,
+.vx-design .vx-desktop .vx-main h1 {
+  font-weight: 600;
+}
+
+/* 修正：.vx-design 与 .vx-desktop 在同一个元素上 */
+.vx-design.vx-desktop .vx-title {
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+  margin-top: 9px;
+}
+.vx-design.vx-desktop .vx-film-meta {
+  font-size: 10.5px;
+  color: #7b8494;
+  margin-top: 3px;
+}
+.vx-design.vx-desktop .vx-runtime {
+  font-size: 9.5px;
+  bottom: 7px;
+  right: 7px;
+}
+.vx-design.vx-desktop .vx-section-heading h2 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.vx-design.vx-desktop .vx-main h1 {
+  font-weight: 600;
+}
