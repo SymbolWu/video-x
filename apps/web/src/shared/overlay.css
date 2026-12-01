@@ -419,3 +419,7 @@
   color: #f4f5f8;
   box-shadow: none;
 }
+
+.vx-anchored .vx-panel-footer {
+  justify-content: space-between;
+}

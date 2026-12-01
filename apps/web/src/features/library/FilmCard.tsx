@@ -1,4 +1,4 @@
-import { filmMetadata } from "../../shared/mediaText";
+import { Fragment } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
@@ -51,12 +51,6 @@ export function FilmCard({
                 : Math.round(m.durationMs / 60000) + " 分钟"}
             </span>
           )}
-          {!!m.watchedAt && (
-            <span className="vx-seen">
-              <Icon name="check" size={11} />
-              已看
-            </span>
-          )}
         </button>
         <button
           className={`vx-love ${m.isFavorite ? "chosen" : ""}`}
@@ -71,12 +65,15 @@ export function FilmCard({
         {m.title}
       </button>
       <div className="vx-film-meta">
-        <span>
-          {filmMetadata(
-            m.releaseYear,
-            m.categoryName,
-            m.watchedAt ? "已看" : null,
-          )}
+        <span className="vx-meta-line">
+          {[m.releaseYear, m.categoryName, m.watchedAt ? "已看" : null]
+            .filter((part) => part != null && part !== "")
+            .map((part, index) => (
+              <Fragment key={String(part)}>
+                {index > 0 && <i className="vx-dot" aria-hidden="true" />}
+                {part}
+              </Fragment>
+            ))}
         </span>
       </div>
     </article>
