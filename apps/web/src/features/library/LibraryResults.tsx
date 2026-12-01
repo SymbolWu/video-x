@@ -3,6 +3,81 @@ import type { ReactNode } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 import { Icon } from "../../shared/Icon";
 import { Art } from "../../shared/Art";
+function pageWindow(page: number, pages: number): (number | "…")[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const values = new Set(
+    [1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages),
+  );
+  const sorted = [...values].sort((a, b) => a - b);
+  const out: (number | "…")[] = [];
+  sorted.forEach((value, index) => {
+    if (index > 0 && value - sorted[index - 1]! > 1) out.push("…");
+    out.push(value);
+  });
+  return out;
+}
+
+function Pagination({
+  entity,
+  page,
+  total,
+  setPage,
+}: {
+  entity: string;
+  page: number;
+  total: number;
+  setPage: (n: number) => void;
+}) {
+  const pages = Math.max(1, Math.ceil(total / 48));
+  const unit =
+    entity === "影片" ? "部影片" : entity === "演员" ? "位演员" : "个系列";
+  const go = (n: number) => {
+    if (n < 1 || n > pages || n === page) return;
+    setPage(n);
+    document.querySelector(".vx-main")?.scrollTo({ top: 0 });
+  };
+  return (
+    <nav className="vx-pagination" aria-label="分页">
+      <span className="vx-page-summary">
+        第 {page} / {pages} 页 · 共 {total} {unit}
+      </span>
+      <div className="vx-page-controls">
+        <button
+          className="vx-page-arrow"
+          disabled={page <= 1}
+          onClick={() => go(page - 1)}
+          aria-label="上一页"
+        >
+          ‹
+        </button>
+        {pageWindow(page, pages).map((item, index) =>
+          item === "…" ? (
+            <span className="vx-page-gap" key={"gap" + index}>
+              …
+            </span>
+          ) : (
+            <button
+              key={item}
+              aria-current={item === page ? "page" : undefined}
+              onClick={() => go(item)}
+            >
+              {item}
+            </button>
+          ),
+        )}
+        <button
+          className="vx-page-arrow"
+          disabled={page >= pages}
+          onClick={() => go(page + 1)}
+          aria-label="下一页"
+        >
+          ›
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 export function LibraryResults({
   entity,
   films,
@@ -115,18 +190,12 @@ export function LibraryResults({
         </div>
       )}
       {(total ?? 0) > 48 && (
-        <footer className="vx-list-end">
-          <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            上一页
-          </button>{" "}
-          {page} / {Math.ceil((total ?? 0) / 48)}{" "}
-          <button
-            disabled={page * 48 >= (total ?? 0)}
-            onClick={() => setPage(page + 1)}
-          >
-            下一页
-          </button>
-        </footer>
+        <Pagination
+          entity={entity}
+          page={page}
+          total={total ?? 0}
+          setPage={setPage}
+        />
       )}
     </>
   );

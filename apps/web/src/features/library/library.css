@@ -999,3 +999,62 @@
 .vx-design[data-series-covers="backdrop"] .vx-series-art {
   aspect-ratio: 1 / 0.5511;
 }
+
+/* ===== 分页 ===== */
+.vx-design .vx-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid #ffffff12;
+  color: #7b8494;
+  font-size: 11px;
+}
+.vx-design .vx-page-summary {
+  font-family: var(--font-num, ui-monospace), monospace;
+}
+.vx-design .vx-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vx-design .vx-page-controls button {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid #ffffff14;
+  border-radius: 7px;
+  background: #ffffff06;
+  color: #b9bdc8;
+  font-size: 12px;
+  font-family: var(--font-num, ui-monospace), monospace;
+  transition:
+    background 120ms,
+    border-color 120ms,
+    color 120ms;
+}
+.vx-design .vx-page-controls button:hover:not(:disabled) {
+  background: #ffffff0f;
+  border-color: #ffffff26;
+  color: #f4f5f8;
+}
+.vx-design .vx-page-controls button[aria-current="page"] {
+  border-color: rgb(var(--accent-rgb) / 0.45);
+  background: var(--accent-soft);
+  color: #f4f5f8;
+}
+.vx-design .vx-page-controls button:disabled {
+  opacity: 0.35;
+}
+.vx-design .vx-page-arrow {
+  font-size: 16px !important;
+  line-height: 1;
+}
+.vx-design .vx-page-gap {
+  min-width: 22px;
+  text-align: center;
+  color: #5f6675;
+}
