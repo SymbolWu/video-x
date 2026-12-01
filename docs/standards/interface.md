@@ -29,3 +29,5 @@
 当前实现参照 [管理端外壳](../../apps/admin/src/app/admin-shell.css)、[公共视觉变量](../../packages/design-tokens/tokens.css)、[观看端片库](../../apps/web/src/features/library) 与 [Android 共享控件](../../apps/android/app/src/main/java/com/wuxinbo/videox/ui/components)。
 
 观看端的回归样本应同时包含有图和无图的续播记录，核对同一行卡片的对齐、长片名、进度和直接续播。演员与系列入口用自己的资料页承载馆藏作品；返回时恢复原入口。桌面页签分别验收鼠标悬浮、当前项与键盘焦点，手机从发现页发起搜索后应立即看到片库结果。
+
+正式 Web 和 Android 观看端以 [DeepSeek Design Ultra](../../design/deepseek-design-11-30-ultra/) 为视觉及交互参照，验收时对照对应端的页面、弹层和返回路径。连接 test 时从其数据库读取片库元数据，封面走图片服务。依赖媒体盘的是文件读取和播放，媒体离线时片库仍须可浏览。
