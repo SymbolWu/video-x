@@ -21,6 +21,7 @@ import com.wuxinbo.videox.LibraryViewModel
 @Composable
 fun LoginView(vm: LibraryViewModel) {
     var address by rememberSaveable { mutableStateOf(vm.server) }
+    DisposableEffect(vm) { onDispose { vm.clearConnectionResult() } }
     var username by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     Column(
@@ -37,12 +38,16 @@ fun LoginView(vm: LibraryViewModel) {
             Text("连接我的片库", style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(
                 address,
-                { address = it },
+                { address = it; vm.clearConnectionResult() },
                 label = { Text("服务器地址") },
                 singleLine = true,
                 shape = ControlShape,
                 modifier = Modifier.fillMaxWidth(),
             )
+            TextButton(onClick = { vm.testConnection(address) }, enabled = !vm.connectionTesting && !vm.busy) {
+                Text(if (vm.connectionTesting) "正在测试…" else "测试连接")
+            }
+            vm.connectionResult?.let { Text(it, color = Dim, style = MaterialTheme.typography.bodySmall) }
             OutlinedTextField(
                 username,
                 { username = it },

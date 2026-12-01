@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.Section
+import com.wuxinbo.videox.api.apis.CatalogApi.GenderListPeople
 import com.wuxinbo.videox.ui.components.Chip
 import com.wuxinbo.videox.ui.components.Dim
 import com.wuxinbo.videox.ui.components.Panel
@@ -33,31 +34,37 @@ data class FilmConditions(
     val year: Int? = null,
     val rating: Int? = null,
     val episodesOnly: Boolean = false,
+    val gender: GenderListPeople? = null,
 ) {
     val count: Int
         get() =
             listOf(favorite, watched, year, rating).count { it != null } +
                 if (episodesOnly) 1 else 0
+
+    companion object {
+        fun forSection(section: Section) = FilmConditions(
+            gender = GenderListPeople.FEMALE.takeIf { section == Section.PEOPLE }
+        )
+    }
 }
 
 fun librarySortOptions(section: Section) =
     if (section == Section.MEDIA)
-        listOf("createdAt" to "添加时间", "name" to "名称", "year" to "发行年份", "rating" to "我的评分")
-    else listOf("createdAt" to "添加时间", "name" to "名称", "count" to "作品数量")
+        listOf("createdAt" to "添加时间", "year" to "发行年份", "rating" to "我的评分")
+    else listOf("createdAt" to "添加时间", "count" to "作品数量")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CinemaFilters(vm: LibraryViewModel, sortOnly: Boolean, close: () -> Unit) {
     var f by remember { mutableStateOf(vm.extra) }
-    var category by remember { mutableStateOf(vm.category) }
     var order by remember { mutableStateOf(vm.sort) }
     var asc by remember { mutableStateOf(vm.ascending) }
     var count by remember { mutableStateOf<Int?>(vm.total) }
-    LaunchedEffect(f, category) {
-        if (vm.section == Section.MEDIA) {
+    LaunchedEffect(f) {
+        if (!sortOnly && vm.section == Section.MEDIA) {
             count = null
             try {
-                count = vm.preview(category, f)
+                count = vm.preview(vm.category, f)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {}
@@ -103,14 +110,6 @@ fun CinemaFilters(vm: LibraryViewModel, sortOnly: Boolean, close: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (!sortOnly) {
-                    val cats = vm.categories.filter { it.isVisible }
-                    Choices(
-                        "分类 · 单选",
-                        listOf("全部") + cats.map { it.name },
-                        cats.indexOfFirst { it.id == category } + 1,
-                    ) {
-                        category = cats.getOrNull(it - 1)?.id
-                    }
                     if (vm.section == Section.MEDIA) {
                         Choices(
                             "观看状态",
@@ -134,9 +133,6 @@ fun CinemaFilters(vm: LibraryViewModel, sortOnly: Boolean, close: () -> Unit) {
                         ) {
                             f = f.copy(year = years.getOrNull(it - 1))
                         }
-                        Choices("作品范围", listOf("全部", "仅分集"), if (f.episodesOnly) 1 else 0) {
-                            f = f.copy(episodesOnly = it == 1)
-                        }
                         Choices(
                             "我的评分",
                             listOf("全部", "未评分") + (1..5).map { "${it} 星及以上" },
@@ -144,14 +140,23 @@ fun CinemaFilters(vm: LibraryViewModel, sortOnly: Boolean, close: () -> Unit) {
                         ) {
                             f = f.copy(rating = (it - 1).takeIf { n -> n >= 0 })
                         }
+                    } else if (vm.section == Section.PEOPLE) {
+                        val genders = listOf(GenderListPeople.FEMALE, GenderListPeople.MALE, null)
+                        Choices("演员性别", listOf("女演员", "男演员", "全部"), genders.indexOf(f.gender)) {
+                            f = f.copy(gender = genders[it])
+                        }
+                        val favorites = listOf(true, false, null)
+                        Choices("收藏状态", listOf("已收藏", "未收藏", "全部"), favorites.indexOf(f.favorite)) {
+                            f = f.copy(favorite = favorites[it])
+                        }
                     }
+                } else {
+                    val sorts = librarySortOptions(vm.section)
+                    Choices("排序依据", sorts.map { it.second }, sorts.indexOfFirst { it.first == order }) {
+                        order = sorts[it].first
+                    }
+                    Choices("排列方向", listOf("降序 ↓", "升序 ↑"), if (asc) 1 else 0) { asc = it == 1 }
                 }
-                val sorts = librarySortOptions(vm.section)
-                Choices("排序依据", sorts.map { it.second }, sorts.indexOfFirst { it.first == order }) {
-                    order = sorts[it].first
-                    asc = order == "name"
-                }
-                Choices("排列方向", listOf("降序 ↓", "升序 ↑"), if (asc) 1 else 0) { asc = it == 1 }
             }
             HorizontalDivider(color = Chip)
             Row(
@@ -160,10 +165,10 @@ fun CinemaFilters(vm: LibraryViewModel, sortOnly: Boolean, close: () -> Unit) {
             ) {
                 TextButton(
                     onClick = {
-                        category = null
-                        f = FilmConditions()
-                        order = if (vm.section == Section.MEDIA) "createdAt" else "count"
-                        asc = false
+                        if (sortOnly) {
+                            order = if (vm.section == Section.MEDIA) "createdAt" else "count"
+                            asc = false
+                        } else f = FilmConditions.forSection(vm.section)
                     },
                     modifier = Modifier.width(74.dp),
                 ) {
@@ -171,14 +176,15 @@ fun CinemaFilters(vm: LibraryViewModel, sortOnly: Boolean, close: () -> Unit) {
                 }
                 Button(
                     onClick = {
-                        vm.rules(category, f, order, asc)
+                        vm.rules(vm.category, f, order, asc)
                         close()
                     },
                     modifier = Modifier.weight(1f).height(48.dp),
                     shape = RoundedCornerShape(10.dp),
                 ) {
                     Text(
-                        if (vm.section == Section.MEDIA && count != null) "查看 ${count} 部影片  ›"
+                        if (sortOnly) "确认"
+                        else if (vm.section == Section.MEDIA && count != null) "查看 ${count} 部影片  ›"
                         else "应用条件  ›"
                     )
                 }
@@ -193,10 +199,9 @@ private fun Choices(title: String, list: List<String>, selected: Int, choose: (I
     Text(title, Modifier.padding(top = 10.dp, bottom = 4.dp), color = Dim, fontSize = 12.sp)
     val columns =
         when (title) {
-            "分类 · 单选",
             "发行年份" -> 5
             "观看状态",
-            "喜欢状态" -> 3
+            "喜欢状态", "演员性别", "收藏状态" -> 3
             "排序依据" -> list.size
             else -> 2
         }

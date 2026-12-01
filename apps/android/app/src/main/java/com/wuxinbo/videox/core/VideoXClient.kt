@@ -7,6 +7,7 @@ import com.squareup.moshi.Json
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.wuxinbo.videox.api.apis.CatalogApi
+import com.wuxinbo.videox.api.apis.HealthApi
 import com.wuxinbo.videox.api.apis.IdentityApi
 import com.wuxinbo.videox.api.apis.PersonalApi
 import com.wuxinbo.videox.api.infrastructure.UUIDAdapter
@@ -76,6 +77,7 @@ class VideoXClient(private val baseUrl: String, token: () -> String?) {
         // Personal-state writes send a complete versioned snapshot. Explicit rating=null clears it.
         // Do not use partially populated generated PATCH models for future metadata editing.
         .addConverterFactory(MoshiConverterFactory.create(moshi).withNullSerialization()).build()
+    val health: HealthApi = retrofit.create(HealthApi::class.java)
     val identity: IdentityApi = retrofit.create(IdentityApi::class.java)
     val catalog: CatalogApi = retrofit.create(CatalogApi::class.java)
     val playback = retrofit.create(com.wuxinbo.videox.api.apis.PlaybackApi::class.java)

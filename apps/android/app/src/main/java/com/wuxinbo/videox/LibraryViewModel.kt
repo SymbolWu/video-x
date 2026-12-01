@@ -4,6 +4,7 @@ import com.wuxinbo.videox.ui.library.FilmConditions
 import com.wuxinbo.videox.ui.library.librarySortOptions
 import android.app.Application
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -12,10 +13,17 @@ import com.wuxinbo.videox.api.apis.CatalogApi
 import com.wuxinbo.videox.api.models.*
 import com.wuxinbo.videox.api.models.Collection as MediaCollection
 import com.wuxinbo.videox.core.*
+import com.wuxinbo.videox.ui.components.CinemaPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.UUID
 
 enum class Section(val label: String) { MEDIA("影片"), PEOPLE("演员"), SERIES("系列"), COLLECTIONS("收藏夹") }
@@ -27,6 +35,88 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     private var request: Job? = null
     private var mutation: Job? = null
     var server by mutableStateOf(store.server); private set
+    internal var palette by mutableStateOf(CinemaPalette.entries.find { it.name == store.theme } ?: CinemaPalette.ROSE)
+        private set
+    internal fun choosePalette(next: CinemaPalette) {
+        palette = next
+        store.theme = next.name
+    }
+
+    var connectionTesting by mutableStateOf(false); private set
+    var connectionResult by mutableStateOf<String?>(null); private set
+    private var connectionProbe: Job? = null
+
+    fun clearConnectionResult() {
+        connectionProbe?.cancel()
+        connectionTesting = false
+        connectionResult = null
+    }
+
+    fun testConnection(address: String) {
+        clearConnectionResult()
+        connectionProbe = viewModelScope.launch {
+            connectionTesting = true
+            try {
+                val url = serverUrl(address)
+                val probe = VideoXClient(url.toString()) { null }
+                try {
+                    val health = withTimeoutOrNull(5000) { probe.health.healthReady() }
+                    connectionResult = when {
+                        health == null -> "连接超时，请检查地址和网络"
+                        health.isSuccessful && health.body()?.status == Health.Status.OK -> "连接成功，片库服务已就绪"
+                        health.code() == 503 -> "已连接，片库服务尚未就绪"
+                        else -> "此地址未返回可用的片库服务"
+                    }
+                } finally { probe.cancel() }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                connectionResult = if (e is IllegalArgumentException) e.message else "连接失败，请检查地址和网络"
+            } finally { connectionTesting = false }
+        }
+    }
+
+    fun changeServer(address: String): Boolean {
+        if (saving || playback != null) return false
+        val next = try { serverUrl(address).toString() } catch (e: IllegalArgumentException) {
+            connectionResult = e.message
+            return false
+        }
+        if (next == server) return true
+        request?.cancel()
+        client.cancel()
+        store.clear()
+        token = null
+        store.server = next
+        server = next
+        client = VideoXClient(next) { token }
+        profile = null
+        detail = null
+        playPlan = null
+        chosenEdition = null
+        nav = "片库"
+        section = Section.MEDIA
+        page = 1
+        scope = null
+        query = ""
+        category = null
+        extra = FilmConditions()
+        sort = "createdAt"
+        ascending = false
+        history.clear()
+        libraryQueries.clear()
+        categories = emptyList()
+        movies = emptyList()
+        people = emptyList()
+        series = emptyList()
+        collections = emptyList()
+        continuing = emptyList()
+        favoriteActors = emptyList()
+        recentFranchise = null
+        actorProfile = null
+        facts = null
+        error = null
+        return true
+    }
     var profile by mutableStateOf<Profile?>(null); private set
     var busy by mutableStateOf(false); private set
     var saving by mutableStateOf(false); private set
@@ -36,13 +126,19 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     var nav by mutableStateOf("片库"); private set
     var extra by mutableStateOf(FilmConditions()); private set
     var facts by mutableStateOf<BrowseFacts?>(null); private set
+    var resumableCount by mutableIntStateOf(0); private set
     var continuing by mutableStateOf<List<Media>>(emptyList()); private set
+    var recentFranchise by mutableStateOf<RecentFranchise?>(null); private set
+    var favoriteActors by mutableStateOf<List<Person>>(emptyList()); private set
+    var actorProfile by mutableStateOf<Person?>(null); private set
+    private val recentFranchiseUpdates = Mutex()
     private data class BrowsePosition(val nav:String,val section:Section,val category:UUID?,val extra:FilmConditions,val sort:String,val ascending:Boolean,val page:Int,val query:String,val scope:Scope?,val detail:UUID?)
     private val history=ArrayDeque<BrowsePosition>()
+    private val libraryQueries = mutableMapOf<Section, String>()
     fun navigate(to:String){
         if(saving)return
         history.clear();detail=null;nav=to;extra=FilmConditions();category=null;ascending=false
-        select(Section.MEDIA)
+        select(if (to == "收藏") Section.COLLECTIONS else Section.MEDIA)
     }
     fun rules(categoryId:UUID?,filters:FilmConditions,order:String,asc:Boolean) {extra=filters;applyFilters(categoryId,order,asc)}
     suspend fun preview(categoryId:UUID?,f:FilmConditions):Int = client.catalog.listMedia(q=query,categoryId=categoryId,episodesOnly=f.episodesOnly.takeIf{it},
@@ -73,10 +169,17 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         request = viewModelScope.launch { busy = true; error = null; try { block() } catch(t: Throwable) { failure(t) } finally { busy = false } }
     }
     private suspend fun initialLoad() {facts=client.catalog.getBrowseFacts().value(); categories = client.catalog.listCategories().value(); collections = client.personal.listCollections().value(); load() }
-    fun login(address: String, username: String, password: String) = runRequest {
-        val url = address.trim().toHttpUrl()
+    private fun serverUrl(address: String): okhttp3.HttpUrl {
+        val url = address.trim().toHttpUrlOrNull()
+            ?: throw IllegalArgumentException("请填写完整的服务器地址")
+
         require(url.encodedPath == "/" && url.query == null && url.fragment == null && url.username.isEmpty() && url.password.isEmpty()) { "请填写服务器根地址，例如 https://media.example.com/" }
         require(url.isHttps || (BuildConfig.DEBUG && url.host in setOf("10.0.2.2", "127.0.0.1", "localhost"))) { "请使用 HTTPS；开发包只允许本机调试地址使用 HTTP" }
+        return url
+    }
+
+    fun login(address: String, username: String, password: String) = runRequest {
+        val url = serverUrl(address)
         client.cancel(); token = null; store.clear()
         client = VideoXClient(url.toString()) { token }
         val result = client.identity.login(Login(username, password, store.installationId, Login.ClientKind.ANDROID, android.os.Build.MODEL)).value()
@@ -90,9 +193,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             client.identity.logout().value()
             store.clear(); token = null; profile = null; detail = null
             movies = emptyList(); people = emptyList(); series = emptyList(); collections = emptyList(); scope = null; query = ""; page = 1
+            libraryQueries.clear()
         }
     }
-    fun select(next: Section) { if (saving) return; section = next; scope = null; extra=FilmConditions();page = 1; sort = if(next==Section.PEOPLE || next==Section.SERIES) "count" else "createdAt"; query = ""; refresh() }
+    fun select(next: Section) { if (saving) return; section = next; scope = null; extra=FilmConditions.forSection(next);page = 1; sort = if(next==Section.PEOPLE || next==Section.SERIES) "count" else "createdAt"; ascending = false; query = if (nav == "片库" && scope == null) libraryQueries[next].orEmpty() else ""; refresh() }
     fun applyFilters(nextCategory: UUID?, nextSort: String, nextAscending: Boolean) {
         if (saving) return
         require(librarySortOptions(section).any { it.first == nextSort })
@@ -102,11 +206,38 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         page = 1
         refresh()
     }
-    fun search(text: String) { query = text; page = 1; refresh() }
+    fun search(text: String) {
+        query = text
+        if (nav == "片库" && scope == null) libraryQueries[section] = text
+        page = 1
+        refresh()
+    }
+    fun showLikedFilms() {
+        navigate("收藏")
+        select(Section.MEDIA)
+    }
     fun move(delta: Int) { page = (page + delta).coerceAtLeast(1); refresh() }
     fun explore(next: Scope?) {
         history.addLast(BrowsePosition(nav,section,category,extra,sort,ascending,page,query,scope,detail?.id))
-        nav="片库";detail=null;scope=next;section=Section.MEDIA;category=null;extra=FilmConditions();query="";page=1;sort=if(next?.actor!=null) "year" else "createdAt";ascending=false;refresh()
+        nav=if(next?.collection!=null) "收藏" else "片库";detail=null;scope=next;section=Section.MEDIA;category=null;extra=FilmConditions();query="";page=1;sort=if(next?.actor!=null) "year" else "createdAt";ascending=false;refresh()
+        val id = next?.series ?: return
+        val activeClient = client
+        val profileId = profile?.id
+        viewModelScope.launch {
+            try {
+                recentFranchiseUpdates.withLock {
+                    if (activeClient == client && profileId == profile?.id)
+                        recentFranchise = client.personal.setRecentFranchise(RecentFranchiseInput(id)).value()
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (activeClient == client && profileId == profile?.id && nav == "发现") failure(e)
+            }
+        }
+    }
+    fun toggleActorFavorite() {
+        val actor = actorProfile?.takeIf { it.id == scope?.actor } ?: return
+        mutate { client.personal.setPersonFavorite(actor.id, PersonFavorite(!actor.isFavorite)).value() }
     }
     fun backScope(){
         val old=history.removeLastOrNull() ?: return navigate("片库")
@@ -115,7 +246,16 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     }
     fun refresh() { if (!saving) runRequest { load() } }
     private suspend fun load() {
-        if(nav=="发现")continuing=client.catalog.listMedia(resumable=true,sort=CatalogApi.SortListMedia.entries.first{it.value=="lastPlayed"},pageSize=6).value().items
+        actorProfile = scope?.actor?.let { client.catalog.getPersonProfile(it).value().record }
+        if (nav == "我的") resumableCount = client.catalog.listMedia(resumable = true, pageSize = 1).value().total
+        if (nav == "发现") coroutineScope {
+            val resumable = async { client.catalog.listMedia(resumable = true, sort = CatalogApi.SortListMedia.LAST_PLAYED, pageSize = 6).value() }
+            val actors = async { client.catalog.listPeople(favorite = true, sort = CatalogApi.SortListPeople.FAVORITED_AT, pageSize = 5).value().items }
+            val recent = async { recentFranchiseUpdates.withLock { client.personal.getRecentFranchise().value() } }
+            resumable.await().let { continuing = it.items; resumableCount = it.total }
+            favoriteActors = actors.await()
+            recentFranchise = recent.await()
+        }
         when (section) {
             Section.MEDIA -> {
                 val result = client.catalog.listMedia(q = query, categoryId = category,episodesOnly=extra.episodesOnly.takeIf{it}, favorite=if(nav=="收藏"&&scope==null)true else extra.favorite, watched=extra.watched,year=extra.year,ratingMin=extra.rating?.takeIf{it>0},unrated=if(extra.rating==0)true else null,
@@ -125,7 +265,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 movies = result.items; total = result.total
             }
             Section.PEOPLE -> {
-                val result = client.catalog.listPeople(q = query, categoryId = category,
+                val result = client.catalog.listPeople(q = query, categoryId = category, favorite = extra.favorite, gender = extra.gender,
                     sort = CatalogApi.SortListPeople.entries.first { it.value == sort },
                     direction = if(ascending) CatalogApi.DirectionListPeople.ASC else CatalogApi.DirectionListPeople.DESC, page = page, pageSize = 24).value()
                 people = result.items; total = result.total
@@ -164,7 +304,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         val result = client.playback.getPlaybackPlan(PlaybackRequest(id, PlaybackRequest.Intent.PLAY, edition)).value()
         if (detail?.id == id && chosenEdition == edition) playPlan = result
     }
-    fun open(id: UUID) = runRequest {
+    fun open(id: UUID, play: Boolean = false) = runRequest {
         playPlan = null; playMessage = null
         collections = client.personal.listCollections().value()
         detail = client.catalog.getMedia(id).value()
@@ -173,6 +313,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             if(e is CancellationException) throw e
             playMessage = "文件或断点暂不可用，请检查媒体目录。"
         }
+        if (play && detail?.id == id && playPlan != null) openSession(id, restart = false)
     }
     fun startPlayer(restart: Boolean = false) {
         val id = detail?.id ?: return
@@ -250,11 +391,20 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         mutate { detail = client.personal.updateMediaState(current.id, MediaStatePatch(current.stateRevision, favorite ?: current.isFavorite, rating, watched ?: false)).value() }
     }
     fun createCollection(name: String, onSaved: () -> Unit) = mutate { client.personal.createCollection(CollectionCreate(name.trim())).value(); collections = client.personal.listCollections().value(); onSaved() }
-    fun toggleCollection(collection: MediaCollection) {
-        val current = detail ?: return
-        mutate { val members = if(current.id in collection.mediaIds) collection.mediaIds - current.id else collection.mediaIds + current.id
-            client.personal.setCollectionItems(collection.id, CollectionItems(collection.revision, members.toSet())).value()
-            collections = client.personal.listCollections().value()
+    fun saveCollections(draft: Map<UUID, Boolean>, onSaved: () -> Unit) {
+        val id = detail?.id ?: return
+        mutate {
+            try {
+                for (folder in collections) {
+                    val wanted = draft[folder.id] ?: continue
+                    if (wanted == (id in folder.mediaIds)) continue
+                    val members = if (wanted) folder.mediaIds + id else folder.mediaIds - id
+                    client.personal.setCollectionItems(folder.id, CollectionItems(folder.revision, members.toSet())).value()
+                }
+            } finally {
+                collections = client.personal.listCollections().value()
+            }
+            onSaved()
         }
     }
     override fun onCleared() { client.cancel(); super.onCleared() }

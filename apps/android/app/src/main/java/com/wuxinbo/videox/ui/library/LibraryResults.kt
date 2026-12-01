@@ -34,90 +34,35 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel, wide: Boolean) {
     when (vm.section) {
         Section.MEDIA -> {
             val columns = if (wide) 2 else 3
-            items((if (vm.nav == "发现") vm.movies.take(6) else vm.movies).chunked(columns)) { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    row.forEach { m -> FilmCard(vm, m, wide, Modifier.weight(1f)) }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
+            items(vm.movies.chunked(columns)) { row ->
+                GridRow(row, columns) { movie, modifier -> FilmCard(vm, movie, wide, modifier) }
             }
         }
         Section.PEOPLE ->
             items(vm.people.chunked(3)) { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { p ->
-                        Column(
-                            Modifier.weight(1f).cinemaPanel().clickable {
-                                vm.explore(Scope(p.fullName, actor = p.id))
-                            }.padding(horizontal = 8.dp, vertical = 9.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Art(
-                                vm,
-                                p.portraitId,
-                                p.fullName,
-                                Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape),
-                            )
-                            Text(
-                                p.fullName,
-                                Modifier.padding(top = 7.dp),
-                                maxLines = 1,
-                                fontSize = 14.sp,
-                            )
-                            Text(
-                                "${p.categoryName} · ${p.workCount} 部作品",
-                                Modifier.padding(top = 3.dp),
-                                maxLines = 2,
-                                textAlign = TextAlign.Center,
-                                fontSize = 10.sp,
-                                color = Dim,
-                            )
-                        }
-                    }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        Section.SERIES ->
-            items(vm.series) { f ->
-                Box(
-                    Modifier.fillMaxWidth()
-                        .aspectRatio(2.17f)
-                        .clip(ControlShape).border(1.dp, GlassLine, ControlShape)
-                        .clickable { vm.explore(Scope(f.name, series = f.id)) }
-                ) {
-                    Art(vm, f.coverId, f.name, Modifier.fillMaxSize())
-                    Box(
-                        Modifier.fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color.Black.copy(alpha = .82f))
-                                )
-                            )
-                    )
-                    Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp, end = 45.dp)) {
-                        Text(
-                            "${f.categoryName} / ${f.workCount} 部作品",
-                            color = TextColor,
-                            fontSize = 11.sp,
-                        )
-                        Text(
-                            f.name,
-                            Modifier.padding(top = 6.dp),
-                            fontSize = 19.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                    Box(Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-                        Glyph(R.drawable.vx_chevron)
+                GridRow(row, 3) { person, modifier ->
+                    Column(modifier.clip(ControlShape).clickable { vm.explore(Scope(person.fullName, actor = person.id)) }) {
+                        Art(vm, person.portraitId, null, Modifier.fillMaxWidth().aspectRatio(2f / 3).clip(ControlShape))
+                        GridCaption(person.fullName, "${person.workCount} 部作品")
                     }
                 }
             }
+        Section.SERIES -> {
+            val columns = if (wide) 2 else 3
+            items(vm.series.chunked(columns)) { row ->
+                GridRow(row, columns) { series, modifier ->
+                    Column(modifier.clip(ControlShape).clickable { vm.explore(Scope(series.name, series = series.id)) }) {
+                        SeriesCovers(vm, (listOfNotNull(series.coverId) + series.coverIds.orEmpty()).distinct(), wide)
+                        GridCaption(series.name, "${series.workCount} 部作品")
+                    }
+                }
+            }
+        }
         else -> Unit
     }
     if (vm.total == 0 && !vm.busy)
         item {
-            val filtered = vm.query.isNotBlank() || vm.category != null || vm.extra.count > 0
+            val filtered = vm.query.isNotBlank() || vm.category != null || vm.extra != FilmConditions.forSection(vm.section)
             Column(
                 Modifier.fillMaxWidth().cinemaPanel().padding(horizontal = 14.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -133,7 +78,7 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel, wide: Boolean) {
                     color = Dim,
                 )
                 if (filtered) TextButton(onClick = {
-                    vm.rules(null, FilmConditions(), vm.sort, vm.ascending)
+                    vm.rules(null, FilmConditions.forSection(vm.section), vm.sort, vm.ascending)
                     if (vm.query.isNotBlank()) vm.search("")
                 }) { Text("清除搜索与筛选") }
             }
@@ -148,4 +93,40 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel, wide: Boolean) {
                 }
             }
         }
+}
+
+
+@Composable
+internal fun <T> GridRow(items: List<T>, columns: Int, content: @Composable (T, Modifier) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        items.forEach { content(it, Modifier.weight(1f)) }
+        repeat(columns - items.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+internal fun GridCaption(title: String, subtitle: String) {
+    Text(title, Modifier.padding(top = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    Text(subtitle, Modifier.padding(top = 2.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = Dim)
+}
+
+@Composable
+private fun SeriesCovers(vm: LibraryViewModel, covers: List<java.util.UUID>, wide: Boolean) {
+    val visible = covers.take(3).ifEmpty { listOf(null) }
+    Box(Modifier.fillMaxWidth().aspectRatio(if (wide) 1.65f else .75f)) {
+        visible.indices.reversed().forEach { index ->
+            val alignment = when (index) {
+                0 -> Alignment.CenterStart
+                1 -> Alignment.Center
+                else -> Alignment.CenterEnd
+            }
+            Art(
+                vm, visible[index], null,
+                Modifier.align(alignment)
+                    .fillMaxWidth(if (visible.size == 1) 1f else .82f)
+                    .fillMaxHeight(1f - index * .08f)
+                    .clip(ControlShape).border(1.dp, GlassLine, ControlShape),
+            )
+        }
+    }
 }

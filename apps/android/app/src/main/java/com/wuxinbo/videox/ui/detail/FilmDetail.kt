@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,30 +39,70 @@ import com.wuxinbo.videox.ui.components.SmallButton
 import com.wuxinbo.videox.ui.components.durationLabel
 import com.wuxinbo.videox.ui.playback.playbackClock
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FilmDetail(vm: LibraryViewModel, collections: () -> Unit) {
     val film = vm.detail ?: return
-    var versionsOpen by rememberSaveable(film.id) { mutableStateOf(false) }
-    if (versionsOpen) {
-        val resume = vm.playPlan?.takeIf { it.mode == "resume" }?.positionMs
-        EditionSheet(
-            film.editions.orEmpty(),
-            vm.chosenEdition,
-            { versionsOpen = false },
-            selectedHint = resume?.let { "可续播 ${playbackClock(it)}" },
-        ) { edition ->
-            versionsOpen = false
-            vm.chooseEdition(edition)
-        }
-    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         FilmHeading(vm, film)
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            PlaybackActions(vm, film, onVersions = { versionsOpen = true })
+            PlaybackActions(vm, film)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { vm.state(favorite = !film.isFavorite) }, enabled = !vm.saving) {
+                    Glyph(if (film.isFavorite) R.drawable.vx_heart_filled else R.drawable.vx_heart, size = 15,
+                        color = if (film.isFavorite) Pink else Dim)
+                    Spacer(Modifier.width(5.dp))
+                    Text(if (film.isFavorite) "已喜欢" else "喜欢")
+                }
+                TextButton(onClick = collections) { Text("加入收藏夹") }
+                TextButton(onClick = { vm.state(watched = film.watchedAt == null) }, enabled = !vm.saving) {
+                    Text(if (film.watchedAt == null) "标记已看" else "✓ 已看过")
+                }
+            }
+            val edition = film.editions.orEmpty().firstOrNull { it.id == vm.chosenEdition }
+                ?: film.editions.orEmpty().firstOrNull()
+            val tags = listOfNotNull(
+                edition?.height?.let { if (it == 2160) "4K UHD" else "${it}p" },
+                edition?.width?.let { width -> edition.height?.let { height -> "${width}×${height}" } },
+                edition?.videoCodec?.uppercase(),
+                "支持中文".takeIf { film.supportsChinese == true },
+            )
+            if (tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                tags.forEach { Text(it, Modifier.background(Chip, ControlShape).padding(horizontal = 8.dp, vertical = 4.dp),
+                    color = Dim, fontSize = 11.sp) }
+            }
+            film.summary?.takeIf { it.isNotBlank() }?.let { Text(it, color = Dim, style = MaterialTheme.typography.bodyMedium) }
+            if (edition != null) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Glass)
+                    .border(1.dp, GlassLine, RoundedCornerShape(16.dp)).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("播放版本", style = MaterialTheme.typography.titleSmall)
+                    film.editions.orEmpty().forEach { version ->
+                        val selected = version.id == edition.id
+                        Row(Modifier.fillMaxWidth().clip(ControlShape)
+                            .background(if (selected) Pink.copy(alpha = .12f) else Color.Transparent)
+                            .clickable(enabled = !vm.busy) { vm.chooseEdition(version.id) }.heightIn(min = 48.dp).padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            RadioButton(selected, onClick = null)
+                            Column(Modifier.weight(1f)) {
+                                Text(version.name, style = MaterialTheme.typography.bodyMedium)
+                                val spec = listOfNotNull(version.width?.let { w -> version.height?.let { h -> "${w}×${h}" } },
+                                    version.videoCodec?.uppercase()).joinToString(" · ")
+                                if (spec.isNotEmpty()) Text(spec, fontSize = 11.sp, color = Dim)
+                            }
+                            if (selected) Glyph(R.drawable.vx_check, "已选版本", 15, Pink)
+                        }
+                    }
+                    edition.filename.takeIf { it.isNotBlank() }?.let {
+                        HorizontalDivider(color = GlassLine)
+                        Text(it, color = Dim, fontSize = 11.sp)
+                    }
+                }
+            }
             (vm.error ?: vm.playMessage)?.let { Text(it, color = Pink) }
             film.episodes.orEmpty().forEach { episode ->
                 Choice(
@@ -71,16 +112,9 @@ fun FilmDetail(vm: LibraryViewModel, collections: () -> Unit) {
                     Modifier.fillMaxWidth(),
                 )
             }
-            HorizontalDivider(color = Chip)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedButton(onClick = collections, shape = ControlShape) { Text("收藏夹") }
-                TextButton(onClick = { vm.state(watched = film.watchedAt == null) }) {
-                    Text(if (film.watchedAt == null) "标记已看" else "✓ 已看过")
-                }
-            }
+            key(film.id) { FilmStills(vm, film.stillIds.orEmpty().toList()) }
+            FilmCredits(vm, film)
+            HorizontalDivider(color = GlassLine)
             Text("我的评分", style = MaterialTheme.typography.labelMedium, color = Dim)
             Row {
                 (1..5).forEach { star ->
@@ -97,19 +131,6 @@ fun FilmDetail(vm: LibraryViewModel, collections: () -> Unit) {
                     }
                 }
             }
-            film.summary
-                ?.takeIf { it.isNotBlank() }
-                ?.let {
-                    Column(
-                        Modifier.fillMaxWidth().cinemaPanel().padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text("故事简介", style = MaterialTheme.typography.titleMedium)
-                        Text(it, color = Dim, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            key(film.id) { FilmStills(vm, film.stillIds.orEmpty().toList()) }
-            FilmCredits(vm, film)
         }
     }
 }
@@ -117,59 +138,35 @@ fun FilmDetail(vm: LibraryViewModel, collections: () -> Unit) {
 @Composable
 private fun FilmHeading(vm: LibraryViewModel, film: MediaDetail) {
     val image = film.backdropId ?: film.posterId
+    val poster = film.posterId ?: film.backdropId
     Box(Modifier.fillMaxWidth()) {
         if (image != null) {
-            Art(vm, image, film.title, Modifier.fillMaxWidth().height(240.dp))
-            Box(
-                Modifier.matchParentSize()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Bg)))
-            )
+            Art(vm, image, null, Modifier.fillMaxWidth().height(200.dp))
+            Box(Modifier.fillMaxWidth().height(200.dp).background(
+                Brush.verticalGradient(listOf(Color.Black.copy(alpha = .35f), Color.Transparent, Bg))
+            ))
         }
-        Column(
-            Modifier.fillMaxWidth()
-                .then(if (image != null) Modifier.heightIn(min = 240.dp) else Modifier)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(Modifier.background(Glass, ControlShape).border(1.dp, GlassLine, ControlShape)) {
-                    SmallButton(R.drawable.vx_arrow, "返回片库", vm::dismiss)
-                }
-                Box(Modifier.background(Glass, ControlShape).border(1.dp, GlassLine, ControlShape)) {
-                    SmallButton(
-                        R.drawable.vx_heart,
-                        if (film.isFavorite) "取消喜欢" else "喜欢影片",
-                        { vm.state(favorite = !film.isFavorite) },
-                        if (film.isFavorite) Pink else Color.White,
-                    )
-                }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Box(Modifier.clip(CircleShape).background(Glass)) {
+                SmallButton(R.drawable.vx_arrow, "返回片库", vm::dismiss)
             }
-            Column(
-                Modifier.padding(vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    film.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    listOfNotNull(
-                            film.categoryName,
-                            film.releaseYear?.toString(),
-                            film.durationMs?.let(::durationLabel),
-                        )
-                        .joinToString(" · "),
-                    color = Dim,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+            Spacer(Modifier.height(if (image == null) 8.dp else 58.dp))
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (poster != null) Art(vm, poster, null, Modifier.width(90.dp).aspectRatio(2f / 3)
+                    .clip(RoundedCornerShape(11.dp)).border(1.dp, GlassLine, RoundedCornerShape(11.dp)))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(film.title, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+                    Text(listOfNotNull(film.releaseYear?.toString(), film.durationMs?.let(::durationLabel), film.categoryName,
+                        film.rating?.let { "★ $it" }, if (film.watchedAt != null) "已看" else "未看").joinToString(" · "),
+                        color = Dim, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PlaybackActions(vm: LibraryViewModel, film: MediaDetail, onVersions: () -> Unit) {
+private fun PlaybackActions(vm: LibraryViewModel, film: MediaDetail) {
     val episode = film.episodes?.firstOrNull()
     val bound = (film.linkedFileCount ?: 0) > 0
     val plan = vm.playPlan
@@ -181,12 +178,6 @@ private fun PlaybackActions(vm: LibraryViewModel, film: MediaDetail, onVersions:
             plan?.completed == true -> "重新播放"
             else -> "播放影片"
         }
-    if (film.editions.orEmpty().size > 1) {
-        val edition = film.editions.orEmpty().find { it.id == vm.chosenEdition }
-        OutlinedButton(onClick = onVersions, enabled = !vm.busy, shape = ControlShape) {
-            Text("播放版本 · " + (edition?.name ?: "选择版本"))
-        }
-    }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.wuxinbo.videox.LibraryViewModel
@@ -46,8 +48,10 @@ internal fun FilmStills(vm: LibraryViewModel, ids: List<UUID>) {
         Dialog(onDismissRequest = { opened = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             val pager = rememberPagerState(initialPage = initial) { ids.size }
             val scope = rememberCoroutineScope()
-            Surface(modifier = Modifier.fillMaxSize(), color = Bg) {
-                Column(Modifier.safeDrawingPadding()) {
+            GlassBackdropBlur()
+            Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).heightIn(max = 570.dp),
+                color = Glass, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(vertical = 6.dp)) {
                     Row(
                         Modifier.fillMaxWidth().background(Glass).padding(start = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -63,7 +67,7 @@ internal fun FilmStills(vm: LibraryViewModel, ids: List<UUID>) {
                         }
                         SmallButton(R.drawable.vx_close, "关闭剧照预览", { opened = null })
                     }
-                    HorizontalPager(state = pager, key = { ids[it] }, modifier = Modifier.weight(1f)) { page ->
+                    HorizontalPager(state = pager, key = { ids[it] }, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10)) { page ->
                         Art(vm, ids[page], "第 ${page + 1} 张剧照", Modifier.fillMaxSize(), ContentScale.Fit)
                     }
                 }

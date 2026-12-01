@@ -28,21 +28,32 @@ import kotlinx.coroutines.CancellationException
 
 internal fun durationLabel(ms: Long) = if (ms < 60000) "${ms/1000} 秒" else "${(ms+30000)/60000} 分钟"
 
-internal val Bg = Color(0xFF0F1013)
-internal val Panel = Color(0xFF191B22)
-internal val Chip = Color(0xFF242630)
-internal val TextColor = Color(0xFFF5F3F5)
-internal val Dim = Color(0xFFB8B8C2)
-internal val Pink = Color(0xFFFF5C7A)
+internal val Bg = Color(0xFF08090C)
+internal val Panel = Color(0xFF13161D)
+internal val Chip = Color(0xFF1A1E27)
+internal val TextColor = Color(0xFFF4F5F8)
+internal val Dim = Color(0xFF9AA2B1)
+internal enum class CinemaPalette(val label: String, val accent: Color) {
+    ROSE("玫瑰", Color(0xFFFF7096)),
+    AMBER("琥珀", Color(0xFFF0B072)),
+    CORAL("珊瑚", Color(0xFFFF8F6B)),
+    JADE("翡翠", Color(0xFF5FD3A8)),
+    BLUE("天青", Color(0xFF6FA8FF)),
+    ORCHID("紫罗兰", Color(0xFFA98BFA)),
+}
+
+internal val Pink: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
 internal val AccentInk = Color(0xFF1A0A0E)
-internal val CoralTint = Pink.copy(alpha = .14f)
-internal val Glass = Color(0xDD11131A)
-internal val GlassLine = Color(0x36FFFFFF)
+internal val CoralTint: Color
+    @Composable get() = Pink.copy(alpha = .14f)
+internal val Glass = Color(0xCC101218)
+internal val GlassLine = Color(0x20FFFFFF)
 internal val ControlShape = RoundedCornerShape(9.dp)
 internal val Gold = Color(0xFFDFC69A)
-internal val cinemaColors =
+internal fun cinemaColors(palette: CinemaPalette) =
     darkColorScheme(
-        primary = Pink,
+        primary = palette.accent,
         onPrimary = AccentInk,
         primaryContainer = Color(0xFF38232C),
         onPrimaryContainer = TextColor,
@@ -67,7 +78,7 @@ internal fun Glyph(id: Int, label: String? = null, size: Int = 20, color: Color 
 internal fun Art(
     vm: LibraryViewModel,
     id: UUID?,
-    label: String,
+    label: String?,
     modifier: Modifier,
     contentScale: ContentScale = ContentScale.Crop,
 ) {

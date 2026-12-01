@@ -35,52 +35,42 @@ internal fun LazyListScope.libraryBrowseControls(
     if (vm.nav == "收藏" && vm.scope == null) {
         item {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("收藏夹", Modifier.weight(1f), fontSize = 18.sp)
-                TextButton(onClick = newFolder, shape = ControlShape) { Text("新建收藏夹", fontSize = 12.sp) }
-            }
-            if (vm.collections.isEmpty())
-                Text("还没有收藏夹", Modifier.fillMaxWidth().cinemaPanel().padding(14.dp), color = Dim)
-        }
-        items(vm.collections, key = { it.id.toString() }) { f ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 78.dp).cinemaPanel().clickable {
-                    vm.explore(Scope(f.name, collection = f.id))
-                }.padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Art(
-                    vm,
-                    f.coverId,
-                    f.name,
-                    Modifier.size(54.dp, 66.dp).clip(RoundedCornerShape(5.dp)),
-                )
-                Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                    Text(f.name, fontSize = 16.sp)
-                    Text(
-                        listOfNotNull("${f.mediaIds.size} 部影片", f.description).joinToString(" · "),
-                        color = Dim,
-                        fontSize = 12.sp,
-                    )
+                Choice("收藏夹 · ${vm.collections.size}", vm.section == Section.COLLECTIONS, { vm.select(Section.COLLECTIONS) })
+                Spacer(Modifier.width(4.dp))
+                Choice("喜欢的影片 · ${vm.facts?.favorites ?: 0}", vm.section == Section.MEDIA, { vm.select(Section.MEDIA) })
+                if (vm.section == Section.COLLECTIONS) {
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = newFolder, shape = ControlShape) { Text("新建收藏夹", fontSize = 12.sp) }
                 }
-                Glyph(R.drawable.vx_chevron)
             }
         }
-        item {
-            Text("我喜欢的", Modifier.padding(top = 12.dp), fontSize = 18.sp)
+        if (vm.section == Section.COLLECTIONS) {
+            if (vm.collections.isEmpty() && !vm.busy) item {
+                Text("还没有收藏夹", Modifier.padding(vertical = 14.dp), color = Dim)
+            }
+            items(vm.collections.chunked(2)) { row ->
+                GridRow(row, 2) { folder, modifier ->
+                    Column(modifier.cinemaPanel().clickable { vm.explore(Scope(folder.name, collection = folder.id)) }.padding(8.dp)) {
+                        val covers = folder.coverIds.orEmpty().take(3)
+                        Row(
+                            Modifier.fillMaxWidth().aspectRatio(1.85f).clip(ControlShape),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            if (folder.coverId != null || covers.isEmpty()) {
+                                Art(vm, folder.coverId, null, Modifier.fillMaxSize())
+                            } else {
+                                covers.forEach { Art(vm, it, null, Modifier.weight(1f).fillMaxHeight()) }
+                            }
+                        }
+                        GridCaption(folder.name, "${folder.mediaIds.size} 部影片")
+                    }
+                }
+            }
+            return
         }
     }
     item {
-        if (vm.nav == "片库" && vm.scope == null) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp).cinemaPanel().padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                listOf(Section.MEDIA, Section.PEOPLE, Section.SERIES).forEach { section ->
-                    Choice(section.label, vm.section == section, { vm.select(section) }, Modifier.weight(1f))
-                }
-            }
-        }
-        Row(
+        if (vm.scope == null) Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -111,7 +101,7 @@ internal fun LazyListScope.libraryBrowseControls(
                 fontSize = 11.sp,
                 color = Dim,
             )
-            if (vm.section == Section.MEDIA)
+            if (vm.section != Section.PEOPLE)
                 Tool(R.drawable.vx_grid, if (wide) "海报" else "横图") { toggleCovers() }
             Tool(
                 R.drawable.vx_sort,
@@ -124,10 +114,10 @@ internal fun LazyListScope.libraryBrowseControls(
             ) {
                 openSheet("sort")
             }
-            Tool(
+            if (vm.section != Section.SERIES) Tool(
                 R.drawable.vx_filter,
                 "筛选" +
-                    (vm.extra.count + (if (vm.category != null) 1 else 0)).let {
+                    vm.extra.count.let {
                         if (it > 0) " $it" else ""
                     },
             ) {

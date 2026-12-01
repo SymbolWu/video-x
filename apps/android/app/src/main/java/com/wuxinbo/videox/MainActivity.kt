@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wuxinbo.videox.ui.components.cinemaColors
 import com.wuxinbo.videox.ui.library.LibraryApp
 
@@ -22,9 +22,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         setContent {
-            MaterialTheme(colorScheme = cinemaColors) {
+            val vm: LibraryViewModel = viewModel()
+            MaterialTheme(colorScheme = cinemaColors(vm.palette)) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    LibraryApp()
+                    LibraryApp(vm)
                 }
             }
         }

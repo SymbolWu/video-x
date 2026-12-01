@@ -17,6 +17,9 @@ class SessionStore(context: Context) {
     var server: String
         get() = prefs.getString("server", "http://10.0.2.2:5120/")!!
         set(value) { prefs.edit().putString("server", value).apply() }
+    var theme: String
+        get() = prefs.getString("viewer-theme", "ROSE") ?: "ROSE"
+        set(value) { prefs.edit().putString("viewer-theme", value).apply() }
     val installationId: UUID = UUID.fromString(prefs.getString("installation", null)
         ?: UUID.randomUUID().toString().also { prefs.edit().putString("installation", it).apply() })
     private fun key(): SecretKey {
