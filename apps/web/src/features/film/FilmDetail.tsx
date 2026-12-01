@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { Schemas } from "@video-x/sdk-ts";
+import { useQuery } from "@tanstack/react-query";
+import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import { playTime } from "../../shared/mediaText";
@@ -27,6 +28,8 @@ export function FilmDetail({
   collections,
   folders,
   explore,
+  openRelated,
+  openLibrary,
 }: {
   detail: Film;
   info?: Schemas["MediaDetail"];
@@ -43,6 +46,8 @@ export function FilmDetail({
   collections: () => void;
   folders: Schemas["Collection"][];
   explore: (name: string, kind: "演员" | "系列", id: string) => void;
+  openRelated: (film: Film) => void;
+  openLibrary: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -81,6 +86,27 @@ export function FilmDetail({
     };
   }, []);
   const movie = info ?? detail;
+  const related = useQuery({
+    queryKey: ["film-related", movie.categoryId, movie.id],
+    enabled: !!info,
+    staleTime: 60_000,
+    queryFn: async () =>
+      unwrap(
+        api.GET("/api/media", {
+          params: {
+            query: {
+              categoryId: movie.categoryId,
+              pageSize: 7,
+              sort: "rating",
+              direction: "desc",
+            },
+          },
+        }),
+      ),
+  });
+  const relatedItems = (related.data?.items ?? [])
+    .filter((film) => film.id !== movie.id)
+    .slice(0, 6);
 
   const person = (p: Schemas["Person"]) => explore(p.fullName, "演员", p.id);
   return (
@@ -115,105 +141,113 @@ export function FilmDetail({
               <Art id={movie.backdropId} alt="" />
             </div>
           )}
-          <div className="detail-art-column">
-            {(movie.posterId || movie.backdropId) && (
-              <div className="detail-poster">
-                <Art
-                  id={movie.posterId ?? movie.backdropId}
-                  alt={movie.title + "海报"}
-                />
+          <div className="detail-head">
+            <div className="detail-art-column">
+              {(movie.posterId || movie.backdropId) && (
+                <div className="detail-poster">
+                  <Art
+                    id={movie.posterId ?? movie.backdropId}
+                    alt={movie.title + "海报"}
+                  />
+                </div>
+              )}
+              <div className="detail-tools">
+                <button
+                  aria-label="喜欢影片"
+                  aria-pressed={movie.isFavorite}
+                  onClick={() =>
+                    personal(movie, { isFavorite: !movie.isFavorite })
+                  }
+                >
+                  <Icon name="heart" size={15} />
+                  {movie.isFavorite ? "已喜欢" : "喜欢"}
+                </button>
+                <button onClick={collections}>
+                  <Icon name="folder" size={15} />
+                  收藏夹
+                </button>
               </div>
-            )}
-            <div className="detail-tools">
-              <button
-                aria-label="喜欢影片"
-                aria-pressed={movie.isFavorite}
-                onClick={() =>
-                  personal(movie, { isFavorite: !movie.isFavorite })
-                }
-              >
-                <Icon name="heart" size={15} />
-                {movie.isFavorite ? "已喜欢" : "喜欢"}
-              </button>
-              <button onClick={collections}>
-                <Icon name="folder" size={15} />
-                收藏夹
-              </button>
             </div>
-          </div>
-          <div className="detail-intro">
-            <h1>{movie.title}</h1>
-            <p className="detail-meta">
-              <span>{movie.releaseYear ?? "—"}</span>
-              <i aria-hidden="true">·</i>
-              <span>
-                {movie.durationMs
-                  ? `${Math.floor(movie.durationMs / 3600000)} 小时 ${Math.round(
-                      (movie.durationMs % 3600000) / 60000,
-                    )} 分`
-                  : "时长未知"}
-              </span>
-              <i aria-hidden="true">·</i>
-              <span>{movie.categoryName}</span>
-              {movie.rating != null && (
-                <>
-                  <i aria-hidden="true">·</i>
-                  <span className="detail-meta-rating">★ {movie.rating}</span>
-                </>
+
+            <div className="detail-info">
+              <h1>{movie.title}</h1>
+              <p className="detail-meta">
+                <span>{movie.releaseYear ?? "—"}</span>
+                <i aria-hidden="true" className="sep" />
+                <span>
+                  {movie.durationMs
+                    ? `${Math.floor(movie.durationMs / 3600000)} 小时 ${Math.round(
+                        (movie.durationMs % 3600000) / 60000,
+                      )} 分`
+                    : "时长未知"}
+                </span>
+                <i aria-hidden="true" className="sep" />
+                <span>{movie.categoryName}</span>
+                {movie.rating != null && (
+                  <>
+                    <i aria-hidden="true" className="sep" />
+                    <span className="detail-meta-rating">★ {movie.rating}</span>
+                  </>
+                )}
+                <i aria-hidden="true" className="sep" />
+                <span>{movie.watchedAt ? "已看" : "未看"}</span>
+                {!!movie.resumeMs && (
+                  <>
+                    <i aria-hidden="true" className="sep" />
+                    <span>看到 {playTime(movie.resumeMs)}</span>
+                  </>
+                )}
+              </p>
+              {movie.summary?.trim() && (
+                <p className="detail-synopsis">{movie.summary.trim()}</p>
               )}
-              <i aria-hidden="true">·</i>
-              <span>{movie.watchedAt ? "已看" : "未看"}</span>
-              {!!movie.resumeMs && (
-                <>
-                  <i aria-hidden="true">·</i>
-                  <span>看到 {playTime(movie.resumeMs)}</span>
-                </>
-              )}
-            </p>
-            {movie.summary?.trim() && (
-              <p className="detail-synopsis">{movie.summary.trim()}</p>
-            )}
-            <div className="detail-playback">
-              {!!error ? (
-                <p role="alert">
+            </div>
+
+            {!!error ? (
+              <div className="detail-play-controls" role="alert">
+                <span>
                   影片信息读取失败。 <button onClick={retry}>重新加载</button>
-                </p>
-              ) : info?.episodes?.length ? (
+                </span>
+              </div>
+            ) : info?.episodes?.length ? (
+              <div className="detail-play-controls">
                 <button
                   className="vx-primary"
                   onClick={() => openEpisode(info.episodes![0]!)}
                 >
                   选择第 {info.episodes[0]?.episodeNumber} 集
                 </button>
-              ) : info?.linkedFileCount ? (
-                <EditionPlayback
-                  media={info}
-                  profileId={profileId}
-                  resume={resume}
-                  queue={queue}
-                  actions={
-                    <div className="detail-tools">
-                      <button onClick={enqueue}>
-                        <Icon name="queue" size={15} /> 加入播放列表
-                      </button>
-                      <button
-                        aria-pressed={!!movie.watchedAt}
-                        onClick={() =>
-                          personal(movie, { watched: !movie.watchedAt })
-                        }
-                      >
-                        <Icon name="check" size={15} />
-                        {movie.watchedAt ? "已看过" : "标记已看"}
-                      </button>
-                    </div>
-                  }
-                />
-              ) : (
+              </div>
+            ) : info?.linkedFileCount ? (
+              <EditionPlayback
+                media={info}
+                profileId={profileId}
+                resume={resume}
+                queue={queue}
+                actions={
+                  <div className="detail-tools">
+                    <button onClick={enqueue}>
+                      <Icon name="queue" size={15} /> 加入播放列表
+                    </button>
+                    <button
+                      aria-pressed={!!movie.watchedAt}
+                      onClick={() =>
+                        personal(movie, { watched: !movie.watchedAt })
+                      }
+                    >
+                      <Icon name="check" size={15} />
+                      {movie.watchedAt ? "已看过" : "标记已看"}
+                    </button>
+                  </div>
+                }
+              />
+            ) : (
+              <div className="detail-play-controls">
                 <span className="detail-availability" role="status">
                   {info ? "尚未关联视频" : "正在读取文件…"}
                 </span>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </header>
         <div className="detail-personal-bar">
@@ -266,6 +300,36 @@ export function FilmDetail({
               open={person}
             />
             <FilmStills key={movie.id} ids={info?.stillIds ?? []} />
+            {relatedItems.length > 0 && (
+              <section className="detail-related">
+                <h3>
+                  同分类{movie.categoryName}
+                  <button className="detail-more" onClick={openLibrary}>
+                    进入片库 →
+                  </button>
+                </h3>
+                <div className="detail-related-grid">
+                  {relatedItems.map((film) => (
+                    <button
+                      key={film.id}
+                      className="detail-related-card"
+                      onClick={() => openRelated(film)}
+                    >
+                      <span className="detail-related-art">
+                        <Art
+                          id={film.posterId ?? film.backdropId}
+                          alt={film.title}
+                        />
+                      </span>
+                      <b>{film.title}</b>
+                      <small>
+                        {film.releaseYear} · {film.categoryName}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
           <aside className="detail-content detail-sidebar">
             {!!info?.franchises.length && (
@@ -318,12 +382,6 @@ export function FilmDetail({
                     <dd>{info.editions.length} 个</dd>
                   </div>
                 ) : null}
-                {info?.identifier && (
-                  <div>
-                    <dt>编号</dt>
-                    <dd>{info.identifier}</dd>
-                  </div>
-                )}
               </dl>
             </section>
             <section>

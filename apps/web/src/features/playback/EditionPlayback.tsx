@@ -60,7 +60,7 @@ export function EditionPlayback({
       .filter(Boolean)
       .join(" · ");
   return (
-    <div className="edition-playback">
+    <>
       <aside className="detail-editions" aria-label="播放版本">
         <h3>播放版本</h3>
         <div className="detail-edition-rows">
@@ -118,6 +118,6 @@ export function EditionPlayback({
         {edition?.videoCodec && <span>{edition.videoCodec.toUpperCase()}</span>}
         {media.supportsChinese === true && <span>支持中文</span>}
       </div>
-    </div>
+    </>
   );
 }

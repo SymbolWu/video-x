@@ -15,7 +15,7 @@ export function FilmPeople({
     <section>
       <h3>
         {title}
-        <span className="detail-people-count">{people.length} 位</span>
+        <span className="detail-people-count">全部 {people.length} 位</span>
       </h3>
       <div className="detail-people">
         {people.map((p) => (

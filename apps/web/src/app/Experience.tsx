@@ -108,12 +108,16 @@ export function Experience({
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
   const firstHash = useRef(true);
+  const filmRoute = useRef(Boolean(initialRoute.filmId));
   const detailRef = useRef<Film | null>(null);
   detailRef.current = detail;
   const filmPushed = useRef(false);
   const loadFilmRef = useRef<(id: string) => void>(() => {});
   useEffect(() => {
-    if (window.location.hash.startsWith("#/film/")) {
+    if (
+      window.location.hash.startsWith("#/film/") &&
+      (detail || filmRoute.current)
+    ) {
       firstHash.current = false;
       return;
     }
@@ -128,7 +132,7 @@ export function Experience({
       return;
     }
     window.location.hash = next;
-  }, [nav, scope]);
+  }, [nav, scope, detail]);
   useEffect(() => {
     const apply = () => {
       const route = routeFromHash(window.location.hash);
@@ -268,9 +272,11 @@ export function Experience({
       episodeParents.current = [];
       setResumeOnOpen(false);
       setDetail(film as Film);
+      filmRoute.current = false;
       if (window.location.hash !== "#/film/" + id)
         window.history.replaceState(null, "", "#/film/" + id);
     } catch (e) {
+      filmRoute.current = false;
       setNotice((e as Error).message || "影片读取失败");
       window.history.replaceState(null, "", "#/library");
       setNav("片库");
@@ -537,7 +543,7 @@ export function Experience({
         <i />
         <i />
       </div>
-      <div className="vx-body" inert={!!detail || !!panel}>
+      <div className="vx-body">
         <WatchHeader
           desktop={desktop}
           scope={scope}
@@ -563,6 +569,7 @@ export function Experience({
         <main
           ref={mainRef}
           className="vx-main"
+          inert={!!detail || !!panel}
           data-view={nav}
           data-scoped={Boolean(scope)}
         >
@@ -776,6 +783,8 @@ export function Experience({
           folders={folders}
           collections={() => setPanel("collection")}
           explore={explore}
+          openRelated={(film) => openFilm(film)}
+          openLibrary={() => openNav("片库")}
         />
       )}
       {panel === "viewing-queue" && (
