@@ -19,12 +19,14 @@ const pathNavs: Record<string, ViewerNav> = {
 export type ViewerRoute = {
   nav: ViewerNav;
   scope?: LibraryScope;
+  filmId?: string;
 };
 
 export function routeFromHash(hash: string): ViewerRoute {
   const clean = hash.replace(/^#\/?/, "");
   const [pathPart, queryPart = ""] = clean.split("?");
   const parts = (pathPart ?? "").split("/").filter(Boolean);
+  if (parts[0] === "film" && parts[1]) return { nav: "片库", filmId: parts[1] };
   const nav = pathNavs[parts[0] ?? ""] ?? "发现";
   const name = new URLSearchParams(queryPart).get("name") ?? "";
   if (nav === "片库" && parts[2]) {
@@ -38,7 +40,12 @@ export function routeFromHash(hash: string): ViewerRoute {
   return { nav };
 }
 
-export function hashForRoute(nav: ViewerNav, scope?: LibraryScope | null) {
+export function hashForRoute(
+  nav: ViewerNav,
+  scope?: LibraryScope | null,
+  filmId?: string | null,
+) {
+  if (filmId) return "#/film/" + filmId;
   if (!scope) return "#/" + navPaths[nav];
   const name = scope.name ? "?name=" + encodeURIComponent(scope.name) : "";
   if (scope.kind === "收藏夹") return "#/collections/" + scope.id + name;
@@ -57,6 +64,7 @@ export function sameRoute(
   route: ViewerRoute,
 ) {
   return (
+    !route.filmId &&
     nav === route.nav &&
     (scope?.kind ?? null) === (route.scope?.kind ?? null) &&
     (scope?.id ?? null) === (route.scope?.id ?? null)

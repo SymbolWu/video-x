@@ -105,7 +105,15 @@ export function Experience({
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
   const firstHash = useRef(true);
+  const detailRef = useRef<Film | null>(null);
+  detailRef.current = detail;
+  const filmPushed = useRef(false);
+  const loadFilmRef = useRef<(id: string) => void>(() => {});
   useEffect(() => {
+    if (window.location.hash.startsWith("#/film/")) {
+      firstHash.current = false;
+      return;
+    }
     const next = hashForRoute(nav, scope);
     if (window.location.hash === next) {
       firstHash.current = false;
@@ -121,11 +129,22 @@ export function Experience({
   useEffect(() => {
     const apply = () => {
       const route = routeFromHash(window.location.hash);
+      if (route.filmId) {
+        if (detailRef.current?.id !== route.filmId) {
+          filmPushed.current = true;
+          loadFilmRef.current(route.filmId);
+        }
+        return;
+      }
+      if (detailRef.current) {
+        setDetail(null);
+        setResumeOnOpen(false);
+        filmPushed.current = false;
+      }
       if (sameRoute(navRef.current, scopeRef.current, route)) return;
       setNav(route.nav);
       setScope(route.scope ?? null);
       setPage(1);
-      setDetail(null);
       setPanel(null);
       setSearchOpen(false);
       setEntity("影片");
@@ -227,16 +246,61 @@ export function Experience({
     episodeParents.current = [];
     setResumeOnOpen(resume);
     setDetail(film);
+    const hash = "#/film/" + film.id;
+    if (window.location.hash === hash) return;
+    if (window.location.hash.startsWith("#/film/")) {
+      window.history.replaceState(null, "", hash);
+    } else {
+      filmPushed.current = true;
+      window.history.pushState(null, "", hash);
+    }
   }
+  async function loadFilmById(id: string) {
+    if (detailRef.current?.id === id) return;
+    try {
+      const film = await unwrap(
+        api.GET("/api/media/{id}", { params: { path: { id } } }),
+      );
+      filmOrigin.current = null;
+      episodeParents.current = [];
+      setResumeOnOpen(false);
+      setDetail(film as Film);
+      if (window.location.hash !== "#/film/" + id)
+        window.history.replaceState(null, "", "#/film/" + id);
+    } catch (e) {
+      setNotice((e as Error).message || "影片读取失败");
+      window.history.replaceState(null, "", "#/library");
+      setNav("片库");
+      setScope(null);
+      setDetail(null);
+    }
+  }
+  loadFilmRef.current = loadFilmById;
   function closeFilm() {
     setResumeOnOpen(false);
     const parent = episodeParents.current.pop();
-    setDetail(parent ?? null);
-    if (!parent)
-      requestAnimationFrame(() =>
-        filmOrigin.current?.focus({ preventScroll: true }),
-      );
+    if (parent) {
+      setDetail(parent);
+      if (window.location.hash.startsWith("#/film/"))
+        window.history.replaceState(null, "", "#/film/" + parent.id);
+      return;
+    }
+    if (window.location.hash.startsWith("#/film/")) {
+      if (filmPushed.current) {
+        window.history.back();
+        return;
+      }
+      window.history.replaceState(null, "", "#/library");
+    }
+    setDetail(null);
+    requestAnimationFrame(() =>
+      filmOrigin.current?.focus({ preventScroll: true }),
+    );
   }
+  useEffect(() => {
+    if (initialRoute.filmId) void loadFilmById(initialRoute.filmId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const invalid = async () => {
     await cache.invalidateQueries();
   };
