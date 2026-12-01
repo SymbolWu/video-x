@@ -1515,3 +1515,8 @@
 .vx-design .film-detail .detail-scenery {
   height: 210px;
 }
+
+/* 原型 .film-detail .detail-band 的实际高度是 302px */
+.vx-design .film-detail .detail-scenery {
+  height: 302px;
+}
