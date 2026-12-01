@@ -1097,3 +1097,8 @@
     animation: none;
   }
 }
+
+/* 把导航下划线整体下移 3px，拉开与文字的距离 */
+.vh-line {
+  bottom: 2px;
+}
