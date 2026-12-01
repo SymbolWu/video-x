@@ -3,17 +3,8 @@ package com.wuxinbo.videox.ui.playback
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
@@ -21,20 +12,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.api.models.PlaybackEvent
 import com.wuxinbo.videox.api.models.PlaybackSession
-import com.wuxinbo.videox.ui.components.ControlShape
-import com.wuxinbo.videox.ui.components.Glass
-import com.wuxinbo.videox.ui.components.GlassLine
-import com.wuxinbo.videox.ui.components.TextColor
-import androidx.compose.ui.text.style.TextOverflow
 import java.util.UUID
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
-private fun Context.activity(): ComponentActivity? =
+internal fun Context.activity(): ComponentActivity? =
     when (this) {
         is ComponentActivity -> this
         is ContextWrapper -> baseContext.activity()
@@ -135,79 +120,38 @@ fun PlaybackScreen(vm: LibraryViewModel, session: PlaybackSession) {
     }
     Dialog(
         onDismissRequest = vm::leavePlayer,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = Color(0xFF090A0C), contentColor = TextColor) {
-            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                AndroidView(
-                    factory = { PlayerView(it).apply { this.player = player } },
-                    update = { it.useController = aligned },
-                    modifier = Modifier.matchParentSize(),
-                )
-                Row(
-                    Modifier.fillMaxWidth().background(Glass)
-                        .padding(start = 16.dp, end = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        vm.detail?.title ?: "播放",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (editions.size > 1) {
-                        TextButton(
-                            onClick = {
-                                resumeOnDismiss = player.playWhenReady
-                                player.pause()
-                                showEditions = true
-                            },
-                            shape = ControlShape,
-                            contentPadding = PaddingValues(horizontal = 9.dp),
-                        ) {
-                            Text(
-                                "版本 · " + (currentEdition?.name ?: "选择"),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = 112.dp),
-                            )
-                        }
-                    }
-                    TextButton(
-                        onClick = vm::leavePlayer,
-                        shape = ControlShape,
-                        contentPadding = PaddingValues(horizontal = 9.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = TextColor),
-                    ) { Text("退出播放") }
-                }
-                if (showEditions) {
-                    val dismiss = {
-                        showEditions = false
-                        if (resumeOnDismiss && aligned && error == null) player.play()
-                    }
-                    EditionSheet(
-                        editions,
-                        vm.chosenEdition,
-                        dismiss,
-                        selectedHint = "当前播放 · ${playbackClock(player.currentPosition)}",
-                    ) { id ->
-                        if (id == vm.chosenEdition) dismiss()
-                        else {
-                            nextEdition = id
-                            showEditions = false
-                            vm.leavePlayer()
-                        }
-                    }
-                }
-                (error ?: vm.playMessage)?.let {
-                    Text(
-                        it,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
-                            .background(Glass, ControlShape).border(1.dp, GlassLine, ControlShape)
-                            .padding(12.dp),
-                    )
+        ImmersivePlaybackWindow()
+        FullscreenPlayer(
+            player = player,
+            title = vm.detail?.title ?: "播放",
+            aligned = aligned,
+            message = error ?: vm.playMessage,
+            version = if (editions.size > 1) currentEdition?.name ?: "选择" else null,
+            onVersion = {
+                resumeOnDismiss = player.playWhenReady
+                player.pause()
+                showEditions = true
+            },
+            onExit = vm::leavePlayer,
+        )
+        if (showEditions) {
+            val dismiss = {
+                showEditions = false
+                if (resumeOnDismiss && aligned && error == null) player.play()
+            }
+            EditionSheet(
+                editions,
+                vm.chosenEdition,
+                dismiss,
+                selectedHint = "当前播放 · ${playbackClock(player.currentPosition)}",
+            ) { id ->
+                if (id == vm.chosenEdition) dismiss()
+                else {
+                    nextEdition = id
+                    showEditions = false
+                    vm.leavePlayer()
                 }
             }
         }
