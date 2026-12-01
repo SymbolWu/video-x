@@ -1268,3 +1268,75 @@
   object-position: center 28%;
   filter: saturate(1.05);
 }
+
+/* 播放版本面板：原型 mat-panel 的 48% 底色 + 26px 毛玻璃 */
+.vx-design .film-detail .detail-editions {
+  background: rgba(17, 21, 29, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(26px);
+  backdrop-filter: blur(26px);
+  box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.85);
+  background-clip: padding-box;
+}
+
+/* 让版本面板的 backdrop-filter 能采样到剧照 */
+.vx-design .film-detail .detail-hero {
+  isolation: auto;
+}
+.vx-design .film-detail .detail-scenery {
+  z-index: 0;
+}
+.vx-design .film-detail .detail-head {
+  position: relative;
+  z-index: 1;
+}
+
+.vx-design .film-detail .detail-editions {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.08), transparent 42%),
+    rgba(17, 21, 29, 0.42);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  backdrop-filter: blur(26px) saturate(140%);
+}
+
+.vx-design .film-detail .detail-editions {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.09), transparent 46%),
+    rgba(17, 21, 29, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 18px 40px -26px rgba(0, 0, 0, 0.85);
+}
+
+/* 面板内部再加一层自己的剧照模糊，保证任何背景下都有玻璃质感 */
+.vx-design .film-detail .detail-editions {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.vx-design .film-detail .detail-editions::before {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  background-image: var(--edition-cover);
+  background-size: cover;
+  background-position: center 28%;
+  filter: blur(24px) saturate(130%) brightness(0.72);
+  opacity: 0.62;
+  pointer-events: none;
+}
+.vx-design .film-detail .detail-editions > * {
+  position: relative;
+  z-index: 1;
+}
+
+.vx-design .film-detail .detail-editions {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.07), transparent 46%),
+    rgba(17, 21, 29, 0.52);
+}
+.vx-design .film-detail .detail-editions::before {
+  opacity: 0.45;
+  filter: blur(24px) saturate(135%) brightness(0.62);
+}

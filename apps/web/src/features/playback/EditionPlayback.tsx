@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 import { Select } from "@video-x/ui";
 import type { QueueActions } from "./QueueList";
@@ -61,7 +61,17 @@ export function EditionPlayback({
       .join(" · ");
   return (
     <>
-      <aside className="detail-editions" aria-label="播放版本">
+      <aside
+        className="detail-editions"
+        aria-label="播放版本"
+        style={
+          media.backdropId
+            ? ({
+                "--edition-cover": `url(/api/art/${media.backdropId})`,
+              } as CSSProperties)
+            : undefined
+        }
+      >
         <h3>播放版本</h3>
         <div className="detail-edition-rows">
           {versions.map((item) => (
