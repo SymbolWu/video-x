@@ -2,15 +2,21 @@ package com.wuxinbo.videox.ui.library
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -18,99 +24,108 @@ import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.api.models.Media
 import com.wuxinbo.videox.ui.components.Art
-import com.wuxinbo.videox.ui.components.Chip
+import com.wuxinbo.videox.ui.components.Bg
 import com.wuxinbo.videox.ui.components.Dim
 import com.wuxinbo.videox.ui.components.Glyph
 import com.wuxinbo.videox.ui.components.Gold
 import com.wuxinbo.videox.ui.components.Pink
-import com.wuxinbo.videox.ui.components.SmallButton
-import com.wuxinbo.videox.ui.components.durationLabel
+import com.wuxinbo.videox.ui.components.TextColor
+
+internal const val FilmGridColumns = 2
+internal const val FilmCoverRatio = 3f / 2f
 
 @Composable
-internal fun Tool(icon: Int, text: String, onClick: () -> Unit) {
-    Row(
-        Modifier.heightIn(min = 44.dp).clickable(onClick = onClick).padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Glyph(icon, null, 14, Dim)
-        Text(" " + text, fontSize = 11.sp, color = Dim)
-    }
-}
-
-@Composable
-internal fun FilmCard(vm: LibraryViewModel, m: Media, wide: Boolean, modifier: Modifier) {
-    Column(modifier.clickable { vm.open(m.id) }) {
-        Box(
-            Modifier.fillMaxWidth()
-                .aspectRatio(if (wide) 1.6f else 1 / 1.48f)
-                .clip(RoundedCornerShape(9.dp))
-        ) {
-            Art(
-                vm,
-                if (wide) m.backdropId ?: m.posterId else m.posterId ?: m.backdropId,
-                m.title,
-                Modifier.fillMaxSize(),
-            )
-            Box(Modifier.align(Alignment.TopEnd)) {
-                SmallButton(
-                    if (m.isFavorite) R.drawable.vx_heart_filled else R.drawable.vx_heart,
-                    if (m.isFavorite) "取消喜欢" else "喜欢",
-                    { vm.like(m) },
-                    if (m.isFavorite) Pink else Color.White,
-                )
+internal fun FilmCard(
+    vm: LibraryViewModel,
+    film: Media,
+    modifier: Modifier,
+    showDetails: Boolean = true,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(modifier.clickable { vm.open(film.id) }) {
+        Box(Modifier.fillMaxWidth().aspectRatio(FilmCoverRatio).clip(shape).border(1.dp, Color.White.copy(alpha = .07f), shape)) {
+            Art(vm, film.backdropId, film.title, Modifier.matchParentSize(), fallbackId = film.posterId)
+            film.resumeMs?.takeIf { it > 0 }?.let { position ->
+                film.durationMs?.takeIf { it > 0 }?.let { duration ->
+                    FilmProgress(
+                        (position.toFloat() / duration).coerceIn(0f, 1f), 2.5.dp,
+                        Modifier.align(Alignment.BottomStart),
+                    )
+                }
             }
-            m.durationMs?.let {
-                Badge(durationLabel(it), Modifier.align(Alignment.BottomEnd).padding(5.dp))
+            FilmCoverBadges(film, Modifier.align(Alignment.BottomEnd).padding(6.dp))
+            Box(
+                Modifier.align(Alignment.BottomStart).padding(6.dp).size(22.dp).clip(CircleShape)
+                    .background(Bg.copy(alpha = .45f))
+                    .border(1.dp, Color.White.copy(alpha = .18f), CircleShape)
+                    .toggleable(film.isFavorite, role = Role.Checkbox) { vm.like(film) }
+                    .semantics { contentDescription = "喜欢" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Glyph(R.drawable.vx_nav_collections, size = 12, color = if (film.isFavorite) Pink else Color.White)
             }
-            if (m.watchedAt != null)
-                Badge("✓ 已看", Modifier.align(Alignment.BottomStart).padding(5.dp))
         }
         Text(
-            m.title,
-            Modifier.padding(top = 7.dp),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            film.title, Modifier.padding(top = 7.dp),
+            fontSize = 11.5.sp, lineHeight = 15.5.sp, color = TextColor,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${m.releaseYear?:"—"} · ${m.categoryName}",
-                Modifier.weight(1f),
-                fontSize = 10.sp,
-                color = Dim,
-                maxLines = 1,
+                listOfNotNull(film.releaseYear?.toString(), film.categoryName, "已看".takeIf { film.watchedAt != null })
+                    .joinToString(" · "),
+                Modifier.weight(1f), fontSize = 9.5.sp, lineHeight = 15.2.sp, color = Dim,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            m.rating?.let { Text("★ $it", fontSize = 10.sp, color = Gold) }
+            if (showDetails) film.rating?.let {
+                Text("★ $it", Modifier.padding(start = 4.dp), fontSize = 10.sp, color = Gold)
+            }
         }
     }
 }
 
 @Composable
-private fun Badge(text: String, modifier: Modifier) {
+internal fun FilmCoverBadges(film: Media, modifier: Modifier = Modifier) {
+    val height = film.defaultEditionHeight
+    val hasChinese = film.supportsChinese == true
+    if (height == null && !hasChinese) return
+
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        height?.let { FilmCoverBadge("${it}p") }
+        if (hasChinese) FilmCoverBadge("中文字幕")
+    }
+}
+
+@Composable
+internal fun FilmProgress(
+    progress: Float,
+    height: Dp,
+    modifier: Modifier = Modifier,
+    brushed: Boolean = false,
+) {
+    val accent = Pink
+    Box(
+        modifier.fillMaxWidth().height(height).clip(CircleShape)
+            .background(if (brushed) Color.White.copy(alpha = .14f) else Color.Black.copy(alpha = .5f)),
+    ) {
+        val track = Modifier.fillMaxWidth(progress).fillMaxHeight().clip(CircleShape)
+        Spacer(
+            if (brushed) track.background(Brush.horizontalGradient(listOf(
+                lerp(accent, Color.Black, .24f), accent, lerp(accent, Color.White, .24f),
+            ))) else track.background(accent),
+        )
+    }
+}
+
+@Composable
+private fun FilmCoverBadge(text: String) {
     Text(
         text,
-        modifier
-            .background(Color.Black.copy(alpha = .57f), RoundedCornerShape(4.dp))
+        Modifier.background(Color.Black.copy(alpha = .72f), RoundedCornerShape(4.dp))
             .padding(horizontal = 4.dp, vertical = 1.dp),
         fontSize = 9.sp,
         lineHeight = 13.sp,
         color = Color.White,
+        maxLines = 1,
     )
-}
-
-@Composable
-internal fun MenuLine(icon: Int, label: String, action: () -> Unit) {
-    HorizontalDivider(color = Chip)
-    Row(
-        Modifier.fillMaxWidth()
-            .height(61.dp)
-            .clickable(onClick = action)
-            .padding(horizontal = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Glyph(icon, null, 18, Dim)
-        Text(label, Modifier.weight(1f).padding(start = 12.dp), fontSize = 14.sp)
-        Glyph(R.drawable.vx_chevron, null, 15, Dim)
-    }
 }

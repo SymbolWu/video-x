@@ -1,128 +1,116 @@
 package com.wuxinbo.videox.ui.library
 
-import com.wuxinbo.videox.ui.components.ControlShape
-import com.wuxinbo.videox.ui.components.cinemaPanel
-import androidx.compose.foundation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
-import com.wuxinbo.videox.Scope
 import com.wuxinbo.videox.Section
-import com.wuxinbo.videox.ui.components.Art
-import com.wuxinbo.videox.ui.components.Chip
-import com.wuxinbo.videox.ui.components.Choice
-import com.wuxinbo.videox.ui.components.Dim
 import com.wuxinbo.videox.ui.components.Glyph
+import com.wuxinbo.videox.ui.components.MutedText
 import com.wuxinbo.videox.ui.components.Pink
+import com.wuxinbo.videox.ui.components.SecondaryText
+import com.wuxinbo.videox.ui.components.SubtleLine
 import com.wuxinbo.videox.ui.components.TextColor
 
-internal fun LazyListScope.libraryBrowseControls(
+@Composable
+internal fun LibraryBrowseControls(
     vm: LibraryViewModel,
-    wide: Boolean,
-    toggleCovers: () -> Unit,
     openSheet: (String) -> Unit,
-    newFolder: () -> Unit,
 ) {
-    if (vm.nav == "收藏" && vm.scope == null) {
-        item {
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Choice("收藏夹 · ${vm.collections.size}", vm.section == Section.COLLECTIONS, { vm.select(Section.COLLECTIONS) })
-                Spacer(Modifier.width(4.dp))
-                Choice("喜欢的影片 · ${vm.facts?.favorites ?: 0}", vm.section == Section.MEDIA, { vm.select(Section.MEDIA) })
-                if (vm.section == Section.COLLECTIONS) {
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = newFolder, shape = ControlShape) { Text("新建收藏夹", fontSize = 12.sp) }
-                }
-            }
-        }
-        if (vm.section == Section.COLLECTIONS) {
-            if (vm.collections.isEmpty() && !vm.busy) item {
-                Text("还没有收藏夹", Modifier.padding(vertical = 14.dp), color = Dim)
-            }
-            items(vm.collections.chunked(2)) { row ->
-                GridRow(row, 2) { folder, modifier ->
-                    Column(modifier.cinemaPanel().clickable { vm.explore(Scope(folder.name, collection = folder.id)) }.padding(8.dp)) {
-                        val covers = folder.coverIds.orEmpty().take(3)
-                        Row(
-                            Modifier.fillMaxWidth().aspectRatio(1.85f).clip(ControlShape),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
-                            if (folder.coverId != null || covers.isEmpty()) {
-                                Art(vm, folder.coverId, null, Modifier.fillMaxSize())
-                            } else {
-                                covers.forEach { Art(vm, it, null, Modifier.weight(1f).fillMaxHeight()) }
-                            }
-                        }
-                        GridCaption(folder.name, "${folder.mediaIds.size} 部影片")
-                    }
-                }
-            }
-            return
-        }
-    }
-    item {
-        if (vm.scope == null) Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Choice("全部", vm.category == null, { vm.rules(null, vm.extra, vm.sort, vm.ascending) })
-            vm.categories
-                .filter { it.isVisible }
-                .forEach { c ->
-                    Choice(
-                        c.name,
-                        vm.category == c.id,
-                        { vm.rules(c.id, vm.extra, vm.sort, vm.ascending) },
-                    )
-                }
-        }
+    if (vm.scope == null) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                "${vm.total} " +
-                    when (vm.section) {
-                        Section.MEDIA -> "部影片"
-                        Section.PEOPLE -> "位演员"
-                        else -> "个系列"
-                    },
-                Modifier.weight(1f),
-                fontSize = 11.sp,
-                color = Dim,
-            )
-            if (vm.section != Section.PEOPLE)
-                Tool(R.drawable.vx_grid, if (wide) "海报" else "横图") { toggleCovers() }
-            Tool(
-                R.drawable.vx_sort,
-                (if (vm.sort == "createdAt") if (vm.ascending) "最早添加" else "最近添加"
-                else
-                    librarySortOptions(vm.section)
-                        .firstOrNull { it.first == vm.sort }
-                        ?.second
-                        .orEmpty()) + if (vm.ascending) " ↑" else " ↓",
-            ) {
-                openSheet("sort")
-            }
-            if (vm.section != Section.SERIES) Tool(
-                R.drawable.vx_filter,
-                "筛选" +
-                    vm.extra.count.let {
-                        if (it > 0) " $it" else ""
-                    },
-            ) {
-                openSheet("filters")
+            CategoryPill("全部", vm.category == null) { vm.rules(null, vm.extra, vm.sort, vm.ascending) }
+            vm.categories.filter { it.isVisible }.forEach { category ->
+                CategoryPill(category.name, vm.category == category.id) {
+                    vm.rules(category.id, vm.extra, vm.sort, vm.ascending)
+                }
             }
         }
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 38.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val noun = when {
+            vm.nav == "片库" && vm.scope == null -> "个结果"
+            vm.section == Section.MEDIA -> "部影片"
+            vm.section == Section.PEOPLE -> "位演员"
+            else -> "个系列"
+        }
+        Text(
+            "${vm.total} $noun", Modifier.weight(1f),
+            fontSize = 10.sp, lineHeight = 14.sp, fontFamily = FontFamily.Monospace, color = MutedText,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+
+        val sortLabel = librarySortOptions(vm.section).firstOrNull { it.first == vm.sort }?.second.orEmpty()
+        BrowseAction(R.drawable.vx_sort, "$sortLabel ${if (vm.ascending) "↑" else "↓"}") { openSheet("sort") }
+        if (vm.section != Section.SERIES) {
+            val filterCount = vm.extra.count
+            BrowseAction(R.drawable.vx_filter, if (filterCount > 0) "筛选 $filterCount" else "筛选") { openSheet("filters") }
+        }
+    }
+}
+
+@Composable
+private fun CategoryPill(label: String, selected: Boolean, onSelect: () -> Unit) {
+    val accent = Pink
+    Box(
+        Modifier.heightIn(min = 30.dp).clip(CircleShape)
+            .selectable(selected, role = Role.RadioButton, onClick = onSelect),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.heightIn(min = 24.dp)
+                .then(
+                    if (selected) Modifier.background(
+                        Brush.verticalGradient(listOf(accent.copy(alpha = .24f), accent.copy(alpha = .14f))),
+                        CircleShape,
+                    ) else Modifier.background(Color.White.copy(alpha = .03f), CircleShape),
+                )
+                .border(1.dp, if (selected) accent.copy(alpha = .45f) else SubtleLine, CircleShape)
+                .padding(horizontal = 10.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label, fontSize = 10.5.sp, lineHeight = 15.sp,
+                color = if (selected) TextColor else SecondaryText, maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BrowseAction(icon: Int, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.heightIn(min = 38.dp).clickable(role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Glyph(icon, size = 13, color = SecondaryText)
+        Text(label, fontSize = 10.5.sp, lineHeight = 15.sp, color = SecondaryText, maxLines = 1)
     }
 }

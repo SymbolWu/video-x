@@ -1,247 +1,153 @@
 package com.wuxinbo.videox.ui.detail
 
-import com.wuxinbo.videox.ui.components.cinemaPanel
-import androidx.compose.foundation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
-import com.wuxinbo.videox.Scope
 import com.wuxinbo.videox.api.models.MediaDetail
-import com.wuxinbo.videox.ui.components.AccentInk
 import com.wuxinbo.videox.ui.components.Art
-import com.wuxinbo.videox.ui.components.ControlShape
-import com.wuxinbo.videox.ui.components.Glass
-import com.wuxinbo.videox.ui.components.GlassLine
 import com.wuxinbo.videox.ui.components.Bg
-import com.wuxinbo.videox.ui.components.Chip
 import com.wuxinbo.videox.ui.components.Choice
-import com.wuxinbo.videox.ui.components.Dim
-import com.wuxinbo.videox.ui.components.Glyph
+import com.wuxinbo.videox.ui.components.CoralTint
+import com.wuxinbo.videox.ui.components.GlassLine
 import com.wuxinbo.videox.ui.components.Gold
-import com.wuxinbo.videox.ui.playback.EditionSheet
+import com.wuxinbo.videox.ui.components.MutedText
 import com.wuxinbo.videox.ui.components.Pink
+import com.wuxinbo.videox.ui.components.SecondaryText
 import com.wuxinbo.videox.ui.components.SmallButton
-import com.wuxinbo.videox.ui.components.durationLabel
-import com.wuxinbo.videox.ui.playback.playbackClock
+import com.wuxinbo.videox.ui.components.recordBackdrop
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+private val FilmInset = 16.dp
+
 @Composable
-fun FilmDetail(vm: LibraryViewModel, collections: () -> Unit) {
+internal fun FilmDetail(
+    vm: LibraryViewModel,
+    contentLayer: GraphicsLayer?,
+    bottomPadding: Dp,
+    onBack: () -> Unit,
+    collections: () -> Unit,
+) {
     val film = vm.detail ?: return
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        FilmHeading(vm, film)
+    val editions = film.editions.orEmpty()
+    val episodes = film.episodes.orEmpty()
+    val stills = film.stillIds.orEmpty().toList()
+    val edition = editions.firstOrNull { it.id == vm.chosenEdition }
+        ?: editions.firstOrNull { it.isDefault }
+        ?: editions.firstOrNull()
+    Column(Modifier.fillMaxSize().recordBackdrop(contentLayer).verticalScroll(rememberScrollState())) {
+        FilmHeading(vm, film, onBack)
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(start = FilmInset, end = FilmInset, top = 12.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            PlaybackActions(vm, film)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { vm.state(favorite = !film.isFavorite) }, enabled = !vm.saving) {
-                    Glyph(if (film.isFavorite) R.drawable.vx_heart_filled else R.drawable.vx_heart, size = 15,
-                        color = if (film.isFavorite) Pink else Dim)
-                    Spacer(Modifier.width(5.dp))
-                    Text(if (film.isFavorite) "已喜欢" else "喜欢")
-                }
-                TextButton(onClick = collections) { Text("加入收藏夹") }
-                TextButton(onClick = { vm.state(watched = film.watchedAt == null) }, enabled = !vm.saving) {
-                    Text(if (film.watchedAt == null) "标记已看" else "✓ 已看过")
-                }
+            FilmActions(vm, film, collections)
+            (vm.error ?: vm.playMessage)?.let { Text(it, color = Pink, fontSize = 12.sp, lineHeight = 18.sp) }
+            FilmBadges(film, edition)
+            film.summary?.takeIf { it.isNotBlank() }?.let {
+                Text(it, color = SecondaryText, fontSize = 13.sp, lineHeight = 22.sp, letterSpacing = 0.sp)
             }
-            val edition = film.editions.orEmpty().firstOrNull { it.id == vm.chosenEdition }
-                ?: film.editions.orEmpty().firstOrNull()
-            val tags = listOfNotNull(
-                edition?.height?.let { if (it == 2160) "4K UHD" else "${it}p" },
-                edition?.width?.let { width -> edition.height?.let { height -> "${width}×${height}" } },
-                edition?.videoCodec?.uppercase(),
-                "支持中文".takeIf { film.supportsChinese == true },
-            )
-            if (tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                tags.forEach { Text(it, Modifier.background(Chip, ControlShape).padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = Dim, fontSize = 11.sp) }
-            }
-            film.summary?.takeIf { it.isNotBlank() }?.let { Text(it, color = Dim, style = MaterialTheme.typography.bodyMedium) }
-            if (edition != null) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Glass)
-                    .border(1.dp, GlassLine, RoundedCornerShape(16.dp)).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("播放版本", style = MaterialTheme.typography.titleSmall)
-                    film.editions.orEmpty().forEach { version ->
-                        val selected = version.id == edition.id
-                        Row(Modifier.fillMaxWidth().clip(ControlShape)
-                            .background(if (selected) Pink.copy(alpha = .12f) else Color.Transparent)
-                            .clickable(enabled = !vm.busy) { vm.chooseEdition(version.id) }.heightIn(min = 48.dp).padding(horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            RadioButton(selected, onClick = null)
-                            Column(Modifier.weight(1f)) {
-                                Text(version.name, style = MaterialTheme.typography.bodyMedium)
-                                val spec = listOfNotNull(version.width?.let { w -> version.height?.let { h -> "${w}×${h}" } },
-                                    version.videoCodec?.uppercase()).joinToString(" · ")
-                                if (spec.isNotEmpty()) Text(spec, fontSize = 11.sp, color = Dim)
-                            }
-                            if (selected) Glyph(R.drawable.vx_check, "已选版本", 15, Pink)
-                        }
-                    }
-                    edition.filename.takeIf { it.isNotBlank() }?.let {
-                        HorizontalDivider(color = GlassLine)
-                        Text(it, color = Dim, fontSize = 11.sp)
+            if (edition != null) FilmVersions(vm, editions, edition)
+            if (episodes.isNotEmpty()) {
+                FilmSection("分集", "${episodes.size} 集") {
+                    episodes.forEach { episode ->
+                        Choice("第 ${episode.episodeNumber} 集　${episode.title}", false,
+                            { vm.open(episode.id) }, Modifier.fillMaxWidth())
                     }
                 }
             }
-            (vm.error ?: vm.playMessage)?.let { Text(it, color = Pink) }
-            film.episodes.orEmpty().forEach { episode ->
-                Choice(
-                    "第 ${episode.episodeNumber} 集　${episode.title}",
-                    false,
-                    { vm.open(episode.id) },
-                    Modifier.fillMaxWidth(),
-                )
+            if (stills.isNotEmpty()) {
+                key(film.id) { FilmStills(vm, stills, FilmInset, contentLayer) }
             }
-            key(film.id) { FilmStills(vm, film.stillIds.orEmpty().toList()) }
             FilmCredits(vm, film)
-            HorizontalDivider(color = GlassLine)
-            Text("我的评分", style = MaterialTheme.typography.labelMedium, color = Dim)
-            Row {
-                (1..5).forEach { star ->
-                    IconButton(
-                        onClick = { vm.state(rating = if (film.rating == star) null else star) }
-                    ) {
-                        val selected = star <= (film.rating ?: 0)
-                        Glyph(
-                            if (selected) R.drawable.vx_star_filled else R.drawable.vx_star,
-                            "$star 星",
-                            22,
-                            if (selected) Gold else Dim,
-                        )
-                    }
-                }
-            }
+            FilmCollections(vm, film, collections)
+            FilmSeries(vm, film)
+            FilmFacts(vm, film)
         }
     }
 }
 
 @Composable
-private fun FilmHeading(vm: LibraryViewModel, film: MediaDetail) {
-    val image = film.backdropId ?: film.posterId
+private fun FilmHeading(vm: LibraryViewModel, film: MediaDetail, onBack: () -> Unit) {
+    val hero = film.backdropId ?: film.posterId
     val poster = film.posterId ?: film.backdropId
-    Box(Modifier.fillMaxWidth()) {
-        if (image != null) {
-            Art(vm, image, null, Modifier.fillMaxWidth().height(200.dp))
-            Box(Modifier.fillMaxWidth().height(200.dp).background(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = .35f), Color.Transparent, Bg))
-            ))
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Box(Modifier.clip(CircleShape).background(Glass)) {
-                SmallButton(R.drawable.vx_arrow, "返回片库", vm::dismiss)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val heroHeight = (maxWidth * .49f).coerceIn(160.dp, 202.dp)
+        val posterWidth = (maxWidth * .22f).coerceIn(72.dp, 88.dp)
+        val titleSize = (maxWidth.value * .063f).coerceIn(21f, 28f)
+        Box(Modifier.fillMaxWidth().height(heroHeight)) {
+            if (hero != null) {
+                Art(vm, hero, null, Modifier.matchParentSize(), fallbackId = film.posterId)
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                    0f to Bg.copy(alpha = .42f),
+                    .42f to Color.Transparent,
+                )))
+            } else {
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(CoralTint, Bg))))
             }
-            Spacer(Modifier.height(if (image == null) 8.dp else 58.dp))
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (poster != null) Art(vm, poster, null, Modifier.width(90.dp).aspectRatio(2f / 3)
-                    .clip(RoundedCornerShape(11.dp)).border(1.dp, GlassLine, RoundedCornerShape(11.dp)))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(film.title, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-                    Text(listOfNotNull(film.releaseYear?.toString(), film.durationMs?.let(::durationLabel), film.categoryName,
-                        film.rating?.let { "★ $it" }, if (film.watchedAt != null) "已看" else "未看").joinToString(" · "),
-                        color = Dim, style = MaterialTheme.typography.bodySmall)
-                }
-            }
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                .20f to Color.Transparent,
+                .76f to Bg.copy(alpha = .74f),
+                1f to Bg,
+            )))
         }
-    }
-}
-
-@Composable
-private fun PlaybackActions(vm: LibraryViewModel, film: MediaDetail) {
-    val episode = film.episodes?.firstOrNull()
-    val bound = (film.linkedFileCount ?: 0) > 0
-    val plan = vm.playPlan
-    val label =
-        when {
-            episode != null -> "播放第 ${episode.episodeNumber} 集"
-            !bound -> "尚未关联视频"
-            plan?.mode == "resume" -> "继续播放 · ${playbackClock(plan.positionMs)}"
-            plan?.completed == true -> "重新播放"
-            else -> "播放影片"
-        }
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Button(
-            onClick = { if (episode != null) vm.open(episode.id) else vm.startPlayer() },
-            enabled = (episode != null || bound) && !vm.busy,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            shape = ControlShape,
+        Row(
+            Modifier.fillMaxWidth().padding(start = FilmInset, end = FilmInset, top = heroHeight - 62.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Glyph(
-                R.drawable.vx_play,
-                null,
-                16,
-                if ((episode != null || bound) && !vm.busy) AccentInk else Dim,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(label)
+            val shape = RoundedCornerShape(12.dp)
+            Art(vm, poster, null, Modifier.width(posterWidth).aspectRatio(2f / 3)
+                .clip(shape).border(1.dp, GlassLine, shape),
+                fitWithBackdrop = film.posterId == null && film.backdropId != null)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(film.title, fontSize = titleSize.sp, lineHeight = (titleSize * 1.17f).sp,
+                    letterSpacing = (-titleSize * .025f).sp, fontWeight = FontWeight.Bold)
+                val bits = listOfNotNull(
+                    film.releaseYear?.toString(),
+                    film.durationMs?.let(::filmRuntime),
+                    film.categoryName.takeIf { it.isNotBlank() },
+                    film.rating?.let { "★ $it" },
+                    if (film.watchedAt == null) "未看" else "已看",
+                )
+                Text(buildAnnotatedString {
+                    bits.forEachIndexed { index, bit ->
+                        if (index != 0) withStyle(SpanStyle(color = MutedText)) { append("  ·  ") }
+                        withStyle(SpanStyle(color = if (bit.startsWith("★")) Gold else SecondaryText)) { append(bit) }
+                    }
+                }, fontSize = 11.sp, lineHeight = 17.sp, letterSpacing = 0.sp)
+            }
         }
-        if (episode == null && bound && (plan?.mode == "resume" || vm.playMessage != null)) {
-            TextButton(onClick = { vm.startPlayer(true) }, enabled = !vm.busy) { Text("从头播放") }
+        Box(
+            Modifier.padding(start = FilmInset, top = 4.dp).clip(CircleShape)
+                .background(Bg.copy(alpha = .62f)).border(1.dp, GlassLine, CircleShape),
+        ) {
+            SmallButton(R.drawable.vx_arrow, "返回", onBack)
         }
     }
 }
 
-@Composable
-private fun FilmCredits(vm: LibraryViewModel, film: MediaDetail) {
-    if (film.actors.isNotEmpty()) {
-        Text("主要演员", style = MaterialTheme.typography.titleMedium)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(film.actors, key = { it.id }) { person ->
-                Column(
-                    Modifier.width(72.dp).clickable {
-                        vm.explore(Scope(person.fullName, actor = person.id))
-                    },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Art(
-                        vm,
-                        person.portraitId,
-                        person.fullName,
-                        Modifier.size(54.dp).clip(CircleShape),
-                    )
-                    Text(
-                        person.fullName,
-                        Modifier.padding(top = 4.dp),
-                        color = Dim,
-                        maxLines = 2,
-                        fontSize = 12.sp,
-                    )
-                }
-            }
-        }
-    }
-    if (film.franchises.isNotEmpty()) {
-        Text("所属系列", style = MaterialTheme.typography.titleMedium)
-        film.franchises.forEach { series ->
-            ListItem(
-                headlineContent = { Text(series.name) },
-                supportingContent = { Text("${series.workCount} 部作品") },
-                leadingContent = { Art(vm, series.coverId, series.name, Modifier.size(52.dp)) },
-                modifier = Modifier.clickable { vm.explore(Scope(series.name, series = series.id)) },
-            )
-        }
-    }
+private fun filmRuntime(milliseconds: Long): String {
+    val minutes = milliseconds / 60_000
+    return if (minutes < 60) "$minutes 分钟" else "${minutes / 60} 小时 ${minutes % 60} 分"
 }

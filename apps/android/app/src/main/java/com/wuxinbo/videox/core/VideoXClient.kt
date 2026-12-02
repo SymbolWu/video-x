@@ -1,5 +1,8 @@
 package com.wuxinbo.videox.core
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import com.squareup.moshi.FromJson
 import com.squareup.moshi.ToJson
 import java.time.LocalDate
@@ -11,12 +14,16 @@ import com.wuxinbo.videox.api.apis.HealthApi
 import com.wuxinbo.videox.api.apis.IdentityApi
 import com.wuxinbo.videox.api.apis.PersonalApi
 import com.wuxinbo.videox.api.infrastructure.UUIDAdapter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import retrofit2.Converter
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.lang.reflect.Type
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 // Retrofit's default query conversion uses enum.name, not the OpenAPI wire value.
@@ -46,6 +53,12 @@ internal class LocalDateAdapter {
     @ToJson fun toJson(value: LocalDate): String = value.toString()
 }
 
+internal enum class ArtworkSize(val maxEdge: Int) {
+    THUMBNAIL(384),
+    PREVIEW(640),
+    FULL(1200),
+}
+
 class VideoXClient(private val baseUrl: String, token: () -> String?) {
     private val http = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
@@ -55,20 +68,37 @@ class VideoXClient(private val baseUrl: String, token: () -> String?) {
             token()?.let { request.header("Authorization", "Bearer $it") }
             chain.proceed(request.build())
         }.build()
-    private val images = object : android.util.LruCache<java.util.UUID, android.graphics.Bitmap>(20 * 1024) {
-        override fun sizeOf(key: java.util.UUID, value: android.graphics.Bitmap) = maxOf(1, value.allocationByteCount / 1024)
+    private data class ArtworkKey(val id: UUID, val size: ArtworkSize)
+
+    private class BitmapCache(megabytes: Int) : LruCache<ArtworkKey, Bitmap>(megabytes * 1024 * 1024) {
+        override fun sizeOf(key: ArtworkKey, value: Bitmap) = value.allocationByteCount
     }
-    suspend fun artwork(id: java.util.UUID): android.graphics.Bitmap? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        images.get(id)?.let { return@withContext it }
-        val request = okhttp3.Request.Builder().url(baseUrl.trimEnd('/') + "/api/art/" + id).build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return@withContext null
-            val bytes = response.body?.bytes() ?: return@withContext null
-            val bounds=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
-            android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
-            var scale=1
-            while(maxOf(bounds.outWidth,bounds.outHeight)/scale>1200) scale*=2
-            android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size,android.graphics.BitmapFactory.Options().apply {inSampleSize=scale})?.also {images.put(id,it)}
+
+    // Browsing large images must not evict the covers used when returning to the collection grid.
+    private val fullArtwork = BitmapCache(20)
+    private val thumbnails = BitmapCache(12)
+
+    private fun cacheFor(size: ArtworkSize) = if (size == ArtworkSize.FULL) fullArtwork else thumbnails
+
+    internal fun cachedArtwork(id: UUID, size: ArtworkSize): Bitmap? = cacheFor(size).get(ArtworkKey(id, size))
+
+    internal suspend fun artwork(id: UUID, size: ArtworkSize): Bitmap? {
+        val key = ArtworkKey(id, size)
+        val cache = cacheFor(size)
+        cache.get(key)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            cache.get(key)?.let { return@withContext it }
+            val request = Request.Builder().url(baseUrl.trimEnd('/') + "/api/art/" + id).build()
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val bytes = response.body?.bytes() ?: return@withContext null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                var sampleSize = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / sampleSize > size.maxEdge) sampleSize *= 2
+                val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.also { cache.put(key, it) }
+            }
         }
     }
     private val moshi = Moshi.Builder().add(UUIDAdapter()).add(LocalDateAdapter()).addLast(KotlinJsonAdapterFactory()).build()

@@ -14,17 +14,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
+import com.wuxinbo.videox.core.ArtworkSize
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
 
 internal fun durationLabel(ms: Long) = if (ms < 60000) "${ms/1000} 秒" else "${(ms+30000)/60000} 分钟"
 
@@ -32,7 +34,9 @@ internal val Bg = Color(0xFF08090C)
 internal val Panel = Color(0xFF13161D)
 internal val Chip = Color(0xFF1A1E27)
 internal val TextColor = Color(0xFFF4F5F8)
+internal val SecondaryText = Color(0xFFBCC2CE)
 internal val Dim = Color(0xFF9AA2B1)
+internal val MutedText = Color(0xFF7B8494)
 internal enum class CinemaPalette(val label: String, val accent: Color) {
     ROSE("玫瑰", Color(0xFFFF7096)),
     AMBER("琥珀", Color(0xFFF0B072)),
@@ -49,6 +53,7 @@ internal val CoralTint: Color
     @Composable get() = Pink.copy(alpha = .14f)
 internal val Glass = Color(0xCC101218)
 internal val GlassLine = Color(0x20FFFFFF)
+internal val SubtleLine = Color(0x12FFFFFF)
 internal val ControlShape = RoundedCornerShape(9.dp)
 internal val Gold = Color(0xFFDFC69A)
 internal fun cinemaColors(palette: CinemaPalette) =
@@ -81,24 +86,46 @@ internal fun Art(
     label: String?,
     modifier: Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    fallbackId: UUID? = null,
+    fitWithBackdrop: Boolean = false,
+    backgroundColor: Color = Chip,
+    artworkSize: ArtworkSize = ArtworkSize.FULL,
 ) {
-    val bmp by
-        produceState<android.graphics.Bitmap?>(null, id, vm.server) {
-            value = null
-            if (id != null)
-                try {
-                    value = vm.artwork(id)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: java.io.IOException) {}
+    val bmp by key(vm, vm.server, vm.profile?.id, id, fallbackId, artworkSize) {
+        val artworkIds = remember { listOfNotNull(id, fallbackId).distinct() }
+        val cached = remember { artworkIds.firstNotNullOfOrNull { vm.cachedArtwork(it, artworkSize) } }
+        produceState(initialValue = cached) {
+            for (artworkId in artworkIds) {
+                val image = try {
+                    vm.artwork(artworkId, artworkSize)
+                } catch (_: java.io.IOException) {
+                    null
+                }
+                if (image != null) {
+                    value = image
+                    break
+                }
+            }
         }
-    Box(modifier.background(Chip), contentAlignment = Alignment.Center) {
+    }
+    Box(modifier.background(backgroundColor), contentAlignment = Alignment.Center) {
         bmp?.let {
+            val image = it.asImageBitmap()
+            if (fitWithBackdrop) Image(
+                image,
+                null,
+                Modifier.matchParentSize().graphicsLayer {
+                    alpha = .45f
+                    scaleX = 1.16f
+                    scaleY = 1.16f
+                }.blur(12.dp),
+                contentScale = ContentScale.Crop,
+            )
             Image(
-                it.asImageBitmap(),
+                image,
                 label,
                 Modifier.fillMaxSize(),
-                contentScale = contentScale,
+                contentScale = if (fitWithBackdrop) ContentScale.Fit else contentScale,
             )
         } ?: Glyph(R.drawable.vx_grid, null, 20, Dim.copy(alpha = .55f))
     }
