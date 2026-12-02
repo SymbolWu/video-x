@@ -31,12 +31,12 @@ const state = {
 };
 
 const NAV = [
-  { name: "工作区", items: [["ingest", "录入工作台", "inbox"], ["media", "影片资料库", "film"]] },
+  { name: "工作区", items: [["ingest", "录入工作台", "inbox"], ["ingest-v2", "录入工作台 V2", "inbox"], ["media", "影片资料库", "film"]] },
   { name: "资料维护", items: [["actors", "演员", "users"], ["series", "系列", "layers"], ["collections", "收藏夹", "bookmark"], ["categories", "分类", "folder"], ["tags", "标签", "tag"]] },
   { name: "运行", items: [["jobs", "后台任务", "activity"], ["settings", "系统状态", "cpu"]] },
 ];
 const TITLES = {
-  ingest: "录入工作台", media: "影片资料库", actors: "演员", series: "系列",
+  ingest: "录入工作台", "ingest-v2": "录入工作台 V2", media: "影片资料库", actors: "演员", series: "系列",
   collections: "收藏夹", categories: "分类", tags: "标签", jobs: "后台任务", settings: "系统状态",
 };
 
@@ -145,6 +145,188 @@ function intakeFiltered() {
   return all;
 }
 
+function viewIngestV2() {
+  const rows = [
+    ["v1", "沙丘：第二部", "Dune.Part.Two.2024.2160p.DV.HDR.TrueHD7.1.mkv", "2024", "58.6 GB", "2 小时 46 分", "3840×2160 · HEVC", "已有资料", "good", "2024-03-01", "科幻", "未设置", "未核对", "693134-poster-2x.webp"],
+    ["v2", "末代皇帝", "The.Last.Emperor.1987.REMASTERED.2160p.mkv", "1987", "48.7 GB", "2 小时 43 分", "3840×2160 · HEVC", "未抓取", "warn", "—", "—", "未设置", "未核对", "746-poster-1x.webp"],
+    ["v3", "头脑特工队2", "Inside.Out.2.2024.2160p.WEB-DL.mkv", "2024", "33.6 GB", "1 小时 36 分", "3840×2160 · HEVC", "抓取失败", "bad", "—", "动画", "/Volumes/Media/Movies/动画", "未核对", "1022789-poster-2x.webp"],
+    ["v4", "霸王别姬", "Farewell.My.Concubine.1993.4K.RESTORED.mkv", "1993", "44.5 GB", "2 小时 57 分", "3840×2160 · HEVC", "已有资料", "good", "1993-01-01", "剧情", "/Volumes/Media/Movies/华语", "已核对", "10997-poster-2x.webp"],
+  ];
+  return shell("ingest-v2", "<b>录入工作台 V2</b>", `
+  <div class="v2-page">
+    <input type="checkbox" id="v2-edit" class="v2-switch" />
+    <input type="checkbox" id="v2-dir" class="v2-switch" />
+    <input type="checkbox" id="v2-fetch" class="v2-switch" />
+    <input type="checkbox" id="v2-pub" class="v2-switch" />
+    <div class="v2-head">
+      <div>
+        <h1>录入工作台 <span class="badge badge-ice">V2</span></h1>
+        <p>下载目录选择文件 → 本地探测 → 按需抓取元数据 → 逐条核对 → 发布。扫描、探测、抓取只产生草稿。</p>
+      </div>
+      <div class="acts">
+        <label for="v2-dir" class="btn btn-sm">▣ 选择文件</label>
+        <button class="btn btn-sm" data-act="toast" data-text="扫描完成：下载目录没有新增视频">↻ 重新扫描</button>
+      </div>
+    </div>
+    <div class="v2-tabs">
+      <button aria-pressed="true">待处理<small>3</small></button>
+      <button>已核对<small>1</small></button>
+      <button>已发布<small>1</small></button>
+    </div>
+    <div class="panel" style="overflow:hidden">
+      <table class="v2-table">
+        <thead><tr>
+          <th style="width:30%">文件 / 影片</th><th style="width:13%">本地探测</th><th style="width:11%">资料</th><th style="width:10%">发行日期</th><th style="width:8%">分类</th><th style="width:12%">整理目标</th><th style="width:7%">核对</th><th style="width:9%"></th>
+        </tr></thead>
+        <tbody>
+          ${rows.map((r) => `
+          <tr>
+            <td><div class="v2-file"><img src="../assets/media/${r[13]}" alt="" /><div><strong>${r[1]}</strong><small>${r[3]} · ${r[4]}</small><code>Download/${r[2]}</code></div></div></td>
+            <td><div class="v2-cell">${r[5]}<small>${r[6]}</small><span class="badge badge-mint"><i class="dot"></i>探测通过</span></div></td>
+            <td><div class="v2-cell"><span class="badge badge-${r[8]}"><i class="dot"></i>${r[7]}</span><small>TMDB</small></div></td>
+            <td><div class="v2-cell">${r[9]}</div></td>
+            <td><div class="v2-cell">${r[10]}</div></td>
+            <td><div class="v2-cell"><span class="v2-mono">${r[11]}</span>${r[11] === "未设置" ? `<span class="badge badge-danger"><i class="dot"></i>阻断</span>` : ""}</div></td>
+            <td><span class="badge badge-${r[12] === "已核对" ? "mint" : "amber"}"><i class="dot"></i>${r[12]}</span></td>
+            <td><div class="v2-actions"><label for="v2-edit" class="btn btn-sm">编辑</label><label for="v2-fetch" class="btn btn-sm btn-ghost" aria-label="抓取元数据">↻</label></div></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <label for="v2-edit" class="v2-overlay v2-overlay-edit"></label>
+    <aside class="v2-drawer" role="dialog" aria-label="编辑草稿">
+      <div class="v2-drawer-head">
+        <img src="../assets/media/693134-poster-2x.webp" alt="" />
+        <div><h2>沙丘：第二部</h2><p>Download/Dune.Part.Two.2024.2160p.DV.HDR.TrueHD7.1.mkv</p><div class="row" style="gap:4px;margin-top:6px"><span class="badge badge-ice"><i class="dot"></i>待处理</span><span class="badge badge-amber"><i class="dot"></i>未核对</span><span class="badge badge-mint"><i class="dot"></i>已有资料</span><span class="badge badge-danger"><i class="dot"></i>缺整理目标</span></div></div>
+        <span style="flex:1"></span><label for="v2-edit" class="icon-btn" aria-label="关闭">×</label>
+      </div>
+      <div class="v2-drawer-tabs">
+        <input type="radio" name="v2tab" id="v2tab-basic" class="v2-switch" checked /><label for="v2tab-basic">基本信息</label>
+        <input type="radio" name="v2tab" id="v2tab-images" class="v2-switch" /><label for="v2tab-images">图片</label>
+        <input type="radio" name="v2tab" id="v2tab-relations" class="v2-switch" /><label for="v2tab-relations">关联</label>
+        <input type="radio" name="v2tab" id="v2tab-files" class="v2-switch" /><label for="v2tab-files">版本与文件</label>
+        <input type="radio" name="v2tab" id="v2tab-publish" class="v2-switch" /><label for="v2tab-publish">发布检查 <span class="badge badge-danger">2</span></label>
+      </div>
+      <div class="v2-drawer-body">
+        <div class="v2-panel" id="v2panel-basic">
+          <div class="wb-section">
+            <div class="row" style="gap:8px;align-items:center"><h2 style="margin:0;font-size:13px">基本信息</h2><span class="badge badge-mint"><i class="dot"></i>资料来自 TMDB</span><span style="flex:1"></span><label for="v2-fetch" class="btn btn-sm">↻ 抓取元数据</label></div>
+            <div class="wb-grid2">
+              <label class="wb-field"><span>片名 *</span><input value="沙丘：第二部" /></label>
+              <label class="wb-field"><span>发行日期 *（年-月-日）</span><input type="date" value="2024-03-01" /><span class="hint">发布校验要求完整日期，保存时同步发行年份</span></label>
+              <label class="wb-field"><span>分类 *</span><select><option>科幻</option><option>剧情</option><option>动画</option></select></label>
+              <label class="wb-field"><span>标识（TMDB / 外部编号）</span><input value="693134" /></label>
+              <label class="wb-field"><span>支持中文</span><span class="wb-inline"><input type="checkbox" checked style="width:auto" /> 界面标记为支持中文</span></label>
+              <label class="wb-field"><span>备注</span><input placeholder="选填" /></label>
+            </div>
+            <label class="wb-field"><span>简介</span><textarea>保罗·厄崔迪与契妮和弗雷曼人结盟，在复仇与预知中的未来之间作出选择。沙丘骑乘、厄拉科斯的宗教政治与家族命运交织。</textarea></label>
+          </div>
+        </div>
+        <div class="v2-panel" id="v2panel-images">
+          <div class="wb-section">
+            <div class="row"><h2 style="margin:0;font-size:13px">图片</h2><span style="flex:1"></span><button class="btn btn-sm">↥ 上传图片</button></div>
+            <div class="wb-art-grid">
+              <div class="wb-art poster"><img src="../assets/media/693134-poster-2x.webp" alt="" /><div class="cap"><span class="grow">海报</span><button class="btn btn-sm btn-ghost">替换</button></div></div>
+              <div class="wb-art backdrop"><img src="../assets/media/693134-backdrop.webp" alt="" /><div class="cap"><span class="grow">横幅</span><button class="btn btn-sm btn-ghost">替换</button></div></div>
+              <div class="wb-art"><div class="wb-stills"><img src="../assets/media/dune2-still-2.jpg" alt="" /><img src="../assets/media/dune2-still-3.jpg" alt="" /><img src="../assets/media/dune2-still-4.jpg" alt="" /></div><div class="cap"><span class="grow">剧照 3 张</span><button class="btn btn-sm btn-ghost">添加</button></div></div>
+            </div>
+            <p style="font-size:10px;color:var(--text-4);margin:0">对应草稿字段 posterId / backdropId / stillIds，上传走现有素材接口。</p>
+          </div>
+        </div>
+        <div class="v2-panel" id="v2panel-relations">
+          <div class="wb-section">
+            <h2 style="margin:0;font-size:13px">关联信息</h2>
+            <div class="wb-field"><span>演员 actorIds</span><div class="row" style="gap:5px;flex-wrap:wrap"><span class="wb-chip">提莫西·查拉梅 ×</span><span class="wb-chip">赞达亚 ×</span><span class="wb-chip">丽贝卡·弗格森 ×</span><button class="btn btn-sm btn-ghost">+ 添加</button></div></div>
+            <div class="wb-field"><span>导演 directorIds</span><div class="row" style="gap:5px;flex-wrap:wrap"><span class="wb-chip">丹尼斯·维伦纽瓦 ×</span><button class="btn btn-sm btn-ghost">+ 添加</button></div></div>
+            <div class="wb-field"><span>系列 franchiseIds</span><div class="row" style="gap:5px;flex-wrap:wrap"><span class="wb-chip">沙丘 ×</span><button class="btn btn-sm btn-ghost">+ 添加</button></div></div>
+            <div class="wb-field"><span>标签 tagIds</span><div class="row" style="gap:5px;flex-wrap:wrap"><span class="wb-chip">史诗 ×</span><span class="wb-chip">科幻 ×</span><button class="btn btn-sm btn-ghost">+ 添加</button></div></div>
+            <div class="wb-field"><span>片商 studioIds</span><div class="row" style="gap:5px;flex-wrap:wrap"><span class="wb-chip">Legendary ×</span><button class="btn btn-sm btn-ghost">+ 添加</button></div></div>
+          </div>
+        </div>
+        <div class="v2-panel" id="v2panel-files">
+          <div class="wb-section">
+            <h2 style="margin:0;font-size:13px">本地文件</h2>
+            <dl class="wb-kv">
+              <dt>相对路径</dt><dd><code>Download/Dune.Part.Two.2024.2160p.DV.HDR.TrueHD7.1.mkv</code></dd>
+              <dt>大小 / 格式</dt><dd>58.6 GB · Matroska</dd>
+              <dt>时长</dt><dd>2 小时 46 分</dd>
+              <dt>编码 / 分辨率</dt><dd>HEVC · 3840×2160</dd>
+              <dt>探测状态</dt><dd><span class="badge badge-mint"><i class="dot"></i>探测通过</span></dd>
+              <dt>文件可用性</dt><dd><span class="badge badge-mint"><i class="dot"></i>在线</span></dd>
+            </dl>
+            <div class="wb-grid2">
+              <label class="wb-field"><span>整理目标 *</span><select><option>未设置</option><option>/Volumes/Media/Movies/科幻</option><option>/Volumes/Media/Movies/华语</option></select><span class="hint">下载目录里的文件必须先设置整理目标，才能核对和发布。</span></label>
+              <label class="wb-field"><span>发布方式</span><select><option>发布为新作品</option><option>追加为已有作品的新版本</option></select></label>
+            </div>
+            <div class="warn-box">当前缺整理目标，发布检查会阻断。</div>
+          </div>
+        </div>
+        <div class="v2-panel" id="v2panel-publish">
+          <div class="wb-section">
+            <h2 style="margin:0;font-size:13px">发布检查</h2>
+            <div class="warn-box">还有 2 项阻断：整理目标、当前草稿未核对。</div>
+            <div class="wb-check">
+              <div class="row" style="gap:8px;padding:8px 10px;border:1px solid var(--line-1);border-radius:7px;font-size:11.5px"><span style="color:#a9e5cf">✓</span><span>片名</span></div>
+              <div class="row" style="gap:8px;padding:8px 10px;border:1px solid var(--line-1);border-radius:7px;font-size:11.5px"><span style="color:#a9e5cf">✓</span><span>完整发行日期</span></div>
+              <div class="row" style="gap:8px;padding:8px 10px;border:1px solid var(--line-1);border-radius:7px;font-size:11.5px"><span style="color:#a9e5cf">✓</span><span>分类</span></div>
+              <div class="row" style="gap:8px;padding:8px 10px;border:1px solid var(--line-1);border-radius:7px;font-size:11.5px"><span style="color:#a9e5cf">✓</span><span>文件在线且探测通过</span></div>
+              <div class="row" style="gap:8px;padding:8px 10px;border:1px solid var(--line-1);border-radius:7px;font-size:11.5px"><span style="color:#ff9ab4">!</span><span>整理目标</span></div>
+              <div class="row" style="gap:8px;padding:8px 10px;border:1px solid var(--line-1);border-radius:7px;font-size:11.5px"><span style="color:#a9e5cf">✓</span><span>抓取已结束</span></div>
+              <div class="row" style="gap:8px;padding:8px 10px;border:1px solid var(--line-1);border-radius:7px;font-size:11.5px"><span style="color:#ff9ab4">!</span><span>当前草稿已核对</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="v2-drawer-foot">
+        <button class="btn btn-sm">保存草稿</button>
+        <button class="btn btn-sm" disabled>标记已核对</button>
+        <span class="grow"></span>
+        <span style="font-size:10px;color:var(--text-4)">保存后需人工核对</span>
+        <label for="v2-pub" class="btn btn-sm btn-primary" style="opacity:.45">发布到片库</label>
+      </div>
+    </aside>
+
+    <label for="v2-dir" class="v2-overlay v2-overlay-dir"></label>
+    <div class="v2-dialog v2-dialog-dir">
+      <div class="v2-dialog-head"><h2>选择下载文件</h2><span class="badge badge-ice">/Volumes/DiskA/Download</span><span style="flex:1"></span><label for="v2-dir" class="icon-btn">×</label></div>
+      <div class="v2-dialog-body">
+        <div class="v2-dir">
+          <div class="v2-dir-vols"><button aria-pressed="true">主媒体库<br><small style="color:var(--text-4);font-size:9px">/Volumes/Media</small></button><button>归档盘<br><small style="color:var(--text-4);font-size:9px">/Volumes/Archive</small></button><button>下载盘<br><small style="color:var(--text-4);font-size:9px">/Volumes/DiskA</small></button></div>
+          <div><div class="row" style="gap:5px;font-size:10px;color:var(--text-3);margin-bottom:6px"><span>/Volumes/DiskA/Download</span><span style="margin-left:auto">12 个视频</span></div>
+            <div class="v2-dir-list">
+              <label class="v2-dir-row"><input type="checkbox" checked /><span class="grow">Dune.Part.Two.2024.2160p.DV.HDR.mkv</span><small>58.6 GB</small></label>
+              <label class="v2-dir-row"><input type="checkbox" checked /><span class="grow">The.Last.Emperor.1987.REMASTERED.2160p.mkv</span><small>48.7 GB</small></label>
+              <label class="v2-dir-row"><input type="checkbox" /><span class="grow">Inside.Out.2.2024.2160p.WEB-DL.mkv</span><small>33.6 GB</small></label>
+              <label class="v2-dir-row"><input type="checkbox" /><span class="grow">Farewell.My.Concubine.1993.4K.RESTORED.mkv</span><small>44.5 GB</small></label>
+            </div>
+            <div class="row" style="margin-top:8px"><span style="font-size:10px;color:var(--text-3)">已选 2 个文件；确认后先做本地探测，不自动抓取。</span><span style="flex:1"></span><label for="v2-dir" class="btn btn-sm">取消</label><button class="btn btn-sm btn-primary" data-act="toast" data-text="已导入 2 个文件并开始探测">导入并探测</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <label for="v2-fetch" class="v2-overlay v2-overlay-fetch"></label>
+    <div class="v2-dialog v2-dialog-fetch">
+      <div class="v2-dialog-head"><h2>抓取元数据</h2><span class="badge badge-ice">沙丘：第二部</span><span style="flex:1"></span><label for="v2-fetch" class="icon-btn">×</label></div>
+      <div class="v2-dialog-body">
+        <div class="wb-grid2"><label class="wb-field"><span>数据源</span><select><option>TMDB</option><option>JavDB</option></select></label><label class="wb-field"><span>搜索词</span><input value="Dune: Part Two 2024" /></label></div>
+        <div class="row" style="margin-top:10px"><button class="btn btn-sm btn-primary">开始抓取</button><span style="font-size:10px;color:var(--text-3);margin-left:8px">状态：已有资料</span></div>
+        <div class="warn-box" style="margin-top:12px"><span>候选：沙丘：第二部 / 2024-03-01 / TMDB 693134。勾选字段后应用，不会覆盖手改内容。</span></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><label class="wb-field-check"><input type="checkbox" checked /> 片名</label><label class="wb-field-check"><input type="checkbox" checked /> 发行日期</label><label class="wb-field-check"><input type="checkbox" checked /> 简介</label><label class="wb-field-check"><input type="checkbox" checked /> 海报</label><label class="wb-field-check"><input type="checkbox" checked /> 演员</label><label class="wb-field-check"><input type="checkbox" /> 标签</label></div>
+        <div class="row" style="margin-top:14px"><span style="flex:1"></span><label for="v2-fetch" class="btn btn-sm">取消</label><button class="btn btn-sm btn-primary" data-act="toast" data-text="已应用候选字段，需要重新核对">应用所选字段</button></div>
+      </div>
+    </div>
+
+    <label for="v2-pub" class="v2-overlay v2-overlay-pub"></label>
+    <div class="v2-dialog v2-dialog-pub">
+      <div class="v2-dialog-head"><h2>发布到片库</h2><span style="flex:1"></span><label for="v2-pub" class="icon-btn">×</label></div>
+      <div class="v2-dialog-body"><p style="color:var(--text-3);font-size:11px">发布后观看端立即可见，文件保持原位。</p><div class="impact">写入：作品 1、发行日期 2024-03-01、分类 科幻、版本 4K UHD。</div></div>
+      <div class="v2-dialog-foot"><label for="v2-pub" class="btn btn-sm">取消</label><button class="btn btn-sm btn-primary" data-act="toast" data-text="已发布并写入片库">确认发布</button></div>
+    </div>
+  </div>`);
+}
+
 function viewIngest() {
   if (state.forced === "error") {
     return shell(
@@ -176,7 +358,6 @@ function viewIngest() {
   }
   const content = `
   ${pageHead("录入工作台", "扫描、探测与抓取只产生草稿；发布由你点下这一步 · " + esc(state.inbox), `
-    <a class="btn btn-sm" href="workbench.html">V2 设计稿</a>
     <button class="btn btn-sm" data-act="directory">${icon("folder", "ic-12")} 选择目录</button>
     <button class="btn btn-sm" data-act="rescan" ${state.scanBusy ? "disabled" : ""}>${icon("refresh", "ic-12")} ${state.scanBusy ? "扫描中…" : "重新扫描"}</button>
     <button class="btn btn-sm btn-primary" data-act="publish-ready">${icon("upload", "ic-12")} 发布就绪项</button>`)}
@@ -836,6 +1017,7 @@ function render() {
   lastRoute = routeKey;
   let html;
   if (name === "ingest" || name === "") html = viewIngest();
+  else if (name === "ingest-v2") html = viewIngestV2();
   else if (name === "media") html = id ? viewMediaEdit(id) : viewMedia();
   else if (name === "actors") html = viewActors();
   else if (name === "series") html = viewSeriesAdmin();
