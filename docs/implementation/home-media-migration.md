@@ -62,6 +62,32 @@
 - 如需回退 test API，配置备份位于 `.runtime/environments/test/playback-reader/mounts.before.json`。恢复备份后使用 test 的 `compose up -d --no-deps --no-build api` 重建 API，并重载 8280 的 Nginx 代理。可用 `launchctl bootout gui/$(id -u)/com.video-x.test-playback-reader` 卸载宿主机进程。
 - 2026-12-01 从 8281 实播 test 库的目标影片，验证 1080p、拖动保存断点、离线提示和挂载恢复后按原断点续播。故障注入仅对 test 的 APFS 镜像入口生效，影片字节来自现有硬盘。Docker 和生产容器在验收时保持运行。
 
+### 重装 macOS 后恢复 test
+
+从仓库根目录执行以下命令。备份仓库代码、锁文件和 test 的 `compose.env`、`mounts.json`、`login.json`、`playback-reader/host.json`，以及同批次的数据库 dump、`art/` 和 `media/`。`host.json` 含服务密钥，应加密保存。两块媒体盘保留原卷名、原 `.video-x-root` 和文件修改时间。当前 API 镜像是本地发布产物，重装前保留镜像归档。
+
+```sh
+test_compose=.runtime/environments/test/compose
+"$test_compose" config --images | sort -u | xargs docker image save --output /path/to/test-images.tar
+```
+
+1. 在新 Mac 登录桌面，启动 Docker Desktop，安装仓库要求的 Node 和 pnpm。恢复上述文件到仓库相对位置并执行 `pnpm install --frozen-lockfile`。挂载两块原盘。独立安装系统状态的容量采集器时，沿用上面的 `com.video-x.storage-status` 说明。
+2. 执行 `pnpm restore:test --prepare --images /path/to/test-images.tar`。工具调整 test 的本机路径，加载 Compose 所需镜像并只启动 test PostgreSQL。已有 test 镜像时可省略 `--images`。
+3. 在新建空 test 数据库中导入备份。先核对目标项目和数据库为空，再执行下列命令。数据库导入由操作者单独发起，恢复命令只校验恢复结果。
+
+   ```sh
+   .runtime/environments/test/compose exec -T db pg_restore \
+     --single-transaction --exit-on-error -U video_x -d video_x < /path/to/test.dump
+   ```
+
+4. 执行 `pnpm restore:test`。工具核对数据库和盘标识，从代码构建并注册只读服务，启动 test Compose，恢复 8280 的观看端静态资源，并检查 API 能用配对密钥访问宿主服务。日常可执行 `pnpm restore:test --check` 只做检查。启动后登录 [8280](http://localhost:8280/) 核对封面、收藏、续播，再实际播放并拖动进度。
+
+### 日常开发发布
+
+在仓库中修改代码后运行 `pnpm deploy:test`。API 和 Worker 共享本次构建的 test 镜像，观看端和管理端一同发布到 8280。上一次镜像配置保存在 `.runtime/environments/test/mounts.before-deploy.json`。数据库迁移单独执行。需要回退时，使用上次发布对应的源码与该镜像配置，再运行 `pnpm restore:test`。
+
+原 `video-x-viewer-check` 预览项目已并入 8280，演员和发现接口统一由 test API 提供。预览数据卷留存用于追溯。
+
 ## 迁移口径
 
 原影片、容器和分集逐条保留。影片和分集在确认文件身份、实际大小、修改时间、容器和视频轨道后绑定版本。父容器保留原有的分集关系。每份资料的原分类、简介、封面、剧照、演职员、系列、片商、标签、收藏和个人评分按来源关联迁入。缺失的原始文件及不能确认的容器留在异常清单。

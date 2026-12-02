@@ -15,6 +15,8 @@
     "check": "pnpm check:standards && pnpm typecheck && pnpm test && pnpm build && pnpm contracts:check",
     "db:local": "node tooling/local-db.mjs start",
     "db:stop": "node tooling/local-db.mjs stop",
+    "restore:test": "node tooling/restore-test.mjs",
+    "deploy:test": "node tooling/restore-test.mjs --deploy",
     "db:migrate": "pnpm --filter @video-x/server db:migrate",
     "account:create": "pnpm --filter @video-x/server account:create",
     "demo:seed": "pnpm --filter @video-x/server demo:seed",
