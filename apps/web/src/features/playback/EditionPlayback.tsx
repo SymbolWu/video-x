@@ -97,7 +97,7 @@ export function EditionPlayback({
         )}
         {edition?.availability === "present" && (
           <span className="detail-edition-state">
-            <i aria-hidden="true" /> 可播
+            <i aria-hidden="true" /> 已收录
           </span>
         )}
       </aside>

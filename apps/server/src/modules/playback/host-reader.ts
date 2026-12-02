@@ -1,0 +1,88 @@
+import Fastify from "fastify";
+import { timingSafeEqual } from "node:crypto";
+import { isAbsolute, normalize } from "node:path";
+import { AppError } from "../../platform/db.js";
+import {
+  openCheckedMedia,
+  playbackErrorHeader,
+  playbackMediaHeader,
+  videoMime,
+  type MediaSource,
+} from "./media-source.js";
+import { sendVideo } from "./video-response.js";
+
+export function createHostPlaybackReader(
+  roots: Record<string, string>,
+  token: string,
+) {
+  const allowed = new Map(Object.entries(roots));
+  const authorization = Buffer.from(`Bearer ${token}`);
+  if (
+    token.length < 32 ||
+    !allowed.size ||
+    [...allowed].some(
+      ([id, path]) =>
+        !isAbsolute(id) || !isAbsolute(path) || normalize(path) !== path,
+    )
+  )
+    throw Error("Invalid host playback reader configuration");
+  const app = Fastify({ exposeHeadRoutes: false });
+  app.route({
+    method: ["GET", "HEAD"],
+    url: "/media",
+    async handler(req, reply) {
+      const supplied = Buffer.from(req.headers.authorization ?? "");
+      if (
+        supplied.length !== authorization.length ||
+        !timingSafeEqual(supplied, authorization)
+      )
+        return reply.code(401).send();
+      const encoded = req.headers[playbackMediaHeader];
+      if (typeof encoded !== "string" || encoded.length > 4800)
+        return reply.code(400).send();
+      let file: MediaSource;
+      try {
+        file = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+        if (
+          typeof file?.mount_path !== "string" ||
+          typeof file.relative_path !== "string" ||
+          isAbsolute(file.relative_path) ||
+          file.relative_path
+            .split("/")
+            .some((part) => !part || part === "." || part === "..") ||
+          file.relative_path.includes("\\") ||
+          Buffer.byteLength(file.relative_path) > 2048 ||
+          typeof file.expected_marker !== "string" ||
+          !/^[0-9a-f-]{36}$/.test(file.expected_marker) ||
+          typeof file.size_bytes !== "string" ||
+          !/^\d+$/.test(file.size_bytes) ||
+          !Number.isSafeInteger(Number(file.size_bytes)) ||
+          typeof file.mtime_ns !== "string" ||
+          !/^-?\d+$/.test(file.mtime_ns) ||
+          !["mp4", "matroska"].includes(file.container_format)
+        )
+          return reply.code(400).send();
+      } catch {
+        return reply.code(400).send();
+      }
+      const root = allowed.get(file.mount_path);
+      if (!root) return reply.code(403).send();
+      reply.header("Cache-Control", "no-store");
+      try {
+        const opened = await openCheckedMedia(file, root);
+        return sendVideo(req, reply, {
+          file: opened,
+          size: Number(file.size_bytes),
+          mime: videoMime(file),
+        });
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        return reply
+          .code(error.statusCode)
+          .header(playbackErrorHeader, error.code)
+          .send();
+      }
+    },
+  });
+  return app;
+}

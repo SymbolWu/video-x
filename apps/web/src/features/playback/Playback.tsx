@@ -98,8 +98,9 @@ export function Playback({
           void refresh().catch(() => {});
         } else if (mounted.current) setMessage("");
       })
-      .catch(() => {
-        if (mounted.current) setMessage("观看进度待同步，恢复连接后重试。");
+      .catch((error: Error) => {
+        if (mounted.current && active.current?.sessionId === s.sessionId)
+          setMessage(error.message || "观看进度待同步，恢复连接后重试。");
       });
   }
   function closePlayer() {
@@ -114,7 +115,8 @@ export function Playback({
         if (mounted.current) return refresh();
       })
       .catch(() => {
-        if (mounted.current) setMessage("观看进度待同步");
+        if (mounted.current)
+          setMessage((current) => current || "观看进度待同步");
       });
   }
   useEffect(() => {
@@ -209,6 +211,32 @@ export function Playback({
     setReady(true);
     void v.play().catch(() => setMessage("点击播放继续。"));
   }
+  async function streamFailed(s: Session) {
+    positioned.current = false;
+    setReady(false);
+    const response = await fetch(s.streamUrl, {
+      method: "HEAD",
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => null);
+    if (!mounted.current || active.current?.sessionId !== s.sessionId) return;
+    const code = response?.headers.get("x-video-x-playback-error");
+    if (
+      code === "MEDIA_ROOT_OFFLINE" ||
+      code === "PLAYBACK_READER_UNAVAILABLE"
+    ) {
+      closePlayer();
+      setSession(undefined);
+      setMessage(
+        code === "MEDIA_ROOT_OFFLINE"
+          ? "媒体盘离线，重新挂载后可继续播放。"
+          : "媒体读取服务暂不可用，请重试。",
+      );
+      return;
+    }
+    setMessage(
+      "当前设备无法读取或解码这个视频，请检查文件或换用支持该编码的播放器。",
+    );
+  }
   return (
     <section className="work-player" aria-label="影片播放">
       {session ? (
@@ -275,12 +303,7 @@ export function Playback({
                 void refresh().catch(() => {});
               }
             }}
-            onError={() => {
-              positioned.current = false;
-              setMessage(
-                "当前设备无法读取或解码这个视频，请检查文件或换用支持该编码的播放器。",
-              );
-            }}
+            onError={() => void streamFailed(session)}
           />
         </ScreeningRoom>
       ) : (
@@ -301,14 +324,34 @@ export function Playback({
                   ? "重新播放"
                   : "播放"}
           </button>
-          {(plan?.mode === "resume" || !!message) && (
+          {plan?.mode === "resume" && (
             <button disabled={busy} onClick={() => void open("restart")}>
               从头播放
             </button>
           )}
         </div>
       )}
-      {message && !session && <small role="status">{message}</small>}
+      {message && !session && (
+        <div className="vx-toast playback-notice">
+          <span role="status">{message}</span>
+          {plan?.mode !== "resume" && message.includes("从头播放") && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void open("restart")}
+            >
+              从头播放
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="关闭播放提示"
+            onClick={() => setMessage("")}
+          >
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+      )}
     </section>
   );
 }

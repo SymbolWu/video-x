@@ -11,19 +11,29 @@ import {
   sql,
   type Transaction,
 } from "../../platform/db.js";
-import { rootMarker, openVideo } from "../imports/files.js";
-
 import { allowedRoot } from "../imports/layout.js";
+import {
+  PlaybackMedia,
+  fileUnavailable,
+  videoMime,
+  type MediaSource,
+} from "./media-source.js";
 type Viewer = { id: string; deviceId: string };
 type Reader = Pick<Transaction, "query">;
 type Request = Static<typeof PlaybackRequest>;
 type Plan = Static<typeof PlaybackPlan>;
-const unavailable = () =>
-  new AppError(
-    409,
-    "FILE_UNAVAILABLE",
-    "视频离线或文件已变更，请在录入工作台核对。",
-  );
+type SourceRow = MediaSource & {
+  edition: string;
+  part: string;
+  bound_content_revision: string;
+  content_revision: string;
+  duration_ms: string;
+  probe_status: string;
+  availability: string;
+  parts: number;
+  video_codec: string | null;
+  audio_codec: string | null;
+};
 const invalid = (msg: string) => new AppError(409, "PLAYBACK_CONFLICT", msg);
 
 async function source(
@@ -34,7 +44,7 @@ async function source(
   editionId?: string,
 ) {
   const [r] =
-    await tx.query(sql`SELECT e.id edition,p.id part,p.bound_content_revision,f.content_revision,f.relative_path,
+    await tx.query<SourceRow>(sql`SELECT e.id edition,p.id part,p.bound_content_revision,f.content_revision,f.relative_path,
  f.duration_ms,f.size_bytes,f.mtime_ns,f.probe_status,f.availability,f.container_format,r.mount_path,r.expected_marker,
  (SELECT count(*)::int FROM video_x.edition_parts WHERE edition_id=e.id) AS parts,
  (SELECT codec FROM video_x.media_streams WHERE file_id=f.id AND kind='video' ORDER BY stream_index LIMIT 1) video_codec,
@@ -52,28 +62,15 @@ async function source(
     r.probe_status !== "succeeded" ||
     r.bound_content_revision !== r.content_revision
   )
-    throw unavailable();
+    throw fileUnavailable();
   return r;
-}
-async function openChecked(r: Awaited<ReturnType<typeof source>>) {
-  try {
-    if ((await rootMarker(r.mount_path)) !== r.expected_marker)
-      throw unavailable();
-    const opened = await openVideo(r.mount_path, r.relative_path);
-    if (opened.size !== r.size_bytes || opened.mtime !== r.mtime_ns) {
-      await opened.file.close();
-      throw unavailable();
-    }
-    return opened.file;
-  } catch {
-    throw unavailable();
-  }
 }
 
 export class Playback {
   constructor(
     private db: Database,
     private root: string,
+    private media: PlaybackMedia,
   ) {}
   async plan(tx: Reader, profile: string, input: Request): Promise<Plan> {
     const [resume] = !input.editionId
@@ -88,8 +85,7 @@ export class Playback {
       undefined,
       input.editionId ?? resume?.id,
     );
-    const handle = await openChecked(r);
-    await handle.close();
+    await this.media.check(r);
     const [progress] = await tx.query(
       sql`SELECT part_id,position_ms,completed_at FROM video_x.playback_progress WHERE profile_id=${profile} AND edition_id=${r.edition}`,
     );
@@ -113,7 +109,7 @@ export class Playback {
       positionMs: mode === "resume" ? Number(progress!.position_ms) : 0,
       durationMs: Number(r.duration_ms),
       completed: Boolean(progress?.completed_at),
-      mime: r.container_format === "mp4" ? "video/mp4" : "video/x-matroska",
+      mime: videoMime(r),
       videoCodec: r.video_codec,
       audioCodec: r.audio_codec,
     };
@@ -142,7 +138,7 @@ export class Playback {
         intent: same ? "restart" : input.intent,
       });
       if (same) {
-        if (same.start_part_id !== plan.partId) throw unavailable();
+        if (same.start_part_id !== plan.partId) throw fileUnavailable();
         plan.mode = same.start_mode;
         plan.positionMs = Number(same.start_position_ms);
       } else {
@@ -169,15 +165,10 @@ export class Playback {
     if (!s) throw new AppError(404, "NO_SESSION", "找不到当前设备的播放会话。");
     return s;
   }
-  async stream(viewer: Viewer, id: string) {
+  async streamSource(viewer: Viewer, id: string) {
     const s = await this.session(this.db, viewer, id);
     if (s.ended_at) throw invalid("播放会话已结束。");
-    const r = await source(this.db, this.root, s.media_id, s.start_part_id);
-    return {
-      file: await openChecked(r),
-      size: Number(r.size_bytes),
-      mime: r.container_format === "mp4" ? "video/mp4" : "video/x-matroska",
-    };
+    return source(this.db, this.root, s.media_id, s.start_part_id);
   }
   async event(viewer: Viewer, id: string, evt: Static<typeof PlaybackEvent>) {
     return this.db.transaction(async (tx) => {
@@ -217,8 +208,7 @@ export class Playback {
       )
         throw invalid("播放器未定位到指定断点，已保留原进度。");
       const r = await source(tx, this.root, s.media_id, s.start_part_id);
-      const opened = await openChecked(r);
-      await opened.close();
+      await this.media.check(r);
       if (
         evt.positionMs > Number(r.duration_ms) ||
         (evt.kind === "ended" &&

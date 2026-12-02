@@ -418,3 +418,23 @@
 .vx-design .vx-play-launch .work-player > .actions {
   display: none;
 }
+
+.vx-design .playback-notice {
+  position: fixed;
+  inset: auto 16px max(16px, env(safe-area-inset-bottom)) auto;
+  transform: none;
+  max-width: min(440px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vx-design .playback-notice button {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  padding-inline: 5px;
+  border-radius: 6px;
+}
+.vx-design .playback-notice button:hover {
+  background: var(--raised);
+}

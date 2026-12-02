@@ -1,10 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import type { Static } from "@sinclair/typebox";
 import * as C from "@video-x/contracts";
-import type { Database } from "../../platform/db.js";
+import { AppError, type Database } from "../../platform/db.js";
 import { Playback } from "./service.js";
-
-import { sendVideo } from "./video-response.js";
+import { PlaybackMedia, playbackErrorHeader } from "./media-source.js";
 
 export function registerPlayback(
   app: FastifyInstance,
@@ -12,7 +11,8 @@ export function registerPlayback(
   root: string,
   auth: { security: Record<string, string[]>[] },
 ) {
-  const playback = new Playback(db, root);
+  const media = new PlaybackMedia();
+  const playback = new Playback(db, root, media);
   const schema = (
     operationId: string,
     result: Parameters<typeof C.T.Ref>[0],
@@ -72,11 +72,14 @@ export function registerPlayback(
     url: "/api/playback/sessions/:id/stream",
     schema: { hide: true, params: C.IdParams },
     handler: async (req, reply) => {
-      const { file, size, mime } = await playback.stream(
-        req.viewer,
-        req.params.id,
-      );
-      return sendVideo(req, reply, { file, size, mime });
+      const source = await playback.streamSource(req.viewer, req.params.id);
+      try {
+        return await media.send(req, reply, source);
+      } catch (error) {
+        if (error instanceof AppError)
+          reply.header(playbackErrorHeader, error.code);
+        throw error;
+      }
     },
   });
 }

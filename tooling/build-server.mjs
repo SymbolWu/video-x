@@ -3,9 +3,15 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 await build({
   absWorkingDir: root,
-  entryPoints: ["http", "worker", "migrate", "account", "seed", "openapi"].map(
-    (x) => "apps/server/src/entrypoints/" + x + ".ts",
-  ),
+  entryPoints: [
+    "http",
+    "worker",
+    "migrate",
+    "account",
+    "seed",
+    "openapi",
+    "playback-reader",
+  ].map((x) => "apps/server/src/entrypoints/" + x + ".ts"),
   outdir: "apps/server/dist/entrypoints",
   bundle: true,
   platform: "node",

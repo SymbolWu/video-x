@@ -48,9 +48,19 @@
 ## 影片盘离线的排查
 
 1. 在 Mac 上确认卷已按原名挂载，并能读取该卷原有的 `.video-x-root`。卷尚未挂载时先检查线缆、供电、硬盘盒和磁盘工具里的状态。
-2. Mac 能读卷标识时，检查 Docker Desktop 的文件共享路径是否覆盖两个卷。若应用容器报 `EBADF`，且新建的只读探测容器也无法挂载，先恢复 Docker Desktop 的文件共享，再核对 test、生产 API 和 Worker 的盘标识。重启 Docker Desktop 会短暂中断同一个守护进程里的所有项目，操作前检查整理任务。
+2. Mac 能读卷标识时，检查 Docker Desktop 的文件共享路径是否覆盖两个卷，再新建一个只读容器尝试读同一卷标识。如果原容器报 `EBADF` 或 `ENOTDIR`、新容器也挂不上，故障在 Docker Desktop 文件共享层。再次重建应用容器也会使用同一文件共享层。需要恢复共享时，先检查整理任务。重启 Docker Desktop 会短暂中断同一个守护进程里的所有项目。
 3. 新探测容器可读且只有原应用容器的挂载失效时，等整理任务完成后重建对应环境的 API 和 Worker，再重启该环境网关，让代理重新解析 API 地址。保留数据库卷和原盘标识。
 4. 长时间运行时，检查 macOS 的接电休眠与硬盘空闲休眠设置。显示器熄屏、主机休眠、硬盘盒自行休眠和容器挂载异常需要分别确认。
+
+2026-12-01 在本机 Docker Desktop 4.99.0 的 VirtioFS 下，用独立 APFS 镜像复现了外接卷重挂后的共享故障。Mac 重新挂载后可读取原标识，原容器仍报 `ENOTDIR`，新容器绑定也报 `operation not permitted`。同样的样片改由 macOS 回环服务用每次请求重新打开文件的方式提供，容器通过 `host.docker.internal` 请求字节范围，摘盘前返回 `206`，摘盘期间返回 `503`，重挂后同一容器和宿主进程恢复返回 `206`。这是播放读取的隔离验证，仍需接入鉴权、播放会话和部署后再验收实际影片。整理流程涉及写入，需要单独验证。
+
+### test 播放的宿主机只读服务
+
+当前 test 部署使用 `com.video-x.test-playback-reader` 登录启动项。服务监听 `127.0.0.1:5276`，test API 通过 `host.docker.internal` 连接。`.runtime/environments/test/playback-reader/active-host.json` 保存磁盘路径与服务密钥，`api.env` 保存对应的 API 配置，两个文件仅当前用户可读。test 的 `mounts.json` 加载该环境文件和专用 API 镜像，Worker 与管理端文件操作沿用 Compose 挂载。
+
+- 更新宿主机程序前从仓库根目录运行 `pnpm --filter @video-x/server build`，将生成的 `apps/server/dist/entrypoints/playback-reader.js` 安装为 `.runtime/environments/test/playback-reader/playback-reader.mjs`，再运行 `launchctl kickstart -k gui/$(id -u)/com.video-x.test-playback-reader`。`host.json` 记录直读原盘的配置。
+- 如需回退 test API，配置备份位于 `.runtime/environments/test/playback-reader/mounts.before.json`。恢复备份后使用 test 的 `compose up -d --no-deps --no-build api` 重建 API，并重载 8280 的 Nginx 代理。可用 `launchctl bootout gui/$(id -u)/com.video-x.test-playback-reader` 卸载宿主机进程。
+- 2026-12-01 从 8281 实播 test 库的目标影片，验证 1080p、拖动保存断点、离线提示和挂载恢复后按原断点续播。故障注入仅对 test 的 APFS 镜像入口生效，影片字节来自现有硬盘。Docker 和生产容器在验收时保持运行。
 
 ## 迁移口径
 

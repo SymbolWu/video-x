@@ -22,6 +22,11 @@ export function flush(key: string): Promise<string> {
               body: item,
             });
       if (!res.response.ok) {
+        if (
+          res.error?.code === "MEDIA_ROOT_OFFLINE" ||
+          res.error?.code === "PLAYBACK_READER_UNAVAILABLE"
+        )
+          throw Error(res.error.message);
         if ([400, 404, 409].includes(res.response.status)) {
           localStorage.removeItem(key);
           return "invalid";
