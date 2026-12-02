@@ -23,7 +23,11 @@ import {
 } from "../../platform/db.js";
 import type { SQL } from "drizzle-orm";
 import { replaceDictionaryLinks } from "./dictionary.js";
-import { chineseSubtitlesFilter, resolutionFilter } from "./media-filters.js";
+import {
+  chineseSubtitlesFilter,
+  defaultEditionHeight,
+  resolutionFilter,
+} from "./media-filters.js";
 const live = sql`m.archived_at IS NULL AND m.published_at IS NOT NULL`;
 const textQuery = (q: string) => "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
 function categoryScope(column: SQL, id: string | undefined) {
@@ -48,7 +52,11 @@ const stateJoin = (profileId: string) =>
   sql`LEFT JOIN video_x.user_media_state u ON u.media_id=m.id AND u.profile_id=${profileId}`;
 const resume = sql`(SELECT pp.position_ms FROM video_x.playback_progress pp JOIN video_x.editions ed ON ed.id=pp.edition_id AND ed.archived_at IS NULL JOIN video_x.edition_parts part ON part.id=pp.part_id JOIN video_x.media_files mf ON mf.id=part.file_id AND mf.availability='present' AND mf.probe_status='succeeded' AND mf.content_revision=part.bound_content_revision WHERE pp.profile_id=u.profile_id AND pp.edition_id=u.resume_edition_id AND pp.completed_at IS NULL AND pp.position_ms>0 LIMIT 1)`;
 const mediaSelect = (profileId: string) =>
-  sql`SELECT ${poster("poster")} AS "posterId",${poster("backdrop")} AS "backdropId",${resume}::float8 AS "resumeMs",COALESCE((SELECT SUM(mf.duration_ms) FROM video_x.editions e JOIN video_x.edition_parts ep ON ep.edition_id=e.id JOIN video_x.media_files mf ON mf.id=ep.file_id WHERE e.media_id=m.id AND e.is_default AND e.archived_at IS NULL),m.declared_runtime_ms)::float8 AS "durationMs",m.id,m.title,m.summary,m.kind,m.episode_number AS "episodeNumber",m.release_year AS "releaseYear",m.primary_category_id AS "categoryId",c.name AS "categoryName",m.supports_chinese AS "supportsChinese",m.created_at::text AS "createdAt",m.revision::int,COALESCE(u.is_favorite,false) AS "isFavorite",u.rating,u.watched_at::text AS "watchedAt",COALESCE(u.revision,0)::int AS "stateRevision" FROM video_x.media_items m JOIN video_x.categories c ON c.id=m.primary_category_id LEFT JOIN video_x.user_media_state u ON u.media_id=m.id AND u.profile_id=${profileId}`;
+  sql`SELECT ${poster("poster")} AS "posterId",${poster("backdrop")} AS "backdropId",
+    ${resume}::float8 AS "resumeMs",${defaultEditionHeight} AS "defaultEditionHeight",
+    COALESCE((SELECT SUM(mf.duration_ms) FROM video_x.editions e JOIN video_x.edition_parts ep ON ep.edition_id=e.id JOIN video_x.media_files mf ON mf.id=ep.file_id WHERE e.media_id=m.id AND e.is_default AND e.archived_at IS NULL),m.declared_runtime_ms)::float8 AS "durationMs",
+    m.id,m.title,m.summary,m.kind,m.episode_number AS "episodeNumber",m.release_year AS "releaseYear",m.primary_category_id AS "categoryId",c.name AS "categoryName",m.supports_chinese AS "supportsChinese",m.created_at::text AS "createdAt",m.revision::int,COALESCE(u.is_favorite,false) AS "isFavorite",u.rating,u.watched_at::text AS "watchedAt",COALESCE(u.revision,0)::int AS "stateRevision"
+    FROM video_x.media_items m JOIN video_x.categories c ON c.id=m.primary_category_id LEFT JOIN video_x.user_media_state u ON u.media_id=m.id AND u.profile_id=${profileId}`;
 const personSelect = (profileId: string) =>
   sql`SELECT p.portrait_asset_id AS "portraitId",p.id,p.full_name AS "fullName",p.detailed_name AS "detailedName",p.gender,p.primary_category_id AS "categoryId",c.name AS "categoryName",p.revision::int,COALESCE(u.is_favorite,false) AS "isFavorite",(SELECT count(DISTINCT cr.media_id)::int FROM video_x.credits cr JOIN video_x.media_items m ON m.id=cr.media_id WHERE cr.person_id=p.id AND cr.job='actor' AND ${live}) AS "workCount" FROM video_x.people p JOIN video_x.categories c ON c.id=p.primary_category_id LEFT JOIN video_x.user_person_state u ON u.person_id=p.id AND u.profile_id=${profileId}`;
 const franchiseSelect = sql`SELECT ARRAY(SELECT mi.asset_id FROM video_x.franchise_items fi JOIN video_x.media_images mi ON mi.media_id=fi.media_id AND mi.purpose='poster' AND mi.position=1 WHERE fi.franchise_id=f.id ORDER BY fi.position LIMIT 3) AS "coverIds",f.cover_asset_id AS "coverId",f.id,f.name,f.description,f.primary_category_id AS "categoryId",c.name AS "categoryName",f.revision::int,(SELECT count(*)::int FROM video_x.franchise_items fi JOIN video_x.media_items m ON m.id=fi.media_id WHERE fi.franchise_id=f.id AND ${live}) AS "workCount" FROM video_x.franchises f JOIN video_x.categories c ON c.id=f.primary_category_id`;

@@ -52,6 +52,7 @@ import com.squareup.moshi.JsonClass
  * @param backdropId
  * @param durationMs
  * @param resumeMs
+ * @param defaultEditionHeight
  */
 
 
@@ -127,7 +128,10 @@ data class ManagementMedia (
     val durationMs: kotlin.Long? = null,
 
     @Json(name = "resumeMs")
-    val resumeMs: kotlin.Long? = null
+    val resumeMs: kotlin.Long? = null,
+
+    @Json(name = "defaultEditionHeight")
+    val defaultEditionHeight: kotlin.Int? = null
 
 ) {
 

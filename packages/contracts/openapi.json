@@ -2586,6 +2586,11 @@
             "type": "integer",
             "nullable": true
           },
+          "defaultEditionHeight": {
+            "minimum": 1,
+            "type": "integer",
+            "nullable": true
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -2749,6 +2754,11 @@
           },
           "resumeMs": {
             "format": "int64",
+            "type": "integer",
+            "nullable": true
+          },
+          "defaultEditionHeight": {
+            "minimum": 1,
             "type": "integer",
             "nullable": true
           },
@@ -3148,6 +3158,11 @@
           },
           "resumeMs": {
             "format": "int64",
+            "type": "integer",
+            "nullable": true
+          },
+          "defaultEditionHeight": {
+            "minimum": 1,
             "type": "integer",
             "nullable": true
           },

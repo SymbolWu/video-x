@@ -1485,6 +1485,7 @@ export interface components {
             durationMs?: number | null;
             /** Format: int64 */
             resumeMs?: number | null;
+            defaultEditionHeight?: number | null;
             /** Format: uuid */
             id: string;
             title: string;
@@ -1526,6 +1527,7 @@ export interface components {
             durationMs?: number | null;
             /** Format: int64 */
             resumeMs?: number | null;
+            defaultEditionHeight?: number | null;
             /** Format: uuid */
             id: string;
             title: string;
@@ -1615,6 +1617,7 @@ export interface components {
             durationMs?: number | null;
             /** Format: int64 */
             resumeMs?: number | null;
+            defaultEditionHeight?: number | null;
             /** Format: uuid */
             id: string;
             title: string;

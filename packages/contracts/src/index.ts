@@ -174,6 +174,7 @@ export const Media = obj("Media", {
   backdropId: T.Optional(nullable(id())),
   durationMs: T.Optional(nullable(T.Integer({ format: "int64" }))),
   resumeMs: T.Optional(nullable(T.Integer({ format: "int64" }))),
+  defaultEditionHeight: T.Optional(nullable(T.Integer({ minimum: 1 }))),
 
   id: id(),
   title: T.String(),

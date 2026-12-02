@@ -10,7 +10,7 @@ const resolutionBands = {
   below360p: [0, 360],
 } as const;
 
-const defaultEditionHeight = sql`(
+export const defaultEditionHeight = sql`(
   SELECT CASE WHEN count(*) = count(video.height) THEN min(video.height) END
   FROM video_x.editions edition
   JOIN video_x.edition_parts part ON part.edition_id = edition.id

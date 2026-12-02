@@ -1,5 +1,6 @@
 import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
+import type { MediaDto } from "@video-x/contracts";
 import { randomUUID, randomBytes } from "node:crypto";
 import pg from "pg";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -2393,6 +2394,30 @@ test("management filters use the default edition and apply before pagination", a
   assert.equal(
     (await request("GET", "/api/manage/media?resolution=999p")).statusCode,
     400,
+  );
+
+  const noDefault = await addFilm("未设默认版", 2025, true);
+  await addEdition(noDefault, false, [720]);
+  const viewer = await request(
+    "GET",
+    "/api/media?q=" +
+      encodeURIComponent("筛选验收") +
+      "&sort=year&direction=asc",
+  );
+  assert.equal(viewer.statusCode, 200, viewer.body);
+  assert.deepEqual(
+    viewer.json<{ items: MediaDto[] }>().items.map((film) => ({
+      id: film.id,
+      supportsChinese: film.supportsChinese,
+      defaultEditionHeight: film.defaultEditionHeight,
+    })),
+    [
+      { id: mixed, supportsChinese: true, defaultEditionHeight: 1080 },
+      { id: second, supportsChinese: true, defaultEditionHeight: 1080 },
+      { id: noChinese, supportsChinese: false, defaultEditionHeight: 2160 },
+      { id: incomplete, supportsChinese: null, defaultEditionHeight: null },
+      { id: noDefault, supportsChinese: true, defaultEditionHeight: null },
+    ],
   );
 });
 
