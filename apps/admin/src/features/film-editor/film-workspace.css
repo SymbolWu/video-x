@@ -1,23 +1,23 @@
 .film-editor,
 .dialog:has(:is(.relation-picker, .film-image-preview, .edition-restore)) {
   --editor-bg: var(--bg);
-  --editor-surface: #191b21;
-  --editor-raised: #27282e;
-  --editor-line: #303137;
-  --editor-control: #18191e;
-  --editor-control-line: #3b3c45;
+  --editor-surface: var(--panel);
+  --editor-raised: var(--raised);
+  --editor-line: var(--line);
+  --editor-control: var(--admin-input);
+  --editor-control-line: var(--glass-line);
   --editor-accent: var(--accent);
   --editor-muted: var(--muted);
-  --editor-positive: #a4d2bb;
-  --editor-attention: #e4c48c;
-  --editor-error: #ffaea4;
+  --editor-positive: var(--admin-success);
+  --editor-attention: var(--admin-warning);
+  --editor-error: var(--danger);
 }
 .film-editor {
   --editor-width: 1064px;
   max-width: var(--editor-width);
   margin-inline: auto;
   min-width: 0;
-  color: #efeef0;
+  color: var(--text);
 }
 .film-editor :where(h1, h2, p) {
   margin: 0;
@@ -36,8 +36,8 @@
 .editor-heading {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin: 15px 0 17px;
+  gap: 12px;
+  margin: 4px 0 12px;
   min-width: 0;
 }
 .editor-identity-art,
@@ -54,8 +54,8 @@
   overflow: hidden;
 }
 .editor-identity-art {
-  width: 44px;
-  height: 62px;
+  width: 36px;
+  height: 54px;
   border: 1px solid var(--editor-line);
 }
 .editor-identity-art img,
@@ -72,7 +72,7 @@
   min-width: 0;
 }
 .editor-heading h1 {
-  font-size: clamp(20px, 2vw, 26px);
+  font-size: var(--admin-title);
   margin: 0;
   line-height: 1.35;
   font-weight: 680;
@@ -93,20 +93,20 @@
 }
 .editor-sections {
   display: flex;
-  gap: clamp(12px, 2vw, 24px);
+  gap: 8px;
   overflow-x: auto;
   scrollbar-width: thin;
   border-bottom: 1px solid var(--editor-line);
 }
 .film-editor .editor-sections button {
-  min-height: 41px;
+  min-height: 36px;
   padding: 6px 2px 9px;
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: transparent;
   color: var(--editor-muted);
-  font-size: 14px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .film-editor .editor-sections button:hover:not(:disabled) {
@@ -124,16 +124,21 @@
 .film-editor .wb-panel {
   min-width: 0;
   min-height: 0;
-  background: transparent;
-  border: 0;
-  padding: 24px 0 90px;
+  margin: 12px 0 72px;
+  padding: 12px;
+  border: 1px solid var(--editor-line);
+  border-radius: var(--admin-radius);
+  background: var(--editor-surface);
   overflow-wrap: anywhere;
 }
 .editor-form,
 .editor-relations,
 .editor-episode-list {
   display: grid;
-  gap: 19px;
+  gap: 12px;
+}
+.editor-relations,
+.editor-episode-list {
   max-width: 808px;
 }
 .editor-form-row {
@@ -156,7 +161,7 @@
   min-width: 0;
   margin: 0;
   border: 1px solid var(--editor-control-line);
-  border-radius: 6px;
+  border-radius: var(--admin-control-radius);
   background: var(--editor-control);
   box-shadow: none;
   font-size: 14px;
@@ -276,8 +281,8 @@
   inset: auto 0 0 var(--vx-rail-width);
   border-top: 1px solid var(--editor-line);
   background: var(--glass-overlay);
-  backdrop-filter: var(--glass-blur);
-  padding: 0 24px env(safe-area-inset-bottom);
+  backdrop-filter: var(--admin-chrome-blur);
+  padding: 0 var(--admin-content-inset) env(safe-area-inset-bottom);
 }
 .editor-save-inner {
   min-height: 62px;
@@ -691,7 +696,7 @@ a.editor-row-name:hover,
 }
 
 .editor-heading {
-  padding-block: 9px;
+  padding-block: 4px;
 }
 .editor-heading img {
   border: 1px solid var(--glass-line);
@@ -699,8 +704,9 @@ a.editor-row-name:hover,
 .film-editor .editor-sections {
   padding-inline: 9px;
   border: 1px solid var(--editor-line);
-  border-radius: 8px;
-  background: var(--editor-surface);
+  border-radius: var(--admin-control-radius);
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
 }
 .film-editor .editor-sections button {
   padding-inline: 8px;

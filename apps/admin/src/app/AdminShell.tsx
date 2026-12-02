@@ -73,10 +73,15 @@ export function AdminShell({
     : "/";
   return (
     <div className="vx-admin">
+      <div className="vx-aurora" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
       <aside className="vx-rail">
-        <div className="vx-logo">
-          video<span>—x</span>
-        </div>
+        <a className="vx-logo" href={"#" + routes.intake}>
+          video<b>—</b>x<span>ADMIN</span>
+        </a>
         <nav aria-label="管理导航">
           {sections.map((section) => (
             <section key={section.name}>
@@ -96,7 +101,7 @@ export function AdminShell({
           ))}
         </nav>
         <footer>
-          <b>VX</b>
+          <span className="vx-rail-mark">VX</span>
           <span>
             个人媒体库<small>本地管理</small>
           </span>

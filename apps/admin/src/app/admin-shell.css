@@ -1,16 +1,100 @@
 html {
   scrollbar-gutter: stable;
 }
-/* A standalone Radix select keeps the page scrollbar. Nested dialog locks stay active. */
-body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
+/* Keep the reserved scrollbar gutter while standalone selects hand off the scroll lock. */
+body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   overflow: visible !important;
   margin-right: 0 !important;
+  padding-right: 0 !important;
 }
 .vx-admin {
   --vx-rail-width: 184px;
+  --admin-rose: 255 112 150;
+  --admin-rose-text: #ffa0b8;
+  --admin-shell-border: rgb(255 255 255 / 7%);
   min-height: 100dvh;
-  background: var(--bg);
+  isolation: isolate;
   color: var(--text);
+}
+.vx-admin::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(1200px 800px at 8% -12%, #1a1220, transparent 58%),
+    radial-gradient(1000px 700px at 92% -6%, #101a2b, transparent 55%),
+    radial-gradient(900px 600px at 50% 115%, #141018, transparent 60%),
+    linear-gradient(180deg, #090a0e, #06070a 60%, #05060a);
+}
+.vx-aurora {
+  position: fixed;
+  inset: -18% -6% -10%;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  filter: blur(46px) saturate(120%);
+  opacity: 0.42;
+}
+.vx-aurora span {
+  position: absolute;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+}
+.vx-aurora span:nth-child(1) {
+  width: 46vw;
+  height: 46vw;
+  left: 4%;
+  top: 2%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--admin-rose) / 26%),
+    transparent 62%
+  );
+}
+.vx-aurora span:nth-child(2) {
+  width: 38vw;
+  height: 38vw;
+  right: 6%;
+  top: 18%;
+  background: radial-gradient(circle, rgb(142 166 255 / 22%), transparent 64%);
+}
+.vx-aurora span:nth-child(3) {
+  width: 34vw;
+  height: 34vw;
+  left: 34%;
+  bottom: -8%;
+  background: radial-gradient(circle, rgb(243 181 122 / 14%), transparent 66%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vx-aurora span:nth-child(1) {
+    animation: vx-drift-rose 34s cubic-bezier(0.22, 1, 0.36, 1) infinite
+      alternate;
+  }
+  .vx-aurora span:nth-child(2) {
+    animation: vx-drift-blue 42s cubic-bezier(0.22, 1, 0.36, 1) infinite
+      alternate;
+  }
+  .vx-aurora span:nth-child(3) {
+    animation: vx-drift-amber 50s cubic-bezier(0.22, 1, 0.36, 1) infinite
+      alternate;
+  }
+}
+@keyframes vx-drift-rose {
+  to {
+    transform: translate(6%, 8%) scale(1.12);
+  }
+}
+@keyframes vx-drift-blue {
+  to {
+    transform: translate(-8%, 6%) scale(0.94);
+  }
+}
+@keyframes vx-drift-amber {
+  to {
+    transform: translate(4%, -6%) scale(1.08);
+  }
 }
 .vx-rail {
   position: fixed;
@@ -19,100 +103,169 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
   display: flex;
   flex-direction: column;
   z-index: 10;
-  background: #111216;
-  border-right: 1px solid #302d33;
-  padding: 0 15px 13px;
+  overflow: hidden;
+  padding: 12px 10px 10px;
+  border-right: 1px solid var(--admin-shell-border);
+  background-color: rgb(13 15 20 / 72%);
+  backdrop-filter: var(--admin-chrome-blur);
+  font-family:
+    Inter,
+    "SF Pro Text",
+    -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.vx-rail::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 180px;
+  background: radial-gradient(
+    120% 100% at 10% 0%,
+    rgb(var(--admin-rose) / 14%),
+    transparent 70%
+  );
+  pointer-events: none;
 }
 .vx-logo {
-  font:
-    750 28px/1 -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
-  letter-spacing: -2.2px;
-  padding: 16px 10px 18px;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 4px 6px 14px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.vx-logo b {
+  color: rgb(var(--admin-rose));
 }
 .vx-logo span {
-  color: var(--accent);
+  margin-left: 6px;
+  color: #7b8494;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
 }
 .vx-rail nav {
-  overflow: auto;
-  flex: 1;
-  min-height: 0;
+  display: grid;
+  gap: 14px;
+  overflow-y: auto;
+  padding-bottom: 8px;
   scrollbar-width: thin;
 }
-.vx-rail nav section {
-  margin: 12px 0 16px;
-}
 .vx-rail nav p {
-  padding: 0 12px;
-  margin: 0 0 6px;
-  color: #928a97;
-  font-size: 11px;
-  letter-spacing: 0.045em;
+  padding: 0 8px 5px;
+  margin: 0;
+  color: #7b8494;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
 }
 .vx-rail nav a {
   display: flex;
-  gap: 11px;
   align-items: center;
   position: relative;
-  padding: 0 10px;
-  min-height: 34px;
-  border-radius: 0;
-  color: #b9b9c0;
-  font-size: 13px;
-  line-height: 1.4;
-  margin: 0;
+  gap: 9px;
+  height: 31px;
+  padding: 0 8px;
+  border-radius: 9px;
+  color: var(--admin-secondary);
+  font-size: 12px;
+  transition:
+    color 120ms,
+    background 120ms;
 }
 .vx-rail nav a:hover {
-  background: #191a1d;
+  color: var(--text);
+  background: rgb(255 255 255 / 4.5%);
 }
-.vx-rail nav a[aria-current] {
-  color: #faf8fa;
-  font-weight: 600;
+.vx-rail nav a[aria-current="page"] {
+  color: var(--text);
+  background: linear-gradient(
+    90deg,
+    rgb(var(--admin-rose) / 18%),
+    rgb(var(--admin-rose) / 4%)
+  );
+  box-shadow: inset 0 0 0 1px rgb(var(--admin-rose) / 22%);
 }
-.vx-rail nav a[aria-current]::before {
+.vx-rail nav a[aria-current="page"]::before {
   content: "";
   position: absolute;
-  inset: 9px auto 9px 0;
+  inset: 7px auto 7px -10px;
   width: 2px;
-  background: var(--accent);
+  border-radius: 2px;
+  background: rgb(var(--admin-rose));
+  box-shadow: 0 0 10px rgb(var(--admin-rose));
+}
+.vx-rail a:focus-visible {
+  outline-offset: -2px;
 }
 .vx-admin svg.icon {
   flex: none;
 }
 .vx-rail nav svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.55;
+  color: var(--admin-secondary);
+}
+.vx-rail nav a[aria-current="page"] svg {
+  color: var(--admin-rose-text);
 }
 .vx-rail nav small {
-  margin-left: auto;
-  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 16px;
   padding: 0 5px;
-  background: transparent;
-  color: var(--accent);
-  font-weight: 600;
+  margin-left: auto;
+  border: 1px solid rgb(var(--admin-rose) / 28%);
+  border-radius: 5px;
+  background: rgb(var(--admin-rose) / 16%);
+  color: var(--admin-rose-text);
+  font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 9.5px;
 }
 .vx-rail footer {
   display: flex;
   align-items: center;
-  gap: 10px;
-  border-top: 1px solid #302d33;
-  padding: 14px 5px 0;
-  color: #c3bcc8;
-  font-size: 12px;
+  gap: 9px;
+  margin-top: auto;
+  padding: 9px;
+  border-top: 1px solid var(--admin-shell-border);
 }
-.vx-rail footer b {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-radius: 50%;
+.vx-rail footer span {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.vx-rail footer .vx-rail-mark {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 31px;
-  height: 31px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: linear-gradient(150deg, #ff9db5, #7b6bff);
+  color: #2a0b14;
+  font-size: 10px;
+  font-weight: 800;
 }
 .vx-rail footer small {
   display: block;
-  color: #9a929e;
+  color: #7b8494;
+  font-size: 9.5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-rail nav a {
+    transition: none;
+  }
 }
 .vx-area {
   margin-left: var(--vx-rail-width);
@@ -124,14 +277,14 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
   z-index: 8;
   height: 46px;
   box-sizing: border-box;
-  border-bottom: 1px solid #302d33;
-  padding-inline: 24px;
+  border-bottom: 1px solid var(--admin-shell-border);
+  padding-inline: var(--admin-content-inset);
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  background: var(--glass-overlay);
-  backdrop-filter: var(--glass-blur);
+  background: rgb(10 12 16 / 66%);
+  backdrop-filter: var(--admin-chrome-blur);
 }
 .vx-toolbar div,
 .vx-toolbar a {
@@ -145,7 +298,7 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
 }
 .vx-toolbar span,
 .vx-toolbar i {
-  color: #9c94a1;
+  color: var(--admin-secondary);
 }
 .vx-toolbar i {
   font-style: normal;
@@ -155,18 +308,16 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
 }
 .vx-toolbar a,
 .vx-toolbar button {
-  color: #d2c6d1;
-  padding: 6px 10px;
-  border: 1px solid #37323b;
-  border-radius: 7px;
-  background: transparent;
+  color: var(--text);
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--admin-control-radius);
+  background: var(--admin-button);
   font-size: 12px;
   line-height: 18px;
 }
 .vx-content {
-  padding: 18px 24px 30px;
-  max-width: 1740px;
-  margin: auto;
+  padding: 16px var(--admin-content-inset) 40px;
   min-width: 0;
 }
 .intake-layout,
@@ -174,23 +325,22 @@ body[data-scroll-locked="1"]:has(.select-content[data-state="open"]) {
 body:has(.intake-layout) .dialog-backdrop {
   --studio-rose: var(--accent);
   --primary: var(--accent);
-  --paper: #1c1c20;
-  --bg: #151518;
-  --line: #303137;
-  --muted: #ada9b2;
-  --text: #efeef0;
+  --paper: var(--panel);
 }
 .vx-inbox-path {
   color: #c2b0bb;
   font-size: 12px;
 }
 @media (max-width: 730px) {
+  .vx-admin {
+    --admin-content-inset: 12px;
+  }
   .vx-rail {
     position: static;
     width: auto;
-    padding: 7px 12px;
+    padding: 7px var(--admin-content-inset);
     border: 0;
-    border-bottom: 1px solid #302d33;
+    border-bottom: 1px solid var(--line);
   }
   .vx-logo {
     padding: 5px 9px;
@@ -206,6 +356,8 @@ body:has(.intake-layout) .dialog-backdrop {
     flex: none;
   }
   .vx-rail nav {
+    gap: 4px;
+    padding-bottom: 0;
     overflow-x: auto;
   }
   .vx-rail nav section {
@@ -220,24 +372,10 @@ body:has(.intake-layout) .dialog-backdrop {
   .vx-toolbar {
     height: 48px;
   }
-  .vx-content {
-    padding: 16px;
-  }
 }
 
-.vx-rail nav a {
-  min-height: 36px;
-  border-radius: 7px;
-  padding-inline: 11px;
-}
-.vx-rail nav a[aria-current="page"] {
-  background: var(--accent-soft);
-}
-.vx-rail nav a[aria-current="page"] svg {
-  color: var(--accent);
-}
 .vx-toolbar a:hover,
 .vx-toolbar button:hover {
   border-color: var(--glass-line);
-  background: var(--raised);
+  background: var(--admin-button-hover);
 }

@@ -3,7 +3,7 @@
   --sys-muted: #aaa7b1;
   max-width: 1360px;
   margin: 0 auto;
-  color: #e8e6ea;
+  color: var(--text);
 }
 .sys-page header,
 .sys-space > div,
@@ -14,10 +14,10 @@
   gap: 16px;
 }
 .sys-page header {
-  margin: 0 0 24px;
+  margin: 0 0 12px;
 }
 .sys-page h1 {
-  font-size: clamp(26px, 3vw, 34px);
+  font-size: var(--admin-title);
   letter-spacing: -0.03em;
   margin: 0;
 }
@@ -52,7 +52,7 @@
   min-width: 0;
 }
 .sys-card h2 {
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 620;
   margin: 0 0 14px;
 }
@@ -60,7 +60,7 @@
   grid-column: 1/-1;
 }
 .sys-line {
-  padding: 15px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--sys-line);
 }
 .sys-line:last-child {
@@ -81,12 +81,12 @@
   font-size: 12px;
 }
 .sys-tag.ok {
-  color: #8edbbb;
+  color: var(--admin-success);
   background: #1d302b;
   border-color: #304c42;
 }
 .sys-tag.warn {
-  color: #e3bf88;
+  color: var(--admin-warning);
   background: #322b22;
   border-color: #50422e;
 }
@@ -172,8 +172,8 @@
 }
 .sys-card {
   background: var(--panel);
-  border-radius: 11px;
-  padding: clamp(15px, 2vw, 24px);
+  border-radius: var(--admin-radius);
+  padding: 14px;
 }
 .sys-card h2 {
   gap: 9px;

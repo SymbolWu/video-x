@@ -2,23 +2,16 @@ import { useState, type CSSProperties } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 import { StudioIcon } from "../../shared/StudioIcon";
 
-export type CoverMode = "backdrop" | "poster";
-
 export function CatalogCover({
   film,
-  mode,
   compact = false,
 }: {
   film: Pick<Schemas["ManagementMedia"], "posterId" | "backdropId">;
-  mode: CoverMode;
   compact?: boolean;
 }) {
   const [failedIds, setFailedIds] = useState<string[]>([]);
   const [loadedImage, setLoadedImage] = useState<string>();
-  const candidates =
-    mode === "poster"
-      ? [film.posterId, film.backdropId]
-      : [film.backdropId, film.posterId];
+  const candidates = [film.backdropId, film.posterId];
   const image = candidates.find((id) => id && !failedIds.includes(id));
 
   if (!image) {

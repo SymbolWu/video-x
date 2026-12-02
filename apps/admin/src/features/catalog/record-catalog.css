@@ -1,8 +1,8 @@
 .record-index .catalog-heading h1,
 .record-page h1 {
-  font-size: 25px;
-  font-weight: 640;
-  letter-spacing: -0.035em;
+  font-size: var(--admin-title);
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 .record-index .catalog-heading button,
 .profile-info header button {
@@ -12,9 +12,9 @@
   border-radius: 4px;
 }
 .record-index .catalog-tools {
-  margin: 10px 0 18px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #303135;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
 }
 .record-index .catalog-search {
   flex: 0 1 255px;
@@ -28,7 +28,7 @@
   gap: 5px;
   margin: 0;
   padding: 0 8px;
-  border: solid #39393d;
+  border: solid var(--line);
   border-width: 0 1px;
   background: transparent;
   border-radius: 0;
@@ -46,7 +46,7 @@
   min-width: 0;
 }
 .record-index .catalog-options button:hover {
-  background: #28282d;
+  background: var(--raised);
 }
 .record-grid,
 .works-grid {
@@ -70,7 +70,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #28282d;
+  background: var(--raised);
   color: #afa3ac;
   border-radius: 3px;
 }
@@ -113,7 +113,7 @@
 .record-caption p {
   display: flex;
   gap: 6px;
-  color: #afabb2;
+  color: var(--muted);
   font-size: 12px;
   margin: 0;
 }
@@ -123,7 +123,7 @@
 .person-tile:hover .portrait,
 .series-tile:hover,
 .works-grid button:hover .work-poster {
-  outline: 1px solid #b997a2;
+  outline: 1px solid var(--accent-border);
   outline-offset: 2px;
 }
 .series-tile {
@@ -182,7 +182,7 @@
 }
 .profile-intro {
   gap: 22px;
-  border-bottom: 1px solid #303135;
+  border-bottom: 1px solid var(--line);
   padding-bottom: 20px;
 }
 .profile-intro > .portrait {
@@ -306,7 +306,7 @@
 .record-grid :is(.person-tile, .series-tile) {
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--admin-radius);
   background: var(--panel);
 }
 .record-grid :is(.person-tile, .series-tile):is(:hover, :focus-visible) {

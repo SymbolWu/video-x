@@ -361,6 +361,10 @@ small,
   border-color: var(--accent);
   background: #26202a;
 }
+/* Allow a pointer to switch triggers within a group while Radix has a menu open. */
+[data-select-group]:has(.select-trigger[data-state="open"]) .select-trigger {
+  pointer-events: auto;
+}
 .select-icon {
   color: var(--muted);
   display: flex;

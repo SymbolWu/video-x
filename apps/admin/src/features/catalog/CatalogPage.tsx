@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Select, ErrorNotice, Modal, Pager } from "@video-x/ui";
+import { Select, SelectGroup, ErrorNotice, Modal, Pager } from "@video-x/ui";
 import { CatalogTable, FilmCards } from "./CatalogTable";
-import { MediaCatalogFilters, type FilmFilters } from "./MediaCatalogFilters";
-import type { CoverMode } from "./CatalogCover";
+import {
+  MediaCatalogFilters,
+  MediaCatalogSort,
+  type FilmFilters,
+} from "./MediaCatalogFilters";
 import { RecordGrid, RecordDetail } from "./RecordCatalog";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { StudioCard } from "../../shared/StudioCard";
@@ -16,7 +19,6 @@ import "./record-catalog.css";
 type CatalogKind = "media" | "people" | "franchises" | "categories";
 const viewOptions = [
   { value: "backdrop", label: "横图", icon: "landscape" },
-  { value: "poster", label: "海报", icon: "poster" },
   { value: "table", label: "列表", icon: "list" },
 ] as const;
 
@@ -34,16 +36,11 @@ export function CatalogPage({
     history.state?.catalog?.kind === kind ? history.state.catalog : undefined,
   ).current;
 
-  const [toolsOpen, setToolsOpen] = useState<boolean>(
-      saved?.toolsOpen ?? false,
-    ),
-    [q, setQ] = useState<string>(saved?.q ?? ""),
+  const [q, setQ] = useState<string>(saved?.q ?? ""),
     [searchInput, setSearchInput] = useState<string>(saved?.q ?? ""),
     [pageSize, setPageSize] = useState<number>(saved?.pageSize ?? 24),
-    [filmView, setFilmView] = useState<CoverMode | "table">(
-      saved?.filmView === "poster" || saved?.filmView === "table"
-        ? saved.filmView
-        : "backdrop",
+    [filmView, setFilmView] = useState<(typeof viewOptions)[number]["value"]>(
+      saved?.filmView === "table" ? "table" : "backdrop",
     ),
     [detailEditor, setDetailEditor] = useState<
       Schemas["Person"] | Schemas["Franchise"] | null
@@ -85,7 +82,6 @@ export function CatalogPage({
             direction,
             filmView,
             filmFilters,
-            toolsOpen,
           },
         },
         "",
@@ -101,7 +97,6 @@ export function CatalogPage({
     direction,
     filmView,
     filmFilters,
-    toolsOpen,
   ]);
   const listOrigin = useRef<{ id: string; scroll: number } | null>(
     kind === "media" ? (history.state?.filmOrigin ?? null) : null,
@@ -217,11 +212,60 @@ export function CatalogPage({
   }
 
   const isRecordList = kind === "people" || kind === "franchises";
-  const filterCount = [
-    categoryId,
-    filmFilters.resolution,
-    filmFilters.chineseSubtitles,
-  ].filter(Boolean).length;
+  function changePage(next: number) {
+    setPage(next);
+    window.scrollTo({ top: 0 });
+  }
+  const pageSizeSelect = (
+    <Select
+      label="每页条数"
+      value={String(pageSize)}
+      onValueChange={(v) => {
+        setPageSize(Number(v));
+        if (kind === "media") changePage(1);
+        else setPage(1);
+      }}
+      options={[24, 50, 100].map((n) => ({
+        value: String(n),
+        label: n + " 条 / 页",
+      }))}
+    />
+  );
+  const searchForm = (
+    <form
+      className="catalog-search"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setQ(searchInput.trim());
+        setPage(1);
+      }}
+    >
+      <input
+        type="search"
+        aria-label="搜索资料"
+        maxLength={120}
+        value={searchInput}
+        placeholder={
+          kind === "media"
+            ? "搜索片名、编号或演员"
+            : kind === "people"
+              ? "搜索常用名或详细名称"
+              : "搜索系列名称或说明"
+        }
+        onChange={(e) => {
+          setSearchInput(e.target.value);
+          if (!e.target.value) {
+            setQ("");
+            setPage(1);
+          }
+        }}
+      />
+      <button type="submit" aria-label="搜索">
+        <StudioIcon name="search" />
+      </button>
+    </form>
+  );
   function renderRecordFilters() {
     return (
       <div className="catalog-options" id="catalog-options">
@@ -316,61 +360,54 @@ export function CatalogPage({
               </button>
             )}
           </div>
-          {kind !== "categories" && (
-            <div className="catalog-tools">
-              <form
-                className="catalog-search"
-                role="search"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setQ(searchInput.trim());
-                  setPage(1);
-                }}
+          {kind === "media" && (
+            <SelectGroup className="media-catalog-tools">
+              <div
+                className="media-catalog-tool-group media-search-filters"
+                role="group"
+                aria-label="搜索与筛选"
               >
-                <input
-                  type="search"
-                  aria-label="搜索资料"
-                  maxLength={120}
-                  value={searchInput}
-                  placeholder={
-                    kind === "media"
-                      ? "搜索片名、编号或演员"
-                      : kind === "people"
-                        ? "搜索常用名或详细名称"
-                        : "搜索系列名称或说明"
-                  }
-                  onChange={(e) => {
-                    setSearchInput(e.target.value);
-                    if (!e.target.value) {
-                      setQ("");
-                      setPage(1);
-                    }
+                {searchForm}
+                <MediaCatalogFilters
+                  categories={categories}
+                  categoryId={categoryId}
+                  filters={filmFilters}
+                  onCategory={(value) => {
+                    setCategory(value);
+                    setPage(1);
+                  }}
+                  onFilters={(value) => {
+                    setFilmFilters(value);
+                    setPage(1);
+                  }}
+                  onReset={() => {
+                    setCategory("");
+                    setFilmFilters({
+                      resolution: "",
+                      chineseSubtitles: "",
+                    });
+                    setPage(1);
                   }}
                 />
-                <button type="submit" aria-label="搜索">
-                  <StudioIcon name="search" />
-                </button>
-              </form>
-              {!isRecordList && (
-                <button
-                  aria-controls="catalog-options"
-                  aria-expanded={toolsOpen}
-                  onClick={() => setToolsOpen(!toolsOpen)}
-                >
-                  排序与筛选
-                  {filterCount > 0 && (
-                    <span className="catalog-filter-count">{filterCount}</span>
-                  )}
-                </button>
-              )}
-              {isRecordList && renderRecordFilters()}
-              {q && <span className="catalog-result">“{q}” 的结果</span>}
-              {kind === "media" && (
-                <div
-                  role="group"
-                  aria-label="影片展示方式"
-                  className="catalog-view-switch"
-                >
+              </div>
+              <MediaCatalogSort
+                sort={sort === "year" ? "year" : "createdAt"}
+                direction={direction}
+                onSort={(value) => {
+                  setSort(value);
+                  setPage(1);
+                }}
+                onDirection={(value) => {
+                  setDirection(value);
+                  setPage(1);
+                }}
+              />
+              <div
+                role="group"
+                aria-label="影片展示方式"
+                className="media-catalog-tool-group"
+              >
+                <div className="catalog-view-switch">
                   {viewOptions.map(({ value, label, icon }) => (
                     <button
                       key={value}
@@ -382,50 +419,16 @@ export function CatalogPage({
                     </button>
                   ))}
                 </div>
-              )}
-              <Select
-                label="每页条数"
-                value={String(pageSize)}
-                onValueChange={(v) => {
-                  setPageSize(Number(v));
-                  setPage(1);
-                }}
-                options={[24, 50, 100].map((n) => ({
-                  value: String(n),
-                  label: n + " 条 / 页",
-                }))}
-              />
-            </div>
+              </div>
+            </SelectGroup>
           )}
-          {kind === "media" && toolsOpen && (
-            <MediaCatalogFilters
-              categories={categories}
-              categoryId={categoryId}
-              filters={filmFilters}
-              sort={sort === "year" ? "year" : "createdAt"}
-              direction={direction}
-              onCategory={(value) => {
-                setCategory(value);
-                setPage(1);
-              }}
-              onFilters={(value) => {
-                setFilmFilters(value);
-                setPage(1);
-              }}
-              onSort={(value) => {
-                setSort(value);
-                setPage(1);
-              }}
-              onDirection={(value) => {
-                setDirection(value);
-                setPage(1);
-              }}
-              onReset={() => {
-                setCategory("");
-                setFilmFilters({ resolution: "", chineseSubtitles: "" });
-                setPage(1);
-              }}
-            />
+          {isRecordList && (
+            <div className="catalog-tools">
+              {searchForm}
+              {renderRecordFilters()}
+              {q && <span className="catalog-result">“{q}” 的结果</span>}
+              {pageSizeSelect}
+            </div>
           )}
           <ErrorNotice error={error || list.error} />
           {list.isPending ? (
@@ -463,24 +466,23 @@ export function CatalogPage({
               ))}
             </div>
           ) : list.data?.type === "media" && filmView !== "table" ? (
-            <FilmCards
-              films={list.data.items}
-              mode={filmView}
-              edit={editListedFilm}
-            />
+            <FilmCards films={list.data.items} edit={editListedFilm} />
           ) : (
             list.data && <CatalogTable rows={list.data} edit={editListedFilm} />
           )}
           {list.data &&
             kind !== "categories" &&
             (!isRecordList || list.data.total > pageSize) && (
-              <Pager
-                {...list.data}
-                onChange={(n) => {
-                  setPage(n);
-                  window.scrollTo({ top: 0 });
-                }}
-              />
+              <div
+                className={
+                  kind === "media" ? "media-catalog-pagination" : undefined
+                }
+                role={kind === "media" ? "group" : undefined}
+                aria-label={kind === "media" ? "影片分页" : undefined}
+              >
+                <Pager {...list.data} onChange={changePage} />
+                {kind === "media" && pageSizeSelect}
+              </div>
             )}
         </div>
       )}

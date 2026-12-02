@@ -57,3 +57,13 @@
 `pnpm check` 通过，含类型检查、生产构建、契约检查和 21 项测试。Android 调试 APK 构建及 4 项单元测试通过。运行对照使用构建后的 Web 资源和安装到模拟器的原生 APK。[Android 设计稿](design/2026-11-redesign/preview/mobile.html?art=cinema) · [Web 设计稿](design/2026-11-redesign/preview/web.html?art=cinema) · [管理端设计稿](design/2026-11-redesign/preview/admin.html#ingest)
 
 final result: passed
+
+## 2026-12-02 · Ultra 管理端侧栏与背景
+
+对照 [Ultra 管理端影片资料库](design/deepseek-design-11-30-ultra/admin/index.html#/media) 与 [8280 test 的影片资料库](http://localhost:8280/manage/#media)。在 Codex 内置浏览器把原型和使用隔离样例的正式构建并排渲染，页面视口均为 1440 × 900 CSS px，使用同一浏览器的像素密度和玫瑰色选中态。分别查看首屏构图和近距离侧栏，暂停背景动效以比较光晕起始位置。
+
+两个版本的侧栏均为 184 px。品牌区和前两项导航的边界一致，导航行高 31 px、图标 18 px，片库标题均从 x=202 起排。新版使用原型的字级、图标路径、玫瑰色描边和光晕锚点。导航保留实际待核对数量及「片商」入口，「运行」分组相应下移 31 px。影片封面、列表列项和标题旁的数量随各自的数据和视图显示。
+
+先前宽屏会把片库内容居中，新版从侧栏右侧 18 px 起排，2480 × 900 浏览器回归确认标题横坐标未移动。12 项管理端浏览器回归通过。使用基于 `d6e13b1` 的当前工作区更新 test 网关的管理端资源，镜像为 `video-x-gateway:test-admin-shell-d2snfjjf`。已从 8280 实际入口验证录入状态筛选、片库及各维护入口。
+
+final result: passed

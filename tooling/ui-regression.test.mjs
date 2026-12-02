@@ -55,22 +55,27 @@ const responses = new Map([
   ["/api/playback/plans", { mode: "play", positionMs: 0 }],
 ]);
 let browser;
+const browserOptions = process.env.VX_TEST_CHROME
+  ? { executablePath: process.env.VX_TEST_CHROME }
+  : existsSync(chromium.executablePath())
+    ? {}
+    : { channel: "chrome" };
 before(async () => {
-  const options = process.env.VX_TEST_CHROME
-    ? { executablePath: process.env.VX_TEST_CHROME }
-    : existsSync(chromium.executablePath())
-      ? {}
-      : { channel: "chrome" };
-  browser = await chromium.launch(options);
+  browser = await chromium.launch(browserOptions);
 });
 after(async () => browser?.close());
 
 async function openPage(
   t,
   path,
-  { viewport = { width: 1280, height: 760 }, fixtures = responses } = {},
+  {
+    viewport = { width: 1280, height: 760 },
+    fixtures = responses,
+    hasTouch = false,
+    session = browser,
+  } = {},
 ) {
-  const page = await browser.newPage({ viewport });
+  const page = await session.newPage({ viewport, hasTouch });
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -125,7 +130,7 @@ test("空录入队列提供下一步，隐藏无可操作的表格与批量按�
   await p.getByRole("heading", { name: "还没有录入记录" }).waitFor();
 });
 
-test("录入、片库复用导航，切换页面和打开筛选都保持对齐", async (t) => {
+test("录入、片库复用导航，平铺工具与结果对齐并保留返回位置", async (t) => {
   const p = await openPage(t, "/manage/#ingest");
   const entry = p.getByRole("button", { name: "从 Download 选择文件" });
   await entry.waitFor();
@@ -138,12 +143,98 @@ test("录入、片库复用导航，切换页面和打开筛选都保持对齐",
   await card.waitFor();
   const next = await nav.boundingBox();
   assert.deepEqual([next.x, next.width], [rail.x, rail.width]);
-  await p.getByRole("button", { name: "排序与筛选" }).click();
   const main = p.getByRole("main", { includeHidden: true });
   const closed = await main.boundingBox();
-  await p.getByRole("combobox", { name: "排序字段" }).click();
+  const toolbar = main.locator(".media-catalog-tools");
+  const searchFilters = toolbar.getByRole("group", { name: "搜索与筛选" });
+  const sort = toolbar.getByRole("group", { name: "排序", exact: true });
+  const views = toolbar.getByRole("group", { name: "影片展示方式" });
+  const aligned = [
+    searchFilters.getByRole("search"),
+    searchFilters.getByRole("combobox", { name: "分类", exact: true }),
+    sort.getByRole("combobox", { name: "排序字段", exact: true }),
+    views,
+  ];
+  const bottoms = await Promise.all(
+    aligned.map(async (control) => {
+      const { y, height } = await control.boundingBox();
+      return y + height;
+    }),
+  );
+  assert.ok(Math.max(...bottoms) - Math.min(...bottoms) <= 1);
+  const firstCard = await main
+    .locator(".catalog-film-card")
+    .first()
+    .boundingBox();
+  assert.ok(firstCard.y > Math.max(...bottoms));
+  assert.ok((await searchFilters.boundingBox()).x > firstCard.x);
+  const right = await views.boundingBox();
+  const toolbarBounds = await toolbar.boundingBox();
+  assert.equal(right.x + right.width, toolbarBounds.x + toolbarBounds.width);
+  for (const group of [sort, views]) {
+    assert.equal(
+      await group.evaluate(
+        (el) => getComputedStyle(el, "::before").borderInlineStartWidth,
+      ),
+      "1px",
+    );
+  }
+  const search = searchFilters.getByRole("searchbox");
+  await search.focus();
+  assert.equal(
+    await search.evaluate((el) => getComputedStyle(el).outlineStyle),
+    "none",
+  );
+  assert.equal(
+    await search.evaluate((el) => getComputedStyle(el.form).borderColor),
+    "rgb(255, 92, 122)",
+  );
+  assert.equal(
+    await toolbar.getByRole("combobox", { name: "每页条数" }).count(),
+    0,
+  );
+  const select = (label) => toolbar.locator(`button[aria-label="${label}"]`);
+  for (const label of ["分类", "清晰度", "中文字幕", "排序依据", "排序方向"]) {
+    assert.equal(await toolbar.getByText(label, { exact: true }).count(), 0);
+  }
+  assert.equal(await select("分类").textContent(), "全部分类");
+  assert.equal(await select("分辨率").textContent(), "全部分辨率");
+  assert.equal(await select("中文字幕").textContent(), "全部字幕");
+  for (const label of ["分类", "分辨率", "中文字幕"]) {
+    assert.ok(
+      await select(label)
+        .locator("span")
+        .first()
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
+  }
+  await select("分类").click();
+  await p.getByRole("option", { name: "全部分类", exact: true }).waitFor();
+  await select("中文字幕").click();
+  const selected = p.getByRole("option", { name: "全部字幕", exact: true });
+  await selected.waitFor();
+  await selected.hover();
+  assert.equal(await p.getByRole("listbox").count(), 1);
+  assert.ok((await selected.boundingBox()).height < 42);
+  assert.deepEqual(
+    await selected.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [style.boxShadow, style.backgroundColor];
+    }),
+    ["none", "rgba(255, 92, 122, 0.14)"],
+  );
+  await select("排序字段").click();
+  await p.getByRole("option", { name: "添加时间", exact: true }).waitFor();
+  assert.equal(
+    await toolbar.locator('button[aria-expanded="true"]').count(),
+    1,
+  );
   assert.equal((await main.boundingBox()).width, closed.width);
   await p.keyboard.press("Escape");
+  await p.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "排序字段",
+  );
+  await p.locator("body[data-scroll-locked]").waitFor({ state: "detached" });
   await card.scrollIntoViewIfNeeded();
   const scroll = await p.evaluate(() => window.scrollY);
   assert.ok(scroll > 0);
@@ -158,24 +249,91 @@ test("录入、片库复用导航，切换页面和打开筛选都保持对齐",
     await card.evaluate((el) => el === document.activeElement),
     true,
   );
-  assert.ok(Math.abs((await p.evaluate(() => window.scrollY)) - scroll) <= 1);
+  const restoredScroll = await p.evaluate(() => window.scrollY);
+  assert.ok(
+    Math.abs(restoredScroll - scroll) <= 1,
+    `${scroll} → ${restoredScroll}`,
+  );
+
+  const title = main.getByRole("heading", { level: 1 });
+  const leadingEdge = (await title.boundingBox()).x;
+  await p.setViewportSize({ width: 2480, height: 900 });
+  assert.equal((await title.boundingBox()).x, leadingEdge);
+  assert.equal((await main.boundingBox()).x, 184);
 });
 
-test("管理影片按清晰度与中文字幕筛选，清除保留排序", async (t) => {
+test("片库下拉切换时保持网格宽度，点空白处收起时不突出触发按钮", async (t) => {
+  const session = await chromium.launch({
+    ...browserOptions,
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+  });
+  t.after(() => session.close());
+  const p = await openPage(t, "/manage/#media", { session });
+  const grid = p.getByRole("list", {
+    name: "影片资料卡片",
+    includeHidden: true,
+  });
+  await grid.waitFor();
+  assert.ok(
+    await p.evaluate(() => innerWidth > document.documentElement.clientWidth),
+  );
+  const startingWidth = (await grid.boundingBox()).width;
+  const select = (label) =>
+    p.locator(`.media-catalog-tools button[aria-label="${label}"]`);
+
+  await select("分类").click();
+  await p.getByRole("option", { name: "全部分类", exact: true }).waitFor();
+  assert.equal((await grid.boundingBox()).width, startingWidth);
+
+  const resolution = select("分辨率");
+  await resolution.click();
+  const option = p.getByRole("option", { name: "全部分辨率", exact: true });
+  await option.waitFor();
+  assert.equal((await grid.boundingBox()).width, startingWidth);
+
+  const { x, y, width } = await resolution.boundingBox();
+  await p.mouse.click(x + width / 2, y - 12);
+  await option.waitFor({ state: "hidden" });
+  await p.locator("body[data-scroll-locked]").waitFor({ state: "detached" });
+  assert.equal((await grid.boundingBox()).width, startingWidth);
+  assert.equal(
+    await resolution.evaluate((el) => el.matches(":focus-visible")),
+    false,
+  );
+
+  await resolution.focus();
+  await p.keyboard.press("ArrowDown");
+  await option.waitFor();
+  await p.keyboard.press("Escape");
+  await p.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "分辨率",
+  );
+  assert.ok(await resolution.evaluate((el) => el.matches(":focus-visible")));
+});
+
+test("管理影片按分辨率与中文字幕筛选，清除保留排序", async (t) => {
   const fixtures = new Map(responses);
   const queries = [];
   fixtures.set("/api/manage/media", (route) => {
     const query = new URL(route.request().url()).searchParams;
     queries.push(Object.fromEntries(query));
-    return route.fulfill({ json: pageOf(catalog.slice(0, 2)) });
+    return route.fulfill({
+      json: {
+        ...pageOf(catalog.slice(0, 2)),
+        total: 143,
+        page: Number(query.get("page")),
+        pageSize: Number(query.get("pageSize")),
+      },
+    });
   });
   const p = await openPage(t, "/manage/#media", {
     fixtures,
     viewport: { width: 390, height: 844 },
+    hasTouch: true,
   });
   await p.evaluate(() => {
     history.replaceState(
-      { catalog: { kind: "media", sort: "name", toolsOpen: true } },
+      { catalog: { kind: "media", sort: "name", toolsOpen: false } },
       "",
     );
   });
@@ -185,6 +343,17 @@ test("管理影片按清晰度与中文字幕筛选，清除保留排序", async
     await box(field).click();
     await p.getByRole("option", { name: value, exact: true }).click();
   }
+  await box("分类").tap();
+  await p.getByRole("option", { name: "全部分类", exact: true }).waitFor();
+  await p.locator('button[aria-label="分辨率"]').tap();
+  await p.getByRole("option", { name: "全部分辨率", exact: true }).waitFor();
+  assert.equal(
+    await p
+      .locator('.media-catalog-tools button[aria-expanded="true"]')
+      .count(),
+    1,
+  );
+  await p.keyboard.press("Escape");
   await box("排序字段").click();
   assert.equal(
     await p.getByRole("option", { name: "名称", exact: true }).count(),
@@ -192,7 +361,7 @@ test("管理影片按清晰度与中文字幕筛选，清除保留排序", async
   );
   await p.getByRole("option", { name: "发行年份", exact: true }).click();
   await choose("排序方向", "升序");
-  await choose("清晰度", "1080p");
+  await choose("分辨率", "1080p");
   await choose("中文字幕", "不支持");
   await p.getByRole("list", { name: "影片资料卡片" }).waitFor();
   assert.deepEqual(
@@ -206,7 +375,7 @@ test("管理影片按清晰度与中文字幕筛选，清除保留排序", async
   );
   await p.reload();
   assert.equal(await box("中文字幕").innerText(), "不支持");
-  await choose("清晰度", "全部");
+  await choose("分辨率", "全部分辨率");
   await p.getByRole("list", { name: "影片资料卡片" }).waitFor();
   assert.equal(queries.at(-1).resolution, undefined);
   assert.equal(queries.at(-1).chineseSubtitles, "unsupported");
@@ -215,6 +384,24 @@ test("管理影片按清晰度与中文字幕筛选，清除保留排序", async
   assert.equal(queries.at(-1).chineseSubtitles, undefined);
   assert.equal(queries.at(-1).sort, "year");
   assert.equal(queries.at(-1).direction, "asc");
+
+  const search = p.getByRole("searchbox", { name: "搜索资料" });
+  await search.fill("样片");
+  await search.press("Enter");
+  const pagination = p.getByRole("group", { name: "影片分页" });
+  await pagination.getByRole("button", { name: "下一页" }).click();
+  await pagination.getByText("第 2 页 · 共 143 条").waitFor();
+  const pageSize = pagination.getByRole("combobox", { name: "每页条数" });
+  await pageSize.click();
+  await p.getByRole("option", { name: "50 条 / 页", exact: true }).click();
+  await pagination.getByText("第 1 页 · 共 143 条").waitFor();
+  assert.deepEqual(
+    ["page", "pageSize", "q", "sort", "direction"].map(
+      (name) => queries.at(-1)[name],
+    ),
+    ["1", "50", "样片", "year", "asc"],
+  );
+  assert.equal(await p.evaluate(() => window.scrollY), 0);
 });
 
 test("管理片库按视图取图，缺图和图片请求失败可回退", async (t) => {
@@ -282,10 +469,15 @@ test("管理片库按视图取图，缺图和图片请求失败可回退", async
   }
 
   await checkCovers("横图", 3 / 2, ["scene", "poster", "scene", "poster"]);
-  await pick("海报").click();
-  await checkCovers("海报", 2 / 3, ["poster", "poster", "scene", "poster"]);
+  assert.equal(await pick("海报").count(), 0);
+  await page.evaluate(() => {
+    history.replaceState(
+      { catalog: { ...history.state.catalog, filmView: "poster" } },
+      "",
+    );
+  });
   await page.reload();
-  await checkCovers("海报", 2 / 3, ["poster", "poster", "scene", "poster"]);
+  await checkCovers("横图", 3 / 2, ["scene", "poster", "scene", "poster"]);
   await pick("列表").click();
   await page.getByRole("table", { name: "影片资料" }).waitFor();
   assert.equal(

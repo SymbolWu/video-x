@@ -1,6 +1,39 @@
 import * as SelectPrimitive from "@radix-ui/react-select";
+import {
+  createContext,
+  useContext,
+  useId,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 export type SelectOption = { value: string; label: string; disabled?: boolean };
 const EMPTY_SELECT_VALUE = "__video_x_empty__";
+
+const SelectGroupContext = createContext<{
+  openId: string | null;
+  setOpenId: Dispatch<SetStateAction<string | null>>;
+} | null>(null);
+
+export function SelectGroup({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  return (
+    <SelectGroupContext value={{ openId, setOpenId }}>
+      <div className={className} data-select-group="">
+        {children}
+      </div>
+    </SelectGroupContext>
+  );
+}
+
 /** Shared themed select. Radix owns keyboard navigation, focus and form association. */
 export function Select({
   options,
@@ -23,12 +56,25 @@ export function Select({
   disabled?: boolean;
   portalContainer?: HTMLElement;
 }) {
+  const group = useContext(SelectGroupContext);
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dismissedByPointer = useRef(false);
   const encode = (value: string) => value || EMPTY_SELECT_VALUE;
   return (
     <SelectPrimitive.Root
       name={name}
       required={required}
       disabled={disabled}
+      open={group ? group.openId === id : undefined}
+      onOpenChange={
+        group
+          ? (open) =>
+              group.setOpenId((current) =>
+                open ? id : current === id ? null : current,
+              )
+          : undefined
+      }
       value={value === undefined ? undefined : encode(value)}
       defaultValue={
         defaultValue === undefined ? undefined : encode(defaultValue)
@@ -37,7 +83,11 @@ export function Select({
         onValueChange?.(next === EMPTY_SELECT_VALUE ? "" : next)
       }
     >
-      <SelectPrimitive.Trigger className="select-trigger" aria-label={label}>
+      <SelectPrimitive.Trigger
+        ref={trigger}
+        className="select-trigger"
+        aria-label={label}
+      >
         <SelectPrimitive.Value placeholder="请选择" />
         <SelectPrimitive.Icon className="select-icon">
           <svg
@@ -63,6 +113,25 @@ export function Select({
           position="popper"
           sideOffset={7}
           collisionPadding={12}
+          onPointerDownOutside={
+            group
+              ? () => {
+                  dismissedByPointer.current = true;
+                }
+              : undefined
+          }
+          onCloseAutoFocus={(event) => {
+            const groupElement = trigger.current?.closest(
+              "[data-select-group]",
+            );
+            if (
+              dismissedByPointer.current ||
+              groupElement?.querySelector('.select-trigger[data-state="open"]')
+            ) {
+              event.preventDefault();
+            }
+            dismissedByPointer.current = false;
+          }}
         >
           <SelectPrimitive.ScrollUpButton className="select-scroll">
             ⌃

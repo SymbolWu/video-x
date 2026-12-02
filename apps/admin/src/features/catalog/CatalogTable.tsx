@@ -1,6 +1,6 @@
 import type { Schemas } from "@video-x/sdk-ts";
 import { StudioIcon } from "../../shared/StudioIcon";
-import { CatalogCover, type CoverMode } from "./CatalogCover";
+import { CatalogCover } from "./CatalogCover";
 
 type Rows = { type: "media"; items: Schemas["ManagementMedia"][] };
 
@@ -56,19 +56,13 @@ function FilmCast({ names }: { names: string[] }) {
 
 export function FilmCards({
   films,
-  mode,
   edit,
 }: {
   films: Film[];
-  mode: CoverMode;
   edit: (id: string) => void;
 }) {
   return (
-    <ul
-      className="catalog-film-grid"
-      data-covers={mode}
-      aria-label="影片资料卡片"
-    >
+    <ul className="catalog-film-grid" aria-label="影片资料卡片">
       {films.map((film) => (
         <li key={film.id}>
           <button
@@ -80,7 +74,7 @@ export function FilmCards({
             onClick={() => edit(film.id)}
           >
             <span className="film-cover" id={"film-art-" + film.id}>
-              <CatalogCover film={film} mode={mode} />
+              <CatalogCover film={film} />
               {film.identifier && (
                 <span className="film-id" title={film.identifier}>
                   {film.identifier}
@@ -182,7 +176,7 @@ export function CatalogTable({
                 <td>
                   <div className="catalog-identity">
                     <span className="catalog-art">
-                      <CatalogCover film={m} mode="backdrop" compact />
+                      <CatalogCover film={m} compact />
                     </span>
                     <div className="catalog-name">
                       <strong title={m.title}>{m.title}</strong>
