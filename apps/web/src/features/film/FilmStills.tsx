@@ -92,6 +92,7 @@ function StillPreview({
         </button>
       </div>
       <Art
+        key={ids[index]}
         id={ids[index]}
         alt={`第 ${index + 1} 张剧照`}
         className="still-preview-image"

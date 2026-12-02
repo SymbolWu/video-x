@@ -12,7 +12,8 @@
 .film-stills button {
   padding: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
   aspect-ratio: 16 / 9;
   background: var(--vx-panel);
   cursor: zoom-in;
@@ -22,26 +23,33 @@
   height: 100%;
   object-fit: cover;
 }
+.film-stills button:hover {
+  border-color: var(--accent-border);
+}
 .still-preview {
   position: fixed;
   inset: 0;
+  box-sizing: border-box;
   margin: auto;
-  width: min(1000px, calc(100vw - 32px));
-  max-height: 95dvh;
-  padding: 0;
-  border: 1px solid var(--vx-line);
-  border-radius: 8px;
-  background: var(--vx-bg);
+  width: min(920px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: 12px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 18px;
+  background: rgb(20 23 30 / 0.42);
+  -webkit-backdrop-filter: blur(26px);
+  backdrop-filter: blur(26px);
+  box-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.85);
   color: var(--vx-text);
 }
 .still-preview::backdrop {
-  background: rgb(0 0 0 / 82%);
+  background: rgb(5 6 9 / 0.42);
 }
 .still-preview-toolbar {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px 4px 16px;
+  padding: 5px 0;
 }
 .still-preview-toolbar strong {
   margin-right: auto;
@@ -53,57 +61,21 @@
   width: 44px;
   height: 44px;
 }
+.still-preview-toolbar button:hover {
+  background: var(--raised);
+}
 .still-preview-image {
+  display: grid;
+  place-items: center;
   width: 100%;
-  height: min(68dvh, 600px);
+  height: min(70dvh, 620px, 100dvh - 108px);
+}
+.still-preview img.still-preview-image {
   object-fit: contain;
-  background: #0b0c0e;
 }
 @media (max-width: 520px) {
   .film-stills {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  .still-preview-image {
-    height: min(58dvh, 90vw);
-  }
-}
-
-.film-stills button {
-  border: 1px solid var(--line);
-  border-radius: 9px;
-}
-.film-stills button:hover {
-  border-color: var(--accent-border);
-}
-.still-preview {
-  border-color: var(--glass-line);
-  border-radius: 12px;
-  background: var(--glass);
-}
-.still-preview::backdrop {
-  backdrop-filter: var(--glass-blur);
-}
-.still-preview-toolbar {
-  min-height: 52px;
-  background: var(--glass-overlay);
-  border-bottom: 1px solid var(--line);
-}
-.still-preview-toolbar button:hover {
-  background: var(--raised);
-}
-
-.still-preview {
-  border-radius: 18px;
-  background: rgb(17 20 28 / 0.78);
-  backdrop-filter: blur(24px) saturate(120%);
-}
-.still-preview-toolbar {
-  background: transparent;
-}
-.still-preview::backdrop {
-  background: rgb(4 5 8 / 0.6);
-}
-.still-preview-image {
-  background: transparent;
 }

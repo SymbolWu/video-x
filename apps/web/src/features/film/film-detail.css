@@ -405,13 +405,14 @@
 }
 .detail-edition-rows button > i {
   flex: none;
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  border: 1px solid var(--vx-muted);
+  border: 1px solid rgb(255 255 255 / 0.2);
 }
 .detail-edition-rows button[aria-pressed="true"] > i {
-  border: 3px double var(--accent);
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 3px, transparent 4px);
 }
 .detail-edition-rows small {
   display: block;
@@ -1062,11 +1063,6 @@
 .vx-design .film-detail .detail-people-count {
   font-size: 10px;
 }
-.vx-design .film-detail .detail-related {
-  margin-top: 26px;
-  padding-top: 22px;
-  border-top: 1px solid #ffffff0f;
-}
 .vx-design .film-detail .detail-related h3 {
   display: flex;
   align-items: center;
@@ -1093,7 +1089,7 @@
 }
 .vx-design .film-detail .detail-related-art {
   display: block;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 3 / 2;
   border-radius: 9px;
   overflow: hidden;
   background: #17181b;
@@ -1172,7 +1168,7 @@
 }
 .vx-design .film-detail .detail-hero,
 .vx-design .film-detail .detail-hero.has-backdrop {
-  padding: 114px 0 26px;
+  padding: 114px 0 0;
 }
 .vx-design .film-detail .detail-scenery {
   top: 0;
@@ -1371,7 +1367,7 @@
   font-size: 10px;
 }
 
-/* 详情头部改为固定行高，海报绝对定位，避免 grid 拉伸产生大空隙 */
+/* 海报和版本栏决定头部实际高度，额外高度留在标签下方。 */
 .vx-design .film-detail .detail-breadcrumb {
   height: 18px;
   margin-bottom: 14px;
@@ -1381,70 +1377,42 @@
   height: 18px;
 }
 .vx-design .film-detail .detail-head {
-  position: relative;
-  display: grid;
-  grid-template-columns: 196px minmax(0, 1fr) 320px;
-  grid-template-rows: max-content max-content max-content;
-  align-content: start;
-  align-items: start;
-  column-gap: 24px;
-  row-gap: 0;
-  min-height: 335px;
-}
-.vx-design .film-detail .detail-art-column {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 196px;
-}
-.vx-design .film-detail .detail-info {
-  grid-column: 2;
-  grid-row: 1;
-  padding-bottom: 30px;
-}
-.vx-design .film-detail .detail-play-controls {
-  grid-column: 2;
-  grid-row: 2;
-  margin-top: 10px;
-}
-.vx-design .film-detail .detail-play-tags {
-  grid-column: 2;
-  grid-row: 3;
-  margin-top: 9px;
-}
-.vx-design .film-detail .detail-editions {
-  grid-column: 3;
-  grid-row: 1 / span 3;
-  align-self: start;
+  grid-template-rows: max-content max-content max-content 1fr;
+  grid-template-areas:
+    "poster info side"
+    "poster play side"
+    "poster tags side"
+    "poster . side";
 }
 .vx-design .film-detail .detail-lower {
-  margin-top: 13px;
-  padding-top: 0;
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid rgb(255 255 255 / 0.07);
 }
-
-.vx-design .film-detail .detail-info {
-  padding-bottom: 0;
+.vx-design .film-detail .detail-content > section {
+  padding: 0 0 19px;
+  border-bottom: 0;
 }
-.vx-design .film-detail .detail-play-controls {
-  margin-top: 18px;
+.vx-design .film-detail .detail-content > section + section {
+  padding-top: 18px;
+  border-top: 1px solid rgb(255 255 255 / 0.07);
 }
-.vx-design .film-detail .detail-play-tags {
-  margin-top: 14px;
-}
-
-.vx-design .film-detail .detail-lower {
-  margin-top: 19px;
+@media (max-width: 900px) {
+  .vx-design .film-detail .detail-head {
+    grid-template-rows: auto;
+    grid-template-areas:
+      "poster"
+      "info"
+      "play"
+      "tags"
+      "side";
+  }
 }
 
 /* 面包屑必须压在剧照层之上 */
 .vx-design .film-detail .detail-breadcrumb {
   position: relative;
   z-index: 3;
-}
-/* 下半区去掉多余 padding，只保留 margin */
-.vx-design .film-detail .detail-lower {
-  margin-top: 19px;
-  padding-top: 0;
 }
 
 .vx-design .film-detail .detail-breadcrumb {
@@ -1484,7 +1452,7 @@
   margin-top: 18px;
 }
 .vx-design .film-detail .detail-play-tags {
-  margin-top: 9px;
+  margin-top: 14px;
 }
 .vx-design .film-detail .detail-play-controls .actions button,
 .vx-design .film-detail .detail-play-controls .detail-tools button {
@@ -1519,4 +1487,9 @@
 /* 原型 .film-detail .detail-band 的实际高度是 302px */
 .vx-design .film-detail .detail-scenery {
   height: 302px;
+}
+
+.vx-design .film-detail .detail-scenery-from-cover > img {
+  object-position: center 36%;
+  filter: saturate(1.05) blur(3px) brightness(0.78);
 }

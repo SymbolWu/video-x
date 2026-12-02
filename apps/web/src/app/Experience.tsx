@@ -36,6 +36,7 @@ import {
 } from "../features/library/filterModel";
 import { useLibraryData } from "../features/library/useLibraryData";
 type Film = Schemas["Media"];
+type FilmCoverView = "poster" | "backdrop";
 export function Experience({
   profile,
   logout,
@@ -63,7 +64,9 @@ export function Experience({
     [page, setPage] = useState(1),
     [busy, setBusy] = useState(false),
     [name, setName] = useState("");
-  const [coverView, setCoverView] = useState<"poster" | "backdrop">("poster");
+  const [filmCoverViews, setFilmCoverViews] = useState<
+    Partial<Record<ViewerNav | LibraryScope["kind"], FilmCoverView>>
+  >({});
   const initialRoute = useRef(routeFromHash(window.location.hash)).current;
   const [nav, setNav] = useState<ViewerNav>(initialRoute.nav),
     [entity, setEntity] = useState("影片"),
@@ -85,6 +88,10 @@ export function Experience({
   const [seriesView, setSeriesView] = useState<"poster" | "backdrop">("poster");
   const [filterAnchor, setFilterAnchor] = useState<DOMRect>();
   const collectionsHome = nav === "收藏" && !scope;
+  const filmList = scope?.kind ?? nav;
+  const coverView = filmCoverViews[filmList] ?? "backdrop";
+  const setCoverView = (view: FilmCoverView) =>
+    setFilmCoverViews((views) => ({ ...views, [filmList]: view }));
   const foldersOnly = collectionsHome && collectionTab === "folders";
   const [notice, setNotice] = useState("");
   const [viewingQueue, setViewingQueue] = useState<Film[]>([]);
@@ -434,10 +441,16 @@ export function Experience({
   const returnToBrowse = () => {
     const restore = backStack.current.pop();
     if (restore) restore();
+    else if (scope?.kind === "演员") browseActors();
     else {
       setScope(null);
       setFilters(defaults);
     }
+  };
+  const browseActors = () => {
+    openNav("片库");
+    setEntity("演员");
+    setFilters(defaultFilters("演员"));
   };
   const changeSearch = (value: string) => {
     if (nav === "发现" || nav === "我的") {
@@ -472,21 +485,7 @@ export function Experience({
     <FilmCard
       key={m.id}
       m={m}
-      coverView={collectionsHome ? "poster" : coverView}
-      onOpen={() => openFilm(m)}
-      onFavorite={() => personal(m, { isFavorite: !m.isFavorite })}
-      onPlay={() => setPlaying(m)}
-      onCollect={() => {
-        setCollectTarget(m);
-        setPanel("collection");
-      }}
-    />
-  );
-  const discoverCard = (m: Film) => (
-    <FilmCard
-      key={m.id}
-      m={m}
-      coverView="poster"
+      coverView={coverView}
       onOpen={() => openFilm(m)}
       onFavorite={() => personal(m, { isFavorite: !m.isFavorite })}
       onPlay={() => setPlaying(m)}
@@ -525,7 +524,7 @@ export function Experience({
   return (
     <div
       className={`vx-design ${desktop ? "vx-desktop" : "vx-mobile"}`}
-      data-covers={collectionsHome ? "poster" : coverView}
+      data-covers={coverView}
       data-series-covers={seriesView}
       style={
         {
@@ -572,6 +571,7 @@ export function Experience({
           inert={!!detail || !!panel}
           data-view={nav}
           data-scoped={Boolean(scope)}
+          data-profile={scope?.kind}
         >
           {scope && (
             <WorkProfile
@@ -608,7 +608,7 @@ export function Experience({
               resume={(film) => openFilm(film, true)}
               open={(film) => openFilm(film)}
               openLibrary={() => openNav("片库")}
-              card={discoverCard}
+              card={card}
             />
           ) : nav === "我的" ? (
             <ProfilePage
@@ -671,6 +671,7 @@ export function Experience({
                     openFilters={openFilters}
                     active={active}
                     panel={panel}
+                    browseActors={browseActors}
                     setFilters={(value) => {
                       setPage(1);
                       setFilters(value);

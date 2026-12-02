@@ -580,6 +580,298 @@ test("窄屏无封面影片可选版本，关闭收藏夹回到影片，退出�
   await card.waitFor();
 });
 
+test("影片列表默认横图，切换海报只影响当前列表", async (t) => {
+  const fixtures = new Map(responses);
+  const illustrated = {
+    ...film,
+    isFavorite: true,
+    posterId: "poster",
+    backdropId: "landscape",
+  };
+  const posterOnly = { ...film, id: "poster-only", posterId: "poster" };
+  fixtures.set("/api/media", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const items = params.has("resumable") ? [] : [illustrated, posterOnly];
+    return route.fulfill({ json: pageOf(items) });
+  });
+  fixtures.set("/api/people/actor", {
+    record: { id: "actor", fullName: "示例演员", workCount: 1 },
+    cast: [],
+  });
+  fixtures.set("/api/franchises/series", {
+    record: { id: "series", name: "示例系列", workCount: 1 },
+    cast: [],
+  });
+  fixtures.set("/api/collections", [
+    { id: "folder", name: "示例收藏夹", mediaIds: [film.id] },
+  ]);
+  for (const [id, width, height] of [
+    ["poster", 60, 90],
+    ["landscape", 90, 60],
+  ]) {
+    fixtures.set("/api/art/" + id, (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`,
+      }),
+    );
+  }
+  const p = await openPage(t, "/#/discover", { fixtures });
+  const grid = p.locator(".vx-film-grid");
+  const cover = grid.locator(".vx-cover").first();
+  async function checkCover(locator, id, wide) {
+    const box = await locator.boundingBox();
+    assert.ok(box && (wide ? box.width > box.height : box.width < box.height));
+    assert.equal(
+      await locator.locator("img").getAttribute("src"),
+      "/api/art/" + id,
+    );
+  }
+  const columnCount = () =>
+    grid.evaluate(
+      (node) => getComputedStyle(node).gridTemplateColumns.split(" ").length,
+    );
+  const toLandscape = p.getByRole("button", { name: "切换为横图" });
+  const toPoster = p.getByRole("button", { name: "切换为海报" });
+
+  await p
+    .getByRole("region", { name: "最近添加" })
+    .locator(".vx-cover")
+    .first()
+    .waitFor();
+  await checkCover(cover, "landscape", true);
+  await checkCover(grid.locator(".vx-cover").nth(1), "poster", true);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.locator(".vx-mobile").waitFor();
+  assert.equal(await columnCount(), 2);
+  await checkCover(cover, "landscape", true);
+  await p.setViewportSize({ width: 1280, height: 760 });
+  await p.locator(".vx-desktop").waitFor();
+
+  for (const [hash, title] of [
+    ["#/library", null],
+    ["#/library/person/actor", "示例演员"],
+    ["#/library/series/series", "示例系列"],
+    [
+      "#/collections/folder?name=" + encodeURIComponent("示例收藏夹"),
+      "示例收藏夹",
+    ],
+    ["#/collections", "收藏"],
+  ]) {
+    await p.evaluate((hash) => {
+      location.hash = hash;
+    }, hash);
+    if (title)
+      await p.getByRole("heading", { name: title, exact: true }).waitFor();
+    if (hash === "#/collections")
+      await p.getByRole("button", { name: /喜欢的影片/ }).click();
+    await toPoster.waitFor();
+    await cover.waitFor();
+    await checkCover(cover, "landscape", true);
+    const landscapeColumns = await columnCount();
+    await toPoster.click();
+    await toLandscape.waitFor();
+    await checkCover(cover, "poster", false);
+    assert.ok((await columnCount()) > landscapeColumns);
+  }
+
+  await toLandscape.click();
+  await toPoster.waitFor();
+  await checkCover(cover, "landscape", true);
+});
+
+test("影片详情用封面补齐横幅，播放失败提示浮在操作区之外", async (t) => {
+  const fixtures = new Map(responses);
+  const withCover = {
+    ...film,
+    posterId: "poster",
+    createdAt: "2026-01-01T00:00:00Z",
+  };
+  fixtures.set("/api/media/" + film.id, withCover);
+  fixtures.set("/api/media", pageOf([withCover]));
+  fixtures.set("/api/art/poster", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="tan"/></svg>',
+    }),
+  );
+  const message = "视频离线或文件已变更，请在录入工作台核对。";
+  let playbackUnavailable = false;
+  fixtures.set("/api/playback/plans", (route) =>
+    playbackUnavailable
+      ? route.fulfill({
+          status: 409,
+          json: { code: "FILE_UNAVAILABLE", message },
+        })
+      : route.fulfill({ json: { mode: "fresh", positionMs: 0 } }),
+  );
+  const p = await openPage(t, "/#/film/" + film.id, {
+    fixtures,
+    viewport: { width: 1440, height: 900 },
+  });
+  await p.getByRole("dialog", { name: film.title }).waitFor();
+  const banner = p.locator(".detail-scenery img");
+  await banner.evaluate((image) => image.decode());
+  assert.equal(await banner.getAttribute("src"), "/api/art/poster");
+  const versions = p.locator(".detail-edition-rows");
+  const original = versions.getByRole("button", { name: /原版/ });
+  const alternative = versions.getByRole("button", { name: /4K/ });
+  async function checkSelection(selected, other) {
+    assert.equal(await selected.getAttribute("aria-pressed"), "true");
+    const mark = await selected.locator("i").evaluate((node) => {
+      const style = getComputedStyle(node);
+      return [
+        style.borderTopStyle,
+        style.borderTopWidth,
+        style.backgroundImage,
+      ];
+    });
+    assert.deepEqual(mark.slice(0, 2), ["solid", "1px"]);
+    assert.match(mark[2], /^radial-gradient/);
+    assert.equal(await other.getAttribute("aria-pressed"), "false");
+    assert.equal(
+      await other
+        .locator("i")
+        .evaluate((node) => getComputedStyle(node).backgroundImage),
+      "none",
+    );
+  }
+  await checkSelection(original, alternative);
+  await alternative.click();
+  await checkSelection(alternative, original);
+  await original.click();
+  const actions = p.locator(".detail-play-controls");
+  const play = actions.getByRole("button", { name: "播放", exact: true });
+  await play.scrollIntoViewIfNeeded();
+  const initial = await actions.boundingBox();
+  playbackUnavailable = true;
+  await play.click();
+  const notice = p.getByRole("status").filter({ hasText: message });
+  await notice.waitFor();
+  assert.equal(
+    await notice.evaluate((el) => getComputedStyle(el.parentElement).position),
+    "fixed",
+  );
+  assert.deepEqual(await actions.boundingBox(), initial);
+  await p.getByRole("button", { name: "关闭播放提示" }).click();
+  await notice.waitFor({ state: "hidden" });
+});
+
+test("影片详情只有一条区块分割线，横竖剧照在毛玻璃弹窗内完整显示", async (t) => {
+  const fixtures = new Map(responses);
+  const detail = {
+    ...film,
+    createdAt: "2026-01-01T00:00:00Z",
+    posterId: "portrait",
+    stillIds: ["portrait", "landscape"],
+    actors: [{ id: "actor", fullName: "测试演员", workCount: 1 }],
+  };
+  fixtures.set("/api/media/" + film.id, detail);
+  fixtures.set(
+    "/api/media",
+    pageOf([
+      detail,
+      { ...catalog[0], posterId: "portrait", backdropId: "landscape" },
+    ]),
+  );
+  for (const [id, width, height] of [
+    ["portrait", 360, 720],
+    ["landscape", 900, 420],
+  ]) {
+    fixtures.set("/api/art/" + id, (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="tan"/></svg>`,
+      }),
+    );
+  }
+  const p = await openPage(t, "/#/film/" + film.id, {
+    fixtures,
+    viewport: { width: 1440, height: 900 },
+  });
+  const details = p.getByRole("dialog", { name: film.title });
+  const stills = details.getByRole("region", { name: "剧照" });
+  await stills.waitFor();
+  const layout = await details.evaluate((dialog) => {
+    const box = (selector) =>
+      dialog.querySelector(selector).getBoundingClientRect();
+    const style = (selector) =>
+      getComputedStyle(dialog.querySelector(selector));
+    return {
+      tagsGap:
+        box(".detail-play-tags").top - box(".detail-play-controls").bottom,
+      lowerGap: box(".detail-lower").top - box(".detail-art-column").bottom,
+      headerRule: style(".detail-lower").borderTopWidth,
+      stillBottom: style('section[aria-label="剧照"]').borderBottomWidth,
+      relatedTop: style(".detail-related").borderTopWidth,
+    };
+  });
+  assert.deepEqual(layout, {
+    tagsGap: 14,
+    lowerGap: 22,
+    headerRule: "1px",
+    stillBottom: "0px",
+    relatedTop: "1px",
+  });
+  const relatedCover = details.locator(".detail-related-art");
+  const relatedBox = await relatedCover.boundingBox();
+  assert.ok(relatedBox && relatedBox.width > relatedBox.height);
+  assert.equal(
+    await relatedCover.locator("img").getAttribute("src"),
+    "/api/art/landscape",
+  );
+
+  const firstStill = stills.getByRole("button", { name: "查看第 1 张剧照" });
+  await firstStill.click();
+  const preview = p.getByRole("dialog", { name: "剧照预览" });
+  assert.match(
+    await preview.evaluate((node) => getComputedStyle(node).backdropFilter),
+    /blur\(26px\)/,
+  );
+  async function checkImage(index, width, height) {
+    const image = preview.getByRole("img", { name: `第 ${index} 张剧照` });
+    const result = await image.evaluate(async (node) => {
+      await node.decode();
+      const { width, height } = node.getBoundingClientRect();
+      return {
+        naturalWidth: node.naturalWidth,
+        naturalHeight: node.naturalHeight,
+        fill: getComputedStyle(node).objectFit,
+        width,
+        height,
+      };
+    });
+    assert.deepEqual(
+      [result.naturalWidth, result.naturalHeight, result.fill],
+      [width, height, "contain"],
+    );
+    assert.ok(
+      await preview.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return (
+          box.top >= 0 &&
+          box.left >= 0 &&
+          box.bottom <= innerHeight &&
+          box.right <= innerWidth &&
+          node.scrollHeight <= node.clientHeight
+        );
+      }),
+    );
+  }
+  await checkImage(1, 360, 720);
+  await p.keyboard.press("ArrowRight");
+  await checkImage(2, 900, 420);
+  await p.setViewportSize({ width: 390, height: 650 });
+  await preview.getByRole("button", { name: "上一张" }).click();
+  await checkImage(1, 360, 720);
+  await p.keyboard.press("Escape");
+  await preview.waitFor({ state: "hidden" });
+  assert.equal(
+    await firstStill.evaluate((node) => node === document.activeElement),
+    true,
+  );
+});
+
 test("片库只允许把可发布的已核对文件追加到当前影片", async (t) => {
   const fixtures = new Map(responses);
   const draft = {
@@ -746,6 +1038,133 @@ test("有图与无图续播共用固定缩略图区，桌面详情与来源卡�
   await p.waitForFunction(
     (label) => document.activeElement?.getAttribute("aria-label") === label,
     "查看" + featured.title,
+  );
+});
+
+test("演员详情采用开放式头部，在窄屏保留收藏和作品入口", async (t) => {
+  const fixtures = new Map(responses);
+  const actor = {
+    id: "actor-profile",
+    fullName: "示例演员",
+    detailedName: "示例演员别名 · Sample Actor",
+    workCount: 1,
+    isFavorite: false,
+  };
+  fixtures.set("/api/people", pageOf([actor]));
+  fixtures.set("/api/people/" + actor.id, (route) =>
+    route.fulfill({
+      json: {
+        record: actor,
+        firstYear: 2003,
+        lastYear: 2026,
+        cast: ["同片演员"],
+      },
+    }),
+  );
+  fixtures.set("/api/people/" + actor.id + "/favorite", (route) => {
+    assert.equal(route.request().method(), "PUT");
+    actor.isFavorite = route.request().postDataJSON().isFavorite;
+    return route.fulfill({ json: actor });
+  });
+  const p = await openPage(t, "/#/library/person/" + actor.id, {
+    fixtures,
+    viewport: { width: 1440, height: 900 },
+  });
+  const profile = p.locator('.work-profile[data-kind="演员"]');
+  await profile.getByRole("heading", { name: actor.fullName }).waitFor();
+  await profile.getByText(actor.detailedName, { exact: true }).waitFor();
+  await profile.getByText("馆藏作品年份 2003–2026").waitFor();
+  await profile.getByText("合作演员 · 同片演员").waitFor();
+  await profile.getByText("馆藏 1 部", { exact: true }).waitFor();
+  assert.equal(
+    await profile.evaluate((node) => getComputedStyle(node).borderTopWidth),
+    "0px",
+  );
+  const favorite = profile.getByRole("button", { name: "收藏演员" });
+  await favorite.click();
+  await p.waitForFunction(
+    () =>
+      document.querySelector(".actor-favorite").getAttribute("aria-pressed") ===
+      "true",
+  );
+  const works = p.getByRole("heading", { name: "参演作品" });
+  await works.waitFor();
+  await p.locator(".work-list-title small").getByText("1 部").waitFor();
+  assert.equal(
+    await p
+      .locator(".vx-film-grid")
+      .evaluate(
+        (node) => getComputedStyle(node).gridTemplateColumns.split(" ").length,
+      ),
+    5,
+  );
+  await p.setViewportSize({ width: 320, height: 700 });
+  await favorite.waitFor();
+  assert.ok(
+    await p
+      .locator(".vx-main")
+      .evaluate((node) => node.scrollWidth <= node.clientWidth),
+  );
+  await p.getByRole("button", { name: "全部演员", exact: true }).click();
+  assert.equal(
+    await p.getByRole("tab", { name: /演员/ }).getAttribute("aria-selected"),
+    "true",
+  );
+  await profile.waitFor({ state: "hidden" });
+});
+
+test("系列详情头部适配横图，展示已有资料和作品", async (t) => {
+  const fixtures = new Map(responses);
+  const series = {
+    id: "series-profile",
+    name: "示例系列",
+    description: "仅用于资料维护的描述",
+    categoryName: "犯罪",
+    workCount: 1,
+    coverIds: ["series-cover"],
+  };
+  fixtures.set("/api/franchises/" + series.id, {
+    record: series,
+    firstYear: 2003,
+    lastYear: 2022,
+    cast: ["示例演员"],
+  });
+  fixtures.set("/api/art/series-cover", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="100%" height="100%" fill="tan"/></svg>',
+    }),
+  );
+  const p = await openPage(t, "/#/library/series/" + series.id, {
+    fixtures,
+    viewport: { width: 1440, height: 900 },
+  });
+  const header = p.locator('.work-profile[data-kind="系列"]');
+  await header.getByRole("heading", { name: series.name }).waitFor();
+  await header.getByText("1 部馆藏 · 犯罪 · 馆藏年份 2003–2022").waitFor();
+  await header.getByText("参演演员 · 示例演员").waitFor();
+  assert.equal(await header.getByText(series.description).count(), 0);
+  assert.equal(await header.getByText(/从头开始|续播定位|系列进度/).count(), 0);
+  assert.equal(
+    await header.locator(".series-profile-band img").getAttribute("src"),
+    "/api/art/series-cover",
+  );
+  const ratio = await header
+    .locator(".work-profile-art img")
+    .evaluate(async (img) => {
+      await img.decode();
+      return img.width / img.height;
+    });
+  assert.ok(Math.abs(ratio - 1.5) < 0.03);
+  await p.getByRole("heading", { name: "系列作品" }).waitFor();
+  await p
+    .getByRole("button", { name: "查看" + film.title, exact: true })
+    .waitFor();
+  await p.setViewportSize({ width: 320, height: 700 });
+  assert.ok(
+    await p
+      .locator(".vx-main")
+      .evaluate((node) => node.scrollWidth <= node.clientWidth),
   );
 });
 

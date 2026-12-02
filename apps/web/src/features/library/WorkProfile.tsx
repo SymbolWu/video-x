@@ -24,6 +24,8 @@ export function WorkProfile({
   busy: boolean;
 }) {
   const { kind, id, name } = scope;
+  const isActor = kind === "演员";
+  const isSeries = kind === "系列";
   const details = useQuery({
     queryKey: ["work-profile", kind, id],
     enabled: kind !== "收藏夹",
@@ -34,6 +36,7 @@ export function WorkProfile({
           api.GET("/api/people/{id}", { params }),
         );
         return {
+          name: record.fullName,
           art: record.portraitId,
           favorite: record.isFavorite,
           description:
@@ -50,8 +53,10 @@ export function WorkProfile({
         api.GET("/api/franchises/{id}", { params }),
       );
       return {
+        name: record.name,
         art: record.coverId ?? record.coverIds?.[0],
-        description: record.description,
+        description: null,
+        category: record.categoryName,
         firstYear,
         lastYear,
         count: record.workCount,
@@ -65,7 +70,15 @@ export function WorkProfile({
   ].join("–");
   return (
     <header className="work-profile" data-kind={kind}>
-      <button className="work-back" onClick={back}>
+      {isSeries && profile?.art && (
+        <div className="series-profile-band" aria-hidden="true">
+          <Art id={profile.art} alt="" />
+        </div>
+      )}
+      <button
+        className={isActor || isSeries ? "work-text-back" : "work-back"}
+        onClick={back}
+      >
         <Icon name="arrow" size={15} />
         返回上一页
       </button>
@@ -84,27 +97,22 @@ export function WorkProfile({
             />
           </span>
         )}
-        <div>
+        <div className="work-profile-copy">
           {kind !== "收藏夹" && <small>{kind}</small>}
-          <h1>{name}</h1>
-          {profile && "favorite" in profile && (
-            <button
-              className="work-back"
-              disabled={busy}
-              aria-label="收藏演员"
-              aria-pressed={profile.favorite}
-              onClick={() => favorite(id, !profile.favorite)}
-            >
-              <Icon name="heart" size={15} />{" "}
-              {profile.favorite ? "已收藏" : "收藏演员"}
-            </button>
-          )}
+          <h1>{profile?.name || name || kind}</h1>
           {folder?.description && <p>{folder.description}</p>}
           {folder && <p>{folder.mediaIds.length} 部影片</p>}
           {profile?.description && <p>{profile.description}</p>}
-          {profile && (
-            <p>
-              {profile.count} 部作品{years && " · 馆藏作品年份 " + years}
+          {isActor && years && <p>馆藏作品年份 {years}</p>}
+          {isSeries && profile && (
+            <p className="series-profile-meta">
+              {[
+                `${profile.count} 部馆藏`,
+                "category" in profile ? profile.category : null,
+                years && `馆藏年份 ${years}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           )}
           {Boolean(profile?.cast.length) && (
@@ -120,6 +128,21 @@ export function WorkProfile({
             </p>
           )}
         </div>
+        {profile && "favorite" in profile && (
+          <div className="actor-profile-actions">
+            <span className="actor-library-count">馆藏 {profile.count} 部</span>
+            <button
+              className="actor-favorite"
+              disabled={busy}
+              aria-label="收藏演员"
+              aria-pressed={profile.favorite}
+              onClick={() => favorite(id, !profile.favorite)}
+            >
+              <Icon name="heart" size={13} />
+              {profile.favorite ? "已收藏" : "收藏"}
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

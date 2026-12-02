@@ -14,6 +14,7 @@ export function LibraryToolbar({
   openFilters,
   active,
   panel,
+  browseActors,
 }: {
   scope: LibraryScope | null;
   entity: string;
@@ -27,17 +28,20 @@ export function LibraryToolbar({
   openFilters: (mode: string, anchor: HTMLElement) => void;
   active: number;
   panel: string | null;
+  browseActors: () => void;
 }) {
+  const actorWorks = scope?.kind === "演员";
   return (
     <>
       <div className="vx-list-controls">
-        {scope ? (
+        {actorWorks ? (
+          <div className="work-list-title">
+            <h2 className="work-heading">参演作品</h2>
+            {total !== undefined && <small>{total} 部</small>}
+          </div>
+        ) : scope ? (
           <h2 className="work-heading">
-            {scope.kind === "演员"
-              ? "参演作品"
-              : scope.kind === "系列"
-                ? "系列作品"
-                : "收藏影片"}
+            {scope.kind === "系列" ? "系列作品" : "收藏影片"}
           </h2>
         ) : (
           <div className="vx-category-bar" aria-label="分类">
@@ -54,13 +58,15 @@ export function LibraryToolbar({
           </div>
         )}
         <div className="vx-toolbar">
-          <span>
-            {entity === "影片"
-              ? `${total ?? 0} 部影片`
-              : entity === "演员"
-                ? `${total ?? 0} 位演员`
-                : `${total ?? 0} 个系列`}
-          </span>
+          {!actorWorks && (
+            <span>
+              {entity === "影片"
+                ? `${total ?? 0} 部影片`
+                : entity === "演员"
+                  ? `${total ?? 0} 位演员`
+                  : `${total ?? 0} 个系列`}
+            </span>
+          )}
           <div>
             <button
               aria-haspopup="dialog"
@@ -115,6 +121,11 @@ export function LibraryToolbar({
                   横图
                 </button>
               </div>
+            )}
+            {actorWorks && (
+              <button className="actor-directory" onClick={browseActors}>
+                全部演员 <Icon name="chevron" size={13} />
+              </button>
             )}
           </div>
         </div>

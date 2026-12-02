@@ -86,6 +86,7 @@ export function FilmDetail({
     };
   }, []);
   const movie = info ?? detail;
+  const bannerId = movie.backdropId ?? movie.posterId;
   const related = useQuery({
     queryKey: ["film-related", movie.categoryId, movie.id],
     enabled: !!info,
@@ -123,7 +124,7 @@ export function FilmDetail({
         <header
           className={
             "detail-hero" +
-            (movie.backdropId ? " has-backdrop" : "") +
+            (bannerId ? " has-backdrop" : "") +
             (movie.posterId || movie.backdropId ? " has-poster" : "")
           }
         >
@@ -136,9 +137,12 @@ export function FilmDetail({
             <span aria-hidden="true">›</span>
             <span>{movie.title}</span>
           </nav>
-          {movie.backdropId && (
-            <div className="detail-scenery" aria-hidden="true">
-              <Art id={movie.backdropId} alt="" />
+          {bannerId && (
+            <div
+              className={`detail-scenery${movie.backdropId ? "" : " detail-scenery-from-cover"}`}
+              aria-hidden="true"
+            >
+              <Art id={bannerId} alt="" />
             </div>
           )}
           <div className="detail-head">
@@ -317,7 +321,7 @@ export function FilmDetail({
                     >
                       <span className="detail-related-art">
                         <Art
-                          id={film.posterId ?? film.backdropId}
+                          id={film.backdropId ?? film.posterId}
                           alt={film.title}
                         />
                       </span>
