@@ -176,6 +176,7 @@ function viewIngest() {
   }
   const content = `
   ${pageHead("录入工作台", "扫描、探测与抓取只产生草稿；发布由你点下这一步 · " + esc(state.inbox), `
+    <a class="btn btn-sm" href="workbench.html">V2 设计稿</a>
     <button class="btn btn-sm" data-act="directory">${icon("folder", "ic-12")} 选择目录</button>
     <button class="btn btn-sm" data-act="rescan" ${state.scanBusy ? "disabled" : ""}>${icon("refresh", "ic-12")} ${state.scanBusy ? "扫描中…" : "重新扫描"}</button>
     <button class="btn btn-sm btn-primary" data-act="publish-ready">${icon("upload", "ic-12")} 发布就绪项</button>`)}
