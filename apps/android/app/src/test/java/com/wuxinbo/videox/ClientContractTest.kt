@@ -12,6 +12,16 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 class ClientContractTest {
+    @Test fun recentFranchiseCanBeEmpty() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("""{"record":null,"watched":0}"""))
+            val result = VideoXClient(server.url("/").toString()) { null }
+                .personal.getRecentFranchise().body()!!
+            assertNull(result.record)
+            assertEquals(0, result.watched)
+        }
+    }
+
     @Test fun queryEnumsUseWireValuesAndBearerIsPresent() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("""{"items":[],"page":1,"pageSize":24,"total":0}"""))

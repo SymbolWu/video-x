@@ -37,7 +37,7 @@ import com.squareup.moshi.JsonClass
 data class RecentFranchise (
 
     @Json(name = "record")
-    val record: Franchise,
+    val record: Franchise?,
 
     @Json(name = "watched")
     val watched: kotlin.Int

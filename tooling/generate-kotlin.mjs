@@ -1,5 +1,6 @@
 import {
   existsSync,
+  mkdtempSync,
   mkdirSync,
   readFileSync,
   writeFileSync,
@@ -7,6 +8,7 @@ import {
 } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 const root = fileURLToPath(new URL("..", import.meta.url)),
@@ -26,12 +28,14 @@ if (createHash("sha256").update(readFileSync(jar)).digest("hex") !== checksum)
   throw Error("Generator checksum mismatch");
 // This directory contains generated code only. Never place application code here.
 rmSync(target, { recursive: true, force: true });
+const inputDirectory = mkdtempSync(join(tmpdir(), "video-x-kotlin-"));
+const input = join(inputDirectory, "openapi.json");
 const args = [
   "-jar",
   jar,
   "generate",
   "-i",
-  join(root, "packages/contracts/openapi.json"),
+  input,
   "-g",
   "kotlin",
   "-o",
@@ -43,7 +47,20 @@ const args = [
   "--global-property",
   "apis,models,supportingFiles=CollectionFormats.kt:UUIDAdapter.kt,apiTests=false,modelTests=false,apiDocs=false,modelDocs=false",
 ];
-const result = spawnSync("java", args, { cwd: root, encoding: "utf8" });
+let result;
+try {
+  const openapi = JSON.parse(
+    readFileSync(join(root, "packages/contracts/openapi.json"), "utf8"),
+  );
+  const properties = openapi.components.schemas.RecentFranchise.properties;
+  const { $ref, ...record } = properties.record;
+  // Kotlin's generator ignores nullable on a direct reference, so wrap the required, nullable record.
+  properties.record = { ...record, type: "object", allOf: [{ $ref }] };
+  writeFileSync(input, JSON.stringify(openapi));
+  result = spawnSync("java", args, { cwd: root, encoding: "utf8" });
+} finally {
+  rmSync(inputDirectory, { recursive: true, force: true });
+}
 if (result.status !== 0) {
   process.stderr.write(result.stderr + result.stdout);
   process.exit(result.status ?? 1);
