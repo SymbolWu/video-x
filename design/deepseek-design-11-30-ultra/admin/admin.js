@@ -20,6 +20,12 @@ const state = {
   dialog: null,
   hiddenDraft: null,
   published: new Set(),
+  intakeFilter: "全部",
+  intakeSelected: new Set(),
+  publishIds: [],
+  scanBusy: false,
+  inbox: "/Volumes/Media/inbox",
+  todayAdded: 6,
   merged: false,
   forced: ["loading", "error"].includes(forcedParam) ? forcedParam : null,
 };
@@ -118,6 +124,27 @@ const statusBadge = (status) => {
 };
 
 /* ---------- 录入工作台 ---------- */
+function intakeAll() {
+  return intake.filter((item) => !state.published.has(item.id));
+}
+function intakeCounts() {
+  const all = intakeAll();
+  return {
+    全部: all.length,
+    未匹配: all.filter((item) => item.match < 0.6 || item.status === "失败").length,
+    待核对: all.filter((item) => item.status === "待核对" || item.status === "失败").length,
+    待发布: all.filter((item) => item.status === "待发布" || item.status === "已确认").length,
+  };
+}
+function intakeFiltered() {
+  const all = intakeAll();
+  const filter = state.intakeFilter || "全部";
+  if (filter === "未匹配") return all.filter((item) => item.match < 0.6 || item.status === "失败");
+  if (filter === "待核对") return all.filter((item) => item.status === "待核对" || item.status === "失败");
+  if (filter === "待发布") return all.filter((item) => item.status === "待发布" || item.status === "已确认");
+  return all;
+}
+
 function viewIngest() {
   if (state.forced === "error") {
     return shell(
@@ -140,36 +167,41 @@ function viewIngest() {
          </div>`,
     );
   }
-  const item = intake.find((i) => i.id === state.intakeId) || intake[0];
-  const selectedFilm = films.find((f) => f.title === item.title);
+  const list = intakeFiltered();
+  const counts = intakeCounts();
+  const item = list.find((i) => i.id === state.intakeId) || list[0];
+  const selectedFilm = item ? films.find((f) => f.title === item.title) : null;
+  if (!item) {
+    return shell("ingest", "<b>录入工作台</b>", pageHead("录入工作台", "扫描、探测与抓取只产生草稿；发布由你点下这一步") + `<div class="panel"><div class="panel-body"><div class="empty"><strong>当前筛选下没有条目</strong><span>切换筛选，或重新扫描下载目录。</span></div></div></div>`);
+  }
   const content = `
-  ${pageHead("录入工作台", "扫描、探测与抓取只产生草稿；发布由你点下这一步", `
-    <button class="btn btn-sm">${icon("folder", "ic-12")} 选择目录</button>
-    <button class="btn btn-sm">${icon("refresh", "ic-12")} 重新扫描</button>
-    <button class="btn btn-sm btn-primary" data-act="publish-all">${icon("upload", "ic-12")} 发布就绪项</button>`)}
+  ${pageHead("录入工作台", "扫描、探测与抓取只产生草稿；发布由你点下这一步 · " + esc(state.inbox), `
+    <button class="btn btn-sm" data-act="directory">${icon("folder", "ic-12")} 选择目录</button>
+    <button class="btn btn-sm" data-act="rescan" ${state.scanBusy ? "disabled" : ""}>${icon("refresh", "ic-12")} ${state.scanBusy ? "扫描中…" : "重新扫描"}</button>
+    <button class="btn btn-sm btn-primary" data-act="publish-ready">${icon("upload", "ic-12")} 发布就绪项</button>`)}
   <div class="stat-grid">
-    ${statTile("待核对", "inbox", "3", "项", "匹配率 94%")}
-    ${statTile("待发布", "upload", String(intake.filter((i) => i.status === "待发布").length), "项", "已通过校验")}
-    ${statTile("今日入库", "check-circle", "6", "部", "+2 较昨日")}
+    ${statTile("待核对", "inbox", String(counts["待核对"]), "项", "匹配率 94%")}
+    ${statTile("待发布", "upload", String(counts["待发布"]), "项", "已通过校验")}
+    ${statTile("今日入库", "check-circle", String(state.todayAdded), "部", "+2 较昨日")}
     ${statTile("暂存占用", "hard-drive", "1.4", "TB", "剩余 0.6 TB")}
   </div>
+  ${state.intakeSelected.size ? `<div class="intake-batch"><strong>已选 ${state.intakeSelected.size} 项</strong><button class="btn btn-sm btn-ghost" data-act="clear-intake-select">取消选择</button><span class="grow"></span><button class="btn btn-sm btn-primary" data-act="publish-selected">${icon("upload", "ic-12")} 发布所选</button></div>` : ""}
   <div class="split">
     <div class="panel">
       <div class="panel-head">
-        <h2>${icon("inbox", "ic-12")} 待处理队列 <span class="badge">${intake.length}</span></h2>
-        <div class="acts">
-          <button class="btn btn-sm btn-ghost">全部</button>
-          <button class="btn btn-sm btn-ghost">未匹配</button>
+        <h2>${icon("inbox", "ic-12")} 待处理队列 <span class="badge">${list.length}</span></h2>
+        <div class="acts intake-filters">
+          ${["全部", "未匹配", "待核对", "待发布"].map((f) => `<button class="btn btn-sm ${state.intakeFilter === f ? "is-active" : ""}" data-act="intake-filter" data-filter="${f}" aria-pressed="${state.intakeFilter === f}">${f} <span>${counts[f]}</span></button>`).join("")}
           <button class="btn btn-sm btn-ghost" data-act="toast" data-text="已按修改时间排序">${icon("sort", "ic-12")}</button>
         </div>
       </div>
       <div class="panel-body flush">
         <table class="table queue-table">
-          <thead><tr><th style="width:26px"><span class="checkbox"></span></th><th>文件 / 匹配</th><th style="width:96px">匹配度</th><th style="width:86px">状态</th><th style="width:78px">更新</th><th style="width:56px"></th></tr></thead>
+          <thead><tr><th style="width:26px"><span class="checkbox" role="checkbox" aria-checked="false" data-act="select-all-intake" aria-label="全选当前队列"></span></th><th>文件 / 匹配</th><th style="width:96px">匹配度</th><th style="width:86px">状态</th><th style="width:78px">更新</th><th style="width:56px"></th></tr></thead>
           <tbody>
-            ${intake.map((i) => `
+            ${list.map((i) => `
               <tr data-act="pick-intake" data-id="${i.id}" aria-selected="${i.id === item.id}" style="cursor:pointer">
-                <td><span class="checkbox" aria-checked="false"></span></td>
+                <td><span class="checkbox" role="checkbox" aria-checked="${state.intakeSelected.has(i.id)}" data-act="select-intake" data-id="${i.id}" aria-label="选择 ${esc(i.title)}"></span></td>
                 <td>
                   <div class="qfile">
                     <img src="${i.poster}" alt="" />
@@ -184,7 +216,7 @@ function viewIngest() {
                 </td>
                 <td>${statusBadge(i.status)}</td>
                 <td class="tnum" style="font-size:10px">${i.updated}</td>
-                <td><button class="icon-btn" data-act="toast" data-text="更多操作">${icon("more-h", "ic-12")}</button></td>
+                <td><button class="icon-btn" data-act="open-draft" data-id="${i.id}" aria-label="打开草稿">${icon("more-h", "ic-12")}</button></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -210,8 +242,8 @@ function viewIngest() {
       </div>
       ${item.missing.length ? `<div class="warn-box">${icon("alert", "ic-12")}<span>缺少：${item.missing.map(esc).join("、")}。可以先用现有资料发布，之后再补。</span></div>` : `<div class="warn-box" style="background:rgba(111,215,181,.08);border-color:rgba(111,215,181,.22);color:#a9e5cf">${icon("check-circle", "ic-12")}<span>字段完整，可以发布到片库。</span></div>`}
       <div class="foot">
-        <button class="btn btn-sm">${icon("edit", "ic-12")} 打开草稿</button>
-        <button class="btn btn-sm btn-primary" data-act="publish" data-id="${item.id}">${icon("upload", "ic-12")} 发布</button>
+        <button class="btn btn-sm" data-act="open-draft" data-id="${item.id}">${icon("edit", "ic-12")} 打开草稿</button>
+        <button class="btn btn-sm btn-primary" data-act="publish" data-id="${item.id}" ${item.status === "待发布" || item.status === "已确认" ? "" : "disabled"}>${icon("upload", "ic-12")} 发布</button>
       </div>
     </aside>
   </div>
@@ -699,14 +731,46 @@ function drawerHTML() {
 function dialogHTML() {
   if (!state.dialog) return "";
   if (state.dialog === "publish") {
-    const item = intake.find((i) => i.id === state.intakeId);
+    const rows = state.publishIds.map((id) => intake.find((i) => i.id === id)).filter(Boolean);
+    const single = rows.length === 1;
     return `
     <div class="drawer-scrim" data-act="close-dialog"></div>
     <div class="dialog mat mat-sheet" role="dialog" aria-label="发布到片库">
-      <h2>发布《${esc(item.title)}》到片库</h2>
+      <h2>${single ? `发布《${esc(rows[0].title)}》到片库` : `发布 ${rows.length} 项就绪草稿`}</h2>
       <p>发布后观看端立即可见。若草稿或候选在此期间发生变化，会要求重新核对。</p>
-      <div class="impact">将写入：1 部作品、${item.missing.length ? "1 个待补字段" : "完整字段"}、1 个播放版本、${item.missing.includes("字幕") ? "0" : "3"} 条字幕。文件保持原位，不做移动。</div>
-      <div class="acts"><button class="btn btn-sm" data-act="close-dialog">取消</button><button class="btn btn-sm btn-primary" data-act="confirm-publish">确认发布</button></div>
+      <div class="impact">将写入：${rows.length} 部作品、${rows.reduce((n, i) => n + (i.missing.length ? 1 : 0), 0)} 个待补字段、${rows.length} 个播放版本。文件保持原位，不做移动。</div>
+      <ul class="publish-list">${rows.map((i) => `<li><img src="${i.poster}" alt="" /><span><b>${esc(i.title)}</b><small>${i.year} · ${esc(i.size)}</small></span></li>`).join("")}</ul>
+      <div class="acts"><button class="btn btn-sm" data-act="close-dialog">取消</button><button class="btn btn-sm btn-primary" data-act="confirm-publish">确认发布${single ? "" : ` ${rows.length} 项`}</button></div>
+    </div>`;
+  }
+  if (state.dialog === "draft") {
+    const item = intake.find((i) => i.id === state.draftId) || intake[0];
+    const film = films.find((f) => f.title === item.title);
+    const options = categories.filter((c) => !c.hidden).map((c) => `<option ${item.category === c.name || (!item.category && film?.category === c.name) ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+    return `
+    <div class="drawer-scrim" data-act="close-dialog"></div>
+    <div class="dialog mat mat-sheet draft-dialog" role="dialog" aria-label="编辑草稿">
+      <h2>编辑草稿 · ${esc(item.title)}</h2>
+      <p>扫描、抓取只产生草稿；保存后状态回到「待核对」。</p>
+      <form class="draft-form">
+        <label><span>片名</span><input name="title" value="${esc(item.title)}" required /></label>
+        <label><span>年份</span><input name="year" type="number" min="1900" max="2100" value="${item.year}" /></label>
+        <label><span>分类</span><select name="category">${options}</select></label>
+        <label><span>版本</span><input name="edition" value="${esc(item.edition || (film ? film.editions[0].label : "4K UHD"))}" /></label>
+        <label><span>音轨</span><input name="audio" value="${esc(item.audio || (film ? film.editions[0].audio : ""))}" placeholder="待探测" /></label>
+        <label><span>字幕</span><input name="subtitle" value="${item.missing.includes("字幕") ? "" : "简中 · 英"}" placeholder="未找到外挂字幕" /></label>
+      </form>
+      <div class="acts"><button class="btn btn-sm" data-act="close-dialog">取消</button><button class="btn btn-sm btn-primary" data-act="save-draft">保存草稿</button></div>
+    </div>`;
+  }
+  if (state.dialog === "directory") {
+    return `
+    <div class="drawer-scrim" data-act="close-dialog"></div>
+    <div class="dialog mat mat-sheet" role="dialog" aria-label="选择下载目录">
+      <h2>选择下载目录</h2>
+      <p>扫描只读取文件并生成草稿，不会移动或改名。</p>
+      <div class="dir-list">${volumes.map((v) => `<button class="dir-row" data-act="pick-dir" data-path="${v.mount}/inbox"><span class="dir-ic">${icon("folder", "ic-18")}</span><span><b>${esc(v.label)}</b><small>${esc(v.mount)}/inbox</small></span><span class="chip-src">${v.state === "online" ? "在线" : "空间不足"}</span></button>`).join("")}</div>
+      <div class="acts"><button class="btn btn-sm" data-act="close-dialog">取消</button></div>
     </div>`;
   }
   if (state.dialog === "hide-cat") {
@@ -808,6 +872,84 @@ document.addEventListener("click", (event) => {
   const el = event.target.closest("[data-act]");
   if (!el) return;
   const act = el.dataset.act;
+  if (act === "intake-filter") {
+    state.intakeFilter = el.dataset.filter;
+    state.intakeId = null;
+    return render();
+  }
+  if (act === "select-intake") {
+    event.stopPropagation();
+    const id = el.dataset.id;
+    if (state.intakeSelected.has(id)) state.intakeSelected.delete(id);
+    else state.intakeSelected.add(id);
+    return render();
+  }
+  if (act === "select-all-intake") {
+    event.stopPropagation();
+    const rows = intakeFiltered();
+    const all = rows.length > 0 && rows.every((r) => state.intakeSelected.has(r.id));
+    state.intakeSelected = all ? new Set() : new Set(rows.map((r) => r.id));
+    return render();
+  }
+  if (act === "clear-intake-select") {
+    state.intakeSelected = new Set();
+    return render();
+  }
+  if (act === "open-draft") {
+    state.draftId = el.dataset.id;
+    state.dialog = "draft";
+    return render();
+  }
+  if (act === "directory") {
+    state.dialog = "directory";
+    return render();
+  }
+  if (act === "pick-dir") {
+    state.inbox = el.dataset.path;
+    state.dialog = null;
+    const t = new Date().toTimeString().slice(0, 5);
+    activity.unshift({ time: t, text: "切换下载目录到 " + state.inbox });
+    toast("已切换下载目录");
+    return render();
+  }
+  if (act === "rescan") {
+    if (state.scanBusy) return;
+    state.scanBusy = true;
+    render();
+    setTimeout(() => {
+      state.scanBusy = false;
+      if (!intake.some((i) => i.id === "q8")) {
+        intake.push({ id: "q8", file: "Dune.2021.2160p.BluRay.mkv", size: "42.1 GB", title: "沙丘", year: 2021, status: "待核对", match: 0.88, source: "TMDB", updated: "刚刚", missing: ["字幕"], poster: intake[0].poster });
+      }
+      const t = new Date().toTimeString().slice(0, 5);
+      activity.unshift({ time: t, text: "重新扫描 inbox，发现 1 个新视频" });
+      toast("扫描完成：发现 1 个新文件");
+      render();
+    }, 900);
+    return;
+  }
+  if (act === "save-draft") {
+    const form = document.querySelector(".draft-form");
+    const item = intake.find((i) => i.id === state.draftId) || intake[0];
+    if (form) {
+      const value = (name) => form.elements.namedItem(name)?.value ?? "";
+      item.title = value("title").trim() || item.title;
+      item.year = Number(value("year")) || item.year;
+      item.category = value("category");
+      item.edition = value("edition").trim();
+      item.audio = value("audio").trim();
+      const subtitle = value("subtitle").trim();
+      item.missing = item.missing.filter((m) => m !== "分类" && m !== "音轨" && m !== "字幕");
+      if (!subtitle) item.missing.push("字幕");
+      item.status = "待核对";
+      item.updated = "刚刚";
+      const t = new Date().toTimeString().slice(0, 5);
+      activity.unshift({ time: t, text: "更新草稿《" + item.title + "》" });
+      toast("草稿已保存，状态回到待核对");
+    }
+    state.dialog = null;
+    return render();
+  }
   if (act === "pick-intake") {
     event.stopPropagation();
     state.intakeId = el.dataset.id;
@@ -861,17 +1003,38 @@ document.addEventListener("click", (event) => {
   }
   if (act === "publish") {
     state.intakeId = el.dataset.id;
+    state.publishIds = [el.dataset.id];
     state.dialog = "publish";
     return render();
   }
-  if (act === "publish-all") {
+  if (act === "publish-ready") {
+    const ready = intakeFiltered().filter((i) => i.status === "待发布" || i.status === "已确认");
+    if (!ready.length) { toast("没有可发布的就绪项"); return; }
+    state.publishIds = ready.map((i) => i.id);
+    state.dialog = "publish";
+    return render();
+  }
+  if (act === "publish-selected") {
+    const ids = [...state.intakeSelected];
+    if (!ids.length) { toast("先选择草稿"); return; }
+    state.publishIds = ids;
     state.dialog = "publish";
     return render();
   }
   if (act === "confirm-publish") {
-    state.published.add(state.intakeId);
+    const ids = state.publishIds.length ? state.publishIds : [state.intakeId];
+    const t = new Date().toTimeString().slice(0, 5);
+    ids.forEach((id) => {
+      if (state.published.has(id)) return;
+      state.published.add(id);
+      state.todayAdded += 1;
+      const row = intake.find((i) => i.id === id);
+      if (row) activity.unshift({ time: t, text: "发布《" + row.title + "》到片库" });
+    });
+    state.intakeSelected = new Set();
+    state.publishIds = [];
     state.dialog = null;
-    toast("已发布并写入片库");
+    toast("已发布 " + ids.length + " 项");
     return render();
   }
   if (act === "close-dialog") {

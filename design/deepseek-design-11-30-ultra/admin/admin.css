@@ -1035,3 +1035,135 @@ body {
 .queue-table td {
   overflow: hidden;
 }
+
+/* 录入工作台交互补充 */
+.intake-filters button.is-active {
+  color: var(--accent-hi);
+  border-color: rgb(var(--accent-rgb) / 0.4);
+  background: var(--accent-wash);
+}
+.intake-filters button span {
+  margin-left: 4px;
+  opacity: 0.55;
+  font-family: var(--font-num);
+  font-size: 10px;
+}
+.intake-batch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border: 1px solid rgb(var(--accent-rgb) / 0.28);
+  border-radius: 10px;
+  background: var(--accent-wash);
+  font-size: 12px;
+}
+.intake-batch strong {
+  font-weight: 600;
+}
+.intake-batch .grow {
+  flex: 1;
+}
+.publish-list {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.publish-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.publish-list img {
+  width: 26px;
+  height: 38px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.publish-list span {
+  display: grid;
+  min-width: 0;
+}
+.publish-list b {
+  font-size: 12px;
+  font-weight: 550;
+}
+.publish-list small {
+  color: var(--text-3);
+  font-size: 10px;
+}
+.draft-form {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.draft-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.draft-form input,
+.draft-form select {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: 12px;
+}
+.dir-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.dir-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line-1);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+}
+.dir-row:hover {
+  background: rgba(255, 255, 255, 0.065);
+  border-color: var(--line-2);
+}
+.dir-ic {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-2);
+}
+.dir-row > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.dir-row b {
+  font-size: 12px;
+  font-weight: 550;
+}
+.dir-row small {
+  color: var(--text-3);
+  font-size: 10px;
+}
+.inspector .foot .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
