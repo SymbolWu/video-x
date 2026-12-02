@@ -1,4 +1,7 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.plugin.compose") }
+
+val lanResources = providers.gradleProperty("videoXLanResources").map { rootProject.file(it) }
+
 android {
     namespace = "com.wuxinbo.videox"
     compileSdk = 36
@@ -7,6 +10,13 @@ android {
     kotlin { jvmToolchain(17) }
     buildFeatures { compose = true; buildConfig = true }
     sourceSets.getByName("main").kotlin.directories.add("../../../packages/sdk-kotlin/src/main/kotlin")
+    lanResources.orNull?.let { directory ->
+        require(directory.isDirectory) { "videoXLanResources must point to an Android resource directory" }
+        sourceSets.getByName("debug").res.directories.apply {
+            clear()
+            add(directory.absolutePath)
+        }
+    }
     buildTypes { release { isMinifyEnabled = false }; debug { applicationIdSuffix = ".dev" } }
 }
 dependencies {

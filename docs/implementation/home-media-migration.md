@@ -13,6 +13,12 @@
 
 每套有自己的 PostgreSQL 数据卷、任务队列、图片仓库、录入目录和账号。登录名均为 `owner`，各自的密码存放在环境目录里的 `login.json`。测试库用来做界面和业务验收。自动化回归仍使用专用的临时数据库。
 
+### Android 真机访问生产片库
+
+与 Mac 在同一局域网的 Android 手机可使用专用预览包连接 `https://192.168.1.2:8381/`。登录启动项 `com.video-x.production-android-lan` 监听 Mac 的 `192.168.1.2:8381`，向 `127.0.0.1:8380` 转发观看端用到的 API，调用仍使用生产账号认证。管理页面和管理接口沿用本机入口。预览包内置该 IP 需要的本地证书信任配置，首次安装预填局域网地址。Mac 的局域网 IP 变化后需更新监听地址、证书和预览包。证书私钥与打包配置在本机 `.runtime/environments/production/android-lan/`。
+
+从 `apps/android` 构建同配置的 APK，运行 `./gradlew :app:assembleDebug -PvideoXLanResources=../../.runtime/environments/production/android-lan/android-res`。验收时在登录页点「测试连接」并核对生产片库；从局域网入口请求 `/manage/` 和 `/api/manage/media` 应返回 `404`。要关闭入口，卸载 `~/Library/LaunchAgents/com.video-x.production-android-lan.plist` 对应的登录启动项。
+
 ## 运行和备份
 
 在 video-x 仓库根目录执行以下命令查看各自的容器。将 `ps` 换成 `up -d --wait` 可以启动该环境，换成 `stop` 可以停止该环境并保留数据卷。

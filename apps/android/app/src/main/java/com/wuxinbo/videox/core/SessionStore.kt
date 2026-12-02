@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import com.wuxinbo.videox.R
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.Cipher
@@ -13,9 +14,10 @@ import javax.crypto.spec.GCMParameterSpec
 
 class SessionStore(context: Context) {
     private val prefs = context.getSharedPreferences("connection", Context.MODE_PRIVATE)
+    private val defaultServer = context.getString(R.string.default_server_url)
     private val alias = "video-x-session-v1"
     var server: String
-        get() = prefs.getString("server", "http://10.0.2.2:5120/")!!
+        get() = prefs.getString("server", defaultServer) ?: defaultServer
         set(value) { prefs.edit().putString("server", value).apply() }
     var theme: String
         get() = prefs.getString("viewer-theme", "ROSE") ?: "ROSE"
