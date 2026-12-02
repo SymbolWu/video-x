@@ -158,6 +158,10 @@ function viewIngestV2() {
     <input type="checkbox" id="v2-dir" class="v2-switch" />
     <input type="checkbox" id="v2-fetch" class="v2-switch" />
     <input type="checkbox" id="v2-pub" class="v2-switch" />
+    <input type="checkbox" id="v2-group" class="v2-switch" />
+    <input type="checkbox" id="v2-category" class="v2-switch" />
+    <input type="checkbox" id="v2-review" class="v2-switch" />
+    <input type="checkbox" id="v2-extract" class="v2-switch" />
     <div class="v2-head">
       <div>
         <h1>录入工作台 <span class="badge badge-ice">V2</span></h1>
@@ -173,14 +177,17 @@ function viewIngestV2() {
       <button>已核对<small>1</small></button>
       <button>已发布<small>1</small></button>
     </div>
+    <div class="v2-groupbar"><span class="v2-group-toggle">▾</span><div><strong>沙丘：第二部</strong><span class="badge badge-ice">分集容器 · 2 集</span><small>选择分集播放</small></div><span class="grow"></span><button class="btn btn-sm btn-ghost">选择整组</button><button class="btn btn-sm btn-ghost" data-act="toast" data-text="已打开调整分集">调整分集</button><button class="btn btn-sm btn-ghost" data-act="toast" data-text="已解除分集容器">解除分组</button></div>
+    <div class="v2-batch"><strong>已选 2 项</strong><button class="btn btn-sm btn-ghost">取消选择</button><label for="v2-category" class="btn btn-sm">设置主分类</label><label for="v2-extract" class="btn btn-sm">设置整理目标</label><label for="v2-group" class="btn btn-sm">创建分集容器</label><span class="grow"></span><label for="v2-fetch" class="btn btn-sm">抓取所选</label><label for="v2-review" class="btn btn-sm">批量核对</label><label for="v2-pub" class="btn btn-sm btn-primary">发布所选</label></div>
     <div class="panel" style="overflow:hidden">
       <table class="v2-table">
         <thead><tr>
-          <th style="width:30%">文件 / 影片</th><th style="width:13%">本地探测</th><th style="width:11%">资料</th><th style="width:10%">发行日期</th><th style="width:8%">分类</th><th style="width:12%">整理目标</th><th style="width:7%">核对</th><th style="width:9%"></th>
+          <th style="width:28px"><input type="checkbox" checked aria-label="全选当前页" /></th><th style="width:29%">文件 / 影片</th><th style="width:13%">本地探测</th><th style="width:11%">资料</th><th style="width:10%">发行日期</th><th style="width:8%">分类</th><th style="width:12%">整理目标</th><th style="width:7%">核对</th><th style="width:9%"></th>
         </tr></thead>
         <tbody>
           ${rows.map((r) => `
           <tr>
+            <td><input type="checkbox" checked aria-label="选择草稿" /></td>
             <td><div class="v2-file"><img src="../assets/media/${r[13]}" alt="" /><div><strong>${r[1]}</strong><small>${r[3]} · ${r[4]}</small><code>Download/${r[2]}</code></div></div></td>
             <td><div class="v2-cell">${r[5]}<small>${r[6]}</small><span class="badge badge-mint"><i class="dot"></i>探测通过</span></div></td>
             <td><div class="v2-cell"><span class="badge badge-${r[8]}"><i class="dot"></i>${r[7]}</span><small>TMDB</small></div></td>
@@ -188,11 +195,23 @@ function viewIngestV2() {
             <td><div class="v2-cell">${r[10]}</div></td>
             <td><div class="v2-cell"><span class="v2-mono">${r[11]}</span>${r[11] === "未设置" ? `<span class="badge badge-danger"><i class="dot"></i>阻断</span>` : ""}</div></td>
             <td><span class="badge badge-${r[12] === "已核对" ? "mint" : "amber"}"><i class="dot"></i>${r[12]}</span></td>
-            <td><div class="v2-actions"><label for="v2-edit" class="btn btn-sm">编辑</label><label for="v2-fetch" class="btn btn-sm btn-ghost" aria-label="抓取元数据">↻</label></div></td>
+            <td><div class="v2-actions"><label for="v2-edit" class="btn btn-sm">编辑</label><details class="v2-more"><summary class="btn btn-sm btn-ghost" aria-label="更多操作">…</summary><div class="v2-menu"><button>行内预览</button><button>抓取 / 核对字段</button><button>设整理目标</button><button>绑定文件</button><button>重试探测</button><button>核对确认</button><button>手动发布</button><button>发布整个容器</button><button style="color:#ff9ab4">解除分集容器</button></div></details></div></td>
           </tr>`).join("")}
         </tbody>
       </table>
     </div>
+
+    <label for="v2-group" class="v2-overlay v2-overlay-group"></label>
+    <div class="v2-dialog v2-dialog-group"><div class="v2-dialog-head"><h2>创建分集容器</h2><span class="badge badge-ice">已选 2 条草稿</span><span style="flex:1"></span><label for="v2-group" class="icon-btn">×</label></div><div class="v2-dialog-body"><div class="wb-grid2"><label class="wb-field"><span>容器名称 *</span><input value="沙丘：第二部" /></label><label class="wb-field"><span>起始集数</span><input type="number" value="1" min="1" /></label><label class="wb-field"><span>来源分集</span><select><option>沙丘：第二部 · 第 1 集</option><option>沙丘：第二部 · 第 2 集</option></select></label><label class="wb-field"><span>成员</span><div class="v2-member-list"><span>第 1 集 · Dune.Part.Two...mkv</span><span>第 2 集 · Dune.Part.Two...mkv</span></div></label></div><div class="warn-box" style="margin-top:10px">创建后需要逐集核对，全部通过后才能发布整个容器。</div></div><div class="v2-dialog-foot"><label for="v2-group" class="btn btn-sm">取消</label><button class="btn btn-sm btn-primary" data-act="toast" data-text="已创建分集容器">创建容器</button></div></div>
+
+    <label for="v2-category" class="v2-overlay v2-overlay-category"></label>
+    <div class="v2-dialog v2-dialog-category"><div class="v2-dialog-head"><h2>设置主分类</h2><span class="badge badge-ice">已选 2 条草稿</span><span style="flex:1"></span><label for="v2-category" class="icon-btn">×</label></div><div class="v2-dialog-body"><label class="wb-field"><span>归入分类</span><select><option>科幻</option><option>剧情</option><option>动画</option></select></label><p style="font-size:10px;color:var(--text-3);margin:8px 0 0">修改分类后，涉及的草稿需要重新核对。</p></div><div class="v2-dialog-foot"><label for="v2-category" class="btn btn-sm">取消</label><button class="btn btn-sm btn-primary" data-act="toast" data-text="已更新所选草稿的分类">应用分类</button></div></div>
+
+    <label for="v2-review" class="v2-overlay v2-overlay-review"></label>
+    <div class="v2-dialog v2-dialog-review"><div class="v2-dialog-head"><h2>批量核对</h2><span class="badge badge-ice">已选 2 条草稿</span><span style="flex:1"></span><label for="v2-review" class="icon-btn">×</label></div><div class="v2-dialog-body"><div class="v2-review-row"><span>沙丘：第二部</span><span class="badge badge-amber">缺整理目标</span></div><div class="v2-review-row"><span>末代皇帝</span><span class="badge badge-amber">日期未填</span></div><div class="warn-box" style="margin-top:10px">有阻断项的草稿不能核对；其余可批量标记已核对。</div></div><div class="v2-dialog-foot"><label for="v2-review" class="btn btn-sm">取消</label><button class="btn btn-sm btn-primary" data-act="toast" data-text="已标记可核对草稿">标记已核对</button></div></div>
+
+    <label for="v2-extract" class="v2-overlay v2-overlay-extract"></label>
+    <div class="v2-dialog v2-dialog-extract"><div class="v2-dialog-head"><h2>设置整理目标</h2><span class="badge badge-ice">已选 2 条草稿</span><span style="flex:1"></span><label for="v2-extract" class="icon-btn">×</label></div><div class="v2-dialog-body"><div class="wb-grid2"><label class="wb-field"><span>目标卷</span><select><option>主媒体库 /Volumes/Media</option><option>归档盘 /Volumes/Archive</option></select></label><label class="wb-field"><span>目标目录</span><select><option>/Movies/科幻</option><option>/Movies/华语</option></select></label></div><div class="warn-box" style="margin-top:10px">设置目标后，发布时会按目标整理文件；下载目录里的文件必须设置。</div></div><div class="v2-dialog-foot"><label for="v2-extract" class="btn btn-sm">取消</label><button class="btn btn-sm btn-primary" data-act="toast" data-text="已为所选草稿设置整理目标">应用目标</button></div></div>
 
     <label for="v2-edit" class="v2-overlay v2-overlay-edit"></label>
     <aside class="v2-drawer" role="dialog" aria-label="编辑草稿">
