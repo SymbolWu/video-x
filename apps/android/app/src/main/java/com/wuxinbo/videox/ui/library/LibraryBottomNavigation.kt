@@ -28,6 +28,7 @@ import com.wuxinbo.videox.ui.components.backdropGlass
 
 private val NavigationInset = 16.dp
 internal val LibraryNavigationHeight = 60.dp
+internal val LibraryNavigationBottomSpacing = 30.dp
 private val NavigationShape = RoundedCornerShape(22.dp)
 private val NavigationBackground = Color(0xFF101218)
 private val NavigationBorder = Color.White.copy(alpha = .12f)

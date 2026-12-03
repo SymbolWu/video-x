@@ -47,14 +47,15 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
     val safeInsets = WindowInsets.safeDrawing
     val safePadding = safeInsets.asPaddingValues()
     val statusPadding = safePadding.calculateTopPadding()
-    val navigationBottomMargin = safePadding.calculateBottomPadding() + 6.dp
+    val bottomInset = safePadding.calculateBottomPadding()
+    val navigationBottomMargin = bottomInset + LibraryNavigationBottomSpacing
     val screenInsets = when {
         !signedIn -> safeInsets
         vm.detail != null -> safeInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
         else -> safeInsets.only(WindowInsetsSides.Horizontal)
     }
     val contentBottom = if (showBottomNavigation) navigationBottomMargin + LibraryNavigationHeight + 16.dp
-        else safePadding.calculateBottomPadding() + 16.dp
+        else bottomInset + 16.dp
     val filmStateKey = "film/${vm.filmEntryId}"
     val detailMotion = rememberDetailMotion(vm.scope, vm.detail?.id, vm.navigationDepth)
     val screenGlow = when {
