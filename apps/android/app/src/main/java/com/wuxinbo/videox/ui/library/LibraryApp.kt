@@ -31,7 +31,6 @@ import com.wuxinbo.videox.ui.components.CoralTint
 import com.wuxinbo.videox.ui.components.Pink
 import com.wuxinbo.videox.ui.components.recordBackdrop
 import com.wuxinbo.videox.ui.detail.FilmDetail
-import com.wuxinbo.videox.ui.playback.PlaybackScreen
 
 @Composable
 fun LibraryApp(vm: LibraryViewModel = viewModel()) {
@@ -75,7 +74,7 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
             vm.back()
         }
     }
-    BackHandler(enabled = vm.detail != null || vm.scope != null || search || vm.nav != "片库") {
+    BackHandler(enabled = vm.playback == null && (vm.detail != null || vm.scope != null || search || vm.nav != "片库")) {
         when {
             vm.detail != null || vm.scope != null -> backFromDetail()
             search -> search = false
@@ -168,5 +167,4 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
         FolderSheet(vm, contentLayer, close = { sheet = "" }, create = { newFolder = true })
     if (sheet == "server" && vm.profile != null) ServerConnection(vm, contentLayer) { sheet = "" }
     if (newFolder && vm.profile != null) NewFolderSheet(vm, contentLayer) { newFolder = false }
-    vm.playback?.let { key(it.sessionId) { PlaybackScreen(vm, it) } }
 }

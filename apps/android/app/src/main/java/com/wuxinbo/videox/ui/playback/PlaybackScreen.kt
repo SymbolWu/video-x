@@ -3,10 +3,9 @@ package com.wuxinbo.videox.ui.playback
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.PlaybackException
@@ -26,7 +25,13 @@ internal fun Context.activity(): ComponentActivity? =
         else -> null
     }
 
-internal fun playbackClock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
+internal fun playbackClock(ms: Long): String {
+    val seconds = ms.coerceAtLeast(0) / 1000
+    val hours = seconds / 3600
+    val minutes = seconds / 60
+    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes % 60, seconds % 60)
+    else "%d:%02d".format(minutes, seconds % 60)
+}
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
@@ -118,41 +123,36 @@ fun PlaybackScreen(vm: LibraryViewModel, session: PlaybackSession) {
                 vm.record(session, PlaybackEvent.Kind.PROGRESS, player.currentPosition)
         }
     }
-    Dialog(
-        onDismissRequest = vm::leavePlayer,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        ImmersivePlaybackWindow()
-        FullscreenPlayer(
-            player = player,
-            title = vm.detail?.title ?: "播放",
-            aligned = aligned,
-            message = error ?: vm.playMessage,
-            version = if (editions.size > 1) currentEdition?.name ?: "选择" else null,
-            onVersion = {
-                resumeOnDismiss = player.playWhenReady
-                player.pause()
-                showEditions = true
-            },
-            onExit = vm::leavePlayer,
-        )
-        if (showEditions) {
-            val dismiss = {
+    BackHandler(enabled = !showEditions, onBack = vm::leavePlayer)
+    ImmersivePlaybackWindow()
+    FullscreenPlayer(
+        player = player,
+        aligned = aligned,
+        message = error ?: vm.playMessage,
+        version = if (editions.size > 1) currentEdition?.name ?: "选择" else null,
+        onVersion = {
+            resumeOnDismiss = player.playWhenReady
+            player.pause()
+            showEditions = true
+        },
+        onExit = vm::leavePlayer,
+    )
+    if (showEditions) {
+        val dismiss = {
+            showEditions = false
+            if (resumeOnDismiss && aligned && error == null) player.play()
+        }
+        EditionSheet(
+            editions,
+            vm.chosenEdition,
+            dismiss,
+            selectedHint = "当前播放 · ${playbackClock(player.currentPosition)}",
+        ) { id ->
+            if (id == vm.chosenEdition) dismiss()
+            else {
+                nextEdition = id
                 showEditions = false
-                if (resumeOnDismiss && aligned && error == null) player.play()
-            }
-            EditionSheet(
-                editions,
-                vm.chosenEdition,
-                dismiss,
-                selectedHint = "当前播放 · ${playbackClock(player.currentPosition)}",
-            ) { id ->
-                if (id == vm.chosenEdition) dismiss()
-                else {
-                    nextEdition = id
-                    showEditions = false
-                    vm.leavePlayer()
-                }
+                vm.leavePlayer()
             }
         }
     }
