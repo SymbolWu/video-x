@@ -28,6 +28,16 @@ export const commonTabs: Tab[] = [
   "演职员",
   "归类与关联",
 ];
+const sectionIcons = {
+  基本资料: "edit",
+  封面: "landscape",
+  剧照: "filmGrid",
+  演职员: "users",
+  归类与关联: "tag",
+  分集: "list",
+  版本与文件: "layers",
+  来源核对: "refresh",
+} as const satisfies Record<Tab, Parameters<typeof StudioIcon>[0]["name"]>;
 export type FieldIssue = { field: "title" | "releaseDate"; message: string };
 export type SaveStatus = { text: string; tone?: "positive" | "attention" };
 
@@ -48,6 +58,7 @@ export function Frame({
   backLabel,
   back,
   meta,
+  published,
   actions,
   status,
   error,
@@ -64,6 +75,7 @@ export function Frame({
   backLabel: string;
   back: () => void;
   meta: string;
+  published?: boolean;
   actions: ReactNode;
   status: SaveStatus;
   error: unknown;
@@ -108,13 +120,13 @@ export function Frame({
         <div className="editor-identity">
           <h1>{title}</h1>
           <p>
-            {identifier && (
-              <>
-                <code>{identifier}</code>
-                <span aria-hidden="true">·</span>
-              </>
-            )}
-            {meta}
+            {identifier && <code>{identifier}</code>}
+            <span
+              className="editor-kind"
+              data-published={published || undefined}
+            >
+              {meta}
+            </span>
           </p>
         </div>
       </header>
@@ -127,6 +139,7 @@ export function Frame({
             disabled={locked}
             onClick={() => select(t)}
           >
+            <StudioIcon name={sectionIcons[t]} />
             {t}
           </button>
         ))}

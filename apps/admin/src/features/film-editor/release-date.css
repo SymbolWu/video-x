@@ -1,3 +1,7 @@
+.release-date > label {
+  color: inherit;
+  font: inherit;
+}
 .release-date-control {
   position: relative;
 }

@@ -274,6 +274,7 @@ function Editor({
         if (canLeave()) back();
       }}
       meta={group ? "分集容器" : m.kind === "episode" ? "单集" : "已发布影片"}
+      published
       status={status}
       error={error}
       issue={issue}

@@ -2,13 +2,20 @@
   display: grid;
   grid-template-columns: minmax(140px, 208px) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(20px, 5vw, 72px);
+  gap: 16px;
   max-width: 790px;
 }
+.editor-cover {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--editor-line);
+  border-radius: var(--admin-control-radius);
+  background: var(--admin-hover);
+}
 .editor-cover > p {
-  margin: 4px 0 11px;
-  color: var(--editor-muted);
-  font-size: 12px;
+  margin: 3px 0 10px;
+  color: var(--admin-secondary);
+  font-size: 11px;
 }
 .editor-cover-image,
 .film-editor .editor-still-preview {
@@ -20,7 +27,7 @@
   aspect-ratio: 16 / 9;
   min-height: 0;
   overflow: hidden;
-  background: var(--editor-surface);
+  background: var(--editor-control);
   border: 1px solid var(--editor-line);
   border-radius: 7px;
 }
@@ -104,9 +111,6 @@
   }
 }
 
-.film-editor :is(.editor-cover, .editor-still-grid > li) {
-  border-radius: 9px;
-}
 .film-editor input[type="file"]::file-selector-button {
   border: 1px solid var(--line);
   border-radius: 7px;
