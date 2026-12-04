@@ -1,12 +1,16 @@
 # 开发与容器运行
 
-本机测试片库和生产片库的入口、数据目录、备份及恢复方法见 [home-media 迁移与双环境](home-media-migration.md)。
+本机 8280 测试和 8380 生产按 [部署、备份与恢复操作手册](deployment-runbook.md) 执行。本文的 Compose 命令用于本地开发与 8180 容器验收。
 
 2026-11-18：用户已安装 Docker，本机已完成 Compose 镜像构建、独立数据库迁移、启动、内置 FFprobe、账号登录与整栈重启验收。原来的本地开发服务也保留运行。Mac 登录后自动恢复、媒体盘挂载检查、备份恢复和升级回滚属于 M5，还没有安装登录项或替换旧服务。
 
 ## 本地隔离
 
-`tooling/local-db.mjs` 只管理本项目 `.runtime/postgres`，监听回环地址 54339。它生成随机 SCRAM 密码和 600 权限配置，遇到已有 `.env` 不覆盖。API、观看端、管理端分别使用 5120、5180、5181，与旧端口独立。端口被占用会报错。
+`pnpm db:local` 启动项目自带的本地 PostgreSQL，监听 `127.0.0.1:54339`，数据在工程的 `.runtime/postgres`，本地套接字在 `.runtime/pgsocket`。它生成随机 SCRAM 密码和 600 权限配置，遇到已有 `.env` 不覆盖。`.env` 中的 `DATABASE_URL` 默认连接 `video_x_dev`，`TEST_DATABASE_URL` 默认连接 `video_x_test`。本地 API、观看端、管理端默认分别使用 5120、5180、5181。
+
+源码开发、自动化和临时预览可在本地 PostgreSQL 内使用独立库。停库前用 `lsof -nP -iTCP:54339 -sTCP:ESTABLISHED` 核对仍在使用的进程。确认可停后，`pnpm db:stop` 只停止这项本地服务并保留数据目录。8280 测试与 8380 生产各自连接 Docker 内的 PostgreSQL 容器和命名卷。
+
+2026-12-04 已退役 57430 和 57440 的多版本验收预览及其共用的 54339 实例。本地开发库与默认 `.env` 已做独立归档。日常用 `pnpm dev` 启动两个前端，默认连接测试网关 8280。需要直跑 API 源码或执行本地数据库集成测试时，再按本地启动步骤准备独立环境。 [本地启动](../../README.md#本地启动)
 
 `pnpm db:migrate` 是显式命令，持有 advisory lock，应用 `apps/server/migrations`，然后初始化 pg-boss schema。HTTP/worker 启动不会自动修改业务表。集成测试要求 `_test` 后缀配置并创建临时随机库；测试结束只删除该临时库。
 

@@ -1,5 +1,11 @@
 import { constants } from "node:fs";
-import { open, opendir, realpath, type FileHandle } from "node:fs/promises";
+import {
+  lstat,
+  open,
+  opendir,
+  realpath,
+  type FileHandle,
+} from "node:fs/promises";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { AppError } from "../../platform/db.js";
@@ -50,13 +56,31 @@ export async function* videoPaths(
     else if (entry.isFile() && mediaExtension.test(item)) yield item;
   }
 }
+async function sameFilePath(base: string, target: string) {
+  const resolved = await realpath(target);
+  if (resolved === target) return true;
+  if (
+    process.platform !== "darwin" ||
+    resolved.normalize("NFC") !== target.normalize("NFC")
+  )
+    return false;
+  // macOS may return a canonically equivalent file name. Verify that every
+  // component below the resolved root still refers to an entry without a link.
+  let current = base;
+  for (const component of path.relative(base, target).split(path.sep)) {
+    current = path.join(current, component);
+    if ((await lstat(current)).isSymbolicLink()) return false;
+  }
+  return true;
+}
+
 export async function openVideo(root: string, relative: string) {
   const base = await realpath(root),
     target = path.resolve(base, relative);
   if (
     !target.startsWith(base + path.sep) ||
     !mediaExtension.test(relative) ||
-    (await realpath(target)) !== target
+    !(await sameFilePath(base, target))
   )
     throw invalidRoot();
   const file = await open(
@@ -65,7 +89,7 @@ export async function openVideo(root: string, relative: string) {
   );
   try {
     const stat = await file.stat({ bigint: true });
-    if (!stat.isFile() || (await realpath(target)) !== target)
+    if (!stat.isFile() || !(await sameFilePath(base, target)))
       throw invalidRoot();
     return { file, size: stat.size.toString(), mtime: stat.mtimeNs.toString() };
   } catch (e) {

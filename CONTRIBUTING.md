@@ -17,9 +17,11 @@
 
 ## 交付前怎么验
 
-日常开发和浏览器验收使用 `video-x-test`。开发分支的可运行改动先发布到 test，再从实际入口走完受影响的流程。管理端和观看端使用 `http://localhost:8280`，安卓模拟器连接 `http://10.0.2.2:8280/`。交付记录注明 test 所运行的提交和实际验收结果。需要写入媒体的验收使用 test 自有目录中的样片。生产环境按单独的发布指令更新。容器操作见 [双环境运行说明](docs/implementation/home-media-migration.md)。
+日常开发和浏览器验收使用 `video-x-test`。开发分支的可运行改动先发布到 test，再从实际入口走完受影响的流程。管理端和观看端使用 `http://localhost:8280`，安卓模拟器连接 `http://10.0.2.2:8280/`。交付记录注明 test 所运行的提交和实际验收结果。需要写入媒体的验收使用 test 自有目录中的样片。生产环境按单独的发布指令更新。容器操作见 [部署、备份与恢复操作手册](docs/implementation/deployment-runbook.md)。
 
-在当前工作区修改前端或后端后，用 `pnpm deploy:test` 构建并发布到同一套 test。命令构建 API、Worker 和两个 Web 前端，并检查 8280 和 macOS 读盘服务。数据库迁移按对应变更单独执行。
+前端迭代用 `pnpm dev` 启动 5180 观看端和 5181 管理端，两端默认走 8280 的测试 API。直接开发后端时可显式切换 API 地址。 [本地启动](README.md#本地启动)
+
+在当前工作区用 `pnpm deploy:test --scope gateway` 发布管理端和 Web 观看端，或用 `--scope api`、`--scope worker`、`--scope backend` 发布对应服务。`pnpm deploy:test` 发布网关、API 和 Worker。播放读取服务有改动时单独执行 `pnpm deploy:test --scope reader`。数据库迁移单独执行，文件操作使用 test 的独立样片目录。发布与回滚命令见[发布测试](docs/implementation/deployment-runbook.md#发布测试)。
 
 | 改动 | 验收方式 |
 | --- | --- |

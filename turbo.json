@@ -11,7 +11,8 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["VIDEO_X_DEV_API_ORIGIN"]
     }
   }
 }

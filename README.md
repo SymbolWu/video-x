@@ -10,23 +10,40 @@ M2 进行中，本地扫描、草稿编辑、人工发布以及 Web 和 Android 
 
 ## 本地启动
 
-本机已经初始化，重复启动只需 `pnpm db:local`、`pnpm dev`，另开终端运行 `pnpm dev:worker`。以下完整步骤用于首次安装。
+### 只开发前端
 
-Node 24、pnpm 9、PostgreSQL 16；Android 使用 JDK 17 和 SDK 36。
+先确认 Docker 测试网关 8280 已运行。使用 Node 24 和 pnpm 9，在项目根目录执行以下命令。
 
 ```sh
+curl -fsS http://127.0.0.1:8280/api/health/ready
 pnpm install --frozen-lockfile
+pnpm dev
+```
+
+- 观看端打开 <http://localhost:5180/>。
+- 管理端打开 <http://localhost:5181/>。
+
+`pnpm dev` 只启动这两个前端。`/api` 会转发到 8280，两端使用测试账号与数据。用 `localhost` 打开开发页面，让浏览器把测试登录与 `127.0.0.1:8380` 的生产登录分开保存。首次启动测试网关及测试账号入口见 [部署操作手册](docs/implementation/deployment-runbook.md)。
+
+### 直接开发后端
+
+需要运行 API 源码或本地数据库集成测试时，再准备独立的本机 PostgreSQL 16。Android 开发使用 JDK 17 和 SDK 36。
+
+```sh
 pnpm db:local
 pnpm db:migrate
 pnpm account:create
 pnpm demo:seed
-pnpm dev
-# 另一个终端：pnpm dev:worker
+pnpm --filter @video-x/server dev
+# 在另一个终端让前端接入本地 API
+VIDEO_X_DEV_API_ORIGIN=http://127.0.0.1:5120 pnpm dev
+# 需要处理后台任务时在独立终端运行
+pnpm dev:worker
 ```
 
 `db:local` 只管理本项目 `.runtime` 下的 PostgreSQL，端口 54339，生成权限受限的 `.env`；不会访问旧库。`account:create` 从标准输入设置单账号；`demo:seed` 仅用于开发，明确插入虚构资料，没有视频文件。已有配置不会被覆盖。
 
-观看端 http://127.0.0.1:5180，管理端 http://127.0.0.1:5181，API http://127.0.0.1:5120。结束时 `pnpm db:stop` 仅停止本项目数据库。
+源码 API 默认监听 `127.0.0.1:5120`。结束时 `pnpm db:stop` 仅停止本项目数据库。
 
 ## M2 录入和播放试用
 
@@ -38,7 +55,7 @@ pnpm dev
 
 ## 容器试用
 
-本机 Docker 已运行：观看端 <http://localhost:8180/>，管理端 <http://localhost:8180/manage/>。这是独立空片库，尚未导入影片；账号保存在 `.runtime/container-access.json`（600 权限）。5180/5181 仍使用带虚构样例的开发库，两套数据独立。启动命令与恢复边界见 [运行说明](docs/implementation/operations.md)。
+Docker 测试入口为 <http://localhost:8280/>，生产入口为 <http://127.0.0.1:8380/>，各自的管理端在 `/manage/`。8180 是独立的基础容器验收入口，启动见 [开发与容器运行](docs/implementation/operations.md)。
 
 ## 验证
 
@@ -54,6 +71,6 @@ pnpm android:build
 
 浏览器回归使用本地构建和内置测试资料，覆盖管理端与窄屏观看端。可使用已安装的 Chrome，或先执行 `pnpm exec playwright install chromium`。
 
-本机已创建的开发账号位于 `.runtime/dev-access.json`（600 权限）；仅用于新开发库。全新空开发库可用 `pnpm dev:bootstrap` 生成随机账号及样例。
+全新空开发库可用 `pnpm dev:bootstrap` 生成随机账号及样例。该命令生成的开发凭据仅限本机开发库使用。
 
 [运行与容器说明](docs/implementation/operations.md) · [工程决定](docs/implementation/architecture.md) · [数据库启用清单](docs/implementation/schema-scope.md)。没有运行原型 localStorage 作为正式数据源。
