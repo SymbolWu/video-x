@@ -39,6 +39,7 @@ const invalid = (msg: string) => new AppError(409, "PLAYBACK_CONFLICT", msg);
 async function source(
   tx: Reader,
   root: string,
+  media: PlaybackMedia,
   mediaId: string,
   partId?: string,
   editionId?: string,
@@ -57,7 +58,7 @@ async function source(
     throw new AppError(404, "NO_MEDIA_FILE", "这部作品还没有可播放的文件。");
   if (r.parts !== 1) throw invalid("当前播放器支持单文件版本。");
   if (
-    !allowedRoot(root, r.mount_path) ||
+    !(media.usesHostReader(r.mount_path) || allowedRoot(root, r.mount_path)) ||
     r.availability !== "present" ||
     r.probe_status !== "succeeded" ||
     r.bound_content_revision !== r.content_revision
@@ -81,6 +82,7 @@ export class Playback {
     const r = await source(
       tx,
       this.root,
+      this.media,
       input.mediaId,
       undefined,
       input.editionId ?? resume?.id,
@@ -168,7 +170,7 @@ export class Playback {
   async streamSource(viewer: Viewer, id: string) {
     const s = await this.session(this.db, viewer, id);
     if (s.ended_at) throw invalid("播放会话已结束。");
-    return source(this.db, this.root, s.media_id, s.start_part_id);
+    return source(this.db, this.root, this.media, s.media_id, s.start_part_id);
   }
   async event(viewer: Viewer, id: string, evt: Static<typeof PlaybackEvent>) {
     return this.db.transaction(async (tx) => {
@@ -207,7 +209,13 @@ export class Playback {
           (Number(s.start_position_ms) > 0 && evt.positionMs === 0))
       )
         throw invalid("播放器未定位到指定断点，已保留原进度。");
-      const r = await source(tx, this.root, s.media_id, s.start_part_id);
+      const r = await source(
+        tx,
+        this.root,
+        this.media,
+        s.media_id,
+        s.start_part_id,
+      );
       await this.media.check(r);
       if (
         evt.positionMs > Number(r.duration_ms) ||

@@ -73,8 +73,12 @@ export class PlaybackMedia {
     this.roots = new Set(roots);
   }
 
+  usesHostReader(root: string) {
+    return this.roots.has(root);
+  }
+
   async check(source: MediaSource) {
-    if (this.roots.has(source.mount_path)) {
+    if (this.usesHostReader(source.mount_path)) {
       await this.request(source, "HEAD", undefined, new AbortController());
     } else {
       const file = await openCheckedMedia(source);
@@ -134,7 +138,7 @@ export class PlaybackMedia {
 
   async send(req: FastifyRequest, reply: FastifyReply, source: MediaSource) {
     const mime = videoMime(source);
-    if (!this.roots.has(source.mount_path)) {
+    if (!this.usesHostReader(source.mount_path)) {
       const file = await openCheckedMedia(source);
       return sendVideo(req, reply, {
         file,

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   mkdtemp,
+  realpath,
   rename,
   rm,
   stat,
@@ -11,12 +12,40 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import Fastify from "fastify";
+import type { Database } from "../src/platform/db.js";
 import { createHostPlaybackReader } from "../src/modules/playback/host-reader.js";
+import { openVideo } from "../src/modules/imports/files.js";
+import { Playback } from "../src/modules/playback/service.js";
 import {
   PlaybackMedia,
   playbackMediaHeader,
   type MediaSource,
 } from "../src/modules/playback/media-source.js";
+
+test(
+  "macOS opens canonically equivalent media names and still rejects symlinks",
+  {
+    skip: process.platform !== "darwin",
+  },
+  async (t) => {
+    const root = await mkdtemp(join(tmpdir(), "video-x-media-path-"));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const filename = "café.mp4";
+    const target = join(root, filename);
+    await writeFile(target, "contents");
+    const actual = await realpath(target);
+    const alternative = actual.endsWith(filename)
+      ? filename.normalize("NFD")
+      : filename;
+    assert.ok(!actual.endsWith(alternative));
+    const { file } = await openVideo(root, alternative);
+    await file.close();
+    await symlink(filename, join(root, "linked.mp4"));
+    await assert.rejects(openVideo(root, "linked.mp4"), {
+      code: "ROOT_OFFLINE",
+    });
+  },
+);
 
 test("host playback reader checks identity, serves byte ranges and reopens a remounted root", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "video-x-reader-test-"));
@@ -104,4 +133,30 @@ test("host playback reader checks identity, serves byte ranges and reopens a rem
   await rename(root + "-offline", root);
   await media.check(source);
   assert.equal((await range()).body, "2345");
+
+  await t.test(
+    "an independent intake root can plan playback through the host",
+    async () => {
+      const registered = {
+        ...source,
+        edition: "edition",
+        part: "part",
+        parts: 1,
+        duration_ms: "2000",
+        probe_status: "succeeded",
+        availability: "present",
+        bound_content_revision: "1",
+        content_revision: "1",
+      };
+      const rows = [[], [registered], []];
+      const db = { query: async () => rows.shift() } as unknown as Database;
+      const playback = new Playback(db, join(dir, "test-intake"), media);
+      const plan = await playback.plan(db, "profile", {
+        mediaId: "media",
+        intent: "play",
+      });
+      assert.equal(plan.partId, registered.part);
+      assert.equal(plan.durationMs, 2000);
+    },
+  );
 });
