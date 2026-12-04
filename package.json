@@ -8,7 +8,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "turbo run dev --filter=@video-x/web --filter=@video-x/admin",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "pnpm --filter @video-x/server test",
@@ -31,10 +31,10 @@
     "android:test": "cd apps/android && ./gradlew :app:testDebugUnitTest",
     "test:ui": "pnpm --filter @video-x/admin --filter @video-x/web build && pnpm test:ui:built",
     "test:ui:built": "node --test tooling/ui-regression.test.mjs",
-    "format:check": "prettier --check \"apps/{admin,web,server}/src/**/*.{ts,tsx,js,jsx,mts,mjs,css}\" \"apps/{admin,web}/vite.config.ts\" \"apps/server/test/**/*.ts\" \"packages/{contracts,ui}/src/**/*.{ts,tsx,css}\" \"packages/sdk-ts/src/**/*.ts\" \"packages/design-tokens/**/*.css\" \"tooling/**/*.mjs\"",
+    "format:check": "prettier --check \"apps/{admin,web,server}/src/**/*.{ts,tsx,js,jsx,mts,mjs,css}\" \"apps/{admin,web}/vite.config.ts\" \"apps/server/test/**/*.ts\" \"packages/{contracts,ui}/src/**/*.{ts,tsx,css}\" \"packages/sdk-ts/src/**/*.ts\" \"packages/design-tokens/**/*.css\" \"tooling/**/*.{mjs,ts}\"",
     "check:boundaries": "node tooling/check-web-boundaries.mjs",
     "check:branch": "node tooling/check-branch.mjs",
-    "check:standards": "pnpm format:check && pnpm check:boundaries && node --test tooling/restore-test.test.mjs"
+    "check:standards": "pnpm format:check && pnpm check:boundaries && node --test tooling/frontend-dev-proxy.test.mjs tooling/restore-test.test.mjs"
   },
   "devDependencies": {
     "turbo": "2.5.6",

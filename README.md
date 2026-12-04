@@ -10,23 +10,40 @@ M2 进行中，本地扫描、草稿编辑、人工发布以及 Web 和 Android 
 
 ## 本地启动
 
-日常验收使用 Docker 测试环境 8280。需要直接运行源码或使用本地集成测试库时，按以下步骤初始化独立的本机开发环境。 [部署操作手册](docs/implementation/deployment-runbook.md)
+### 只开发前端
 
-Node 24、pnpm 9、PostgreSQL 16；Android 使用 JDK 17 和 SDK 36。
+先确认 Docker 测试网关 8280 已运行。使用 Node 24 和 pnpm 9，在项目根目录执行以下命令。
 
 ```sh
+curl -fsS http://127.0.0.1:8280/api/health/ready
 pnpm install --frozen-lockfile
+pnpm dev
+```
+
+- 观看端打开 <http://localhost:5180/>。
+- 管理端打开 <http://localhost:5181/>。
+
+`pnpm dev` 只启动这两个前端。`/api` 会转发到 8280，两端使用测试账号与数据。用 `localhost` 打开开发页面，让浏览器把测试登录与 `127.0.0.1:8380` 的生产登录分开保存。首次启动测试网关及测试账号入口见 [部署操作手册](docs/implementation/deployment-runbook.md)。
+
+### 直接开发后端
+
+需要运行 API 源码或本地数据库集成测试时，再准备独立的本机 PostgreSQL 16。Android 开发使用 JDK 17 和 SDK 36。
+
+```sh
 pnpm db:local
 pnpm db:migrate
 pnpm account:create
 pnpm demo:seed
-pnpm dev
-# 另一个终端：pnpm dev:worker
+pnpm --filter @video-x/server dev
+# 在另一个终端让前端接入本地 API
+VIDEO_X_DEV_API_ORIGIN=http://127.0.0.1:5120 pnpm dev
+# 需要处理后台任务时在独立终端运行
+pnpm dev:worker
 ```
 
 `db:local` 只管理本项目 `.runtime` 下的 PostgreSQL，端口 54339，生成权限受限的 `.env`；不会访问旧库。`account:create` 从标准输入设置单账号；`demo:seed` 仅用于开发，明确插入虚构资料，没有视频文件。已有配置不会被覆盖。
 
-观看端 http://127.0.0.1:5180，管理端 http://127.0.0.1:5181，API http://127.0.0.1:5120。结束时 `pnpm db:stop` 仅停止本项目数据库。
+源码 API 默认监听 `127.0.0.1:5120`。结束时 `pnpm db:stop` 仅停止本项目数据库。
 
 ## M2 录入和播放试用
 

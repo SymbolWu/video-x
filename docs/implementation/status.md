@@ -87,7 +87,9 @@ Android 使用原生 Material 3 ModalBottomSheet，取消桌面式 DropdownMenu�
 
 容器观看地址 <http://localhost:8180/>，管理地址 <http://localhost:8180/manage/>；账号在 `.runtime/container-access.json`。这是独立空库，与下方带样例的开发库不同。
 
-## 本机试用
+## 当时的本机试用
+
+本节保留当时的验收环境。当前以前端默认连接 8280 的启动步骤为准。 [本地启动](../../README.md#本地启动)
 
 当前观看地址：<http://127.0.0.1:5180>；管理地址：<http://127.0.0.1:5181>。API 为 `127.0.0.1:5120`，项目 PostgreSQL 为 `127.0.0.1:54339`。
 
