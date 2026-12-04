@@ -1,0 +1,143 @@
+# video-x 部署、备份与恢复操作手册
+
+这是 8280 测试和 8380 生产的日常操作入口。历史迁移和实际验收见 [home-media 迁移记录](home-media-migration.md)。
+
+## 先确认目标
+
+1. 从任务确定环境、服务范围、是否包含数据库迁移，以及允许的中断范围。日常迭代先发布测试。生产变更按用户已授权的范围执行，Docker Desktop 重启会同时中断两个环境。
+2. 在源码目录操作时先运行 `git rev-parse --show-toplevel` 和 `git status --short --branch`。保留工作区的已有变更，记录要发布的提交和是否包含未提交内容。
+3. 从已安装目录读取有效 Compose 配置。输出只取服务名、镜像、端口、卷和必要字段。账号、连接令牌、数据库密码、证书私钥和备份密钥留在本机文件，避免在命令参数、日志和交付中打印明文。
+4. 发布 Worker、变更媒体挂载或暂停服务前，检查该环境的扫描、整理和替换作业。让进行中的文件操作结束。真实媒体盘上的写入、移动和删除沿用 [仓库工作约定](../../AGENTS.md)。
+
+在源码目录按环境运行任务检查，待处理的扫描、搬运或未结束的整理批次会导致命令失败。
+
+```sh
+environment=test                          # 生产改为 production
+node --input-type=module - "$environment" <<'JS'
+import { assertIdle, composeAt, installedDirectory } from "./tooling/deployment-layout.mjs";
+const directory = installedDirectory(process.argv[2]);
+assertIdle((args, options) => composeAt(directory, args, options));
+JS
+```
+
+## 现行布局
+
+以下 `state` 是 macOS 内置盘上的部署根目录。运行时使用这里的 Compose 和程序文件。
+
+```sh
+state="$HOME/Library/Application Support/video-x"
+"$state/deploy/test/compose" ps
+"$state/deploy/production/compose" ps
+curl -fsS http://localhost:8280/api/health/ready
+curl -fsS http://127.0.0.1:8380/api/health/ready
+```
+
+| 项目 | 测试 | 生产 |
+| --- | --- | --- |
+| 网关入口 | `http://localhost:8280/` | `http://127.0.0.1:8380/` |
+| Compose 项目 | `video-x-test` | `video-x-production` |
+| 已安装目录 | `$state/deploy/test` | `$state/deploy/production` |
+| Docker 容器 | `gateway`、`api`、`worker`、`db` | `gateway`、`api`、`worker`、`db` |
+| PostgreSQL 命名卷 | `video-x-test_postgres` | `video-x-production_postgres` |
+| 封面和剧照命名卷 | `video-x-test_artwork` | `video-x-production_artwork` |
+| 本机录入工作区 | `$state/workspaces/test/media` | `$state/workspaces/production/media`，正式录入和整理使用登记的外置盘目录 |
+| macOS 播放服务 | `com.video-x.test-playback-reader`，`127.0.0.1:5276` | `com.video-x.production-playback-reader`，`127.0.0.1:5376` |
+| 本机备份根目录 | `~/Video-X Backups/test` | `~/Video-X Backups/production` |
+| 备份恢复演练入口 | `http://127.0.0.1:18280/` | `http://127.0.0.1:18380/` |
+
+- 管理端路径为 `/manage/`。两套环境有各自的登录文件 `$state/deploy/<环境>/login.json`，它们是账号密码的来源。项目内的私有登记文档由本机维护，并由 Git 忽略。 [本机管理员账号与密码](../local-deployment-credentials.md)
+- 四个卷均由各自 Compose 以 `external: true` 引用。数据库卷挂到 `db:/var/lib/postgresql/data`，图片卷挂到本环境 API 和 Worker 的 `/var/lib/video-x/art`。命名卷的数据在 Docker Desktop 的 `Docker.raw` 中。宿主机备份目录独立于这个文件。
+- 两套 API 经 `host.docker.internal` 和各自的密钥访问 macOS 播放服务。程序在各自部署目录的 `playback-reader/app/dist/entrypoints/playback-reader.js`，由登录启动项启动。两套播放服务只读访问 `/Volumes/WD_12T_DISK` 和 `/Volumes/WD_8T_DISK`。
+- 测试录入使用工作区内的 `Download`，整理目标在 `Library`。生产 API 对登记目录做只读挂载，Worker 对两块外置盘做读写挂载，盘根标识另以只读方式挂载。Worker 从外置下载目录整理时校验目标文件并保留下载源。在管理端「系统状态 → 媒体存储」查看登记目录，文件动作以有效 Compose 配置及 `VIDEO_X_STORAGE_LAYOUT.targets` 为准。
+- 局域网代理程序与证书在 `$state/deploy/production/android-lan`，负责把 `https://192.168.1.2:8381/` 的观看端接口转发到 8380。管理端路径应返回 404。IP 变化时同时核对监听地址、证书和 Android 打包配置。重新打包在 `apps/android` 运行 `./gradlew :app:assembleDebug -PvideoXLanResources="$state/deploy/production/android-lan/android-res"`。
+- `com.video-x.storage-status` 独立采集两块盘的容量。脚本在 `$state/macos-storage-snapshot.mjs`，盘 UUID 登记在 `$state/storage-status/volume-identities.json`，`storage.json` 是可重新生成的输出。此采集器的启动项与登记文件随宿主机配置单独保管。
+
+## 发布测试
+
+在源码目录运行与改动对应的命令。多项相关变更选择覆盖这些服务的最小范围。
+
+| 改动 | 命令 |
+| --- | --- |
+| Web 观看端或管理端 | `pnpm deploy:test --scope gateway` |
+| API | `pnpm deploy:test --scope api` |
+| Worker | `pnpm deploy:test --scope worker` |
+| API 和 Worker | `pnpm deploy:test --scope backend` |
+| API、Worker 和网关 | `pnpm deploy:test` |
+| macOS 播放程序 | `pnpm deploy:test --scope reader` |
+
+- 按 [贡献指南](../../CONTRIBUTING.md) 执行改动对应的检查。查看脚本输出的实际镜像和源码版本，再运行 `pnpm restore:test --check`。在 8280 从正常入口验收受影响的业务。播放要经过鉴权、会话和范围读取，文件操作使用测试自有文件与测试工作区。
+- 测试镜像回退用 `pnpm deploy:test --scope <相同范围> --rollback`。镜像记录在 `$state/deploy/test/images.before-deploy.json`。播放程序回退使用已验证版本重新发布。数据库迁移按对应的恢复方案处理。
+- `pnpm deploy:layout prepare|cutover` 属于一次性的旧布局迁移。日常发布和重装使用本手册的发布或恢复入口。
+
+## 发布生产
+
+1. 核对 8280 的验收记录和要发布的服务，选定实际验收过的镜像标签与 ID。生产使用同一镜像内容和生产配置。记录 8380 当前的镜像 ID、挂载与健康状态。涉及数据、卷或数据库结构时先备份生产；数据库迁移要先在独立恢复库演练并确认版本兼容顺序。
+2. 备份 `$state/deploy/production/compose.json`，在同目录用临时文件生成候选配置。普通应用发布仅改目标服务的 `image`。执行 `docker compose -f "$candidate" --profile tools config --quiet`，核对项目名仍为 `video-x-production`、两个外部卷名、媒体挂载和回环地址。候选文件与发布前配置按私有权限保存。数据库版本变更时将工具服务 `migrate` 的镜像对齐到已验收的迁移版本，用 `./compose --profile tools run --rm --no-deps migrate` 按已演练的顺序显式执行。
+3. 将候选配置原子替换为 `compose.json`，用下面的命令按服务更新。一次更新多个服务时，把服务名作为独立参数传给同一条 `up`。如需更新 API，同时重载网关，让 Nginx 重新解析容器地址。
+
+```sh
+deploy="$HOME/Library/Application Support/video-x/deploy/production"
+"$deploy/compose" up -d --wait --wait-timeout 75 --no-build --pull never --no-deps api
+"$deploy/compose" exec -T gateway nginx -s reload
+curl -fsS http://127.0.0.1:8380/api/health/ready
+```
+
+4. 对照容器实际镜像 ID、卷挂载和服务健康状态。在 8380 验收改动相关入口。播放改动抽检两块盘的已登记影片，确认鉴权、`HEAD 200`、范围请求 `206` 和解码。图片改动分别检查封面、剧照；涉及 Android 代理时核对 HTTPS 健康接口和管理路径的 404。记录未覆盖的验证项。
+5. 验收失败时把发布前的配置还原，用相同的 `up` 重建受影响服务，API 变更后重载网关。数据库版本变化须按经验证的迁移或恢复方案处理，避免用镜像回滚覆盖数据差异。
+
+macOS 播放程序独立于 API 镜像更新。先验收测试的 `reader` 发布，再打包同版本程序，保持生产专用 `active-host.json` 和 LaunchAgent 参数，使用同一父目录中的暂存目录替换 `playback-reader/app`。执行 `launchctl kickstart -k "gui/$(id -u)/com.video-x.production-playback-reader"` 并按上面的两盘播放验收。保留发布前的程序包，失败时换回并再次重启该启动项。
+
+## 创建备份
+
+优先使用指定的独立备份盘。下面的可执行示例用当前 Mac 内置盘，亦可把 `backup` 指向已挂载的独立备份目录。重装或更换内置盘前，把完整备份包复制到另一块盘，恢复密钥分开保存。
+
+```sh
+state="$HOME/Library/Application Support/video-x"
+key="$state/keys/backup.key"
+backup="$HOME/Video-X Backups"
+environment=test                        # 生产改为 production
+node "$state/deploy/$environment/deployment-data.mjs" backup \
+  --env "$environment" --to "$backup" --key "$key"
+```
+
+- 演练或重装继续使用创建该备份时的密钥。首次建立备份体系才用 `node tooling/deployment-data.mjs keygen --key "$key"`，已有备份时先找到原密钥。
+- 备份工具先保存镜像和部署配置，随后确认文件任务已结束，暂停该环境的 API 和 Worker，导出数据库、图片卷、本机工作区，再启动服务并重载网关。备份时安排对应环境的短暂停机、预留足够空间。遇到任务占用或服务无法恢复时，先排查；检查 API、Worker 和网关健康后再重试。
+- 成功批次包含签名 `manifest.json`、`db.dump`、`art.tar`、`workspace.tar`、`images.tar`、`deployment.tar.gz.enc` 和两份工具脚本。部署配置、账号文件和宿主程序在加密包中。数据库和图片归档也属于私有数据。共享视频单独保存在媒体盘。
+- 以工具成功退出、生成正式批次目录且原环境恢复健康作为完成标准。`.incomplete-*` 是失败或进行中的批次，先检查是否仍有进程持有它。核对所选环境、批次路径和密钥可用性，并记录备份位置、时间及恢复演练结果。
+
+## 恢复演练与正式恢复
+
+每次演练选择一个明确的已完成批次，从该批次目录里的脚本启动。测试和生产的参数要与清单一致。下面用当前已验证的生产批次示例；执行新任务时将路径换成选定批次。
+
+```sh
+state="$HOME/Library/Application Support/video-x"
+environment=production
+bundle="$HOME/Video-X Backups/production/2026-12-03T17-03-22.734Z"
+key="$state/keys/backup.key"
+node "$bundle/deployment-data.mjs" restore \
+  --env "$environment" --from "$bundle" --key "$key" --drill
+```
+
+1. 演练前确认对应的 18280 或 18380 未被其他演练占用，Docker 存储有可用空间。工具验证清单签名、归档摘要与镜像，创建独立 Compose 项目、数据库卷和图片卷，恢复后逐个校验被引用的图片。演练只有 PostgreSQL、API 和网关，媒体播放可以通过宿主只读服务验收。
+2. 用工具返回的入口核对登录、片库记录、封面、剧照和两盘的可播放影片。需要验证备份里的宿主程序时，用临时回环端口启动恢复出的播放程序并读取两块盘，结束后停掉进程。记录各项结果和演练的准确项目名。
+3. 正式重装或换盘先演练，准备 macOS、Node、Docker Desktop 和原命名的两块外置媒体盘。确认卷标识正确、Docker 文件共享能重新挂载生产登记的目录。使用同一命令，将 `--drill` 改成 `--install`。目标项目、部署目录、工作区和命名卷需要是全新的；同名旧数据先按单独确认的方案导出、保全或切换。工具拒绝覆盖已有目标。
+4. 正式恢复会注册对应的播放启动项，生产还会注册 Android 局域网代理。按现行布局检查两块盘和局域网配置；如需容量显示，恢复或重新登记独立的 `com.video-x.storage-status` 采集器。检查真实入口、卷挂载、图片和播放。确认真实媒体盘挂载与恢复出的待处理任务后，用目标环境的 `./compose up -d --no-deps worker` 启动 Worker。
+
+## 影片盘故障
+
+从两层分别定位。用 `test -r /Volumes/WD_12T_DISK/.video-x-root` 和 8T 对应的路径检查 macOS，再在 Docker 中用一次性容器只读绑定原标识。示例检查 12T，8T 把源路径换成对应盘：
+
+```sh
+docker run --rm --pull=never --network=none --read-only \
+  --mount type=bind,source=/Volumes/WD_12T_DISK/.video-x-root,target=/probe,readonly \
+  --entrypoint sh postgres:16.14-alpine -ec 'test -s /probe'
+```
+
+- macOS 不能读时检查实际盘名和卷挂载，保留原来的盘标识。macOS 能读、Docker 新容器仍挂载失败时检查 Docker Desktop 文件共享；如需重启，先核对两套环境的文件任务和已授权的停机范围。重启后先探测两个新挂载，再查实际的生产 API 和 Worker，最后验收 8280 与 8380。
+- 新容器可读、只有原生产 API 或 Worker 的挂载失效时，等文件任务结束后按本手册用已安装配置重建受影响容器，并重载网关。播放故障另检查播放启动项、API 到 `host.docker.internal` 的连接，以及两块盘的播放范围请求。
+
+## 清理部署与演练产物
+
+- 先列出 `docker compose ls --all`，用 `com.docker.compose.project` 标签和容器挂载核对归属。保留 8280 与 8380 的正式项目、四个数据卷、当前和回退镜像、已完成备份、密钥及媒体盘。旧预览、开发数据库和历史迁移档案有各自的数据来源，单独评估。
+- 演练完成后，取工具输出的完整 `video-x-<环境>-restore-<编号>` 项目名。确认演练目录下 Compose 的 `name`、容器项目标签，以及两个卷的 `io.video-x.environment` 标签都完全匹配。确认无需保留演练专有数据后，用演练目录的 `./compose down` 移除容器和网络，再按全名删除该演练的 `<项目名>_postgres` 及 `<项目名>_artwork`。卷是 external，`down` 之后要单独处理。最后清理对应的 `$state/rehearsals/<项目名>` 和已确认无进程使用的临时打包文件。
+- 按精确对象清理。避免全局 prune、重置 Docker Desktop 和批量删除卷。删除旧部署副本前，先证明正式服务不引用它，并核对其数据已经备份或属于可重建的副本。清理后再检查 8280、8380、四个正式卷、两项播放服务和已验证的备份路径。

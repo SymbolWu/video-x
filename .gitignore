@@ -17,3 +17,4 @@ local.properties
 .env.compose
 !.env.compose.example
 .artifacts/
+/docs/local-deployment-credentials.md

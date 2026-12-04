@@ -1,24 +1,34 @@
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
+import { constants, existsSync } from "node:fs";
 import {
   access,
+  cp,
   mkdir,
+  mkdtemp,
   readFile,
   readlink,
+  realpath,
   rename,
   rm,
+  rmdir,
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
+import { installedDirectory, stateRoot } from "./deployment-layout.mjs";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
-const runtime = join(repo, ".runtime/environments/test");
+const installed = installedDirectory("test");
+const independent = existsSync(join(installed, "installed.json"));
+const runtime = independent
+  ? installed
+  : join(repo, ".runtime/environments/test");
+const workspace = independent ? join(stateRoot, "workspaces/test") : runtime;
 const reader = join(runtime, "playback-reader");
 const label = "com.video-x.test-playback-reader";
 const gateway = "http://localhost:8280";
@@ -37,6 +47,18 @@ const localDirs = {
   VIDEO_X_INBOX_HOST_DIR: "media/Download",
   VIDEO_X_LIBRARY_HOST_DIR: "media/Library",
 };
+const snapshotDir = join(
+  homedir(),
+  "Library/Application Support/video-x/storage-status",
+);
+const scopes = {
+  all: ["api", "worker", "gateway"],
+  backend: ["api", "worker"],
+  gateway: ["gateway"],
+  api: ["api"],
+  worker: ["worker"],
+  reader: [],
+};
 const markerPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function execute(command, args, { quiet = false, input } = {}) {
@@ -54,19 +76,21 @@ function run(command, args, message, options) {
   return result.stdout?.trim() ?? "";
 }
 
-const composeArgs = [
-  "compose",
-  "--project-name",
-  "video-x-test",
-  "--env-file",
-  join(runtime, "compose.env"),
-  ...[
-    join(repo, "compose.yaml"),
-    join(repo, "compose.media.yaml"),
-    join(repo, "compose.organizer.yaml"),
-    join(runtime, "mounts.json"),
-  ].flatMap((file) => ["-f", file]),
-];
+const composeArgs = independent
+  ? ["compose", "-f", join(runtime, "compose.json")]
+  : [
+      "compose",
+      "--project-name",
+      "video-x-test",
+      "--env-file",
+      join(runtime, "compose.env"),
+      ...[
+        join(repo, "compose.yaml"),
+        join(repo, "compose.media.yaml"),
+        join(repo, "compose.organizer.yaml"),
+        join(runtime, "mounts.json"),
+      ].flatMap((file) => ["-f", file]),
+    ];
 const compose = (args, message, options) =>
   run("docker", [...composeArgs, ...args], message, options);
 const quiet = { quiet: true };
@@ -109,6 +133,93 @@ export function relocatePath(path, previousRuntime, nextRuntime) {
     : path;
 }
 
+const containerMedia = "/media/library";
+
+export function testStorageLayout(config) {
+  return {
+    ...config,
+    inbox: "Download",
+    readRoots: [],
+    targets: (config.targets ?? []).filter(
+      ({ root, dir }) =>
+        (!root || root === containerMedia) && dir === "Library",
+    ),
+  };
+}
+
+export function verifyTestMounts(
+  services,
+  names,
+  directory,
+  snapshot,
+  namedArtwork = false,
+) {
+  const paths = new Map([
+    ["/media/library", [join(directory, "media"), true]],
+    ["/media/library/Download", [join(directory, "media/Download"), false]],
+    ["/media/library/Library", [join(directory, "media/Library"), false]],
+    ["/var/lib/video-x/art", [join(directory, "art"), false]],
+    ["/run/video-x/storage-status", [snapshot, true]],
+  ]);
+  for (const name of names) {
+    const binds = (services[name].volumes ?? []).filter(
+      ({ type }) => type === "bind",
+    );
+    const required = name === "gateway" ? [] : ["/media/library"];
+    if (name !== "gateway") {
+      if (!namedArtwork) required.push("/var/lib/video-x/art");
+      else if (
+        !services[name].volumes?.some(
+          (volume) =>
+            volume.type === "volume" &&
+            volume.target === "/var/lib/video-x/art" &&
+            volume.source === "artwork",
+        )
+      )
+        throw Error(`test ${name} 未挂载专用图片卷`);
+    }
+    if (name === "worker")
+      required.push("/media/library/Download", "/media/library/Library");
+    if (
+      required.some(
+        (target) => !binds.some((bind) => bind.target === target),
+      ) ||
+      binds.some(({ target, source, read_only }) => {
+        const expected = paths.get(target);
+        return (
+          name === "gateway" ||
+          !expected ||
+          (namedArtwork && target === "/var/lib/video-x/art") ||
+          (name !== "worker" && target.startsWith("/media/library/")) ||
+          source !== expected[0] ||
+          Boolean(read_only) !== expected[1]
+        );
+      })
+    )
+      throw Error(`test ${name} 的挂载与独立测试目录配置不符`);
+  }
+}
+
+async function loadReaderConfig() {
+  const hostText = await readRequired(join(reader, "host.json"));
+  const host = parseConfig(hostText, "test host.json");
+  if (
+    !Number.isInteger(host.port) ||
+    host.port < 1024 ||
+    host.port > 65535 ||
+    !/^[0-9a-f]{64}$/i.test(host.token ?? "") ||
+    !Object.keys(host.roots ?? {}).length ||
+    Object.entries(host.roots).some(
+      ([target, path]) =>
+        !target.startsWith("/legacy/") ||
+        typeof path !== "string" ||
+        !path.startsWith("/Volumes/"),
+    )
+  )
+    throw Error("请恢复 test 播放服务的 host.json");
+  return { host, hostText };
+}
+
 async function configure() {
   const envPath = join(runtime, "compose.env");
   const envText = await readRequired(envPath);
@@ -128,36 +239,21 @@ async function configure() {
     throw Error("配置不是本机 8280 test 环境的备份");
   const previousRuntime = dirname(art);
   const relocate = (path) => relocatePath(path, previousRuntime, runtime);
-  const hostText = await readRequired(join(reader, "host.json"));
-  const host = parseConfig(hostText, "test host.json");
-  if (
-    !Number.isInteger(host.port) ||
-    host.port < 1024 ||
-    host.port > 65535 ||
-    !/^[0-9a-f]{64}$/i.test(host.token ?? "") ||
-    !Object.keys(host.roots ?? {}).length ||
-    Object.entries(host.roots).some(
-      ([target, path]) =>
-        !target.startsWith("/legacy/") ||
-        typeof path !== "string" ||
-        !path.startsWith("/Volumes/") ||
-        !mounts.services.api.volumes.some(
-          (volume) =>
-            volume.target === target &&
-            volume.source === path &&
-            volume.read_only === true,
-        ),
-    )
-  )
-    throw Error("请恢复 test 直读原盘的 host.json 与对应只读挂载配置");
+  const { host, hostText } = await loadReaderConfig();
 
-  const snapshotDir = join(
-    homedir(),
-    "Library/Application Support/video-x/storage-status",
+  const storage = testStorageLayout(
+    parseConfig(env.VIDEO_X_STORAGE_LAYOUT ?? "{}", "test 存储配置"),
   );
+  if (!storage.targets.length)
+    throw Error("test 存储配置缺少本地 Library 整理目标");
   for (const kind of ["api", "worker"]) {
     const service = mounts.services[kind];
     service.user = `${process.getuid()}:${process.getgid()}`;
+    service.environment ??= {};
+    service.environment.VIDEO_X_STORAGE_LAYOUT = JSON.stringify(storage);
+    service.volumes = service.volumes.filter(
+      (volume) => !volume.target.startsWith("/legacy/"),
+    );
     for (const volume of service.volumes) {
       if (volume.type !== "bind") continue;
       if (volume.target === "/run/video-x/storage-status") {
@@ -166,9 +262,8 @@ async function configure() {
         volume.source = snapshotDir;
       } else {
         volume.source = relocate(volume.source);
-        await access(volume.source, constants.R_OK).catch(() => {
-          throw Error(`请先恢复或挂载 ${volume.source}`);
-        });
+        if (volume.source !== join(runtime, "art"))
+          throw Error(`test ${kind} 包含额外的挂载 ${volume.target}`);
       }
     }
   }
@@ -187,9 +282,8 @@ async function configure() {
     const path = env[key] && relocate(env[key]);
     if (path !== join(runtime, relative))
       throw Error(`请检查 test 配置中的 ${key}`);
-    await access(path, constants.R_OK).catch(() => {
-      throw Error(`请先恢复 ${path}`);
-    });
+    if ((await realpath(path).catch(() => null)) !== path)
+      throw Error(`请恢复独立测试目录 ${path}`);
     if (path !== env[key]) {
       const value = "'" + path.replaceAll("'", "\\'") + "'";
       nextEnv = nextEnv.replace(
@@ -200,6 +294,9 @@ async function configure() {
         throw Error(`无法自动调整 ${key}，请更新 compose.env`);
     }
   }
+  const artPath = join(runtime, "art");
+  if ((await realpath(artPath).catch(() => null)) !== artPath)
+    throw Error(`请恢复独立测试目录 ${artPath}`);
 
   await mkdir(snapshotDir, { recursive: true, mode: 0o700 });
   await install(envPath, nextEnv);
@@ -220,12 +317,8 @@ async function configure() {
   return { host, hostText };
 }
 
-async function verifyDiskMarkers() {
-  const host = parseConfig(
-    await readRequired(join(reader, "host.json")),
-    "test host.json",
-  );
-  const registered = JSON.parse(
+function registeredMarkers() {
+  return JSON.parse(
     compose(
       [
         "exec",
@@ -246,6 +339,22 @@ async function verifyDiskMarkers() {
       quiet,
     ),
   );
+}
+
+async function verifyTestMedia() {
+  const path = join(workspace, "media/.video-x-root");
+  const marker = (await readRequired(path)).trim().toLowerCase();
+  const expected = registeredMarkers()[containerMedia];
+  if (!markerPattern.test(marker) || (expected && expected !== marker))
+    throw Error("test 样片目录标识与数据库登记不符");
+}
+
+async function verifyDiskMarkers() {
+  const host = parseConfig(
+    await readRequired(join(reader, "host.json")),
+    "test host.json",
+  );
+  const registered = registeredMarkers();
   for (const [source, path] of Object.entries(host.roots)) {
     const marker = (await readRequired(join(path, ".video-x-root")))
       .trim()
@@ -274,7 +383,7 @@ async function verifyReader(port) {
   }, "macOS 只读服务未就绪，请查看 playback-reader/reader.stderr.log");
 }
 
-async function verifyGateway() {
+function verifyPlaybackAccess() {
   compose(
     [
       "exec",
@@ -287,18 +396,20 @@ async function verifyGateway() {
     "test API 无法用配对密钥访问 macOS 只读服务",
     quiet,
   );
+}
+
+async function verifyGateway() {
   await waitFor(async () => {
     const response = await fetch(gateway + "/api/health/ready", {
       signal: AbortSignal.timeout(1500),
     });
     return response.ok && (await response.json()).status === "ok";
   }, "test 网关 8280 未就绪，请检查 test Compose 状态");
-  console.log(
-    "test 就绪，盘标识、宿主只读服务、API 鉴权和 8280 网关均通过检查。",
-  );
+  console.log("test 网关 8280 就绪。");
 }
 
 async function registerReader(config) {
+  if (independent) return updateInstalledReader();
   run(
     "pnpm",
     ["--filter", "@video-x/server", "build"],
@@ -368,6 +479,49 @@ async function registerReader(config) {
   }
 }
 
+async function updateInstalledReader() {
+  const scratch = await mkdtemp(join(tmpdir(), "vx-reader-package-"));
+  const current = join(reader, "app");
+  const next = join(reader, "app." + randomUUID());
+  const previous = join(reader, "app." + randomUUID());
+  try {
+    run("pnpm", ["--filter", "@video-x/server", "build"], "宿主机程序构建失败");
+    run(
+      "pnpm",
+      ["--filter", "@video-x/server", "deploy", "--prod", join(scratch, "app")],
+      "无法打包独立宿主机程序",
+    );
+    await cp(join(scratch, "app"), next, {
+      recursive: true,
+      verbatimSymlinks: true,
+    });
+    await rename(current, previous);
+    try {
+      await rename(next, current);
+      run(
+        "/bin/launchctl",
+        ["kickstart", "-k", `gui/${process.getuid()}/${label}`],
+        "无法重载播放服务",
+      );
+      const { host } = await loadReaderConfig();
+      await verifyReader(host.port);
+    } catch (error) {
+      await rm(current, { recursive: true, force: true });
+      await rename(previous, current);
+      run(
+        "/bin/launchctl",
+        ["kickstart", "-k", `gui/${process.getuid()}/${label}`],
+        "无法回退播放服务",
+      );
+      throw error;
+    }
+    await rm(previous, { recursive: true });
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+    await rm(next, { recursive: true, force: true });
+  }
+}
+
 async function publishViewer() {
   run("pnpm", ["--filter", "@video-x/web", "build"], "test 观看端构建失败");
   const build = "apps/web/dist";
@@ -395,28 +549,157 @@ async function publishViewer() {
   );
 }
 
-async function buildTestImages() {
+function buildTestImages(services) {
   const release = "test-local-" + randomUUID().slice(0, 8);
-  const api = "video-x-api:" + release;
-  const web = "video-x-gateway:" + release;
-  for (const [target, image] of [
-    ["runtime", api],
-    ["gateway", web],
-  ])
+  const revision = run("git", ["rev-parse", "HEAD"], "无法读取源码提交", quiet);
+  const dirty = Boolean(
+    run("git", ["status", "--porcelain"], "无法读取工作区状态", quiet),
+  );
+  const images = Object.fromEntries(
+    services.map((name) => [
+      name,
+      `video-x-${name === "gateway" ? "gateway" : "api"}:${release}`,
+    ]),
+  );
+  for (const image of new Set(Object.values(images))) {
+    const target = image === images.gateway ? "gateway" : "runtime";
     run(
       "docker",
-      ["build", "--target", target, "-t", image, repo],
+      [
+        "build",
+        "--target",
+        target,
+        "--label",
+        `org.opencontainers.image.revision=${revision}`,
+        "--label",
+        `io.video-x.workspace.dirty=${dirty}`,
+        "-t",
+        image,
+        repo,
+      ],
       `test ${target} 镜像构建失败`,
     );
+  }
+  console.log(`源码 ${revision}${dirty ? "（包含工作区改动）" : ""}`);
+  return images;
+}
 
-  const file = join(runtime, "mounts.json");
-  const previous = await readRequired(file);
-  const mounts = parseConfig(previous, "test mounts.json");
-  mounts.services.api.image = api;
-  mounts.services.worker.image = api;
-  mounts.services.gateway.image = web;
-  await install(join(runtime, "mounts.before-deploy.json"), previous);
+function checkComposeMounts(names) {
+  const { services, volumes } = parseConfig(
+    compose(["config", "--format", "json"], "test Compose 配置无效", quiet),
+    "test Compose 配置",
+  );
+  if (
+    independent &&
+    (!volumes.artwork?.external ||
+      volumes.artwork.name !== "video-x-test_artwork")
+  )
+    throw Error("test 图片卷名称不符");
+  verifyTestMounts(services, names, workspace, snapshotDir, independent);
+}
+
+function imageExists(image) {
+  run("docker", ["image", "inspect", image], `缺少本地镜像 ${image}`, quiet);
+}
+
+function serviceImages(services, includeStopped = false) {
+  return Object.fromEntries(
+    services.map((name) => {
+      const id = compose(
+        ["ps", ...(includeStopped ? ["--all"] : []), "-q", name],
+        `无法找到 test ${name}`,
+        quiet,
+      );
+      if (!id) throw Error(`test ${name} 未运行，请先恢复 test 环境`);
+      const image = run(
+        "docker",
+        ["inspect", "--format", "{{.Config.Image}}", id],
+        `无法读取 test ${name} 正在运行的镜像`,
+        quiet,
+      );
+      imageExists(image);
+      return [name, image];
+    }),
+  );
+}
+
+async function startRelease(services, images) {
+  const file = join(runtime, independent ? "compose.json" : "mounts.json");
+  const mounts = parseConfig(await readRequired(file), "test mounts.json");
+  for (const name of services) mounts.services[name].image = images[name];
   await install(file, JSON.stringify(mounts, null, 2) + "\n");
+  compose([...up, "--no-deps", ...services], "test 服务启动失败");
+  if (services.includes("api")) {
+    if (!services.includes("gateway"))
+      compose(
+        ["exec", "-T", "gateway", "nginx", "-s", "reload"],
+        "无法重载 test 网关",
+      );
+    verifyPlaybackAccess();
+  }
+  await verifyGateway();
+  const running = serviceImages(services);
+  for (const name of services) {
+    if (running[name] !== images[name])
+      throw Error(`test ${name} 运行的镜像与发布镜像不同`);
+    console.log(`test ${name} ${running[name]}`);
+  }
+}
+
+async function deploy(scope, rollback) {
+  const services = scopes[scope];
+  if (scope === "reader") {
+    const config = await loadReaderConfig();
+    const active = parseConfig(
+      await readRequired(join(reader, "active-host.json")),
+      "test 播放服务运行配置",
+    );
+    if (
+      config.host.port !== active.port ||
+      config.host.token !== active.token ||
+      JSON.stringify(config.host.roots) !== JSON.stringify(active.roots)
+    )
+      throw Error(
+        "播放服务连接配置已改变，请用 pnpm restore:test 同步 API 和宿主服务",
+      );
+    await registerReader(config);
+    await verifyReader(config.host.port);
+    verifyPlaybackAccess();
+    return;
+  }
+  if (scope !== "gateway") {
+    if (!independent) await configure();
+    await verifyTestMedia();
+  }
+  checkComposeMounts(services);
+  const previous = serviceImages(services, rollback);
+  const history = join(runtime, "images.before-deploy.json");
+  const saved = parseConfig(
+    await readFile(history, "utf8").catch((error) => {
+      if (error.code === "ENOENT") return "{}";
+      throw error;
+    }),
+    "test 镜像回滚记录",
+  );
+  if (rollback) {
+    for (const name of services) {
+      if (!saved[name]) throw Error(`没有 test ${name} 的上一版镜像记录`);
+      imageExists(saved[name]);
+    }
+  }
+  const images = rollback ? saved : buildTestImages(services);
+  await install(
+    history,
+    JSON.stringify({ ...saved, ...previous }, null, 2) + "\n",
+  );
+  try {
+    await startRelease(services, images);
+  } catch (error) {
+    console.error(`${error.message}，正在恢复发布前的镜像。`);
+    await startRelease(services, previous);
+    await install(history, JSON.stringify(saved, null, 2) + "\n");
+    throw error;
+  }
 }
 
 async function main() {
@@ -426,6 +709,8 @@ async function main() {
       prepare: { type: "boolean" },
       check: { type: "boolean" },
       deploy: { type: "boolean" },
+      scope: { type: "string" },
+      rollback: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -433,13 +718,23 @@ async function main() {
     console.log(
       "pnpm restore:test [--images /绝对路径/test-images.tar] [--prepare | --check]",
     );
-    console.log("pnpm deploy:test  从当前工作区构建并发布到 8280");
+    console.log(
+      "pnpm deploy:test [--scope all|gateway|api|worker|backend|reader] [--rollback]",
+    );
     return;
   }
   if (values.check && (values.prepare || values.images))
     throw Error("--check 请单独使用");
   if (values.deploy && (values.prepare || values.check || values.images))
     throw Error("pnpm deploy:test 请单独使用");
+  const scope = values.scope ?? "all";
+  if (
+    (!values.deploy && (values.scope || values.rollback)) ||
+    !Object.hasOwn(scopes, scope)
+  )
+    throw Error("请用 pnpm deploy:test --help 查看发布范围");
+  if (scope === "reader" && values.rollback)
+    throw Error("请用对应版本的源码发布 reader");
   if (process.platform !== "darwin" || process.getuid() === 0)
     throw Error("请用部署 test 的 macOS 登录用户运行");
   const engine = run(
@@ -451,14 +746,33 @@ async function main() {
   if (engine !== "Docker Desktop") throw Error("请切换到本机 Docker Desktop");
   if (values.check) {
     const port = await verifyDiskMarkers();
+    await verifyTestMedia();
     await verifyReader(port);
-    return verifyGateway();
+    verifyPlaybackAccess();
+    await verifyGateway();
+    console.log("test 样片目录、真实盘标识和 macOS 播放服务检查通过。");
+    return;
   }
+  const lock = join(runtime, "release.lock");
+  await mkdir(lock).catch((error) => {
+    if (error.code === "EEXIST") throw Error("test 已有发布或恢复操作在进行");
+    throw error;
+  });
+  try {
+    if (values.deploy) await deploy(scope, values.rollback);
+    else if (independent)
+      throw Error(
+        "独立部署请用 pnpm restore:deployment 恢复备份，或用 --check 核对已运行环境",
+      );
+    else await restore(values);
+  } finally {
+    await rmdir(lock);
+  }
+}
+
+async function restore(values) {
   const config = await configure();
-  if (values.deploy) {
-    await verifyDiskMarkers();
-    await buildTestImages();
-  }
+  checkComposeMounts(scopes.all);
   const expectedImages = compose(
     ["config", "--images"],
     "test Compose 配置无效",
@@ -494,14 +808,15 @@ async function main() {
     );
     return;
   }
-  if (!values.deploy) await verifyDiskMarkers();
+  await verifyTestMedia();
   await registerReader(config);
   await verifyReader(config.host.port);
   compose(
     [...up, "--no-deps", "api", "worker", "gateway"],
     "test Compose 启动失败",
   );
-  if (!values.deploy) await publishViewer();
+  await publishViewer();
+  verifyPlaybackAccess();
   await verifyGateway();
 }
 

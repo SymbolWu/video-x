@@ -17,6 +17,9 @@
     "db:stop": "node tooling/local-db.mjs stop",
     "restore:test": "node tooling/restore-test.mjs",
     "deploy:test": "node tooling/restore-test.mjs --deploy",
+    "deploy:layout": "node tooling/deployment-layout.mjs",
+    "backup:deployment": "node tooling/deployment-data.mjs backup",
+    "restore:deployment": "node tooling/deployment-data.mjs restore",
     "db:migrate": "pnpm --filter @video-x/server db:migrate",
     "account:create": "pnpm --filter @video-x/server account:create",
     "demo:seed": "pnpm --filter @video-x/server demo:seed",
@@ -31,7 +34,7 @@
     "format:check": "prettier --check \"apps/{admin,web,server}/src/**/*.{ts,tsx,js,jsx,mts,mjs,css}\" \"apps/{admin,web}/vite.config.ts\" \"apps/server/test/**/*.ts\" \"packages/{contracts,ui}/src/**/*.{ts,tsx,css}\" \"packages/sdk-ts/src/**/*.ts\" \"packages/design-tokens/**/*.css\" \"tooling/**/*.mjs\"",
     "check:boundaries": "node tooling/check-web-boundaries.mjs",
     "check:branch": "node tooling/check-branch.mjs",
-    "check:standards": "pnpm format:check && pnpm check:boundaries"
+    "check:standards": "pnpm format:check && pnpm check:boundaries && node --test tooling/restore-test.test.mjs"
   },
   "devDependencies": {
     "turbo": "2.5.6",

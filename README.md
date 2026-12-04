@@ -10,7 +10,7 @@ M2 进行中，本地扫描、草稿编辑、人工发布以及 Web 和 Android 
 
 ## 本地启动
 
-本机已经初始化，重复启动只需 `pnpm db:local`、`pnpm dev`，另开终端运行 `pnpm dev:worker`。以下完整步骤用于首次安装。
+日常验收使用 Docker 测试环境 8280。需要直接运行源码或使用本地集成测试库时，按以下步骤初始化独立的本机开发环境。 [部署操作手册](docs/implementation/deployment-runbook.md)
 
 Node 24、pnpm 9、PostgreSQL 16；Android 使用 JDK 17 和 SDK 36。
 
@@ -38,7 +38,7 @@ pnpm dev
 
 ## 容器试用
 
-本机 Docker 已运行：观看端 <http://localhost:8180/>，管理端 <http://localhost:8180/manage/>。这是独立空片库，尚未导入影片；账号保存在 `.runtime/container-access.json`（600 权限）。5180/5181 仍使用带虚构样例的开发库，两套数据独立。启动命令与恢复边界见 [运行说明](docs/implementation/operations.md)。
+Docker 测试入口为 <http://localhost:8280/>，生产入口为 <http://127.0.0.1:8380/>，各自的管理端在 `/manage/`。8180 是独立的基础容器验收入口，启动见 [开发与容器运行](docs/implementation/operations.md)。
 
 ## 验证
 
@@ -54,6 +54,6 @@ pnpm android:build
 
 浏览器回归使用本地构建和内置测试资料，覆盖管理端与窄屏观看端。可使用已安装的 Chrome，或先执行 `pnpm exec playwright install chromium`。
 
-本机已创建的开发账号位于 `.runtime/dev-access.json`（600 权限）；仅用于新开发库。全新空开发库可用 `pnpm dev:bootstrap` 生成随机账号及样例。
+全新空开发库可用 `pnpm dev:bootstrap` 生成随机账号及样例。该命令生成的开发凭据仅限本机开发库使用。
 
 [运行与容器说明](docs/implementation/operations.md) · [工程决定](docs/implementation/architecture.md) · [数据库启用清单](docs/implementation/schema-scope.md)。没有运行原型 localStorage 作为正式数据源。
