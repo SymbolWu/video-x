@@ -4,6 +4,7 @@ import {
   EmptyState,
   Field,
   Input,
+  Modal,
   SearchField,
   Sheet,
 } from "@video-x/ui";
@@ -22,6 +23,7 @@ export function CollectionDialogs({
   setPanel,
   saveFolders,
   newFolder,
+  desktop,
 }: {
   panel: string | null;
   detail: Schemas["Media"] | null;
@@ -32,6 +34,7 @@ export function CollectionDialogs({
   setPanel: (value: string | null) => void;
   saveFolders: (draft: Record<string, boolean>, id: string) => void;
   newFolder: () => void;
+  desktop: boolean;
 }) {
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<Record<string, boolean>>({});
@@ -162,43 +165,54 @@ export function CollectionDialogs({
           </div>
         </Sheet>
       )}
-      {panel === "new-folder" && (
-        <Sheet
-          open
-          title="新建收藏夹"
-          side="bottom"
-          onClose={() => {
+      {panel === "new-folder" &&
+        (() => {
+          const close = () => {
             setName("");
             setPanel(detail ? "collection" : null);
-          }}
-        >
-          <form
-            className="vx-create-folder"
-            onSubmit={(e) => {
-              e.preventDefault();
-              newFolder();
-            }}
-          >
-            <Field label="名称" htmlFor="vx-new-folder-name">
-              <Input
-                id="vx-new-folder-name"
-                required
-                maxLength={120}
-                value={name}
-                autoFocus
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Field>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={busy || !name.trim()}
+          };
+          const form = (
+            <form
+              className="vx-create-folder"
+              onSubmit={(e) => {
+                e.preventDefault();
+                newFolder();
+              }}
             >
-              创建
-            </Button>
-          </form>
-        </Sheet>
-      )}
+              <Field label="名称" htmlFor="vx-new-folder-name">
+                <Input
+                  id="vx-new-folder-name"
+                  required
+                  maxLength={120}
+                  value={name}
+                  autoFocus
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </Field>
+              <div className="vx-create-folder-actions">
+                <Button variant="ghost" onClick={close} disabled={busy}>
+                  取消
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={busy || !name.trim()}
+                >
+                  创建
+                </Button>
+              </div>
+            </form>
+          );
+          return desktop ? (
+            <Modal title="新建收藏夹" close={close}>
+              {form}
+            </Modal>
+          ) : (
+            <Sheet open title="新建收藏夹" side="bottom" onClose={close}>
+              {form}
+            </Sheet>
+          );
+        })()}
     </>
   );
 }

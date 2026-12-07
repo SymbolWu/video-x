@@ -860,6 +860,7 @@ export function Experience({
         }}
         saveFolders={saveFolders}
         newFolder={newFolder}
+        desktop={desktop}
       />
       {loadError && (
         <div role="alert" className="vx-toast">

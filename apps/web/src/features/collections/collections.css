@@ -87,6 +87,11 @@
   display: grid;
   gap: 16px;
 }
+.vx-create-folder-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .vx-create-folder input {
   margin-left: 12px;
 }
@@ -588,8 +593,18 @@
   color: var(--muted);
   font-size: 11px;
 }
-.vx-sheet .vx-create-folder {
+.vx-sheet .vx-create-folder,
+.dialog .vx-create-folder {
   padding: 0;
+}
+
+.dialog:has(.vx-create-folder) {
+  width: min(440px, 100%);
+  padding: 24px;
+}
+
+.dialog:has(.vx-create-folder) h2 {
+  font-size: 20px;
 }
 
 .detail-edition-rows .vx-radio-card {
