@@ -149,7 +149,7 @@ export function BrowseFilters({
         open
         anchor={anchor}
         title={title}
-        width={sorting ? 220 : 330}
+        width={sorting ? 196 : 330}
         className={sorting ? "vx-sort-popover" : "vx-filter-popover"}
         footer={footer}
         onClose={onClose}
