@@ -334,3 +334,9 @@
     height: 190px;
   }
 }
+
+.vx-archive-badge {
+  border-color: rgb(116 139 228 / 42%) !important;
+  background: rgb(116 139 228 / 12%) !important;
+  color: #aab8ff !important;
+}

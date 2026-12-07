@@ -82,7 +82,17 @@ export function TabsList({
         '[role="tab"][aria-selected="true"]',
       );
       if (!active) return;
-      setIndicator({ left: active.offsetLeft, width: active.offsetWidth });
+      const label = active.querySelector<HTMLElement>(".vx-tabs-trigger-label");
+      if (label) {
+        const navRect = nav!.getBoundingClientRect();
+        const labelRect = label.getBoundingClientRect();
+        setIndicator({
+          left: labelRect.left - navRect.left,
+          width: labelRect.width,
+        });
+      } else {
+        setIndicator({ left: active.offsetLeft, width: active.offsetWidth });
+      }
     }
     update();
     const observer = new ResizeObserver(update);
@@ -153,7 +163,7 @@ export function TabsTrigger({
       className="vx-tabs-trigger"
       onClick={() => context.setValue(value)}
     >
-      {children}
+      <span className="vx-tabs-trigger-label">{children}</span>
     </button>
   );
 }

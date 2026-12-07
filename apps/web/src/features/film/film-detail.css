@@ -382,9 +382,10 @@
   backdrop-filter: blur(26px) saturate(125%);
 }
 .detail-editions h3 {
-  margin-bottom: 9px;
-  color: var(--vx-muted);
-  font-size: 12px;
+  margin-bottom: 12px;
+  color: #c9cdd6;
+  font-size: 13px;
+  font-weight: 600;
 }
 .detail-edition-rows {
   display: grid;

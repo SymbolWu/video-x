@@ -135,7 +135,7 @@ export function WorkProfile({
         </div>
         {profile && "favorite" in profile && (
           <div className="actor-profile-actions">
-            <Badge>馆藏 {profile.count} 部</Badge>
+            <Badge className="vx-archive-badge">馆藏 {profile.count} 部</Badge>
             <Button
               variant="ghost"
               size="sm"

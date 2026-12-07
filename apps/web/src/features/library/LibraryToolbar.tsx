@@ -101,20 +101,7 @@ export function LibraryToolbar({
                 筛选{active ? ` ${active}` : ""}
               </Button>
             )}
-            {entity === "系列" ? (
-              <ChoiceChipGroup
-                className="vx-series-view"
-                label="封面视图"
-                value={coverView}
-                onValueChange={(view) =>
-                  setCoverView(view as "poster" | "backdrop")
-                }
-                items={[
-                  { value: "poster", label: "海报" },
-                  { value: "backdrop", label: "横图" },
-                ]}
-              />
-            ) : entity !== "演员" ? (
+            {entity !== "演员" ? (
               <Button
                 variant="ghost"
                 size="sm"

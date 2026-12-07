@@ -1,10 +1,5 @@
-import {
-  AnchoredPopover,
-  Button,
-  ChoiceChipGroup,
-  SegmentedControl,
-  Sheet,
-} from "@video-x/ui";
+import { AnchoredPopover, Button, ChoiceChipGroup, Sheet } from "@video-x/ui";
+import { Icon } from "../../shared/Icon";
 import { defaultFilters, type Filters } from "./filterModel";
 
 export function BrowseFilters({
@@ -75,28 +70,43 @@ export function BrowseFilters({
   const content = (
     <div className="vx-filter-content">
       {sorting ? (
-        <>
-          <h3>排序依据</h3>
-          {picks(
-            "sort",
-            "排序依据",
-            entity === "影片"
-              ? ["添加时间", "发行年份", "我的评分"]
-              : ["作品数量", "名称"],
-          )}
-          <h3>排列方向</h3>
-          <SegmentedControl
-            label="排列方向"
-            value={draft.direction}
-            onValueChange={(direction) =>
-              setDraft({ ...draft, direction: direction as "desc" | "asc" })
-            }
-            items={[
-              { value: "desc", label: "降序 ↓" },
-              { value: "asc", label: "升序 ↑" },
-            ]}
-          />
-        </>
+        <div className="vx-sort-list">
+          {(entity === "影片"
+            ? ["添加时间", "发行年份", "我的评分"]
+            : ["作品数量", "名称"]
+          ).map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="vx-sort-row"
+              aria-pressed={draft.sort === option}
+              onClick={() => setDraft({ ...draft, sort: option })}
+            >
+              <span>{option}</span>
+              {draft.sort === option && <Icon name="check" size={16} />}
+            </button>
+          ))}
+          <div className="vx-sort-divider" />
+          {(
+            [
+              ["desc", "降序 ↓"],
+              ["asc", "升序 ↑"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className="vx-sort-row"
+              aria-pressed={draft.direction === value}
+              onClick={() =>
+                setDraft({ ...draft, direction: value as "asc" | "desc" })
+              }
+            >
+              <span>{label}</span>
+              {draft.direction === value && <Icon name="check" size={16} />}
+            </button>
+          ))}
+        </div>
       ) : entity === "演员" ? (
         <>
           <h3>收藏状态</h3>
