@@ -33,6 +33,98 @@
 .vx-toolbar .vx-cover-trigger {
   min-width: 63px;
 }
+
+/* Mobile filter sheet: production uses large 44px flex chips and a full-width apply button. */
+.viewer-filter-sheet {
+  max-height: 92dvh;
+  background: rgb(16 18 24 / 84%);
+}
+.viewer-filter-sheet .vx-sheet-handle {
+  width: 30px;
+  height: 3px;
+  margin: 10px auto 1px;
+  background: #585963;
+}
+.viewer-filter-sheet .vx-sheet-head {
+  padding: 5px 16px 7px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.viewer-filter-sheet .vx-sheet-head h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.viewer-filter-sheet .vx-sheet-body {
+  padding: 0;
+}
+.vx-sheet.viewer-filter-sheet .vx-filter-content {
+  padding: 4px 22px 18px;
+  font-size: 14px;
+}
+
+.viewer-filter-sheet .vx-sheet-close {
+  width: 44px;
+  height: 44px;
+}
+.viewer-filter-sheet .vx-filter-content h3,
+.viewer-filter-sheet .vx-filter-content h3:first-child {
+  margin: 18px 0 10px;
+  color: #c2c3cb;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.viewer-filter-sheet .vx-filter-content .vx-choice-chip-group {
+  gap: 7px;
+}
+.viewer-filter-sheet .vx-filter-content .vx-choice-chip {
+  min-height: 44px;
+  flex: 1;
+  min-width: 60px;
+  justify-content: center;
+  padding: 0 13px;
+  border-color: transparent;
+  border-radius: 8px;
+  background: #25272f;
+  color: #b8bac5;
+  font-size: 12px;
+  font-weight: 400;
+}
+.viewer-filter-sheet .vx-filter-content .vx-choice-chip[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 400;
+}
+.viewer-filter-sheet .vx-filter-content select {
+  width: auto;
+  min-width: 102px;
+  height: 43px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #13151b;
+  font-size: 14px;
+}
+.viewer-filter-sheet .vx-sheet-footer {
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 14px 22px 24px;
+  border-top: 1px solid var(--line);
+  background: rgb(10 12 16 / 78%);
+}
+.viewer-filter-sheet .vx-sheet-footer .vx-btn:first-child {
+  min-height: 46px;
+  padding: 0 15px;
+  font-size: 13px;
+}
+.viewer-filter-sheet .vx-sheet-footer .vx-btn:last-child {
+  flex: 1;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 8px;
+}
 .vx-toolbar .vx-series-view {
   gap: 2px;
 }

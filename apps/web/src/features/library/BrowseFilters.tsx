@@ -158,7 +158,14 @@ export function BrowseFilters({
     );
   }
   return (
-    <Sheet open title={title} side="bottom" onClose={onClose} footer={footer}>
+    <Sheet
+      open
+      title={title}
+      side="bottom"
+      className="viewer-filter-sheet"
+      onClose={onClose}
+      footer={footer}
+    >
       {content}
     </Sheet>
   );

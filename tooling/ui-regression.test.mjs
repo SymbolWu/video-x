@@ -1462,6 +1462,23 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
     await filters.getByRole("button", { name: "未喜欢" }).count(),
     0,
   );
+  const mobileFilterMetrics = await filters.evaluate((dialog) => {
+    const content = dialog.querySelector(".vx-filter-content");
+    const chip = content.querySelector(".vx-choice-chip");
+    const primary = [...dialog.querySelectorAll(".vx-sheet-footer .vx-btn")].at(
+      -1,
+    );
+    return {
+      width: Math.round(dialog.getBoundingClientRect().width),
+      padding: getComputedStyle(content).padding,
+      chipHeight: Math.round(chip.getBoundingClientRect().height),
+      primaryHeight: Math.round(primary.getBoundingClientRect().height),
+    };
+  });
+  assert.equal(mobileFilterMetrics.width, 390);
+  assert.equal(mobileFilterMetrics.padding, "4px 22px 18px");
+  assert.equal(mobileFilterMetrics.chipHeight, 44);
+  assert.equal(mobileFilterMetrics.primaryHeight, 46);
   await p.keyboard.press("Escape");
   await p
     .getByRole("button", { name: "查看" + film.title, exact: true })
