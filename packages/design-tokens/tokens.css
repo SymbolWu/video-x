@@ -2437,3 +2437,40 @@ small,
   align-items: center;
   gap: 6px;
 }
+
+/* Anchored popover: compact panel attached to its trigger, not a drawer. */
+.vx-anchored-popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+}
+.vx-anchored-popover {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 13px;
+  color: var(--text);
+  animation: vx-pop-in var(--duration-fast) var(--ease-out);
+}
+.vx-anchored-popover-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.vx-anchored-popover-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  padding: 9px 15px 12px;
+  border-top: 1px solid var(--line);
+}
+@keyframes vx-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

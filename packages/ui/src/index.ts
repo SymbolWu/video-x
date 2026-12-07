@@ -29,6 +29,7 @@ export { StudioIcon, studioNavIcons } from "./icon/StudioIcon";
 export { Icon, iconNames, type IconName } from "./icon/Icon";
 export { Tooltip } from "./tooltip/Tooltip";
 export { Popover } from "./popover/Popover";
+export { AnchoredPopover } from "./popover/AnchoredPopover";
 export { DataTable, type DataTableColumn } from "./table/DataTable";
 export {
   ToastProvider,

@@ -1047,3 +1047,39 @@
 .vx-toolbar .vx-sort-direction {
   margin-left: 3px;
 }
+
+/* Desktop filters stay anchored to their trigger, matching production. */
+.vx-anchored-popover .vx-filter-content {
+  padding: 4px 22px 18px;
+}
+.vx-anchored-popover .vx-filter-content h3 {
+  margin: 10px 0 6px;
+  color: #c2c3cb;
+  font-size: 12px;
+}
+.vx-anchored-popover .vx-filter-content h3:first-child {
+  margin-top: 4px;
+}
+.vx-anchored-popover.vx-sort-popover .vx-filter-content {
+  padding: 5px 9px 8px;
+}
+.vx-anchored-popover.vx-sort-popover .vx-filter-content h3 {
+  display: none;
+}
+.vx-anchored-popover.vx-sort-popover .vx-choice-chip-group {
+  flex-direction: column;
+  gap: 1px;
+}
+.vx-anchored-popover.vx-sort-popover .vx-choice-chip {
+  justify-content: flex-start;
+  min-height: 30px;
+  border: 0;
+  background: transparent;
+}
+.vx-anchored-popover.vx-sort-popover .vx-choice-chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.vx-anchored-popover.vx-sort-popover .vx-segmented {
+  width: 100%;
+}
