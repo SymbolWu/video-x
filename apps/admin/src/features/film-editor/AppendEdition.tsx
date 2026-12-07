@@ -1,7 +1,17 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Modal, Pager, ErrorNotice } from "@video-x/ui";
+import {
+  Button,
+  DescriptionList,
+  ErrorNotice,
+  Field,
+  Input,
+  Modal,
+  Pager,
+  RadioCard,
+  SearchField,
+} from "@video-x/ui";
 type Media = Schemas["MediaDetail"];
 type Row = Schemas["ImportRow"];
 
@@ -76,15 +86,14 @@ export function AppendEdition({
   return (
     <Modal title="追加播放版本" close={() => !busy && close()}>
       <div className="relation-picker">
-        <input
-          type="search"
-          autoFocus
-          aria-label="查找已核对文件"
+        <SearchField
+          label="查找已核对文件"
           placeholder="搜索片名、编号或文件名"
+          shortcut="⌘K"
           value={q}
           disabled={busy}
-          onChange={(e) => {
-            search(e.target.value);
+          onValueChange={(value) => {
+            search(value);
             setPage(1);
           }}
         />
@@ -92,29 +101,28 @@ export function AppendEdition({
         <div className="picker-results" aria-busy={list.isFetching}>
           {list.isPending && <p role="status">正在读取已核对文件…</p>}
           {list.isError && (
-            <button type="button" onClick={() => void list.refetch()}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void list.refetch()}
+            >
               重试
-            </button>
+            </Button>
           )}
           {candidates.map((row) => {
             const reason = unavailable(row);
             return (
-              <label key={row.id}>
-                <input
-                  type="radio"
-                  name="version-file"
-                  checked={selected?.id === row.id}
-                  disabled={busy || !!reason}
-                  onChange={() => select(row)}
-                />
-                <span className="picker-result-name">
-                  <strong>{row.fields.title || row.relativePath}</strong>
-                  <small>{row.relativePath}</small>
-                </span>
-                <small data-tone={reason ? "attention" : "positive"}>
-                  {reason || "可发布"}
-                </small>
-              </label>
+              <RadioCard
+                key={row.id}
+                name="version-file"
+                value={row.id}
+                checked={selected?.id === row.id}
+                disabled={busy || !!reason}
+                onSelect={() => select(row)}
+                title={row.fields.title || row.relativePath}
+                description={row.relativePath}
+                meta={reason || "可发布"}
+              />
             );
           })}
           {empty && (
@@ -127,15 +135,16 @@ export function AppendEdition({
                     : "没有已核对的文件。"}
               </p>
               {q.trim() ? (
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="secondary"
                   onClick={() => {
                     search("");
                     setPage(1);
                   }}
                 >
                   清除搜索
-                </button>
+                </Button>
               ) : (
                 <small>在录入工作台核对文件后，可以回到这里选择。</small>
               )}
@@ -148,46 +157,43 @@ export function AppendEdition({
         {list.data && list.data.total > list.data.pageSize && (
           <Pager {...list.data} onChange={setPage} />
         )}
-        <label className="editor-field">
-          版本名称
-          <input
+        <Field label="版本名称" htmlFor="append-edition-name">
+          <Input
+            id="append-edition-name"
             placeholder="例如 4K 修复版"
             maxLength={160}
             value={name}
             disabled={busy}
             onChange={(event) => rename(event.target.value)}
           />
-        </label>
+        </Field>
         {selected && (
-          <dl className="edition-destination">
-            <dt>目标作品</dt>
-            <dd>{media.title}</dd>
-            <dt>来源文件</dt>
-            <dd>{selected.relativePath}</dd>
-            <dt>发布位置</dt>
-            <dd>{selected.move?.directory || selected.relativePath}</dd>
-          </dl>
+          <DescriptionList
+            divided
+            items={[
+              { term: "目标作品", description: media.title },
+              { term: "来源文件", description: selected.relativePath },
+              {
+                term: "发布位置",
+                description: selected.move?.directory || selected.relativePath,
+              },
+            ]}
+          />
         )}
         <footer className="edition-actions">
-          <button
-            type="button"
-            className="editor-quiet"
-            disabled={busy}
-            onClick={openIntake}
-          >
+          <Button variant="ghost" disabled={busy} onClick={openIntake}>
             录入工作台
-          </button>
-          <button type="button" disabled={busy} onClick={close}>
+          </Button>
+          <Button variant="ghost" disabled={busy} onClick={close}>
             取消
-          </button>
-          <button
-            type="button"
-            className="editor-primary"
+          </Button>
+          <Button
+            variant="primary"
             disabled={busy || !selected || !name.trim()}
             onClick={() => void publish()}
           >
             {busy ? "正在提交…" : "确认追加并发布"}
-          </button>
+          </Button>
         </footer>
       </div>
     </Modal>

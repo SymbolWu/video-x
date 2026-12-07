@@ -182,29 +182,18 @@
 .vx-bottom-nav button.active > span {
   color: var(--vx-pink);
 }
-.vx-search {
-  height: 48px;
+.vx-mobile-search {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 16px 8px;
-  padding: 0 12px;
-  border: 1px solid #34363e;
-  border-radius: 9px;
+  gap: 8px;
+  margin: 0 16px 10px;
 }
-.vx-search input {
-  background: none;
-  border: 0;
-  outline: none;
-  color: var(--vx-text);
-  min-width: 0;
+.vx-mobile-search .vx-search {
   flex: 1;
-  font-size: 13px;
+  height: 38px;
 }
-.vx-search button {
-  min-height: 44px;
-  color: var(--vx-muted);
-  font-size: 12px;
+.vx-mobile-search .vx-btn {
+  flex: none;
 }
 .vx-section-heading {
   display: flex;
@@ -307,10 +296,6 @@
 }
 .vx-desktop .vx-avatar-letter[aria-current] {
   outline: 1px solid var(--vx-pink);
-}
-.vx-desktop .vx-condensed-search,
-.vx-desktop .vx-search {
-  display: none;
 }
 .vx-desktop-search {
   display: flex;
@@ -492,9 +477,6 @@
   background: var(--swatch);
   color: #151219;
 }
-.vx-search {
-  background: color-mix(in srgb, var(--vx-panel) 96%, transparent);
-}
 @media (prefers-reduced-motion: reduce) {
   .vx-watch-nav::after {
     transition: none;
@@ -673,35 +655,27 @@
   align-items: center;
   gap: 2px;
 }
-.vh-nav button {
-  position: relative;
+.vh-nav .vh-tabs {
+  display: block;
+}
+.vh-nav .vx-tabs-list {
+  gap: 2px;
+  border-bottom: 0;
+}
+.vh-nav .vx-tabs-trigger {
   height: 32px;
   padding: 0 12px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  color: #9096a3;
   font-size: 13px;
   font-weight: 500;
-  transition: color 120ms;
+  color: #9096a3;
 }
-.vh-nav button:hover {
+.vh-nav .vx-tabs-trigger[aria-selected="true"] {
   color: #f2f3f7;
+  font-weight: 600;
 }
-.vh-nav button[aria-current="page"] {
-  color: #f2f3f7;
-}
-.vh-line {
-  position: absolute;
-  bottom: 5px;
-  left: 0;
-  width: 22px;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--accent);
+.vh-nav .vx-tabs-indicator {
+  bottom: 0;
   box-shadow: 0 0 7px rgb(var(--accent-rgb, 255 112 150) / 0.48);
-  pointer-events: none;
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .vh-actions {
   margin-left: auto;
@@ -923,7 +897,6 @@
   padding: 24px 28px 96px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .vh-line,
   .vh-search {
     transition: none;
   }
@@ -997,7 +970,7 @@
 .vh-word {
   font-size: 22px;
 }
-.vh-nav button {
+.vh-nav .vx-tabs-trigger {
   color: #9aa2b1;
 }
 .vh-search kbd {
@@ -1102,7 +1075,7 @@
 }
 
 /* 把导航下划线整体下移 3px，拉开与文字的距离 */
-.vh-line {
+.vh-nav .vx-tabs-indicator {
   bottom: 2px;
 }
 
@@ -1158,4 +1131,32 @@
     scrollbar-width: thin;
     scrollbar-color: #ffffff1f transparent;
   }
+}
+
+/* Shared primitives in the viewer keep the current section scale. */
+.detail-content .vx-section-header {
+  margin-bottom: 12px;
+}
+.detail-content .vx-section-header h2 {
+  font-size: 17px;
+}
+.discover-layout .vx-section-header {
+  margin-bottom: 14px;
+}
+.discover-layout .vx-section-header h2 {
+  font-size: 17px;
+}
+.discover-error,
+.work-profile-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.discover-error .error,
+.work-profile-error .error {
+  margin: 0;
+}
+.vx-avatar-button {
+  width: 34px;
+  min-width: 34px;
 }

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { ErrorNotice, Modal } from "@video-x/ui";
+import { Button, ErrorNotice, Field, Input, Modal } from "@video-x/ui";
 import { DirectoryTree, useStorage } from "../storage/StoragePicker";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { EditionComparison } from "./EditionComparison";
@@ -170,23 +170,22 @@ export function ReplaceEdition({
           </Suspense>
           <ErrorNotice error={error} />
           <footer className="edition-actions">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => {
                 pick(false);
                 fail("");
               }}
             >
               返回
-            </button>
-            <button
-              type="button"
-              className="editor-primary"
+            </Button>
+            <Button
+              variant="primary"
               disabled={busy || !selected}
               onClick={() => void inspect()}
             >
               {checkingFile ? "正在检测…" : "选用文件"}
-            </button>
+            </Button>
           </footer>
         </fieldset>
       ) : (
@@ -204,8 +203,9 @@ export function ReplaceEdition({
                     : "尚未设置下载目录")}
               </span>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={busy || !inbox || !volumeId}
               aria-describedby="replacement-source"
               onClick={() => {
@@ -214,7 +214,7 @@ export function ReplaceEdition({
               }}
             >
               {candidate ? "重新选择" : "选择文件"}
-            </button>
+            </Button>
           </div>
           {!inbox && !storage.isPending && (
             <a href="#settings">前往系统状态设置下载目录</a>
@@ -222,10 +222,10 @@ export function ReplaceEdition({
           <ErrorNotice error={storage.error || error} />
           {candidate && (
             <>
-              <label className="editor-field">
-                入库文件名
+              <Field label="入库文件名" htmlFor="replacement-name">
                 <span className="edition-filename">
-                  <input
+                  <Input
+                    id="replacement-name"
                     value={stem}
                     maxLength={300}
                     disabled={busy}
@@ -238,7 +238,7 @@ export function ReplaceEdition({
                   />
                   <span>{candidate.extension}</span>
                 </span>
-              </label>
+              </Field>
               <div
                 id="replacement-name-result"
                 className="edition-target-path"
@@ -262,16 +262,12 @@ export function ReplaceEdition({
             </>
           )}
           <footer className="edition-actions">
-            <button type="button" onClick={close} disabled={busy}>
+            <Button variant="ghost" onClick={close} disabled={busy}>
               取消
-            </button>
-            <button
-              type="submit"
-              className="editor-primary"
-              disabled={!canPublish}
-            >
+            </Button>
+            <Button type="submit" variant="primary" disabled={!canPublish}>
               {publishing ? "正在提交…" : "确认替换"}
-            </button>
+            </Button>
           </footer>
         </form>
       )}

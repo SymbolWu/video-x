@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { ErrorNotice, validReleaseDate } from "@video-x/ui";
+import { Button, ErrorNotice, validReleaseDate } from "@video-x/ui";
 import { ReplaceEdition } from "./ReplaceEdition";
 import { AppendEdition } from "./AppendEdition";
 import { CommonFields } from "./CommonFields";
@@ -152,7 +152,7 @@ function Editor({
     ) {
       document
         .querySelector<HTMLButtonElement>(
-          ".editor-versions .editor-section-heading button:enabled",
+          ".editor-versions .vx-section-header-action button:enabled",
         )
         ?.focus({ preventScroll: true });
       restored.current = true;
@@ -329,14 +329,13 @@ function Editor({
       issue={issue}
       locked={locked}
       actions={
-        <button
-          className="editor-primary"
-          type="button"
+        <Button
+          variant="primary"
           disabled={locked || !dirty}
           onClick={() => void save()}
         >
           {saving ? "保存中…" : "保存资料"}
-        </button>
+        </Button>
       }
     >
       <CommonFields

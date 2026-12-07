@@ -1,9 +1,9 @@
 import { useQueries } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { Button, EmptyState, Modal, SearchField, Spinner } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
-import { Overlay } from "../../shared/Overlay";
 import "./search.css";
 
 type Result = {
@@ -23,8 +23,12 @@ export function ViewerSearch({
   film: (value: Schemas["Media"]) => void;
   related: (name: string, kind: "演员" | "系列", id: string) => void;
 }) {
+  const root = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [selected, select] = useState(-1);
+  useEffect(() => {
+    root.current?.querySelector<HTMLInputElement>(".vx-search-input")?.focus();
+  }, []);
   const q = useDeferredValue(query.trim());
   const results = useQueries({
     queries: [
@@ -99,23 +103,19 @@ export function ViewerSearch({
     close();
     item.pick();
   };
+  const hasError = results.some((result) => result.isError);
+  const pending = results.some((result) => result.isPending);
   return (
-    <Overlay
-      title="搜索片库"
-      kind="viewer-search"
-      onClose={close}
-      initialFocus="input"
-    >
-      <label className="viewer-search-input">
-        <Icon name="search" />
-        <input
-          aria-label="搜索片库、演员、系列"
-          placeholder="搜索影片、演员、系列…"
+    <Modal title="搜索片库" close={close}>
+      <div className="viewer-search" ref={root}>
+        <SearchField
           value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
+          onValueChange={(value) => {
+            setQuery(value);
             select(-1);
           }}
+          label="搜索片库、演员、系列"
+          placeholder="搜索影片、演员、系列…"
           onKeyDown={(event) => {
             if (!list.length) return;
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -138,71 +138,79 @@ export function ViewerSearch({
               choose(list[selected < 0 ? 0 : selected]!);
           }}
         />
-        <button type="button" aria-label="关闭搜索" onClick={close}>
-          <kbd>Esc</kbd>
-        </button>
-      </label>
-      <div className="viewer-search-results">
-        {groups.map(
-          ([name, items]) =>
-            items.length > 0 && (
-              <section key={name}>
-                <h3>{name}</h3>
-                {items.map((item) => (
-                  <button
-                    key={item.id}
-                    id={"viewer-hit-" + item.id}
-                    type="button"
-                    data-current={list[selected]?.id === item.id}
-                    onClick={() => choose(item)}
-                  >
-                    <Art
-                      id={item.art}
-                      alt=""
-                      fallback={name === "演员" ? "user" : "film"}
-                    />
-                    <span>
-                      <strong>{item.title}</strong>
-                      <small>{item.secondary}</small>
-                    </span>
-                    <Icon name="upRight" size={13} />
-                  </button>
-                ))}
-              </section>
-            ),
-        )}
-        {results.some((result) => result.isError) && (
-          <p role="alert">
-            部分结果读取失败。{" "}
-            <button
-              onClick={() =>
-                results
-                  .filter((result) => result.isError)
-                  .forEach((result) => void result.refetch())
+        <div className="viewer-search-results">
+          {groups.map(
+            ([name, items]) =>
+              items.length > 0 && (
+                <section key={name}>
+                  <h3>{name}</h3>
+                  {items.map((item) => (
+                    <button
+                      key={item.id}
+                      id={"viewer-hit-" + item.id}
+                      type="button"
+                      data-current={list[selected]?.id === item.id}
+                      onClick={() => choose(item)}
+                    >
+                      <Art
+                        id={item.art}
+                        alt=""
+                        fallback={name === "演员" ? "user" : "film"}
+                      />
+                      <span>
+                        <strong>{item.title}</strong>
+                        <small>{item.secondary}</small>
+                      </span>
+                      <Icon name="upRight" size={13} />
+                    </button>
+                  ))}
+                </section>
+              ),
+          )}
+          {hasError && (
+            <EmptyState
+              icon={<Icon name="alert" size={28} />}
+              title="部分结果读取失败"
+              description="搜索服务暂时不可用，请稍后重试。"
+              action={
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    results
+                      .filter((result) => result.isError)
+                      .forEach((result) => void result.refetch())
+                  }
+                >
+                  重试
+                </Button>
               }
-            >
-              重试
-            </button>
-          </p>
-        )}
-        {!list.length && !results.some((result) => result.isError) && (
-          <p role="status">
-            {results.some((result) => result.isPending)
-              ? "搜索中…"
-              : "没有匹配的作品"}
-          </p>
-        )}
+            />
+          )}
+          {!list.length && pending && !hasError && (
+            <div className="viewer-search-pending" role="status">
+              <Spinner />
+              <span>搜索中…</span>
+            </div>
+          )}
+          {!list.length && !pending && !hasError && (
+            <EmptyState
+              icon={<Icon name="search" size={28} />}
+              title="没有匹配的作品"
+              description="换一个片名、演员或系列试试。"
+            />
+          )}
+        </div>
+        <footer className="viewer-search-help">
+          <span>↑↓ 选择</span>
+          <span>↵ 打开</span>
+          <span>Esc 关闭</span>
+          <span className="spacer" />
+          <span>
+            {results[0].data?.total ?? 0} 部影片 · {results[1].data?.total ?? 0}{" "}
+            位人物
+          </span>
+        </footer>
       </div>
-      <footer className="viewer-search-help">
-        <span>↑↓ 选择</span>
-        <span>↵ 打开</span>
-        <span>⌘K 关闭</span>
-        <span className="spacer" />
-        <span>
-          {results[0].data?.total ?? 0} 部影片 · {results[1].data?.total ?? 0}{" "}
-          位人物
-        </span>
-      </footer>
-    </Overlay>
+    </Modal>
   );
 }

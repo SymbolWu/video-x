@@ -1,6 +1,7 @@
 import "./library.css";
 import type { ReactNode } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
+import { Button, EmptyState, Spinner } from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
 import { Art } from "../../shared/Art";
 function pageWindow(page: number, pages: number): (number | "…")[] {
@@ -113,16 +114,24 @@ export function LibraryResults({
 }) {
   if (pending)
     return (
-      <div className="vx-empty" role="status">
-        正在读取{entity}…
+      <div className="vx-results-pending" role="status">
+        <Spinner />
+        <span>正在读取{entity}…</span>
       </div>
     );
   if (error)
     return (
-      <div className="vx-empty" role="alert">
-        <h3>{entity}加载失败</h3>
-        <p>{error.message}</p>
-        <button onClick={retry}>重新加载</button>
+      <div role="alert">
+        <EmptyState
+          icon={<Icon name="alert" size={28} />}
+          title={`${entity}加载失败`}
+          description={error.message}
+          action={
+            <Button size="sm" onClick={retry}>
+              重新加载
+            </Button>
+          }
+        />
       </div>
     );
   const empty =
@@ -133,15 +142,19 @@ export function LibraryResults({
         : !visibleSeries.length;
   if (empty)
     return (
-      <div className="vx-empty">
-        <Icon name={filtered ? "search" : "grid"} size={28} />
-        <h3>
-          {filtered
-            ? "没有符合条件的" + entity
-            : (emptyTitle ?? "暂无" + entity)}
-        </h3>
-        {filtered && <button onClick={resetFilters}>清除搜索与筛选</button>}
-      </div>
+      <EmptyState
+        icon={<Icon name={filtered ? "search" : "grid"} size={28} />}
+        title={
+          filtered ? "没有符合条件的" + entity : (emptyTitle ?? "暂无" + entity)
+        }
+        action={
+          filtered ? (
+            <Button size="sm" onClick={resetFilters}>
+              清除搜索与筛选
+            </Button>
+          ) : undefined
+        }
+      />
     );
   return (
     <>

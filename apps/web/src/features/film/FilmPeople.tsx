@@ -1,4 +1,5 @@
 import type { Schemas } from "@video-x/sdk-ts";
+import { SectionHeader } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 export function FilmPeople({
@@ -14,11 +15,14 @@ export function FilmPeople({
   if (!people.length) return null;
   return (
     <section>
-      <h3>
-        <Icon name="user" size={13} />
-        {title}
-        <span className="detail-people-count">全部 {people.length} 位</span>
-      </h3>
+      <SectionHeader
+        title={
+          <>
+            <Icon name="user" size={13} /> {title}
+          </>
+        }
+        count={`全部 ${people.length} 位`}
+      />
       <div className="detail-people">
         {people.map((p) => (
           <Person key={p.id} onClick={open ? () => open(p) : undefined}>

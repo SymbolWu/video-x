@@ -2,6 +2,15 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { viewerThemes, type ViewerTheme } from "./ViewerTheme";
 import { Icon } from "../shared/Icon";
+import {
+  Avatar,
+  Button,
+  IconButton,
+  SearchField,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@video-x/ui";
 export function WatchHeader({
   desktop,
   scope,
@@ -41,7 +50,6 @@ export function WatchHeader({
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelPos, setPanelPos] = useState({ top: 0, right: 12 });
   const tabs = ["发现", "片库", "收藏"];
-  const active = tabs.indexOf(scope?.kind === "收藏夹" ? "收藏" : nav);
   useEffect(() => {
     if (!settingsOpen) return;
     const outside = (event: PointerEvent) => {
@@ -84,21 +92,13 @@ export function WatchHeader({
     };
   }, [settingsOpen]);
 
-  const [lineX, setLineX] = useState(0);
-  const navRef = useRef<HTMLElement>(null);
+  const mobileSearch = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!desktop) return;
-    const position = () => {
-      const el = navRef.current?.querySelector<HTMLElement>(
-        '[aria-current="page"]',
-      );
-      if (el) setLineX(el.offsetLeft + (el.offsetWidth - 22) / 2);
-    };
-    position();
-    window.addEventListener("resize", position);
-    document.fonts?.ready.then(position).catch(() => {});
-    return () => window.removeEventListener("resize", position);
-  }, [desktop, active, nav]);
+    if (!searchOpen) return;
+    mobileSearch.current
+      ?.querySelector<HTMLInputElement>(".vx-search-input")
+      ?.focus();
+  }, [searchOpen]);
 
   if (desktop) {
     const panel = settingsOpen ? (
@@ -111,7 +111,7 @@ export function WatchHeader({
         style={{ top: panelPos.top, right: panelPos.right }}
       >
         <div className="vh-panel-head">
-          <i aria-hidden="true">{name.slice(0, 1)}</i>
+          <Avatar name={name} size={32} />
           <strong>我的设置</strong>
         </div>
         <div className="vh-themes">
@@ -160,47 +160,46 @@ export function WatchHeader({
                 video<b>×</b>
               </span>
             </button>
-            <nav className="vh-nav" aria-label="观看导航" ref={navRef}>
-              {tabs.map((item) => (
-                <button
-                  key={item}
-                  aria-current={
-                    (scope?.kind === "收藏夹" ? "收藏" : nav) === item
-                      ? "page"
-                      : undefined
-                  }
-                  onClick={() => openNav(item)}
-                >
-                  {item}
-                </button>
-              ))}
-              <span
-                className="vh-line"
-                aria-hidden="true"
-                style={{ transform: "translateX(" + lineX + "px)" }}
-              />
+            <nav className="vh-nav" aria-label="观看导航">
+              <Tabs
+                value={scope?.kind === "收藏夹" ? "收藏" : nav}
+                onValueChange={openNav}
+                variant="underline"
+                className="vh-tabs"
+              >
+                <TabsList label="观看导航">
+                  {tabs.map((item) => (
+                    <TabsTrigger key={item} value={item}>
+                      {item}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             </nav>
             <div className="vh-actions">
-              <button
+              <Button
                 className="vh-search"
+                variant="ghost"
                 aria-label="搜索片库"
                 onClick={toggleSearch}
+                icon={<Icon name="search" size={15} />}
+                iconRight={<kbd>⌘K</kbd>}
               >
-                <Icon name="search" size={15} />
-                <span>搜索片库、演员、系列</span>
-                <kbd>⌘K</kbd>
-              </button>
-              <button
+                搜索片库、演员、系列
+              </Button>
+              <IconButton
                 className="vh-icon watch-queue"
-                type="button"
                 onClick={openQueue}
-                aria-label="播放列表"
-              >
-                <Icon name="queue" size={18} />
-                {queueCount > 0 && (
-                  <small aria-hidden="true">{queueCount}</small>
-                )}
-              </button>
+                label="播放列表"
+                icon={
+                  <>
+                    <Icon name="queue" size={18} />
+                    {queueCount > 0 && (
+                      <small aria-hidden="true">{queueCount}</small>
+                    )}
+                  </>
+                }
+              />
               <div className="vh-account" ref={settings}>
                 <button
                   ref={settingsButton}
@@ -211,7 +210,7 @@ export function WatchHeader({
                   onClick={() => setSettingsOpen(!settingsOpen)}
                 >
                   <span>我的</span>
-                  <i aria-hidden="true">{name.slice(0, 1)}</i>
+                  <Avatar name={name} size={28} />
                 </button>
               </div>
             </div>
@@ -236,46 +235,48 @@ export function WatchHeader({
           )}
         </div>
         <div className="vx-top-actions">
-          <button
+          <IconButton
             className="vx-icon"
-            aria-label="搜索片库"
+            label="搜索片库"
+            icon={<Icon name="search" size={19} />}
             onClick={toggleSearch}
-          >
-            <Icon name="search" size={19} />
-          </button>
-          <button
+          />
+          <IconButton
             className="vx-icon watch-queue"
-            type="button"
+            label="播放列表"
             onClick={openQueue}
-            aria-label="播放列表"
-          >
-            <Icon name="queue" size={20} />
-            {queueCount > 0 && <small aria-hidden="true">{queueCount}</small>}
-          </button>
-          <button
-            className="vx-avatar-letter"
-            aria-label="我的资料"
+            icon={
+              <>
+                <Icon name="queue" size={20} />
+                {queueCount > 0 && (
+                  <small aria-hidden="true">{queueCount}</small>
+                )}
+              </>
+            }
+          />
+          <IconButton
+            className="vx-avatar-button"
+            label="我的资料"
+            icon={<Avatar name={name} size={28} />}
             onClick={() => openNav("我的")}
-          >
-            {name.slice(0, 1)}
-          </button>
+          />
         </div>
       </header>
       {searchOpen && (
-        <div className="vx-search">
-          <Icon name="search" size={18} />
-          <input
-            autoFocus
+        <div className="vx-mobile-search" ref={mobileSearch}>
+          <SearchField
+            value={query}
+            onValueChange={changeSearch}
+            label="搜索片库"
             placeholder={
               scope
                 ? "搜索当前作品"
                 : `搜索${entity === "影片" ? "影片或演员" : entity}`
             }
-            aria-label="搜索片库"
-            value={query}
-            onChange={(e) => changeSearch(e.target.value)}
           />
-          <button onClick={cancelSearch}>取消</button>
+          <Button variant="ghost" size="sm" onClick={cancelSearch}>
+            取消
+          </Button>
         </div>
       )}
     </>

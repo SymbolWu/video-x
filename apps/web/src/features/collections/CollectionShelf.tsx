@@ -1,5 +1,6 @@
 import "./collections.css";
 import type { Schemas } from "@video-x/sdk-ts";
+import { Button, EmptyState, PageHeader, SegmentedControl } from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
 import { Art } from "../../shared/Art";
 
@@ -20,34 +21,34 @@ export function CollectionShelf({
 }) {
   return (
     <div className="vx-collections">
-      <h1 className="vx-collection-title">收藏</h1>
+      <PageHeader className="vx-collection-heading" title="收藏" />
       <div className="vx-collection-bar">
-        <div className="vx-collection-tabs" role="group" aria-label="收藏类型">
-          <button
-            aria-pressed={selected === "folders"}
-            onClick={() => setTab("folders")}
-          >
-            收藏夹 · {folders.length}
-          </button>
-          <button
-            aria-pressed={selected === "likes"}
-            onClick={() => setTab("likes")}
-          >
-            喜欢的影片 · {favorites ?? 0}
-          </button>
-        </div>
+        <SegmentedControl
+          label="收藏类型"
+          value={selected}
+          onValueChange={(value) => setTab(value as "folders" | "likes")}
+          items={[
+            { value: "folders", label: `收藏夹 · ${folders.length}` },
+            { value: "likes", label: `喜欢的影片 · ${favorites ?? 0}` },
+          ]}
+        />
         {selected === "folders" && (
-          <button className="vx-collection-new" onClick={create}>
-            <Icon name="plus" size={15} />
+          <Button
+            className="vx-collection-new"
+            size="sm"
+            icon={<Icon name="plus" size={15} />}
+            onClick={create}
+          >
             新建收藏夹
-          </button>
+          </Button>
         )}
       </div>
       {selected === "folders" &&
         (folders.length === 0 ? (
-          <p className="vx-collection-empty">
-            还没有收藏夹。新建后，就能把影片归到一起。
-          </p>
+          <EmptyState
+            title="还没有收藏夹"
+            description="新建后，就能把影片归到一起。"
+          />
         ) : (
           <div className="collection-grid">
             {folders.map((folder) => (

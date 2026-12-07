@@ -1,6 +1,14 @@
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import {
+  Breadcrumb,
+  Button,
+  Chip,
+  DescriptionList,
+  IconButton,
+  SectionHeader,
+} from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import { playTimeLong } from "../../shared/mediaText";
@@ -110,6 +118,28 @@ export function FilmDetail({
     .slice(0, 6);
 
   const person = (p: Schemas["Person"]) => explore(p.fullName, "演员", p.id);
+  const detailItems = [
+    ...(info?.directors?.length
+      ? [
+          {
+            term: "导演",
+            description: info.directors
+              .map((director) => director.fullName)
+              .join("、"),
+          },
+        ]
+      : []),
+    { term: "分类", description: movie.categoryName },
+    {
+      term: "入库",
+      description: movie.createdAt
+        ? movie.createdAt.slice(0, 10).replaceAll("-", ".")
+        : "—",
+    },
+    ...(info?.editions?.length
+      ? [{ term: "版本", description: `${info.editions.length} 个` }]
+      : []),
+  ];
   return (
     <div
       ref={root}
@@ -128,15 +158,17 @@ export function FilmDetail({
             (movie.posterId || movie.backdropId ? " has-poster" : "")
           }
         >
-          <nav className="detail-breadcrumb">
-            <button aria-label="返回片库" onClick={onClose}>
-              片库
-            </button>
-            <span aria-hidden="true">›</span>
-            <span>{movie.categoryName}</span>
-            <span aria-hidden="true">›</span>
-            <span>{movie.title}</span>
-          </nav>
+          <div className="detail-breadcrumb">
+            <Breadcrumb
+              label="影片位置"
+              separator="›"
+              items={[
+                { label: "片库", onClick: onClose },
+                { label: movie.categoryName },
+                { label: movie.title },
+              ]}
+            />
+          </div>
           {bannerId && (
             <div
               className={`detail-scenery${movie.backdropId ? "" : " detail-scenery-from-cover"}`}
@@ -156,20 +188,26 @@ export function FilmDetail({
                 </div>
               )}
               <div className="detail-tools">
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
                   aria-label="喜欢影片"
                   aria-pressed={movie.isFavorite}
+                  icon={<Icon name="heart" size={15} />}
                   onClick={() =>
                     personal(movie, { isFavorite: !movie.isFavorite })
                   }
                 >
-                  <Icon name="heart" size={15} />
                   {movie.isFavorite ? "已喜欢" : "喜欢"}
-                </button>
-                <button onClick={collections}>
-                  <Icon name="folder" size={15} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Icon name="folder" size={15} />}
+                  onClick={collections}
+                >
                   收藏夹
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -215,12 +253,12 @@ export function FilmDetail({
               </div>
             ) : info?.episodes?.length ? (
               <div className="detail-play-controls">
-                <button
-                  className="vx-primary"
+                <Button
+                  variant="primary"
                   onClick={() => openEpisode(info.episodes![0]!)}
                 >
                   选择第 {info.episodes[0]?.episodeNumber} 集
-                </button>
+                </Button>
               </div>
             ) : info?.linkedFileCount ? (
               <EditionPlayback
@@ -230,18 +268,25 @@ export function FilmDetail({
                 queue={queue}
                 actions={
                   <div className="detail-tools">
-                    <button onClick={enqueue}>
-                      <Icon name="queue" size={15} /> 加入队列
-                    </button>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<Icon name="queue" size={15} />}
+                      onClick={enqueue}
+                    >
+                      加入队列
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       aria-pressed={!!movie.watchedAt}
+                      icon={<Icon name="check" size={15} />}
                       onClick={() =>
                         personal(movie, { watched: !movie.watchedAt })
                       }
                     >
-                      <Icon name="check" size={15} />
                       {movie.watchedAt ? "已看过" : "标记已看"}
-                    </button>
+                    </Button>
                   </div>
                 }
               />
@@ -257,29 +302,30 @@ export function FilmDetail({
         <div className="detail-personal-bar">
           {!info?.linkedFileCount && (
             <div className="detail-tools">
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 aria-pressed={!!movie.watchedAt}
+                icon={<Icon name="check" size={15} />}
                 onClick={() => personal(movie, { watched: !movie.watchedAt })}
               >
-                <Icon name="check" size={15} />
                 {movie.watchedAt ? "已看过" : "标记已看"}
-              </button>
+              </Button>
             </div>
           )}
           <div role="group" aria-label="我的评分" className="detail-rating">
             <span>我的评分</span>
             {[1, 2, 3, 4, 5].map((n) => (
-              <button
+              <IconButton
                 key={n}
-                aria-label={n + " 星"}
+                label={n + " 星"}
                 aria-pressed={movie.rating === n}
                 className={n <= (movie.rating ?? 0) ? "rated" : ""}
+                icon={<Icon name="star" size={17} />}
                 onClick={() =>
                   personal(movie, { rating: movie.rating === n ? null : n })
                 }
-              >
-                <Icon name="star" size={17} />
-              </button>
+              />
             ))}
           </div>
         </div>
@@ -287,7 +333,7 @@ export function FilmDetail({
           <div className="detail-content">
             {!!info?.episodes?.length && (
               <section>
-                <h3>分集</h3>
+                <SectionHeader title="分集" />
                 <div className="detail-links">
                   {info.episodes.map((m) => (
                     <button key={m.id} onClick={() => openEpisode(m)}>
@@ -306,12 +352,18 @@ export function FilmDetail({
             <FilmStills key={movie.id} ids={info?.stillIds ?? []} />
             {relatedItems.length > 0 && (
               <section className="detail-related">
-                <h3>
-                  <Icon name="film" size={13} /> 同分类{movie.categoryName}
-                  <button className="detail-more" onClick={openLibrary}>
-                    进入片库 →
-                  </button>
-                </h3>
+                <SectionHeader
+                  title={
+                    <>
+                      <Icon name="film" size={13} /> 同分类{movie.categoryName}
+                    </>
+                  }
+                  action={
+                    <Button variant="ghost" size="sm" onClick={openLibrary}>
+                      进入片库 →
+                    </Button>
+                  }
+                />
                 <div className="detail-related-grid">
                   {relatedItems.map((film) => (
                     <button
@@ -338,21 +390,28 @@ export function FilmDetail({
           <aside className="detail-content detail-sidebar">
             {!!info?.franchises.length && (
               <section>
-                <h3>
-                  <Icon name="layers" size={13} /> 所属系列
-                  <button
-                    className="detail-more"
-                    onClick={() =>
-                      explore(
-                        info.franchises[0]!.name,
-                        "系列",
-                        info.franchises[0]!.id,
-                      )
-                    }
-                  >
-                    查看系列 →
-                  </button>
-                </h3>
+                <SectionHeader
+                  title={
+                    <>
+                      <Icon name="layers" size={13} /> 所属系列
+                    </>
+                  }
+                  action={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        explore(
+                          info.franchises[0]!.name,
+                          "系列",
+                          info.franchises[0]!.id,
+                        )
+                      }
+                    >
+                      查看系列 →
+                    </Button>
+                  }
+                />
                 <div className="detail-series-list">
                   {info.franchises.map((f) => (
                     <button
@@ -374,51 +433,40 @@ export function FilmDetail({
               </section>
             )}
             <section>
-              <h3>
-                <Icon name="info" size={13} /> 资料
-              </h3>
-              <dl>
-                {info?.directors?.length ? (
-                  <div>
-                    <dt>导演</dt>
-                    <dd>
-                      {info.directors
-                        .map((director) => director.fullName)
-                        .join("、")}
-                    </dd>
-                  </div>
-                ) : null}
-                <div>
-                  <dt>分类</dt>
-                  <dd>{movie.categoryName}</dd>
-                </div>
-                <div>
-                  <dt>入库</dt>
-                  <dd>{movie.createdAt.slice(0, 10).replaceAll("-", ".")}</dd>
-                </div>
-                {info?.editions?.length ? (
-                  <div>
-                    <dt>版本</dt>
-                    <dd>{info.editions.length} 个</dd>
-                  </div>
-                ) : null}
-              </dl>
+              <SectionHeader
+                title={
+                  <>
+                    <Icon name="info" size={13} /> 资料
+                  </>
+                }
+              />
+              <DescriptionList items={detailItems} divided />
             </section>
             <section>
-              <h3>
-                <Icon name="bookmark" size={13} /> 在收藏夹里
-              </h3>
+              <SectionHeader
+                title={
+                  <>
+                    <Icon name="bookmark" size={13} /> 在收藏夹里
+                  </>
+                }
+              />
               <div className="detail-folder-tags">
                 {folders.some((folder) =>
                   folder.mediaIds.includes(movie.id),
                 ) ? (
                   folders
                     .filter((folder) => folder.mediaIds.includes(movie.id))
-                    .map((folder) => <span key={folder.id}>{folder.name}</span>)
+                    .map((folder) => (
+                      <Chip key={folder.id} tone="accent">
+                        {folder.name}
+                      </Chip>
+                    ))
                 ) : (
                   <small>还没有放进收藏夹</small>
                 )}
-                <button onClick={collections}>+ 加入</button>
+                <Button variant="ghost" size="sm" onClick={collections}>
+                  + 加入
+                </Button>
               </div>
             </section>
           </aside>

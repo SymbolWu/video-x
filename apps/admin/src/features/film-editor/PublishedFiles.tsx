@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { ErrorNotice, Modal } from "@video-x/ui";
+import { Badge, Button, ErrorNotice, Modal, SectionHeader } from "@video-x/ui";
 import { VideoFacts } from "./EditionComparison";
 import { StudioIcon } from "../../shared/StudioIcon";
 
@@ -14,6 +14,12 @@ const checks: Record<Schemas["EditionCheck"]["status"], string> = {
   probe_failed: "找到了文件，但无法读取可用的视频流。",
   unreadable: "无法读取登记的文件，请检查路径和权限。",
 };
+const badgeTone = (tone?: string) =>
+  tone === "positive"
+    ? "success"
+    : tone === "attention"
+      ? "warning"
+      : "neutral";
 const fileStatuses: Record<string, { label: string; tone?: string }> = {
   present: { label: "在线", tone: "positive" },
   missing: { label: "文件缺失", tone: "attention" },
@@ -98,28 +104,30 @@ export function PublishedFiles({
 
   return (
     <div className="editor-versions">
-      <header className="editor-section-heading">
-        <h2>
-          播放版本 <small>{editions.length}</small>
-        </h2>
-        <button
-          type="button"
-          disabled={dirty || dateRequired || publishing || !!activity}
-          onClick={append}
-        >
-          <StudioIcon name="plus" />
-          追加版本
-        </button>
-      </header>
+      <SectionHeader
+        title="播放版本"
+        count={editions.length}
+        action={
+          <Button
+            size="sm"
+            variant="primary"
+            icon={<StudioIcon name="plus" />}
+            disabled={dirty || dateRequired || publishing || !!activity}
+            onClick={append}
+          >
+            追加版本
+          </Button>
+        }
+      />
       {(dateRequired || dirty) && (
         <div className="editor-notice" data-tone="attention">
           {dateRequired
             ? "追加版本前请补齐发行日期并保存。"
             : "先保存资料变更，再追加、替换或恢复版本。"}
           {dateRequired && (
-            <button className="editor-quiet" type="button" onClick={fixDate}>
+            <Button size="sm" variant="ghost" onClick={fixDate}>
               补全发行日期
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -195,21 +203,20 @@ export function PublishedFiles({
             </p>
             <ErrorNotice error={restoreError} />
             <footer className="edition-actions">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 disabled={!!activity}
                 onClick={() => setRestoring(undefined)}
               >
                 取消
-              </button>
-              <button
-                type="button"
-                className="editor-primary"
+              </Button>
+              <Button
+                variant="primary"
                 disabled={!!activity}
                 onClick={() => void maintain(restoring, "restore")}
               >
                 {activity ? "正在检测并恢复…" : "确认恢复"}
-              </button>
+              </Button>
             </footer>
           </div>
         </Modal>
@@ -274,22 +281,23 @@ function EditionRows({
           )}
         </td>
         <td>
-          <span className="version-file-status" data-tone={status.tone}>
+          <Badge tone={badgeTone(status.tone)} dot>
             {status.label}
-          </span>
+          </Badge>
         </td>
         <td>
           <div className="editor-version-file">
             <span>{name || "—"}</span>
             {path && (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="ghost"
                 aria-label={edition.name + "文件详情"}
                 aria-expanded={open}
                 onClick={toggle}
               >
                 {open ? "收起" : "详情"}
-              </button>
+              </Button>
             )}
           </div>
         </td>
@@ -306,25 +314,31 @@ function EditionRows({
                 </div>
               </dl>
               <div className="edition-maintenance-actions">
-                <button type="button" disabled={!canMaintain} onClick={check}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!canMaintain}
+                  onClick={check}
+                >
                   {busy ? "处理中…" : "重新检测"}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
                   disabled={!canMaintain || !canReplace}
                   onClick={replace}
                 >
                   替换文件
-                </button>
+                </Button>
                 {edition.replacedEdition && (
-                  <button
-                    type="button"
-                    className="editor-quiet"
+                  <Button
+                    size="sm"
+                    variant="ghost"
                     disabled={!canMaintain || !canReplace}
                     onClick={restore}
                   >
                     恢复原文件
-                  </button>
+                  </Button>
                 )}
               </div>
               {(edition.partCount ?? 1) > 1 && (

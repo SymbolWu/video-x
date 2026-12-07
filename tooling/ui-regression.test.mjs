@@ -705,8 +705,11 @@ test("管理菜单按任务分组，新增演员按钮在静止与悬浮时都�
 
 test("窄屏无封面影片可选版本，关闭收藏夹回到影片，退出回到列表", async (t) => {
   const p = await openPage(t, "/", { viewport: { width: 390, height: 844 } });
-  const card = p.getByRole("button", { name: "查看" + film.title });
-  await card.click();
+  const card = p.getByRole("button", {
+    name: "查看" + film.title,
+    exact: true,
+  });
+  await card.click({ position: { x: 8, y: 8 } });
   const dialog = p.getByRole("dialog", { name: film.title });
   const picker = dialog.getByRole("combobox", { name: "播放版本" });
   await picker.click();
@@ -730,7 +733,7 @@ test("窄屏无封面影片可选版本，关闭收藏夹回到影片，退出�
   await p.keyboard.press("Escape");
   await picker.waitFor();
   assert.equal(await picker.innerText(), "4K");
-  await dialog.getByRole("button", { name: "返回列表" }).click();
+  await dialog.getByRole("button", { name: "片库", exact: true }).click();
   await card.waitFor();
 });
 
@@ -785,8 +788,15 @@ test("影片列表默认横图，切换海报只影响当前列表", async (t) =
     grid.evaluate(
       (node) => getComputedStyle(node).gridTemplateColumns.split(" ").length,
     );
-  const toLandscape = p.getByRole("button", { name: "切换为横图" });
-  const toPoster = p.getByRole("button", { name: "切换为海报" });
+  const coverSwitch = p.getByRole("group", { name: "封面显示方式" });
+  const toLandscape = coverSwitch.getByRole("button", {
+    name: "横图",
+    exact: true,
+  });
+  const toPoster = coverSwitch.getByRole("button", {
+    name: "海报",
+    exact: true,
+  });
 
   await p
     .getByRole("region", { name: "最近添加" })
@@ -868,32 +878,24 @@ test("影片详情用封面补齐横幅，播放失败提示浮在操作区之�
   await banner.evaluate((image) => image.decode());
   assert.equal(await banner.getAttribute("src"), "/api/art/poster");
   const versions = p.locator(".detail-edition-rows");
-  const original = versions.getByRole("button", { name: /原版/ });
-  const alternative = versions.getByRole("button", { name: /4K/ });
+  const original = versions.getByRole("radio", { name: /原版/ });
+  const alternative = versions.getByRole("radio", { name: /4K/ });
   async function checkSelection(selected, other) {
-    assert.equal(await selected.getAttribute("aria-pressed"), "true");
-    const mark = await selected.locator("i").evaluate((node) => {
-      const style = getComputedStyle(node);
-      return [
-        style.borderTopStyle,
-        style.borderTopWidth,
-        style.backgroundImage,
-      ];
-    });
-    assert.deepEqual(mark.slice(0, 2), ["solid", "1px"]);
-    assert.match(mark[2], /^radial-gradient/);
-    assert.equal(await other.getAttribute("aria-pressed"), "false");
+    assert.equal(await selected.isChecked(), true);
+    assert.equal(await other.isChecked(), false);
     assert.equal(
-      await other
-        .locator("i")
-        .evaluate((node) => getComputedStyle(node).backgroundImage),
-      "none",
+      await selected.locator("xpath=..").getAttribute("data-selected"),
+      "true",
+    );
+    assert.equal(
+      await other.locator("xpath=..").getAttribute("data-selected"),
+      null,
     );
   }
   await checkSelection(original, alternative);
-  await alternative.click();
+  await alternative.locator("xpath=..").click();
   await checkSelection(alternative, original);
-  await original.click();
+  await original.locator("xpath=..").click();
   const actions = p.locator(".detail-play-controls");
   const play = actions.getByRole("button", { name: "播放", exact: true });
   await play.scrollIntoViewIfNeeded();
@@ -1055,7 +1057,11 @@ test("片库只允许把可发布的已核对文件追加到当前影片", async
     await picker.getByRole("radio", { name: /缺少整理目标/ }).isDisabled(),
   );
   assert.ok(await publish.isDisabled());
-  await picker.getByRole("radio", { name: /测试片 4K/ }).check();
+  const candidate = picker
+    .locator(".vx-radio-card")
+    .filter({ hasText: "测试片 4K" });
+  await candidate.click();
+  assert.ok(await candidate.locator("input").isChecked());
   assert.equal(await picker.getByRole("button", { name: "上一页" }).count(), 0);
   assert.equal(
     await picker.locator("dd").last().innerText(),
@@ -1084,13 +1090,15 @@ test("片库读取失败后可以重试，成功后恢复影片卡片", async (t
       ? route.fulfill({ json: pageOf([film]) })
       : route.fulfill({ status: 503, json: { message: "暂时无法读取" } }),
   );
-  const p = await openPage(t, "/", { fixtures });
+  const p = await openPage(t, "/#/library", { fixtures });
   const error = p.getByRole("alert").filter({ hasText: "影片加载失败" });
   await error.waitFor();
   assert.equal(await p.getByText("没有符合条件的影片").count(), 0);
   recovered = true;
   await error.getByRole("button", { name: "重新加载" }).click();
-  await p.getByRole("button", { name: "查看" + film.title }).waitFor();
+  await p
+    .getByRole("button", { name: "查看" + film.title, exact: true })
+    .waitFor();
   assert.equal(await error.count(), 0);
 });
 test("有图与无图续播共用固定缩略图区，桌面详情与来源卡片衔接", async (t) => {
@@ -1128,16 +1136,13 @@ test("有图与无图续播共用固定缩略图区，桌面详情与来源卡�
     fixtures,
     viewport: { width: 1440, height: 900 },
   });
-  await p
-    .getByRole("navigation", { name: "观看导航" })
-    .getByRole("button", { name: "发现" })
-    .click();
+  await p.getByRole("tab", { name: "发现", exact: true }).click();
   await p
     .getByRole("button", { name: "查看" + featured.title, exact: true })
     .waitFor();
   const shelf = p.getByRole("region", { name: "继续观看" });
   await shelf.getByRole("progressbar").last().waitFor();
-  const [a, b] = await shelf.getByRole("button").evaluateAll((cards) =>
+  const [a, b] = await shelf.locator(".vx-continue").evaluateAll((cards) =>
     cards.map((card) => {
       const box = card.getBoundingClientRect();
       const art = card.querySelector(".resume-art").getBoundingClientRect();
@@ -1243,7 +1248,10 @@ test("演员详情采用开放式头部，在窄屏保留收藏和作品入口",
   );
   const works = p.getByRole("heading", { name: "参演作品" });
   await works.waitFor();
-  await p.locator(".work-list-title small").getByText("1 部").waitFor();
+  await p
+    .locator(".vx-list-controls .vx-section-header-count")
+    .getByText("1 部")
+    .waitFor();
   assert.equal(
     await p
       .locator(".vx-film-grid")
@@ -1348,7 +1356,7 @@ test("演员、系列键盘切换并打开各自的资料和作品，返回时�
       cast: ["同片演员"],
     });
   }
-  const p = await openPage(t, "/", { fixtures });
+  const p = await openPage(t, "/#/library", { fixtures });
   const actorTab = p.getByRole("tab", { name: /演员/ });
   await actorTab.hover();
   assert.equal(
@@ -1376,7 +1384,9 @@ test("演员、系列键盘切换并打开各自的资料和作品，返回时�
     await p.getByRole("heading", { name, exact: true }).waitFor();
     await p.getByText(/同片演员/).waitFor();
     await p.getByRole("heading", { name: label }).waitFor();
-    await p.getByRole("button", { name: "查看" + film.title }).waitFor();
+    await p
+      .getByRole("button", { name: "查看" + film.title, exact: true })
+      .waitFor();
     assert.equal(
       await p.getByRole("button", { name: "筛选", exact: true }).count(),
       0,
@@ -1397,7 +1407,7 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   await nav.getByRole("button", { name: "发现" }).click();
   assert.equal(await p.locator(".vx-discover-hero").count(), 0);
   await p.getByRole("button", { name: "搜索片库" }).click();
-  const query = p.getByRole("textbox", { name: "搜索片库" });
+  const query = p.getByRole("searchbox", { name: "搜索片库" });
   await Promise.all([
     p.waitForRequest((r) => new URL(r.url()).searchParams.get("q") === "测试"),
     query.fill("测试"),
@@ -1412,7 +1422,9 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   await nav.getByRole("button", { name: "收藏" }).click();
   await p.getByRole("button", { name: "新建收藏夹" }).waitFor();
   assert.equal(
-    await p.getByRole("button", { name: "查看" + film.title }).count(),
+    await p
+      .getByRole("button", { name: "查看" + film.title, exact: true })
+      .count(),
     0,
   );
   await p.getByRole("button", { name: /喜欢的影片/ }).click();
@@ -1424,7 +1436,9 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
     0,
   );
   await p.keyboard.press("Escape");
-  await p.getByRole("button", { name: "查看" + film.title }).click();
+  await p
+    .getByRole("button", { name: "查看" + film.title, exact: true })
+    .click({ position: { x: 8, y: 8 } });
   const detail = p.getByRole("dialog", { name: film.title });
   await detail.getByRole("button", { name: "收藏夹", exact: true }).click();
   const picker = p.getByRole("dialog", { name: "加入收藏夹" });
@@ -2025,7 +2039,7 @@ test("桌面我的下悬面板切换主题并链接到同环境管理端", async
   assert.equal(await shortcut.getAttribute("href"), "/manage/");
   assert.ok(
     await desktop
-      .locator(".vx-top")
+      .locator(".vh-bar")
       .evaluate((node) => node.scrollWidth <= node.clientWidth),
   );
 
@@ -2042,7 +2056,7 @@ test("桌面我的下悬面板切换主题并链接到同环境管理端", async
 });
 
 test("观看端下悬排序需要确认，播放列表可加入和移除", async (t) => {
-  const p = await openPage(t, "/");
+  const p = await openPage(t, "/#/library");
   await p.getByRole("heading", { name: "片库", exact: true }).waitFor();
   assert.equal(
     await p
@@ -2076,9 +2090,11 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
     }),
     panel.getByRole("button", { name: "确认" }).click(),
   ]);
-  await p.getByRole("button", { name: "查看" + film.title }).click();
-  await p.getByRole("button", { name: "加入播放列表" }).click();
-  await p.getByRole("button", { name: "返回列表" }).click();
+  await p
+    .getByRole("button", { name: "查看" + film.title, exact: true })
+    .click({ position: { x: 8, y: 8 } });
+  await p.getByRole("button", { name: "加入队列" }).click();
+  await p.getByRole("button", { name: "片库", exact: true }).click();
   await p.getByRole("button", { name: "播放列表", exact: true }).click();
   const queue = p.getByRole("dialog", { name: "播放列表" });
   await queue.getByRole("button", { name: "移除 " + film.title }).click();

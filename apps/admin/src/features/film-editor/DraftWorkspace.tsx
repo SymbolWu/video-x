@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Modal } from "@video-x/ui";
+import { Button, Modal } from "@video-x/ui";
 import { BindForm, SourceReview, fetching } from "../intake/SourceReview";
 import {
   Frame,
@@ -109,14 +109,15 @@ export function DraftWorkspace({
     if (canLeave()) back();
   }
   const saveButton = (
-    <button
+    <Button
+      size="sm"
+      variant="ghost"
       disabled={locked || !!baseline.publishedMediaId}
-      className="editor-quiet"
       data-action="wb-save"
       onClick={() => void save()}
     >
       {busy ? "保存中…" : "保存草稿"}
-    </button>
+    </Button>
   );
   const status: SaveStatus = busy
     ? { text: "正在保存草稿…" }
@@ -192,8 +193,8 @@ export function DraftWorkspace({
       actions={
         <>
           {saveButton}
-          <button
-            className="editor-primary"
+          <Button
+            variant="primary"
             disabled={
               locked ||
               !!row.publishedMediaId ||
@@ -207,7 +208,7 @@ export function DraftWorkspace({
             }}
           >
             核对并确认
-          </button>
+          </Button>
         </>
       }
     >
@@ -274,20 +275,22 @@ export function DraftWorkspace({
             </article>
           </div>
           <div className="actions">
-            <button
-              className="btn ghost small"
+            <Button
+              size="sm"
+              variant="ghost"
               onClick={() => askReview(false)}
               disabled={busy}
             >
               返回编辑
-            </button>
-            <button
-              className="btn primary small"
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
               onClick={() => void save(true)}
               disabled={busy}
             >
               确认这份资料
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

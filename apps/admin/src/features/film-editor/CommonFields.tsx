@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { DatePicker, Select, validReleaseDate } from "@video-x/ui";
+import {
+  DatePicker,
+  Field,
+  Input,
+  Select,
+  Textarea,
+  validReleaseDate,
+} from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import { Section, type FieldIssue, type Fields } from "./FilmWorkspace";
 import { FilmArtwork } from "./FilmArtwork";
@@ -84,38 +91,33 @@ export function CommonFields({
     <>
       <Section tab="基本资料">
         <div className="editor-form editor-form-grid">
-          <label className="editor-field editor-span-3">
-            <span>
-              作品标题{" "}
-              <span className="editor-required" aria-hidden="true">
-                *
-              </span>
-            </span>
-            <input
+          <Field
+            className="editor-span-3"
+            label="作品标题"
+            htmlFor="film-title"
+            required
+            error={titleError}
+          >
+            <Input
+              id="film-title"
               required
               maxLength={1000}
               data-editor-field="title"
               aria-invalid={titleError ? true : undefined}
-              aria-describedby={titleError ? "film-title-error" : undefined}
               placeholder="输入作品标题"
               value={d.title}
               onChange={(e) => patch({ title: e.target.value })}
             />
-            {titleError && (
-              <small className="editor-field-error" id="film-title-error">
-                {titleError}
-              </small>
-            )}
-          </label>
-          <label className="editor-field">
-            主编号 / 番号
-            <input
+          </Field>
+          <Field label="主编号 / 番号" htmlFor="film-identifier">
+            <Input
+              id="film-identifier"
               maxLength={160}
               placeholder="如 NSPS-194"
               value={d.identifier ?? ""}
               onChange={(e) => patch({ identifier: e.target.value || null })}
             />
-          </label>
+          </Field>
           <DatePicker
             label="发行日期"
             required
@@ -132,8 +134,7 @@ export function CommonFields({
               })
             }
           />
-          <div className="editor-field">
-            <span>中文资料标记</span>
+          <Field label="中文资料标记" hint="人工标记">
             <Select
               label="中文资料标记"
               value={
@@ -152,28 +153,31 @@ export function CommonFields({
                 })
               }
             />
-            <small>人工标记</small>
-          </div>
-          <label className="editor-field editor-span-3">
-            简介
-            <textarea
+          </Field>
+          <Field className="editor-span-3" label="简介" htmlFor="film-summary">
+            <Textarea
+              id="film-summary"
               rows={4}
               maxLength={50000}
               placeholder="填写故事简介；观看端详情页会显示这段内容。"
               value={d.summary ?? ""}
               onChange={(e) => patch({ summary: e.target.value || null })}
             />
-          </label>
-          <label className="editor-field editor-span-3">
-            我的资料备注
-            <textarea
+          </Field>
+          <Field
+            className="editor-span-3"
+            label="我的资料备注"
+            htmlFor="film-notes"
+          >
+            <Textarea
+              id="film-notes"
               rows={2}
               maxLength={10000}
               placeholder="记录来源、判断或待办，仅管理端可见。"
               value={d.notes ?? ""}
               onChange={(e) => patch({ notes: e.target.value || null })}
             />
-          </label>
+          </Field>
         </div>
       </Section>
 

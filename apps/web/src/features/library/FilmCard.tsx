@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
+import { Badge, Button, IconButton } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 type Film = Schemas["Media"];
@@ -35,9 +36,9 @@ export function FilmCard({
             alt={m.title}
           />
           {m.rating != null && (
-            <span className="vx-poster-rating">
+            <Badge className="vx-poster-rating">
               <Icon name="star" size={11} /> {m.rating}
-            </span>
+            </Badge>
           )}
           {m.resumeMs && m.durationMs ? (
             <span
@@ -49,44 +50,41 @@ export function FilmCard({
             />
           ) : null}
           {m.durationMs != null && (
-            <span className="vx-runtime">
+            <Badge className="vx-runtime">
               {m.durationMs < 60000
                 ? Math.floor(m.durationMs / 1000) + " 秒"
                 : Math.round(m.durationMs / 60000) + " 分钟"}
-            </span>
+            </Badge>
           )}
         </button>
-        <button
+        <IconButton
           className={`vx-love ${m.isFavorite ? "chosen" : ""}`}
-          onClick={onFavorite}
-          aria-label={`${m.isFavorite ? "取消喜欢" : "喜欢"}${m.title}`}
+          label={`${m.isFavorite ? "取消喜欢" : "喜欢"}${m.title}`}
           aria-pressed={m.isFavorite}
-        >
-          <Icon name="heart" size={17} />
-        </button>
+          icon={<Icon name="heart" size={17} />}
+          onClick={onFavorite}
+        />
         <div className="vx-card-actions">
-          <button type="button" aria-label={`播放${m.title}`} onClick={onPlay}>
-            <Icon name="play" size={12} />
-          </button>
-          <button
-            type="button"
-            aria-label={`把${m.title}加入收藏夹`}
+          <IconButton
+            label={`播放${m.title}`}
+            icon={<Icon name="play" size={12} />}
+            onClick={onPlay}
+          />
+          <IconButton
+            label={`把${m.title}加入收藏夹`}
+            icon={<Icon name="bookmark" size={12} />}
             onClick={onCollect}
-          >
-            <Icon name="bookmark" size={12} />
-          </button>
-          <button
-            type="button"
-            aria-label={`查看${m.title}详情`}
+          />
+          <IconButton
+            label={`查看${m.title}详情`}
+            icon={<Icon name="info" size={13} />}
             onClick={onOpen}
-          >
-            <Icon name="info" size={13} />
-          </button>
+          />
         </div>
       </div>
-      <button className="vx-title" onClick={onOpen}>
+      <Button variant="ghost" className="vx-title" onClick={onOpen}>
         {m.title}
-      </button>
+      </Button>
       <div className="vx-film-meta">
         <span className="vx-meta-line">
           {[m.releaseYear, m.categoryName, m.watchedAt ? "已看" : null]

@@ -1,5 +1,15 @@
 import { useRef, useState, type ReactNode } from "react";
-import { ErrorNotice, Modal, useSortable } from "@video-x/ui";
+import {
+  Button,
+  ErrorNotice,
+  Field,
+  Icon,
+  IconButton,
+  Input,
+  Modal,
+  SectionHeader,
+  useSortable,
+} from "@video-x/ui";
 import { uploadArtwork } from "../../shared/Artwork";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { moveItem } from "./moveItem";
@@ -72,9 +82,13 @@ function PositionDialog({
           if (valid) move(next - 1);
         }}
       >
-        <label className="editor-field">
-          移动到第几位
-          <input
+        <Field
+          label="移动到第几位"
+          htmlFor="still-position"
+          hint={"位置范围 1 至 " + total + "。"}
+        >
+          <Input
+            id="still-position"
             type="number"
             min={1}
             max={total}
@@ -83,15 +97,14 @@ function PositionDialog({
             onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => setValue(event.target.value)}
           />
-          <small>位置范围 1 至 {total}。</small>
-        </label>
+        </Field>
         <div className="actions">
-          <button type="button" onClick={close}>
+          <Button variant="ghost" onClick={close}>
             取消
-          </button>
-          <button type="submit" className="primary" disabled={!valid}>
+          </Button>
+          <Button type="submit" variant="primary" disabled={!valid}>
             移动
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>
@@ -202,13 +215,14 @@ export function FilmArtwork({
             const image = d[key] ?? fallback;
             const isFallback = !d[key] && !!fallback;
             const upload = (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="secondary"
                 aria-label={(d[key] ? "替换" : "选择") + title}
                 onClick={() => choose(key)}
               >
                 {d[key] ? "替换" : "选择图片"}
-              </button>
+              </Button>
             );
             return (
               <section className="cover-asset" key={key}>
@@ -240,21 +254,22 @@ export function FilmArtwork({
                   {upload}
                   {image && !isFallback && (
                     <>
-                      <button
-                        type="button"
+                      <Button
+                        size="sm"
+                        variant="ghost"
                         aria-label={"预览" + title}
                         onClick={() => setPreview(key)}
                       >
                         预览
-                      </button>
-                      <button
-                        type="button"
-                        className="editor-quiet"
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
                         aria-label={"移除" + title}
                         onClick={() => patch({ [key]: null })}
                       >
                         移除
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -269,33 +284,34 @@ export function FilmArtwork({
         </div>
       ) : (
         <>
-          <header className="editor-section-heading">
-            <h2>
-              剧照列表 <small>{stills.length}</small>
-              {stills.length > 1 && (
-                <span className="editor-sort-hint">拖动排序</span>
-              )}
-            </h2>
-            <div className="editor-inline-actions">
-              {stills.length > 0 && (
-                <button
-                  type="button"
-                  aria-pressed={ordering}
-                  onClick={() => setOrdering(!ordering)}
+          <SectionHeader
+            title="剧照列表"
+            count={stills.length}
+            description={stills.length > 1 ? "拖动排序" : undefined}
+            action={
+              <div className="editor-inline-actions">
+                {stills.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    aria-pressed={ordering}
+                    onClick={() => setOrdering(!ordering)}
+                  >
+                    {ordering ? "完成整理" : "调整顺序"}
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="primary"
+                  icon={<Icon name="plus" size={14} />}
+                  disabled={stills.length >= stillLimit}
+                  onClick={() => choose("stillIds")}
                 >
-                  {ordering ? "完成整理" : "调整顺序"}
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={stills.length >= stillLimit}
-                onClick={() => choose("stillIds")}
-              >
-                <StudioIcon name="plus" />
-                添加剧照
-              </button>
-            </div>
-          </header>
+                  添加剧照
+                </Button>
+              </div>
+            }
+          />
           {stills.length ? (
             <ol className="editor-still-grid">
               {stills.map((id, index) => (
@@ -307,52 +323,49 @@ export function FilmArtwork({
                   >
                     ⠿
                   </span>
-                  <button
-                    type="button"
+                  <Button
                     className="editor-still-preview"
+                    variant="ghost"
                     aria-label={"预览第 " + (index + 1) + " 张剧照"}
                     onClick={() => setPreview(index)}
                   >
                     <ArtworkImage id={id} label="" />
-                  </button>
+                  </Button>
                   {ordering && (
                     <div className="editor-still-order">
-                      <button
-                        type="button"
-                        className="editor-quiet"
+                      <Button
+                        size="sm"
+                        variant="ghost"
                         aria-label={"调整第 " + (index + 1) + " 张剧照的位置"}
                         onClick={() => setPosition(index)}
                       >
                         第 {index + 1} 位
-                      </button>
+                      </Button>
                       <div className="editor-inline-actions">
-                        <button
-                          type="button"
+                        <IconButton
+                          size="sm"
+                          label={"前移第 " + (index + 1) + " 张剧照"}
+                          icon={<Icon name="arrow" size={14} />}
                           disabled={!index}
-                          aria-label={"前移第 " + (index + 1) + " 张剧照"}
                           onClick={() => move(index, index - 1)}
-                        >
-                          ←
-                        </button>
-                        <button
-                          type="button"
+                        />
+                        <IconButton
+                          size="sm"
+                          label={"后移第 " + (index + 1) + " 张剧照"}
+                          icon={<Icon name="arrowRight" size={14} />}
                           disabled={index === stills.length - 1}
-                          aria-label={"后移第 " + (index + 1) + " 张剧照"}
                           onClick={() => move(index, index + 1)}
-                        >
-                          →
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={"移除第 " + (index + 1) + " 张剧照"}
+                        />
+                        <IconButton
+                          size="sm"
+                          label={"移除第 " + (index + 1) + " 张剧照"}
+                          icon={<Icon name="close" size={14} />}
                           onClick={() =>
                             patch({
                               stillIds: stills.filter((item) => item !== id),
                             })
                           }
-                        >
-                          ×
-                        </button>
+                        />
                       </div>
                     </div>
                   )}
@@ -374,20 +387,20 @@ export function FilmArtwork({
           </div>
           {typeof preview === "number" && (
             <div className="actions editor-preview-actions">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 disabled={preview === 0}
                 onClick={() => setPreview(preview - 1)}
               >
                 上一张
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
                 disabled={preview === stills.length - 1}
                 onClick={() => setPreview(preview + 1)}
               >
                 下一张
-              </button>
+              </Button>
             </div>
           )}
         </Modal>

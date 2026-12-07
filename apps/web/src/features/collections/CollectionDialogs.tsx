@@ -1,9 +1,17 @@
 import { useEffect, useState } from "react";
+import {
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  SearchField,
+  Sheet,
+} from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { CollectionCover } from "./CollectionShelf";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Overlay } from "../../shared/Overlay";
 import { Icon } from "../../shared/Icon";
+
 export function CollectionDialogs({
   panel,
   detail,
@@ -41,58 +49,81 @@ export function CollectionDialogs({
   return (
     <>
       {panel === "collection" && detail && (
-        <Overlay
+        <Sheet
+          open
           title="加入收藏夹"
-          kind="folder-picker"
+          side="right"
           onClose={() => {
             if (!busy) setPanel(null);
           }}
+          footer={
+            <>
+              <span className="vx-collector-count">
+                已选{" "}
+                {
+                  folders.filter(
+                    (f) => draft[f.id] ?? f.mediaIds.includes(detail.id),
+                  ).length
+                }{" "}
+                个收藏夹
+              </span>
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() => setPanel(null)}
+              >
+                取消
+              </Button>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() => saveFolders(draft, detail.id)}
+              >
+                保存
+              </Button>
+            </>
+          }
         >
           <div className="vx-collector-head">
             <span className="vx-collector-thumb">
               <Art id={detail.posterId ?? detail.backdropId} alt="" />
             </span>
             <span className="vx-collector-heading">
-              <h2>加入收藏夹</h2>
               <p>
                 {detail.title}
                 {detail.releaseYear ? ` · ${detail.releaseYear}` : ""}
               </p>
             </span>
-            <button
-              className="vx-collector-close"
-              aria-label="关闭"
-              disabled={busy}
-              onClick={() => setPanel(null)}
-            >
-              <Icon name="close" size={18} />
-            </button>
           </div>
           <div className="vx-collector-tools">
-            <label className="vx-collector-search">
-              <Icon name="search" size={16} />
-              <input
-                aria-label="搜索收藏夹"
-                placeholder="搜索收藏夹"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
-            <button
-              className="vx-collector-new"
+            <SearchField
+              label="搜索收藏夹"
+              placeholder="搜索收藏夹"
+              value={search}
+              onValueChange={setSearch}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Icon name="plus" size={14} />}
               onClick={() => {
                 setName("");
                 setPanel("new-folder");
               }}
             >
-              <Icon name="plus" size={14} /> 新建收藏夹
-            </button>
+              新建收藏夹
+            </Button>
           </div>
           <div className="vx-collector-list">
             {visible.length === 0 ? (
-              <p className="vx-collection-empty">
-                {folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
-              </p>
+              <EmptyState
+                title={folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
+                description={
+                  folders.length
+                    ? "换个关键词试试。"
+                    : "新建收藏夹后，就能把影片归到一起。"
+                }
+              />
             ) : (
               <div
                 className="vx-collector-grid"
@@ -129,32 +160,13 @@ export function CollectionDialogs({
               </div>
             )}
           </div>
-          <footer className="vx-collector-foot">
-            <span className="vx-collector-count">
-              已选{" "}
-              {
-                folders.filter(
-                  (f) => draft[f.id] ?? f.mediaIds.includes(detail.id),
-                ).length
-              }{" "}
-              个收藏夹
-            </span>
-            <button disabled={busy} onClick={() => setPanel(null)}>
-              取消
-            </button>
-            <button
-              disabled={busy}
-              className="vx-primary"
-              onClick={() => saveFolders(draft, detail.id)}
-            >
-              保存
-            </button>
-          </footer>
-        </Overlay>
+        </Sheet>
       )}
       {panel === "new-folder" && (
-        <Overlay
+        <Sheet
+          open
           title="新建收藏夹"
+          side="bottom"
           onClose={() => {
             setName("");
             setPanel(detail ? "collection" : null);
@@ -167,20 +179,25 @@ export function CollectionDialogs({
               newFolder();
             }}
           >
-            <label>
-              名称
-              <input
+            <Field label="名称" htmlFor="vx-new-folder-name">
+              <Input
+                id="vx-new-folder-name"
                 required
                 maxLength={120}
                 value={name}
+                autoFocus
                 onChange={(e) => setName(e.target.value)}
               />
-            </label>
-            <button disabled={busy || !name.trim()} className="vx-primary">
+            </Field>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={busy || !name.trim()}
+            >
               创建
-            </button>
+            </Button>
           </form>
-        </Overlay>
+        </Sheet>
       )}
     </>
   );

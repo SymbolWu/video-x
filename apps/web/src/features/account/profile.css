@@ -98,3 +98,16 @@
 .vx-profile-themes button {
   justify-content: center;
 }
+
+.vx-theme-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+.vx-profile-themes {
+  display: flex;
+  flex-wrap: wrap;
+}

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Badge, Button, ErrorNotice } from "@video-x/ui";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
 import { CollectionCover } from "../collections/CollectionShelf";
@@ -75,13 +76,15 @@ export function WorkProfile({
           <Art id={profile.art} alt="" />
         </div>
       )}
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         className={isActor || isSeries ? "work-text-back" : "work-back"}
+        icon={<Icon name="arrow" size={15} />}
         onClick={back}
       >
-        <Icon name="arrow" size={15} />
         返回上一页
-      </button>
+      </Button>
       <div className="work-identity">
         {folder && <CollectionCover folder={folder} />}
         {kind !== "收藏夹" && (
@@ -122,25 +125,29 @@ export function WorkProfile({
             </p>
           )}
           {details.isError && (
-            <p role="alert">
-              资料读取失败。{" "}
-              <button onClick={() => void details.refetch()}>重试</button>
-            </p>
+            <div className="work-profile-error">
+              <ErrorNotice error="资料读取失败。" />
+              <Button size="sm" onClick={() => void details.refetch()}>
+                重试
+              </Button>
+            </div>
           )}
         </div>
         {profile && "favorite" in profile && (
           <div className="actor-profile-actions">
-            <span className="actor-library-count">馆藏 {profile.count} 部</span>
-            <button
+            <Badge>馆藏 {profile.count} 部</Badge>
+            <Button
+              variant="ghost"
+              size="sm"
               className="actor-favorite"
               disabled={busy}
               aria-label="收藏演员"
               aria-pressed={profile.favorite}
+              icon={<Icon name="heart" size={13} />}
               onClick={() => favorite(id, !profile.favorite)}
             >
-              <Icon name="heart" size={13} />
               {profile.favorite ? "已收藏" : "收藏"}
-            </button>
+            </Button>
           </div>
         )}
       </div>

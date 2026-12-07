@@ -13,10 +13,9 @@ import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../shared/Icon";
-import type { IconName } from "@video-x/ui";
+import { Sheet, type IconName } from "@video-x/ui";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
 import { Playback } from "../features/playback/Playback";
-import { Overlay } from "../shared/Overlay";
 import { loadViewerTheme } from "./ViewerTheme";
 import { ViewerSearch } from "../features/search/ViewerSearch";
 import { WatchHeader } from "./WatchHeader";
@@ -814,9 +813,14 @@ export function Experience({
         />
       )}
       {panel === "viewing-queue" && (
-        <Overlay title="播放列表" onClose={() => setPanel(null)}>
+        <Sheet
+          open
+          side="right"
+          title="播放列表"
+          onClose={() => setPanel(null)}
+        >
           <QueueList {...queueActions} />
-        </Overlay>
+        </Sheet>
       )}
       {(panel === "filters" || panel === "sort") && (
         <BrowseFilters

@@ -1,6 +1,15 @@
+import {
+  Badge,
+  Button,
+  ChoiceChipGroup,
+  Chip,
+  SectionHeader,
+  SegmentedControl,
+} from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
 import { defaultFilters, type Filters } from "./filterModel";
 import type { LibraryScope } from "./WorkProfile";
+
 export function LibraryToolbar({
   scope,
   entity,
@@ -31,123 +40,141 @@ export function LibraryToolbar({
   browseActors: () => void;
 }) {
   const actorWorks = scope?.kind === "演员";
+  const countLabel =
+    entity === "影片"
+      ? `${total ?? 0} 部影片`
+      : entity === "演员"
+        ? `${total ?? 0} 位演员`
+        : `${total ?? 0} 个系列`;
+  const hasFilters =
+    filters.shape !== "全部" ||
+    filters.year !== "全部" ||
+    filters.seen !== "全部" ||
+    filters.favorite !== "全部" ||
+    filters.rating !== "全部";
   return (
     <>
       <div className="vx-list-controls">
         {actorWorks ? (
-          <div className="work-list-title">
-            <h2 className="work-heading">参演作品</h2>
-            {total !== undefined && <small>{total} 部</small>}
-          </div>
+          <SectionHeader
+            className="vx-work-header"
+            title="参演作品"
+            count={total !== undefined ? `${total} 部` : undefined}
+          />
         ) : scope ? (
-          <h2 className="work-heading">
-            {scope.kind === "系列" ? "系列作品" : "收藏影片"}
-          </h2>
+          <SectionHeader
+            className="vx-work-header"
+            title={scope.kind === "系列" ? "系列作品" : "收藏影片"}
+          />
         ) : (
-          <div className="vx-category-bar" aria-label="分类">
-            {categories.map((c) => (
-              <button
-                aria-pressed={filters.category === c}
-                className={filters.category === c ? "active" : ""}
-                onClick={() => setFilters({ ...filters, category: c })}
-                key={c}
-              >
-                {catName(c)}
-              </button>
-            ))}
-          </div>
+          <ChoiceChipGroup
+            className="vx-category-bar"
+            label="分类"
+            value={filters.category}
+            onValueChange={(category) => setFilters({ ...filters, category })}
+            items={categories.map((category) => ({
+              value: category,
+              label: catName(category),
+            }))}
+          />
         )}
         <div className="vx-toolbar">
-          {!actorWorks && (
-            <span>
-              {entity === "影片"
-                ? `${total ?? 0} 部影片`
-                : entity === "演员"
-                  ? `${total ?? 0} 位演员`
-                  : `${total ?? 0} 个系列`}
-            </span>
-          )}
+          {!actorWorks && <Badge>{countLabel}</Badge>}
           <div>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               aria-haspopup="dialog"
               aria-expanded={panel === "sort"}
-              onClick={(e) => openFilters("sort", e.currentTarget)}
+              icon={<Icon name="sort" size={16} />}
+              onClick={(event) => openFilters("sort", event.currentTarget)}
             >
-              <Icon name="sort" size={16} />
               {filters.sort}
               <span>{filters.direction === "desc" ? "↓" : "↑"}</span>
-            </button>
+            </Button>
             {!scope && entity !== "系列" && (
-              <button
-                className={active ? "active" : ""}
+              <Button
+                variant="ghost"
+                size="sm"
+                className={active ? "is-active" : undefined}
                 aria-haspopup="dialog"
                 aria-expanded={panel === "filters"}
-                onClick={(e) => openFilters("filters", e.currentTarget)}
+                icon={<Icon name="filter" size={17} />}
+                onClick={(event) => openFilters("filters", event.currentTarget)}
               >
-                <Icon name="filter" size={17} />
-                <span>筛选{active ? ` ${active}` : ""}</span>
-              </button>
+                筛选{active ? ` ${active}` : ""}
+              </Button>
             )}
             {entity === "影片" && (
-              <button
-                className="vx-cover-toggle"
-                aria-label={
-                  coverView === "poster" ? "切换为横图" : "切换为海报"
+              <SegmentedControl
+                label="封面显示方式"
+                size="sm"
+                value={coverView}
+                onValueChange={(value) =>
+                  setCoverView(value === "poster" ? "poster" : "backdrop")
                 }
-                onClick={() =>
-                  setCoverView(coverView === "poster" ? "backdrop" : "poster")
-                }
-              >
-                <Icon name="grid" size={15} />
-                {coverView === "poster" ? "横图" : "海报"}
-              </button>
+                items={[
+                  {
+                    value: "poster",
+                    label: "海报",
+                    icon: <Icon name="grid" size={14} />,
+                  },
+                  {
+                    value: "backdrop",
+                    label: "横图",
+                    icon: <Icon name="film" size={14} />,
+                  },
+                ]}
+              />
             )}
             {entity === "系列" && (
-              <div
-                className="vx-series-views"
-                role="group"
-                aria-label="系列封面布局"
-              >
-                <button
-                  aria-pressed={coverView === "poster"}
-                  onClick={() => setCoverView("poster")}
-                >
-                  海报
-                </button>
-                <button
-                  aria-pressed={coverView === "backdrop"}
-                  onClick={() => setCoverView("backdrop")}
-                >
-                  横图
-                </button>
-              </div>
+              <SegmentedControl
+                label="封面显示方式"
+                size="sm"
+                value={coverView}
+                onValueChange={(value) =>
+                  setCoverView(value === "poster" ? "poster" : "backdrop")
+                }
+                items={[
+                  { value: "poster", label: "海报" },
+                  { value: "backdrop", label: "横图" },
+                ]}
+              />
             )}
             {actorWorks && (
-              <button className="actor-directory" onClick={browseActors}>
-                全部演员 <Icon name="chevron" size={13} />
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="actor-directory"
+                iconRight={<Icon name="chevron" size={13} />}
+                onClick={browseActors}
+              >
+                全部演员
+              </Button>
             )}
           </div>
         </div>
       </div>
-      {(filters.shape !== "全部" ||
-        filters.year !== "全部" ||
-        filters.seen !== "全部" ||
-        filters.favorite !== "全部" ||
-        filters.rating !== "全部") && (
+      {hasFilters && (
         <div className="vx-active-filters">
-          {filters.shape !== "全部" && <span>{filters.shape}</span>}
-          {filters.year !== "全部" && <span>{filters.year}</span>}
-          {filters.seen !== "全部" && <span>{filters.seen}</span>}
-          {filters.favorite !== "全部" && <span>{filters.favorite}</span>}
+          {filters.shape !== "全部" && (
+            <Chip tone="accent">{filters.shape}</Chip>
+          )}
+          {filters.year !== "全部" && <Chip tone="accent">{filters.year}</Chip>}
+          {filters.seen !== "全部" && <Chip tone="accent">{filters.seen}</Chip>}
+          {filters.favorite !== "全部" && (
+            <Chip tone="accent">{filters.favorite}</Chip>
+          )}
           {filters.rating !== "全部" && (
-            <span>
+            <Chip tone="accent">
               {filters.rating === "未评分"
                 ? "未评分"
                 : `${filters.rating} 星及以上`}
-            </span>
+            </Chip>
           )}
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() =>
               setFilters({
                 ...defaultFilters(entity),
@@ -158,7 +185,7 @@ export function LibraryToolbar({
             }
           >
             清除
-          </button>
+          </Button>
         </div>
       )}
     </>

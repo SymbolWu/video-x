@@ -822,6 +822,7 @@ small,
 
 .vx-field {
   display: grid;
+  align-content: start;
   gap: 5px;
   min-width: 0;
 }
@@ -2429,4 +2430,10 @@ small,
   --focus-border: color-mix(in srgb, var(--accent) 52%, transparent);
   --focus-halo: color-mix(in srgb, var(--accent) 14%, transparent);
   --focus-ring: 0 0 0 3px var(--focus-halo);
+}
+
+.vx-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }

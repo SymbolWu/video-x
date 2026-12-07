@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Select } from "@video-x/ui";
+import { Badge, RadioCard, SectionHeader, Select } from "@video-x/ui";
 import type { QueueActions } from "./QueueList";
 import { Playback } from "./Playback";
 
@@ -73,23 +73,21 @@ export function EditionPlayback({
             : undefined
         }
       >
-        <h3>播放版本</h3>
+        <SectionHeader title="播放版本" />
         <div className="detail-edition-rows">
           {versions.map((item) => (
-            <button
+            <RadioCard
               key={item.id}
-              aria-pressed={edition?.id === item.id}
-              onClick={() => {
+              name="playback-version"
+              value={item.id}
+              checked={edition?.id === item.id}
+              onSelect={() => {
                 setStartOnChange(false);
                 choose(item.id);
               }}
-            >
-              <i aria-hidden="true" />
-              <span>
-                <strong>{item.name}</strong>
-                {spec(item) && <small>{spec(item)}</small>}
-              </span>
-            </button>
+              title={item.name}
+              description={spec(item) || undefined}
+            />
           ))}
         </div>
         <div className="detail-edition-compact">{selector()}</div>
@@ -97,9 +95,9 @@ export function EditionPlayback({
           <code title={edition.filename}>{edition.filename}</code>
         )}
         {edition?.availability === "present" && (
-          <span className="detail-edition-state">
-            <i aria-hidden="true" /> 已收录
-          </span>
+          <Badge tone="success" dot>
+            已收录
+          </Badge>
         )}
       </aside>
       <div className="detail-play-controls">
@@ -117,18 +115,20 @@ export function EditionPlayback({
       </div>
       <div className="detail-play-tags">
         {edition?.height && (
-          <span className="tag">
+          <Badge tone="accent">
             {edition.height === 2160 ? "4K UHD" : `${edition.height}p`}
-          </span>
+          </Badge>
         )}
         {edition?.width && edition.height && (
-          <span>
+          <Badge>
             {edition.width}×{edition.height}
-          </span>
+          </Badge>
         )}
-        {edition?.videoCodec && <span>{edition.videoCodec.toUpperCase()}</span>}
+        {edition?.videoCodec && (
+          <Badge>{edition.videoCodec.toUpperCase()}</Badge>
+        )}
         {media.supportsChinese === true && (
-          <span className="ice">支持中文</span>
+          <Badge tone="accent">支持中文</Badge>
         )}
       </div>
     </>

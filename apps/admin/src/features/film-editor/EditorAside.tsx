@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Card, DescriptionList } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
 
 export type AsideFact = { label: string; value: ReactNode };
@@ -33,15 +34,19 @@ export function EditorAside({
   backdrop?: string | null;
   facts: AsideFact[];
 }) {
-  const id = useId();
   const cover = backdrop || poster;
   return (
     <div className="editor-aside-inner">
-      <section className="aside-card" aria-labelledby={id + "-cover"}>
-        <header className="aside-head" id={id + "-cover"}>
-          <StudioIcon name="landscape" />
-          封面与剧照
-        </header>
+      <Card
+        className="aside-card"
+        ariaLabel="封面与剧照"
+        title={
+          <>
+            <StudioIcon name="landscape" />
+            <span>封面与剧照</span>
+          </>
+        }
+      >
         <div className="aside-cover-art">
           <Art
             key={cover ?? "empty"}
@@ -69,22 +74,26 @@ export function EditorAside({
             <small>2∶3 海报卡片</small>
           </div>
         </div>
-      </section>
+      </Card>
 
-      <section className="aside-card" aria-labelledby={id + "-facts"}>
-        <header className="aside-head" id={id + "-facts"}>
-          <StudioIcon name="film" />
-          资料概况
-        </header>
-        <dl className="aside-facts">
-          {facts.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <Card
+        className="aside-card"
+        ariaLabel="资料概况"
+        title={
+          <>
+            <StudioIcon name="film" />
+            <span>资料概况</span>
+          </>
+        }
+      >
+        <DescriptionList
+          divided
+          items={facts.map((fact) => ({
+            term: fact.label,
+            description: fact.value,
+          }))}
+        />
+      </Card>
     </div>
   );
 }

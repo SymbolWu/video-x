@@ -1,16 +1,3 @@
-.vx-desktop .vx-panel.viewer-search {
-  width: min(680px, calc(100% - 32px));
-  max-height: min(80dvh, 720px);
-  background: rgb(14 17 24 / 0.96);
-  box-shadow: 0 24px 54px #0008;
-}
-.viewer-search .vx-panel-head {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 .viewer-search-input {
   display: flex;
   align-items: center;
@@ -78,26 +65,6 @@
 }
 
 /* ===== Ultra 搜索面板 ===== */
-.vx-overlay:has(.viewer-search) {
-  align-items: flex-start;
-  padding-top: 12vh;
-  background: rgba(4, 5, 8, 0.26);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
-}
-.vx-desktop .vx-panel.viewer-search {
-  width: min(680px, calc(100% - 32px));
-  max-height: none;
-  overflow: hidden;
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background-color: rgba(14, 17, 23, 0.88);
-  -webkit-backdrop-filter: blur(64px) saturate(130%);
-  backdrop-filter: blur(64px) saturate(130%);
-  box-shadow: 0 24px 54px #0008;
-  animation: vx-rise 200ms cubic-bezier(0.22, 1.08, 0.36, 1);
-  padding: 0;
-}
 @keyframes vx-rise {
   from {
     opacity: 0;
@@ -201,39 +168,35 @@
 }
 
 /* 让海报颜色真正透上来 */
-.vx-desktop .vx-panel.viewer-search {
-  background-color: rgba(14, 17, 23, 0.74);
-}
 
 /* 父层 backdrop-filter 会让子面板的 blur 失效：把遮罩模糊放到伪元素，
    面板作为兄弟节点自己模糊页面 */
-.vx-overlay:has(.viewer-search) {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.vx-overlay:has(.viewer-search)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(4, 5, 8, 0.26);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
-}
-.vx-overlay:has(.viewer-search) > .vx-panel {
-  position: relative;
-  z-index: 1;
-}
-.vx-desktop .vx-panel.viewer-search {
-  background-color: rgba(14, 17, 23, 0.78);
-}
 
-.vx-desktop .vx-panel.viewer-search {
-  background-color: rgba(14, 17, 23, 0.7);
-  -webkit-backdrop-filter: blur(64px) saturate(140%);
-  backdrop-filter: blur(64px) saturate(140%);
-}
 .viewer-search-results section button > svg {
   width: 12px;
   height: 12px;
+}
+
+.viewer-search {
+  display: grid;
+  gap: 12px;
+}
+.viewer-search .vx-search {
+  height: 44px;
+}
+.viewer-search .vx-search-input {
+  font-size: 15px;
+}
+.viewer-search-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.viewer-search-results .vx-empty {
+  padding: 28px 10px;
+  border: 0;
 }

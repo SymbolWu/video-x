@@ -1,5 +1,12 @@
 import type { Schemas } from "@video-x/sdk-ts";
 import type { ReactNode } from "react";
+import {
+  Button,
+  EmptyState,
+  ErrorNotice,
+  SectionHeader,
+  Spinner,
+} from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import { playTime } from "../../shared/mediaText";
@@ -62,19 +69,27 @@ export function DiscoverPage({
       <div className="discover-main">
         {(continuing.length > 0 || resumeFeed.error) && (
           <section className="vx-discover-shelf" aria-label="继续观看">
-            <div className="vx-section-heading">
-              <h2>
-                继续观看 <small>{continuing.length} 部</small>
-              </h2>
-              <button onClick={openLibrary}>
-                观看记录 <Icon name="chevron" size={14} />
-              </button>
-            </div>
+            <SectionHeader
+              title="继续观看"
+              count={`${continuing.length} 部`}
+              action={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconRight={<Icon name="chevron" size={14} />}
+                  onClick={openLibrary}
+                >
+                  观看记录
+                </Button>
+              }
+            />
             {resumeFeed.error && (
-              <p role="alert">
-                续播记录读取失败。{" "}
-                <button onClick={() => resumeFeed.refetch()}>重新加载</button>
-              </p>
+              <div className="discover-error">
+                <ErrorNotice error="续播记录读取失败。" />
+                <Button size="sm" onClick={() => resumeFeed.refetch()}>
+                  重新加载
+                </Button>
+              </div>
             )}
             <div className="resume-grid">
               {continuing.slice(0, 8).map((film) => (
@@ -115,14 +130,20 @@ export function DiscoverPage({
 
         {featured.length > 0 && (
           <section className="vx-discover-shelf" aria-label="片库精选">
-            <div className="vx-section-heading">
-              <h2>
-                片库精选 <small>本周</small>
-              </h2>
-              <button onClick={openLibrary}>
-                全部影片 <Icon name="chevron" size={14} />
-              </button>
-            </div>
+            <SectionHeader
+              title="片库精选"
+              count="本周"
+              action={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconRight={<Icon name="chevron" size={14} />}
+                  onClick={openLibrary}
+                >
+                  全部影片
+                </Button>
+              }
+            />
             <div className="discover-feature-row">
               {featured.map((film, index) => (
                 <button
@@ -159,25 +180,42 @@ export function DiscoverPage({
         )}
 
         <section className="vx-discover-shelf" aria-label="最近添加">
-          <div className="vx-section-heading">
-            <h2>
-              最近添加 <small>{films.length} 部</small>
-            </h2>
-            <button onClick={openLibrary}>
-              进入片库 <Icon name="chevron" size={14} />
-            </button>
-          </div>
+          <SectionHeader
+            title="最近添加"
+            count={`${films.length} 部`}
+            action={
+              <Button
+                variant="ghost"
+                size="sm"
+                iconRight={<Icon name="chevron" size={14} />}
+                onClick={openLibrary}
+              >
+                进入片库
+              </Button>
+            }
+          />
           {recentFeed.error ? (
-            <p role="alert">
-              影片读取失败。{" "}
-              <button onClick={() => recentFeed.refetch()}>重新加载</button>
-            </p>
+            <div className="discover-error">
+              <ErrorNotice error="影片读取失败。" />
+              <Button size="sm" onClick={() => recentFeed.refetch()}>
+                重新加载
+              </Button>
+            </div>
           ) : films.length ? (
             <div className="vx-film-grid">{films.slice(0, 12).map(card)}</div>
           ) : (
-            <p className="vx-empty" role="status">
-              {recentFeed.isPending ? "正在读取影片…" : "片库里还没有影片"}
-            </p>
+            <EmptyState
+              icon={
+                recentFeed.isPending ? (
+                  <Spinner />
+                ) : (
+                  <Icon name="film" size={28} />
+                )
+              }
+              title={
+                recentFeed.isPending ? "正在读取影片…" : "片库里还没有影片"
+              }
+            />
           )}
         </section>
       </div>

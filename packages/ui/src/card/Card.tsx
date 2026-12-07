@@ -6,15 +6,23 @@ export function Card({
   actions,
   children,
   className,
+  id,
+  ariaLabel,
 }: {
   title?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  id?: string;
+  ariaLabel?: string;
 }) {
   return (
-    <section className={"vx-card" + (className ? " " + className : "")}>
+    <section
+      id={id}
+      aria-label={ariaLabel}
+      className={"vx-card" + (className ? " " + className : "")}
+    >
       {(title || actions) && (
         <header className="vx-card-head">
           <div className="vx-card-heading">

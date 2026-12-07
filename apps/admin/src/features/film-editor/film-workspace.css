@@ -1157,3 +1157,30 @@ a.editor-row-name:hover,
     padding-top: 0;
   }
 }
+
+/* Shared primitives inside the film editor */
+.editor-section .vx-card-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+.editor-section .vx-card-head svg {
+  width: 14px;
+  height: 14px;
+  color: var(--editor-muted);
+}
+.editor-form .vx-field .select-trigger {
+  width: 100%;
+}
+.editor-form .vx-field .vx-input,
+.editor-form .vx-field .vx-textarea {
+  width: 100%;
+}
+.aside-card .vx-card-body {
+  padding: 0;
+}
+.aside-card .vx-description-list {
+  padding: 4px 12px 10px;
+}
+.editor-save-status .vx-badge {
+  min-height: 24px;
+}

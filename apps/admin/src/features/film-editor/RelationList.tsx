@@ -1,8 +1,17 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Avatar, Chip, ChipAdd, ErrorNotice, useSortable } from "@video-x/ui";
-import { StudioIcon } from "../../shared/StudioIcon";
+import {
+  Avatar,
+  Button,
+  Chip,
+  ChipAdd,
+  ErrorNotice,
+  Icon,
+  IconButton,
+  SectionHeader,
+  useSortable,
+} from "@video-x/ui";
 import { moveItem } from "./moveItem";
 import { RelationPicker } from "./RelationPicker";
 import {
@@ -84,31 +93,34 @@ export function RelationList({
     <>
       <ErrorNotice error={resolved.error} />
       {resolved.isError && (
-        <button
-          type="button"
-          className="editor-quiet"
+        <Button
+          size="sm"
+          variant="ghost"
           onClick={() => void resolved.refetch()}
         >
           重新读取{label}
-        </button>
+        </Button>
       )}
     </>
   );
   if (isCredit) {
     return (
       <section className="editor-relation credit-relation">
-        <header className="editor-section-heading">
-          <h2>
-            {label} <small>{ids.length}</small>
-            {ids.length > 1 && (
-              <span className="editor-sort-hint">拖动排序</span>
-            )}
-          </h2>
-          <button type="button" onClick={() => setPicking(true)}>
-            <StudioIcon name="plus" />
-            添加{label}
-          </button>
-        </header>
+        <SectionHeader
+          title={label}
+          count={ids.length}
+          description={ids.length > 1 ? "拖动排序" : undefined}
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Icon name="plus" size={14} />}
+              onClick={() => setPicking(true)}
+            >
+              添加{label}
+            </Button>
+          }
+        />
         {children}
         {errorNotice}
         {ids.length ? (
@@ -119,10 +131,10 @@ export function RelationList({
                 className="credit-tile"
                 {...sortable.getItemProps(i)}
               >
-                <button
-                  type="button"
+                <IconButton
                   className="credit-drag"
-                  aria-label={"调整" + name(id) + "顺序"}
+                  label={"调整" + name(id) + "顺序"}
+                  icon={<span aria-hidden="true">⠿</span>}
                   onKeyDown={(event) => {
                     if (event.key === "ArrowUp" && i > 0) {
                       event.preventDefault();
@@ -133,9 +145,7 @@ export function RelationList({
                       change(moveItem(ids, i, i + 1));
                     }
                   }}
-                >
-                  ⠿
-                </button>
+                />
                 <Avatar
                   name={name(id)}
                   src={items[id]?.art ? "/api/art/" + items[id].art : undefined}
@@ -144,14 +154,12 @@ export function RelationList({
                 <span className="credit-name" title={name(id)}>
                   {name(id)}
                 </span>
-                <button
-                  type="button"
+                <IconButton
                   className="credit-remove"
-                  aria-label={"移除 " + name(id)}
+                  label={"移除 " + name(id)}
+                  icon={<Icon name="close" size={12} />}
                   onClick={() => change(ids.filter((item) => item !== id))}
-                >
-                  ×
-                </button>
+                />
               </li>
             ))}
           </ul>

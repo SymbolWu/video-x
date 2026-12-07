@@ -6,7 +6,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ErrorNotice, SectionNav, validReleaseDate } from "@video-x/ui";
+import {
+  Badge,
+  Card,
+  ErrorNotice,
+  IconButton,
+  SectionNav,
+  validReleaseDate,
+} from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import { StudioIcon } from "../../shared/StudioIcon";
 import "./film-workspace.css";
@@ -54,17 +61,19 @@ export function sectionId(tab: Tab) {
 
 export function Section({ tab, children }: { tab: Tab; children: ReactNode }) {
   return (
-    <section
-      className="wb-panel editor-section"
+    <Card
+      className="editor-section"
       id={sectionId(tab)}
-      aria-label={tab}
+      ariaLabel={tab}
+      title={
+        <>
+          <StudioIcon name={sectionIcons[tab]} />
+          <span>{tab}</span>
+        </>
+      }
     >
-      <header className="editor-panel-head">
-        <StudioIcon name={sectionIcons[tab]} />
-        <h2>{tab}</h2>
-      </header>
-      <div className="editor-panel-body">{children}</div>
-    </section>
+      {children}
+    </Card>
   );
 }
 export type FieldIssue = { field: "title" | "releaseDate"; message: string };
@@ -160,16 +169,14 @@ export function Frame({
   return (
     <section className="film-editor">
       <header className="editor-heading">
-        <button
-          type="button"
+        <IconButton
           className="editor-back"
+          size="sm"
+          label={"← " + backLabel}
+          icon={<StudioIcon name="chevronLeft" />}
           onClick={back}
           disabled={locked}
-          aria-label={"← " + backLabel}
-          title={backLabel}
-        >
-          <StudioIcon name="chevronLeft" />
-        </button>
+        />
         {poster && (
           <span className="editor-head-art" aria-hidden="true">
             <img
@@ -195,9 +202,13 @@ export function Frame({
             </p>
           )}
         </div>
-        <span className="editor-kind" data-published={published || undefined}>
+        <Badge
+          className="editor-kind"
+          tone={published ? "success" : "neutral"}
+          dot={published}
+        >
           {meta}
-        </span>
+        </Badge>
       </header>
       <SectionNav
         items={navItems}
@@ -223,12 +234,19 @@ export function Frame({
       </div>
       <footer className="editor-save-bar">
         <div className="editor-save-inner">
-          <span
-            className="editor-save-status"
-            data-tone={status.tone}
-            role="status"
-          >
-            {status.text}
+          <span className="editor-save-status" role="status">
+            <Badge
+              tone={
+                status.tone === "positive"
+                  ? "success"
+                  : status.tone === "attention"
+                    ? "warning"
+                    : "neutral"
+              }
+              dot={Boolean(status.tone)}
+            >
+              {status.text}
+            </Badge>
           </span>
           <div className="editor-actions">{actions}</div>
         </div>

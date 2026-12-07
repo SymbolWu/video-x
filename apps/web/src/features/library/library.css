@@ -7,20 +7,6 @@
   height: 40px;
   flex-shrink: 0;
 }
-.vx-category-bar button {
-  white-space: nowrap;
-  font-size: 12px;
-  color: #a9aab2;
-  min-height: 36px;
-  padding: 0 15px;
-  border-radius: 7px;
-  flex-shrink: 0;
-  background: #1b1d21;
-}
-.vx-category-bar button.active {
-  background: #392c33;
-  color: #f0b7c6;
-}
 .vx-toolbar {
   height: 50px;
   display: flex;
@@ -38,18 +24,10 @@
   gap: 5px;
   align-items: center;
 }
-.vx-toolbar button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  font-size: 11px;
-  padding: 0 7px;
-  white-space: nowrap;
-  color: #b0b0ba;
-}
-.vx-toolbar button.active {
-  color: var(--vx-pink);
+.vx-toolbar .vx-btn.is-active,
+.vx-toolbar .vx-btn[aria-expanded="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
 }
 .vx-film-grid {
   display: grid;
@@ -162,40 +140,6 @@
   margin: 0 0 14px;
   font-size: 11px;
 }
-.vx-active-filters span {
-  border-radius: 4px;
-  padding: 4px 7px;
-  background: #2a2630;
-  color: #debbd0;
-}
-.vx-active-filters button {
-  color: var(--vx-muted);
-  min-height: 36px;
-  padding: 0 6px;
-}
-.vx-empty {
-  text-align: center;
-  padding: 70px 10px;
-  color: var(--vx-muted);
-  grid-column: 1/-1;
-}
-.vx-empty svg {
-  margin: 0 auto 18px;
-}
-.vx-empty h3 {
-  font-size: 16px;
-  color: var(--vx-text);
-  margin: 0 0 8px;
-}
-.vx-empty p {
-  font-size: 12px;
-}
-.vx-empty button {
-  background: #262832;
-  padding: 10px 15px;
-  border-radius: 8px;
-  margin-top: 20px;
-}
 .vx-people-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -281,17 +225,9 @@
   height: auto;
   gap: 16px;
 }
-.vx-desktop .vx-category-bar button {
-  padding: 0 21px;
-  font-size: 12px;
-}
 .vx-desktop .vx-toolbar {
   height: 66px;
   font-size: 11px;
-}
-.vx-desktop .vx-toolbar button {
-  font-size: 12px;
-  padding: 0 12px;
 }
 .vx-desktop .vx-film-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -370,9 +306,6 @@
   }
 }
 
-.vx-mobile .vx-category-bar button {
-  min-height: 44px;
-}
 .vx-mobile .vx-love {
   width: 44px;
   height: 44px;
@@ -410,9 +343,6 @@
   }
 }
 @media (max-width: 650px) {
-  .vx-mobile .vx-toolbar button {
-    padding-inline: 5px;
-  }
 }
 .vx-person .vx-art-empty {
   aspect-ratio: 1;
@@ -443,29 +373,12 @@
   outline-offset: 2px;
 }
 
-.vx-design .vx-toolbar button {
-  min-height: 36px;
-  border-radius: 7px;
-}
-.vx-design .vx-toolbar button:hover {
-  background: var(--panel);
-}
 .vx-person h3 {
   overflow-wrap: anywhere;
 }
 .vx-design .vx-series {
   border: 1px solid var(--line);
   border-radius: 11px;
-}
-.vx-design .vx-empty {
-  margin: 12px 0;
-  padding: clamp(24px, 6vw, 55px) 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-}
-.vx-empty > svg {
-  color: var(--accent);
 }
 
 .vx-desktop .vx-series-grid {
@@ -539,43 +452,32 @@
   color: var(--vx-subtle);
   font-size: 12px;
 }
-.vx-entity-tabs {
-  --entity-step: 56px;
-  position: relative;
-  display: flex;
+.vx-entity-tabs .vx-tabs {
+  display: block;
+}
+.vx-entity-tabs .vx-tabs-list {
   gap: 24px;
   border-bottom: 1px solid var(--vx-line);
 }
-.vx-entity-tabs::after {
-  position: absolute;
-  content: "";
-  left: 5px;
-  bottom: -1px;
-  width: 22px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-  pointer-events: none;
-  transform: translateX(calc(var(--entity-index) * var(--entity-step)));
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.vx-design .vx-entity-tabs button {
+.vx-entity-tabs .vx-tabs-trigger {
   display: block;
-  width: 32px;
+  min-height: 0;
   padding: 9px 2px 11px;
-  border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--vx-muted);
   font-size: 14px;
   font-weight: 550;
 }
-.vx-design .vx-entity-tabs button:hover:not(:disabled),
-.vx-design .vx-entity-tabs button[aria-selected="true"] {
+.vx-entity-tabs .vx-tabs-trigger:hover:not(:disabled),
+.vx-entity-tabs .vx-tabs-trigger[aria-selected="true"] {
   background: transparent;
   color: var(--vx-text);
 }
-.vx-mobile .vx-entity-tabs button {
+.vx-entity-tabs .vx-tabs-indicator {
+  bottom: -1px;
+}
+.vx-mobile .vx-entity-tabs .vx-tabs-trigger {
   min-height: 44px;
 }
 .vx-design .vx-list-controls {
@@ -593,42 +495,9 @@
   gap: 6px;
   overflow: visible;
 }
-.vx-design .vx-category-bar button {
-  background: transparent;
-  color: var(--muted);
-  min-height: 26px;
-  padding-inline: 12px;
-  border-radius: 999px;
-}
-.vx-design .vx-category-bar button:hover:not(:disabled),
-.vx-design .vx-category-bar button[aria-pressed="true"],
-.vx-design .vx-toolbar button[aria-expanded="true"] {
-  background: var(--accent-soft);
-  color: var(--text);
-}
-.vx-design .vx-toolbar button {
-  min-height: 28px;
-  padding-inline: 9px;
-}
 .vx-design .vx-toolbar > span {
   font-variant-numeric: tabular-nums;
   color: var(--vx-muted);
-}
-.vx-design .vx-series-views {
-  display: flex;
-  padding: 2px;
-  gap: 2px;
-  border-radius: 7px;
-  background: var(--panel);
-}
-.vx-design .vx-series-views button {
-  min-height: 24px;
-  font-size: 11px;
-  color: var(--vx-muted);
-}
-.vx-design .vx-series-views button[aria-pressed="true"] {
-  color: var(--text);
-  background: var(--accent-soft);
 }
 .vx-desktop[data-covers="poster"]
   .vx-main:is([data-view="片库"], [data-view="收藏"])
@@ -1102,4 +971,48 @@
 .vx-design .vx-card-actions button:first-child:hover {
   background: #f0f1f5;
   color: #17111a;
+}
+
+.vx-results-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  grid-column: 1/-1;
+  padding: 70px 10px;
+  color: var(--vx-muted);
+  font-size: 12px;
+}
+
+.vx-sheet .vx-filter-content {
+  padding: 0;
+}
+.vx-filter-content h3 {
+  margin: 16px 0 9px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.vx-filter-content h3:first-child {
+  margin-top: 0;
+}
+.vx-filter-content .vx-choice-chip-group {
+  gap: 8px;
+}
+.vx-filter-content .select-trigger {
+  width: 100%;
+}
+.vx-filter-content .vx-segmented {
+  width: 100%;
+}
+.vx-filter-content .vx-segmented-item {
+  flex: 1;
+  justify-content: center;
+}
+
+.vx-work-header {
+  flex: 0 1 auto;
+}
+.vx-work-header h2 {
+  font-size: 17px;
 }

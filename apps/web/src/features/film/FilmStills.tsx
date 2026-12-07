@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { SectionHeader } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import "./film-stills.css";
@@ -8,9 +9,7 @@ export function FilmStills({ ids }: { ids: string[] }) {
   if (!ids.length) return null;
   return (
     <section aria-label="剧照">
-      <h3>
-        剧照 <small>{ids.length} 张</small>
-      </h3>
+      <SectionHeader title="剧照" count={`${ids.length} 张`} />
       <div className="film-stills">
         {ids.map((id, index) => (
           <button
