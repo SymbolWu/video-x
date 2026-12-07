@@ -27,6 +27,12 @@
 .vx-toolbar .vx-btn {
   color: #b0b0ba;
 }
+.vx-toolbar .vx-sort-trigger {
+  min-width: 103px;
+}
+.vx-toolbar .vx-cover-trigger {
+  min-width: 63px;
+}
 .vx-toolbar .vx-btn.is-active,
 .vx-toolbar .vx-btn[aria-expanded="true"] {
   background: var(--accent-soft);
@@ -1029,6 +1035,7 @@
   color: var(--vx-muted);
   font-size: 12px;
   font-weight: 400;
+  gap: normal;
 }
 .vx-category-bar .vx-choice-chip:hover:not(:disabled) {
   background: rgb(255 255 255 / 5%);

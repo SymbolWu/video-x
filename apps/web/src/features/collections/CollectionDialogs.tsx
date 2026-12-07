@@ -210,26 +210,25 @@ export function CollectionDialogs({
                   required
                   maxLength={120}
                   value={name}
-                  autoFocus
                   onChange={(e) => setName(e.target.value)}
                 />
               </Field>
-              <div className="vx-create-folder-actions">
-                <Button variant="ghost" onClick={close} disabled={busy}>
-                  取消
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={busy || !name.trim()}
-                >
-                  创建
-                </Button>
-              </div>
+              <Button
+                type="submit"
+                variant="primary"
+                className="vx-create-folder-submit"
+                disabled={busy || !name.trim()}
+              >
+                创建
+              </Button>
             </form>
           );
           return desktop ? (
-            <Modal title="新建收藏夹" close={close}>
+            <Modal
+              className="viewer-create-folder"
+              title="新建收藏夹"
+              close={close}
+            >
               {form}
             </Modal>
           ) : (

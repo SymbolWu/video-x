@@ -2101,8 +2101,33 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
   assert.equal(metrics.headerHeight, 57);
   assert.equal(metrics.footerHeight, 59);
   assert.deepEqual(metrics.thumb, [38, 57]);
-  await picker.getByRole("button", { name: "关闭" }).click();
-  await picker.waitFor({ state: "hidden" });
+  await picker.getByRole("button", { name: "新建收藏夹" }).click();
+  const create = p.getByRole("dialog", { name: "新建收藏夹" });
+  await create.waitFor();
+  const createMetrics = await create.evaluate((dialog) => {
+    const header = dialog.querySelector(":scope > header");
+    const submit = dialog.querySelector(".vx-create-folder-submit");
+    return {
+      width: Math.round(dialog.getBoundingClientRect().width),
+      radius: getComputedStyle(dialog).borderRadius,
+      padding: getComputedStyle(dialog).padding,
+      headerHeight: Math.round(header.getBoundingClientRect().height),
+      submitWidth: Math.round(submit.getBoundingClientRect().width),
+      submitHeight: Math.round(submit.getBoundingClientRect().height),
+      cancelCount: [...dialog.querySelectorAll("button")].filter(
+        (button) => button.textContent?.trim() === "取消",
+      ).length,
+    };
+  });
+  assert.equal(createMetrics.width, 480);
+  assert.equal(createMetrics.radius, "16px");
+  assert.equal(createMetrics.padding, "0px");
+  assert.equal(createMetrics.headerHeight, 68);
+  assert.equal(createMetrics.submitWidth, 446);
+  assert.equal(createMetrics.submitHeight, 46);
+  assert.equal(createMetrics.cancelCount, 0);
+  await create.getByRole("button", { name: "关闭" }).click();
+  await create.waitFor({ state: "hidden" });
 });
 
 test("观看端下悬排序需要确认，播放列表可加入和移除", async (t) => {

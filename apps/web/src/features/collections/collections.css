@@ -581,6 +581,63 @@
   }
 }
 
+/* New folder dialog: production uses a full-width create action and a compact form. */
+.dialog.viewer-create-folder {
+  width: min(480px, 100%);
+  padding: 0;
+  border-radius: 16px;
+  background: rgb(16 18 24 / 84%);
+  font-size: 14px;
+}
+.dialog.viewer-create-folder > header {
+  margin: 0;
+  padding: 16px 16px 7px 22px;
+  border-bottom: 1px solid rgb(255 255 255 / 8.6%);
+}
+.dialog.viewer-create-folder > header h2 {
+  font-size: 15px;
+}
+.dialog.viewer-create-folder > header > button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgb(156 158 168);
+  font-size: 14px;
+  line-height: 1;
+}
+.dialog.viewer-create-folder > header > button:hover {
+  background: #ffffff0a;
+  color: var(--text);
+}
+.dialog.viewer-create-folder > header > button:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.dialog.viewer-create-folder .vx-create-folder {
+  padding: 16px;
+}
+.dialog.viewer-create-folder .vx-field-label {
+  font-size: 13px;
+}
+.dialog.viewer-create-folder .vx-input {
+  height: 44px;
+  min-height: 44px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #13151b;
+  font-size: 13px;
+}
+.dialog.viewer-create-folder .vx-create-folder-submit {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-size: 13px;
+}
 .vx-sheet .vx-collector-head {
   margin-bottom: 12px;
 }
@@ -606,7 +663,7 @@
 
 .dialog:has(.vx-create-folder) {
   width: min(480px, 100%);
-  padding: 24px;
+  padding: 0;
 }
 
 .dialog:has(.vx-create-folder) h2 {

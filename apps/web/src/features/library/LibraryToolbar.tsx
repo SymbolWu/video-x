@@ -77,6 +77,7 @@ export function LibraryToolbar({
             <Button
               variant="ghost"
               size="sm"
+              className="vx-sort-trigger"
               aria-haspopup="dialog"
               aria-expanded={panel === "sort"}
               icon={<Icon name="sort" size={16} />}
@@ -104,6 +105,7 @@ export function LibraryToolbar({
               <Button
                 variant="ghost"
                 size="sm"
+                className="vx-cover-trigger"
                 icon={
                   <Icon
                     name={coverView === "poster" ? "film" : "grid"}
