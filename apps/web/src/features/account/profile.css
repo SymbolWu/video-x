@@ -26,9 +26,14 @@
   font-size: 22px;
   color: var(--text);
 }
-.vx-profile h2 {
+.vx-profile-identity h2 {
   font-size: clamp(20px, 3vw, 28px);
   overflow-wrap: anywhere;
+}
+.vx-profile-identity .vx-avatar {
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
 }
 .vx-profile-stats {
   display: grid;
@@ -108,6 +113,23 @@
   background: var(--swatch);
 }
 .vx-profile-themes {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.vx-profile-themes .vx-choice-chip {
+  justify-content: flex-start;
+  min-height: 28px;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vx-muted);
+  font-size: 11px;
+  gap: 5px;
+}
+.vx-profile-themes .vx-choice-chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 500;
 }
