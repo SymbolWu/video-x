@@ -31,7 +31,12 @@
 - SegmentedControl、DropdownMenu、Tooltip、DataTable、Progress/Meter、Skeleton、OptionCard：仅组件预览，观看端没有实际生产实例。
 - EmptyState、Spinner、Toast、Pager 的共享版本：观看端未使用或本地已有生产实现。
 
-## 剩余
+## 管理端与组件预览
 
-- 管理端影片资料编辑的 Field / Input / Textarea / DatePicker / RelationPicker 仍需按管理端生产页面单独对照。
-- 组件预览页（gallery）的 token、玻璃材质和图标示例尚未逐项对照。
+管理端是有意升级 UI，不按生产旧样式回退；Field / Input / Textarea / DatePicker / RelationPicker 使用组件库新版设计，不纳入生产观看端对照。组件预览页（gallery）是组件库本身，也不作为生产页面回退依据。
+
+## 默认值
+
+- PageHeader 页头字号已从 20 调整为生产观看端实测的 22。
+- Badge 已从 20 高 / 7 padding 调整为生产观看端标签实测的 22 高 / 8 padding。
+- 其余组件通过具体页面使用处覆盖尺寸，避免把某一页的尺寸硬编码成全局默认。

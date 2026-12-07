@@ -1001,8 +1001,8 @@ small,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 20px;
-  padding: 0 7px;
+  min-height: 22px;
+  padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--admin-hover, rgb(255 255 255 / 4%));
@@ -2405,7 +2405,7 @@ small,
 }
 .vx-page-header-title h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
