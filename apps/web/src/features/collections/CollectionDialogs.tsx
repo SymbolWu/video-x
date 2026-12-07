@@ -1,13 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  Button,
-  EmptyState,
-  Field,
-  Input,
-  Modal,
-  SearchField,
-  Sheet,
-} from "@video-x/ui";
+import { Button, Field, Input, Modal, SearchField, Sheet } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { CollectionCover } from "./CollectionShelf";
 import type { Schemas } from "@video-x/sdk-ts";
@@ -119,14 +111,9 @@ export function CollectionDialogs({
               </div>
               <div className="vx-collector-list">
                 {visible.length === 0 ? (
-                  <EmptyState
-                    title={folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
-                    description={
-                      folders.length
-                        ? "换个关键词试试。"
-                        : "新建收藏夹后，就能把影片归到一起。"
-                    }
-                  />
+                  <p className="vx-collection-empty">
+                    {folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
+                  </p>
                 ) : (
                   <div
                     className="vx-collector-grid"

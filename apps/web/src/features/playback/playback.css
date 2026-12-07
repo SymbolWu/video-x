@@ -438,3 +438,10 @@
 .vx-design .playback-notice button:hover {
   background: var(--raised);
 }
+
+.detail-editions .vx-radio-card {
+  min-height: 57px;
+  padding: 9px;
+  border-radius: 9px;
+  font-size: 13px;
+}

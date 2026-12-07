@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
-import { Button, EmptyState, Modal, SearchField, Spinner } from "@video-x/ui";
+import { Modal, SearchField } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import "./search.css";
@@ -168,36 +168,22 @@ export function ViewerSearch({
               ),
           )}
           {hasError && (
-            <EmptyState
-              icon={<Icon name="alert" size={28} />}
-              title="部分结果读取失败"
-              description="搜索服务暂时不可用，请稍后重试。"
-              action={
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    results
-                      .filter((result) => result.isError)
-                      .forEach((result) => void result.refetch())
-                  }
-                >
-                  重试
-                </Button>
-              }
-            />
+            <p role="alert">
+              部分结果读取失败。{" "}
+              <button
+                type="button"
+                onClick={() =>
+                  results
+                    .filter((result) => result.isError)
+                    .forEach((result) => void result.refetch())
+                }
+              >
+                重试
+              </button>
+            </p>
           )}
-          {!list.length && pending && !hasError && (
-            <div className="viewer-search-pending" role="status">
-              <Spinner />
-              <span>搜索中…</span>
-            </div>
-          )}
-          {!list.length && !pending && !hasError && (
-            <EmptyState
-              icon={<Icon name="search" size={28} />}
-              title="没有匹配的作品"
-              description="换一个片名、演员或系列试试。"
-            />
+          {!list.length && !hasError && (
+            <p role="status">{pending ? "搜索中…" : "没有匹配的作品"}</p>
           )}
         </div>
         <footer className="viewer-search-help">

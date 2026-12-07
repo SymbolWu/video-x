@@ -1,5 +1,5 @@
 import type { Schemas } from "@video-x/sdk-ts";
-import { EmptyState, IconButton } from "@video-x/ui";
+import { IconButton } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 
@@ -13,10 +13,9 @@ export type QueueActions = {
 export function QueueList({ items, currentId, play, remove }: QueueActions) {
   if (!items.length)
     return (
-      <EmptyState
-        title="播放列表为空"
-        description="可以在影片详情加入想看的影片。"
-      />
+      <p className="queue-empty">
+        播放列表为空。可以在影片详情加入想看的影片。
+      </p>
     );
   return (
     <ol className="viewing-queue">
