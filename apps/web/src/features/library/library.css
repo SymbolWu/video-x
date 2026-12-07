@@ -1213,28 +1213,31 @@
 .vx-anchored-popover.vx-sort-popover .vx-sort-row {
   display: flex;
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   align-items: center;
   justify-content: space-between;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: var(--text);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
   text-align: left;
 }
 .vx-anchored-popover.vx-sort-popover .vx-sort-row:hover {
-  background: rgb(255 255 255 / 5%);
+  background: transparent;
 }
 .vx-anchored-popover.vx-sort-popover .vx-sort-row svg {
   color: var(--accent);
 }
 .vx-anchored-popover.vx-sort-popover .vx-sort-divider {
   height: 1px;
-  margin: 8px 0;
+  margin: 6px 0;
   background: rgb(255 255 255 / 8%);
+}
+.vx-anchored-popover.vx-sort-popover .vx-anchored-popover-footer {
+  margin-top: 4px;
 }
 .vx-anchored-popover.vx-filter-popover
   .vx-filter-content

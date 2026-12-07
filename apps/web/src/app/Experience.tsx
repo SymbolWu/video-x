@@ -13,7 +13,7 @@ import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../shared/Icon";
-import { Modal, Sheet, type IconName } from "@video-x/ui";
+import { Sheet, type IconName } from "@video-x/ui";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
 import { Playback } from "../features/playback/Playback";
 import { loadViewerTheme } from "./ViewerTheme";
@@ -814,15 +814,14 @@ export function Experience({
       )}
       {panel === "viewing-queue" &&
         (desktop ? (
-          <Modal
-            className="viewer-overlay viewer-queue"
+          <Sheet
+            open
+            side="right"
             title="播放列表"
-            close={() => setPanel(null)}
+            onClose={() => setPanel(null)}
           >
-            <div className="viewer-overlay-body">
-              <QueueList {...queueActions} />
-            </div>
-          </Modal>
+            <QueueList {...queueActions} />
+          </Sheet>
         ) : (
           <Sheet
             open

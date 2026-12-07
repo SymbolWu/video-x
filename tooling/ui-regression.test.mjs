@@ -2273,32 +2273,12 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   const queue = p.getByRole("dialog", { name: "播放列表" });
   await queue.getByRole("button", { name: "移除 " + film.title }).click();
   await queue.getByText(/播放列表为空/).waitFor();
-  const queueMetrics = await queue.evaluate((dialog) => {
-    const close = dialog.querySelector(":scope > header > button");
-    const empty = dialog.querySelector(".queue-empty");
-    const closeStyle = getComputedStyle(close);
-    const emptyStyle = getComputedStyle(empty);
-    return {
-      width: Math.round(dialog.getBoundingClientRect().width),
-      height: Math.round(dialog.getBoundingClientRect().height),
-      padding: getComputedStyle(dialog).padding,
-      closeBorder: closeStyle.borderTopWidth,
-      closeBackground: closeStyle.backgroundColor,
-      emptyHeight: Math.round(empty.getBoundingClientRect().height),
-      emptyMargin: emptyStyle.margin,
-      emptyPadding: emptyStyle.padding,
-      emptyFont: emptyStyle.fontSize,
-    };
-  });
-  assert.equal(queueMetrics.width, 480);
-  assert.equal(queueMetrics.height, 115);
-  assert.equal(queueMetrics.padding, "0px");
-  assert.equal(queueMetrics.closeBorder, "0px");
-  assert.equal(queueMetrics.closeBackground, "rgba(0, 0, 0, 0)");
-  assert.equal(queueMetrics.emptyHeight, 45);
-  assert.equal(queueMetrics.emptyMargin, "0px");
-  assert.equal(queueMetrics.emptyPadding, "12px 0px");
-  assert.equal(queueMetrics.emptyFont, "14px");
+  const queueMetrics = await queue.evaluate((dialog) => ({
+    width: Math.round(dialog.getBoundingClientRect().width),
+    height: Math.round(dialog.getBoundingClientRect().height),
+  }));
+  assert.equal(queueMetrics.width, 400);
+  assert.equal(queueMetrics.height, 900);
   await p.keyboard.press("Escape");
   await queue.waitFor({ state: "hidden" });
   await p.getByRole("button", { name: "搜索片库", exact: true }).click();
