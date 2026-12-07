@@ -27,7 +27,7 @@
 .vx-toolbar .vx-btn.is-active,
 .vx-toolbar .vx-btn[aria-expanded="true"] {
   background: var(--accent-soft);
-  color: var(--text);
+  color: var(--muted);
 }
 .vx-film-grid {
   display: grid;
@@ -1108,7 +1108,10 @@
   font-size: 12px;
 }
 .vx-toolbar .vx-btn[data-size="sm"] {
+  min-height: 28px;
+  padding: 0 9px;
   font-size: 12px;
+  font-weight: 400;
 }
 .vx-filter-content select {
   width: 132px;
