@@ -1,6 +1,6 @@
 import "./collections.css";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Button, EmptyState, PageHeader, SegmentedControl } from "@video-x/ui";
+import { Button, ChoiceChipGroup, EmptyState, PageHeader } from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
 import { Art } from "../../shared/Art";
 
@@ -23,7 +23,8 @@ export function CollectionShelf({
     <div className="vx-collections">
       <PageHeader className="vx-collection-heading" title="收藏" />
       <div className="vx-collection-bar">
-        <SegmentedControl
+        <ChoiceChipGroup
+          className="vx-collection-scopes"
           label="收藏类型"
           value={selected}
           onValueChange={(value) => setTab(value as "folders" | "likes")}

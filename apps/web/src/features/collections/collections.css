@@ -595,3 +595,28 @@
 .detail-edition-rows .vx-radio-card {
   min-height: 52px;
 }
+
+/* Collection scopes stay separate pills, not a joined segmented control. */
+.vx-collection-bar .vx-collection-scopes {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.vx-collection-bar .vx-choice-chip {
+  min-height: 30px;
+  padding: 0 12px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--vx-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.vx-collection-bar .vx-choice-chip:hover:not(:disabled) {
+  background: rgb(255 255 255 / 5%);
+  color: var(--text);
+}
+.vx-collection-bar .vx-choice-chip[aria-pressed="true"] {
+  border-color: #ffffff24;
+  background: #ffffff10;
+  color: #f4f5f8;
+  font-weight: 500;
+}

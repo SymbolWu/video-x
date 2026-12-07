@@ -359,7 +359,12 @@ export function FilmDetail({
                     </>
                   }
                   action={
-                    <Button variant="ghost" size="sm" onClick={openLibrary}>
+                    <Button
+                      className="detail-more"
+                      variant="ghost"
+                      size="sm"
+                      onClick={openLibrary}
+                    >
                       进入片库 →
                     </Button>
                   }
@@ -398,6 +403,7 @@ export function FilmDetail({
                   }
                   action={
                     <Button
+                      className="detail-more"
                       variant="ghost"
                       size="sm"
                       onClick={() =>

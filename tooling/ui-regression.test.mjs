@@ -788,15 +788,8 @@ test("影片列表默认横图，切换海报只影响当前列表", async (t) =
     grid.evaluate(
       (node) => getComputedStyle(node).gridTemplateColumns.split(" ").length,
     );
-  const coverSwitch = p.getByRole("group", { name: "封面显示方式" });
-  const toLandscape = coverSwitch.getByRole("button", {
-    name: "横图",
-    exact: true,
-  });
-  const toPoster = coverSwitch.getByRole("button", {
-    name: "海报",
-    exact: true,
-  });
+  const toLandscape = p.getByRole("button", { name: "切换为横图" });
+  const toPoster = p.getByRole("button", { name: "切换为海报" });
 
   await p
     .getByRole("region", { name: "最近添加" })

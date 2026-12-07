@@ -210,7 +210,7 @@ export function WatchHeader({
                   onClick={() => setSettingsOpen(!settingsOpen)}
                 >
                   <span>我的</span>
-                  <Avatar name={name} size={28} />
+                  <Avatar name={name} size={24} />
                 </button>
               </div>
             </div>
@@ -257,7 +257,7 @@ export function WatchHeader({
           <IconButton
             className="vx-avatar-button"
             label="我的资料"
-            icon={<Avatar name={name} size={28} />}
+            icon={<Avatar name={name} size={24} />}
             onClick={() => openNav("我的")}
           />
         </div>

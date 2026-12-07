@@ -21,7 +21,9 @@ export function FilmPeople({
             <Icon name="user" size={13} /> {title}
           </>
         }
-        count={`全部 ${people.length} 位`}
+        action={
+          <span className="detail-people-count">全部 {people.length} 位</span>
+        }
       />
       <div className="detail-people">
         {people.map((p) => (

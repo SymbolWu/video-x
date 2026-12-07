@@ -1,11 +1,4 @@
-import {
-  Badge,
-  Button,
-  ChoiceChipGroup,
-  Chip,
-  SectionHeader,
-  SegmentedControl,
-} from "@video-x/ui";
+import { Button, ChoiceChipGroup, Chip, SectionHeader } from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
 import { defaultFilters, type Filters } from "./filterModel";
 import type { LibraryScope } from "./WorkProfile";
@@ -79,7 +72,7 @@ export function LibraryToolbar({
           />
         )}
         <div className="vx-toolbar">
-          {!actorWorks && <Badge>{countLabel}</Badge>}
+          {!actorWorks && <span className="vx-result-count">{countLabel}</span>}
           <div>
             <Button
               variant="ghost"
@@ -90,7 +83,9 @@ export function LibraryToolbar({
               onClick={(event) => openFilters("sort", event.currentTarget)}
             >
               {filters.sort}
-              <span>{filters.direction === "desc" ? "↓" : "↑"}</span>
+              <span className="vx-sort-direction">
+                {filters.direction === "desc" ? "↓" : "↑"}
+              </span>
             </Button>
             {!scope && entity !== "系列" && (
               <Button
@@ -105,41 +100,23 @@ export function LibraryToolbar({
                 筛选{active ? ` ${active}` : ""}
               </Button>
             )}
-            {entity === "影片" && (
-              <SegmentedControl
-                label="封面显示方式"
+            {entity !== "演员" && (
+              <Button
+                variant="ghost"
                 size="sm"
-                value={coverView}
-                onValueChange={(value) =>
-                  setCoverView(value === "poster" ? "poster" : "backdrop")
+                icon={
+                  <Icon
+                    name={coverView === "poster" ? "film" : "grid"}
+                    size={14}
+                  />
                 }
-                items={[
-                  {
-                    value: "poster",
-                    label: "海报",
-                    icon: <Icon name="grid" size={14} />,
-                  },
-                  {
-                    value: "backdrop",
-                    label: "横图",
-                    icon: <Icon name="film" size={14} />,
-                  },
-                ]}
-              />
-            )}
-            {entity === "系列" && (
-              <SegmentedControl
-                label="封面显示方式"
-                size="sm"
-                value={coverView}
-                onValueChange={(value) =>
-                  setCoverView(value === "poster" ? "poster" : "backdrop")
+                aria-label={`切换为${coverView === "poster" ? "横图" : "海报"}`}
+                onClick={() =>
+                  setCoverView(coverView === "poster" ? "backdrop" : "poster")
                 }
-                items={[
-                  { value: "poster", label: "海报" },
-                  { value: "backdrop", label: "横图" },
-                ]}
-              />
+              >
+                {coverView === "poster" ? "横图" : "海报"}
+              </Button>
             )}
             {actorWorks && (
               <Button

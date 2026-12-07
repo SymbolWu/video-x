@@ -1016,3 +1016,34 @@
 .vx-work-header h2 {
   font-size: 17px;
 }
+
+/* Viewer category row keeps the original neutral active pill. */
+.vx-category-bar .vx-choice-chip {
+  min-height: 28px;
+  padding: 0 11px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--vx-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.vx-category-bar .vx-choice-chip:hover:not(:disabled) {
+  background: rgb(255 255 255 / 5%);
+  color: var(--text);
+}
+.vx-category-bar .vx-choice-chip[aria-pressed="true"] {
+  border-color: #ffffff1a;
+  background: #ffffff0a;
+  color: #f4f5f8;
+  font-weight: 500;
+}
+
+.vx-toolbar .vx-result-count {
+  color: var(--vx-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vx-toolbar .vx-sort-direction {
+  margin-left: 3px;
+}
