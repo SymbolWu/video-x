@@ -5,6 +5,7 @@ import { Modal } from "@video-x/ui";
 import { BindForm, SourceReview, fetching } from "../intake/SourceReview";
 import {
   Frame,
+  Section,
   commonTabs,
   useLeaveGuard,
   checkFields,
@@ -14,6 +15,7 @@ import {
   type Fields,
 } from "./FilmWorkspace";
 import { CommonFields } from "./CommonFields";
+import { EditorAside } from "./EditorAside";
 type Row = Schemas["ImportRow"];
 const tabs: Tab[] = [...commonTabs, "版本与文件", "来源核对"];
 export function DraftWorkspace({
@@ -132,6 +134,38 @@ export function DraftWorkspace({
                   text: saved ? "已保存草稿" : "暂无未保存修改",
                   tone: saved ? "positive" : undefined,
                 };
+  const categoryName =
+    categories.find((category) => category.id === d.categoryId)?.name ??
+    "未分类";
+  const fileStatus =
+    baseline.availability === "present"
+      ? "在线"
+      : baseline.availability === "unbound"
+        ? "未绑定"
+        : "离线";
+  const facts = [
+    { label: "编号", value: d.identifier || "—" },
+    { label: "发行日期", value: d.releaseDate || "未填写" },
+    { label: "主分类", value: categoryName },
+    {
+      label: "中文资料",
+      value:
+        d.supportsChinese == null
+          ? "未标注"
+          : d.supportsChinese
+            ? "支持"
+            : "不支持",
+    },
+    { label: "文件", value: fileStatus },
+    { label: "核对", value: baseline.reviewed ? "已人工确认" : "待核对" },
+    { label: "草稿版本", value: "r" + baseline.revision },
+  ];
+  const metaDetail = [
+    baseline.relativePath?.split("/").at(-1),
+    baseline.reviewed ? "已人工确认" : "待核对",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Frame
       tabs={tabs}
@@ -141,8 +175,16 @@ export function DraftWorkspace({
       backLabel="返回录入队列"
       back={leave}
       identifier={d.identifier}
+      metaDetail={metaDetail}
       poster={d.posterId || d.backdropId}
       meta="入库草稿"
+      aside={
+        <EditorAside
+          poster={d.posterId}
+          backdrop={d.backdropId}
+          facts={facts}
+        />
+      }
       status={status}
       issue={issue}
       locked={locked}
@@ -170,7 +212,6 @@ export function DraftWorkspace({
       }
     >
       <CommonFields
-        tab={section}
         d={d}
         patch={(p) => {
           fail("");
@@ -188,41 +229,39 @@ export function DraftWorkspace({
           !baseline.fields.releaseDate ? baseline.fields.releaseYear : null
         }
       />
-      {section === "版本与文件" && (
-        <>
-          {row.availability === "unbound" ? (
-            <>
-              <p className="wb-help">
-                草稿已独立保存。绑定视频后即可核对播放文件。
-              </p>
-              <BindForm row={row} changed={adopt} locked={dirty} />
-            </>
-          ) : (
-            <div className="wb-file">
-              <strong>{row.relativePath.split("/").at(-1)}</strong>
-              <code>{row.relativePath}</code>
-              <p>
-                {[
-                  row.format?.toUpperCase(),
-                  row.videoCodec,
-                  (Number(row.sizeBytes) / 1048576).toFixed(1) + " MiB",
-                  row.durationMs == null
-                    ? null
-                    : (row.durationMs / 1000).toFixed(1) + " 秒",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              <span className="badge">
-                {row.availability === "present" ? "文件在线" : "文件离线"}
-              </span>
-            </div>
-          )}
-        </>
-      )}
-      {section === "来源核对" && (
+      <Section tab="版本与文件">
+        {row.availability === "unbound" ? (
+          <>
+            <p className="wb-help">
+              草稿已独立保存。绑定视频后即可核对播放文件。
+            </p>
+            <BindForm row={row} changed={adopt} locked={dirty} />
+          </>
+        ) : (
+          <div className="wb-file">
+            <strong>{row.relativePath.split("/").at(-1)}</strong>
+            <code>{row.relativePath}</code>
+            <p>
+              {[
+                row.format?.toUpperCase(),
+                row.videoCodec,
+                (Number(row.sizeBytes) / 1048576).toFixed(1) + " MiB",
+                row.durationMs == null
+                  ? null
+                  : (row.durationMs / 1000).toFixed(1) + " 秒",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <span className="badge">
+              {row.availability === "present" ? "文件在线" : "文件离线"}
+            </span>
+          </div>
+        )}
+      </Section>
+      <Section tab="来源核对">
         <SourceReview row={baseline} changed={adopt} locked={dirty || busy} />
-      )}
+      </Section>
       {review && (
         <Modal title="核对当前草稿" close={() => !busy && askReview(false)}>
           <div className="ig-review-list">

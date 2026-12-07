@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { Select } from "@video-x/ui";
+import { DatePicker, Select, validReleaseDate } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
-import type { FieldIssue, Fields, Tab } from "./FilmWorkspace";
+import { Section, type FieldIssue, type Fields } from "./FilmWorkspace";
 import { FilmArtwork } from "./FilmArtwork";
 import {
   RelationList,
   relationLabels,
   type RelationItem,
 } from "./RelationList";
-import { ReleaseDateField } from "./ReleaseDateField";
-import { validReleaseDate } from "./releaseDate";
 
 const relationFields = {
   actors: "actorIds",
@@ -20,7 +18,6 @@ const relationFields = {
 } as const;
 
 export function CommonFields({
-  tab,
   d,
   patch,
   categories,
@@ -29,7 +26,6 @@ export function CommonFields({
   issue,
   onUploading,
 }: {
-  tab: Tab;
   d: Fields;
   patch: (p: Partial<Fields>) => void;
   categories: Schemas["Category"][];
@@ -83,44 +79,49 @@ export function CommonFields({
       </RelationList>
     );
   }
-  if (tab === "基本资料") {
-    const titleError = issue?.field === "title" ? issue.message : undefined;
-    return (
-      <div className="editor-form">
-        <label className="editor-field">
-          <span>
-            作品标题{" "}
-            <span className="editor-required" aria-hidden="true">
-              *
+  const titleError = issue?.field === "title" ? issue.message : undefined;
+  return (
+    <>
+      <Section tab="基本资料">
+        <div className="editor-form editor-form-grid">
+          <label className="editor-field editor-span-3">
+            <span>
+              作品标题{" "}
+              <span className="editor-required" aria-hidden="true">
+                *
+              </span>
             </span>
-          </span>
-          <input
-            required
-            maxLength={1000}
-            data-editor-field="title"
-            aria-invalid={titleError ? true : undefined}
-            aria-describedby={titleError ? "film-title-error" : undefined}
-            value={d.title}
-            onChange={(e) => patch({ title: e.target.value })}
-          />
-          {titleError && (
-            <small className="editor-field-error" id="film-title-error">
-              {titleError}
-            </small>
-          )}
-        </label>
-        <div className="editor-form-row">
+            <input
+              required
+              maxLength={1000}
+              data-editor-field="title"
+              aria-invalid={titleError ? true : undefined}
+              aria-describedby={titleError ? "film-title-error" : undefined}
+              placeholder="输入作品标题"
+              value={d.title}
+              onChange={(e) => patch({ title: e.target.value })}
+            />
+            {titleError && (
+              <small className="editor-field-error" id="film-title-error">
+                {titleError}
+              </small>
+            )}
+          </label>
           <label className="editor-field">
             主编号 / 番号
             <input
               maxLength={160}
+              placeholder="如 NSPS-194"
               value={d.identifier ?? ""}
               onChange={(e) => patch({ identifier: e.target.value || null })}
             />
           </label>
-          <ReleaseDateField
+          <DatePicker
+            label="发行日期"
+            required
             value={d.releaseDate ?? ""}
             legacyYear={legacyYear}
+            dataField="releaseDate"
             error={issue?.field === "releaseDate" ? issue.message : undefined}
             onChange={(date) =>
               patch({
@@ -153,64 +154,75 @@ export function CommonFields({
             />
             <small>人工标记</small>
           </div>
+          <label className="editor-field editor-span-3">
+            简介
+            <textarea
+              rows={4}
+              maxLength={50000}
+              placeholder="填写故事简介；观看端详情页会显示这段内容。"
+              value={d.summary ?? ""}
+              onChange={(e) => patch({ summary: e.target.value || null })}
+            />
+          </label>
+          <label className="editor-field editor-span-3">
+            我的资料备注
+            <textarea
+              rows={2}
+              maxLength={10000}
+              placeholder="记录来源、判断或待办，仅管理端可见。"
+              value={d.notes ?? ""}
+              onChange={(e) => patch({ notes: e.target.value || null })}
+            />
+          </label>
         </div>
-        <label className="editor-field">
-          简介
-          <textarea
-            rows={4}
-            maxLength={50000}
-            value={d.summary ?? ""}
-            onChange={(e) => patch({ summary: e.target.value || null })}
-          />
-        </label>
-        <label className="editor-field">
-          我的资料备注
-          <textarea
-            rows={2}
-            maxLength={10000}
-            value={d.notes ?? ""}
-            onChange={(e) => patch({ notes: e.target.value || null })}
-          />
-        </label>
-      </div>
-    );
-  }
-  if (tab === "封面" || tab === "剧照")
-    return (
-      <FilmArtwork
-        key={tab}
-        mode={tab}
-        d={d}
-        patch={patch}
-        onUploading={onUploading}
-      />
-    );
-  if (tab === "演职员")
-    return (
-      <div className="editor-relations">
-        {relation("actors")}
-        {relation("directors")}
-      </div>
-    );
-  if (tab === "归类与关联")
-    return (
-      <div className="editor-relations">
-        <div className="editor-field editor-category">
-          <span>主分类</span>
-          <Select
-            label="主分类"
-            value={d.categoryId}
-            options={categories.map((category) => ({
-              value: category.id,
-              label: category.name,
-            }))}
-            onValueChange={(categoryId) => patch({ categoryId })}
-          />
+      </Section>
+
+      <Section tab="封面">
+        <FilmArtwork
+          mode="封面"
+          d={d}
+          patch={patch}
+          onUploading={onUploading}
+        />
+      </Section>
+
+      <Section tab="剧照">
+        <FilmArtwork
+          mode="剧照"
+          d={d}
+          patch={patch}
+          onUploading={onUploading}
+        />
+      </Section>
+
+      <Section tab="演职员">
+        <div className="editor-relations">
+          {relation("actors")}
+          {relation("directors")}
         </div>
-        {relation("series")}
-        {relation("tags")}
-        {relation("studios")}
-      </div>
-    );
-  return null;
+      </Section>
+
+      <Section tab="归类与关联">
+        <div className="meta-properties">
+          <div className="meta-property">
+            <span className="meta-label">主分类</span>
+            <div className="meta-value meta-category">
+              <Select
+                label="主分类"
+                value={d.categoryId}
+                options={categories.map((category) => ({
+                  value: category.id,
+                  label: category.name,
+                }))}
+                onValueChange={(categoryId) => patch({ categoryId })}
+              />
+            </div>
+          </div>
+          {relation("series")}
+          {relation("tags")}
+          {relation("studios")}
+        </div>
+      </Section>
+    </>
+  );
 }

@@ -42,6 +42,7 @@ export function EditionPlayback({
         <span>播放版本</span>
         <Select
           label="播放版本"
+          size="lg"
           value={edition?.id}
           options={options}
           portalContainer={container}

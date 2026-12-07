@@ -13,6 +13,7 @@
   --admin-sheet: #14171e;
   --admin-chrome-blur: blur(40px);
   --admin-input: #0d0f14;
+  --admin-field-line: rgb(255 255 255 / 12%);
   --admin-secondary: #9aa2b1;
   --admin-success: #6fd7b5;
   --admin-warning: #f3b57a;
@@ -75,29 +76,61 @@ select,
 textarea {
   padding: 7px 10px;
   border-radius: var(--admin-control-radius);
-  border-color: var(--glass-line);
+  border-color: var(--admin-field-line);
   background: var(--admin-input);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+input:hover:not(:disabled):not(:focus),
+select:hover:not(:disabled):not(:focus),
+textarea:hover:not(:disabled):not(:focus) {
+  border-color: rgb(255 255 255 / 18%);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-ring);
 }
 input[type="checkbox"] {
   accent-color: var(--accent);
 }
 .select-trigger {
-  min-height: 34px;
-  padding: 6px 10px;
-  border-color: var(--line);
+  min-height: 32px;
+  padding: 5px 10px;
+  border-color: var(--admin-field-line);
   border-radius: var(--admin-control-radius);
   background: var(--admin-input);
   box-shadow: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+.select-trigger:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 18%);
+}
+.select-trigger:focus,
+.select-trigger:focus-visible {
+  outline: none;
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-ring);
 }
 .select-trigger[data-state="open"] {
   background: var(--raised);
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-ring);
 }
 .select-content {
   border-radius: var(--admin-radius);
 }
 .select-item {
-  min-height: 34px;
-  padding-block: 6px;
+  min-height: 32px;
+  padding-block: 5px;
+  font-size: 12px;
 }
 .select-item[data-highlighted] {
   background: var(--raised);
@@ -688,4 +721,10 @@ legend {
   .jobs-page .ops-deck {
     grid-template-columns: 1fr;
   }
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }

@@ -125,7 +125,7 @@ export function AdminShell({
             <a href={watch}>
               <StudioIcon name="play" />
               观看端
-              <StudioIcon name="arrow" />
+              <StudioIcon name="arrowRight" />
             </a>
             <button onClick={logout}>退出</button>
           </div>

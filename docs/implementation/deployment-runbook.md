@@ -91,7 +91,7 @@ macOS 播放程序独立于 API 镜像更新。先验收测试的 `reader` 发�
 
 ## 创建备份
 
-优先使用指定的独立备份盘。下面的可执行示例用当前 Mac 内置盘，亦可把 `backup` 指向已挂载的独立备份目录。重装或更换内置盘前，把完整备份包复制到另一块盘，恢复密钥分开保存。
+本机完整备份按需生成。下面的可执行示例用当前 Mac 内置盘，亦可把 `backup` 指向已挂载的独立备份目录。重装或更换内置盘前，从当时运行的测试和生产各生成一份完整备份，把备份包复制到另一块盘，恢复密钥分开保存。
 
 ```sh
 state="$HOME/Library/Application Support/video-x"
@@ -109,12 +109,12 @@ node "$state/deploy/$environment/deployment-data.mjs" backup \
 
 ## 恢复演练与正式恢复
 
-每次演练选择一个明确的已完成批次，从该批次目录里的脚本启动。测试和生产的参数要与清单一致。下面用当前已验证的生产批次示例；执行新任务时将路径换成选定批次。
+每次演练选择一个明确的已完成批次，从该批次目录里的脚本启动。先将 `VIDEO_X_RESTORE_BUNDLE` 设为备份工具输出的完整批次目录。测试和生产的参数要与清单一致。
 
 ```sh
 state="$HOME/Library/Application Support/video-x"
 environment=production
-bundle="$HOME/Video-X Backups/production/2026-12-03T17-03-22.734Z"
+bundle="${VIDEO_X_RESTORE_BUNDLE:?请设置已完成备份批次的绝对路径}"
 key="$state/keys/backup.key"
 node "$bundle/deployment-data.mjs" restore \
   --env "$environment" --from "$bundle" --key "$key" --drill

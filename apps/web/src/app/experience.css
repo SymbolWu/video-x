@@ -6,6 +6,9 @@
   --vx-muted: var(--muted);
   --vx-pink: var(--accent);
   --vx-blue: #8b9af5;
+  --focus-border: color-mix(in srgb, var(--accent) 52%, transparent);
+  --focus-halo: color-mix(in srgb, var(--accent) 14%, transparent);
+  --focus-ring: 0 0 0 3px var(--focus-halo);
   width: 100%;
   height: 100dvh;
   overflow: hidden;

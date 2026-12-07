@@ -3,12 +3,12 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
-import { ErrorNotice } from "@video-x/ui";
+import { ErrorNotice, SectionNav, validReleaseDate } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import { StudioIcon } from "../../shared/StudioIcon";
-import { validReleaseDate } from "./releaseDate";
 import "./film-workspace.css";
 
 export type Fields = Schemas["ImportFields"];
@@ -38,6 +38,35 @@ const sectionIcons = {
   版本与文件: "layers",
   来源核对: "refresh",
 } as const satisfies Record<Tab, Parameters<typeof StudioIcon>[0]["name"]>;
+const sectionIds: Record<Tab, string> = {
+  基本资料: "film-section-basic",
+  封面: "film-section-cover",
+  剧照: "film-section-stills",
+  演职员: "film-section-credits",
+  归类与关联: "film-section-taxonomy",
+  分集: "film-section-episodes",
+  版本与文件: "film-section-versions",
+  来源核对: "film-section-source",
+};
+export function sectionId(tab: Tab) {
+  return sectionIds[tab];
+}
+
+export function Section({ tab, children }: { tab: Tab; children: ReactNode }) {
+  return (
+    <section
+      className="wb-panel editor-section"
+      id={sectionId(tab)}
+      aria-label={tab}
+    >
+      <header className="editor-panel-head">
+        <StudioIcon name={sectionIcons[tab]} />
+        <h2>{tab}</h2>
+      </header>
+      <div className="editor-panel-body">{children}</div>
+    </section>
+  );
+}
 export type FieldIssue = { field: "title" | "releaseDate"; message: string };
 export type SaveStatus = { text: string; tone?: "positive" | "attention" };
 
@@ -54,11 +83,13 @@ export function Frame({
   select,
   title,
   identifier,
+  metaDetail,
   poster,
   backLabel,
   back,
   meta,
   published,
+  aside,
   actions,
   status,
   error,
@@ -71,11 +102,13 @@ export function Frame({
   select: (t: Tab) => void;
   title: string;
   identifier?: string | null;
+  metaDetail?: string | null;
   poster?: string | null;
   backLabel: string;
   back: () => void;
   meta: string;
   published?: boolean;
+  aside?: ReactNode;
   actions: ReactNode;
   status: SaveStatus;
   error: unknown;
@@ -83,7 +116,8 @@ export function Frame({
   locked?: boolean;
   children: ReactNode;
 }) {
-  const panel = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<Tab>(tab);
   useLayoutEffect(() => {
     if (tab === "基本资料" && issue) {
       panel.current
@@ -93,61 +127,100 @@ export function Frame({
         ?.focus();
     }
   }, [tab, issue]);
+  useEffect(() => setActive(tab), [tab]);
+  useEffect(() => {
+    function onScroll() {
+      let current = tabs[0];
+      for (const candidate of tabs) {
+        const element = document.getElementById(sectionId(candidate));
+        if (element && element.getBoundingClientRect().top <= 150) {
+          current = candidate;
+        }
+      }
+      if (current) setActive(current);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [tabs.join("|")]);
+  function navigate(next: Tab) {
+    select(next);
+    setActive(next);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(sectionId(next))
+        ?.scrollIntoView({ block: "start", behavior: "auto" });
+    });
+  }
+  const navItems = tabs.map((t) => ({
+    id: sectionId(t),
+    label: t,
+    icon: <StudioIcon name={sectionIcons[t]} />,
+  }));
   return (
     <section className="film-editor">
-      <button
-        type="button"
-        className="editor-back"
-        onClick={back}
-        disabled={locked}
-      >
-        ← {backLabel}
-      </button>
       <header className="editor-heading">
-        <span className="editor-identity-art" aria-hidden="true">
-          <StudioIcon name="film" />
-          {poster && (
+        <button
+          type="button"
+          className="editor-back"
+          onClick={back}
+          disabled={locked}
+          aria-label={"← " + backLabel}
+          title={backLabel}
+        >
+          <StudioIcon name="chevronLeft" />
+        </button>
+        {poster && (
+          <span className="editor-head-art" aria-hidden="true">
             <img
-              key={poster}
-              alt=""
               src={"/api/art/" + poster}
+              alt=""
               onError={(event) => {
-                event.currentTarget.hidden = true;
+                event.currentTarget.parentElement!.hidden = true;
               }}
             />
-          )}
-        </span>
+          </span>
+        )}
         <div className="editor-identity">
-          <h1>{title}</h1>
-          <p>
-            {identifier && <code>{identifier}</code>}
-            <span
-              className="editor-kind"
-              data-published={published || undefined}
-            >
-              {meta}
-            </span>
-          </p>
+          <h1 title={title}>{title}</h1>
+          {(identifier || metaDetail) && (
+            <p>
+              {identifier && <code>{identifier}</code>}
+              {identifier && metaDetail && (
+                <span className="editor-meta-sep" aria-hidden="true">
+                  ·
+                </span>
+              )}
+              {metaDetail && <span>{metaDetail}</span>}
+            </p>
+          )}
         </div>
+        <span className="editor-kind" data-published={published || undefined}>
+          {meta}
+        </span>
       </header>
-      <nav className="editor-sections" aria-label="资料编辑分区">
-        {tabs.map((t) => (
-          <button
-            type="button"
-            key={t}
-            aria-current={tab === t ? "page" : undefined}
-            disabled={locked}
-            onClick={() => select(t)}
-          >
-            <StudioIcon name={sectionIcons[t]} />
-            {t}
-          </button>
-        ))}
-      </nav>
-      <section className="wb-panel" aria-label={tab} inert={locked} ref={panel}>
-        <ErrorNotice error={error} />
-        {children}
-      </section>
+      <SectionNav
+        items={navItems}
+        active={sectionId(active)}
+        disabled={locked}
+        onSelect={(id) => {
+          const next = tabs.find((candidate) => sectionId(candidate) === id);
+          if (next && !locked) navigate(next);
+        }}
+      />
+      <div className="editor-layout">
+        <div className="editor-main">
+          <ErrorNotice error={error} />
+          <div className="editor-sections-stack" inert={locked} ref={panel}>
+            {children}
+          </div>
+        </div>
+        {aside && (
+          <aside className="editor-aside" aria-label="影片概况">
+            {aside}
+          </aside>
+        )}
+      </div>
       <footer className="editor-save-bar">
         <div className="editor-save-inner">
           <span

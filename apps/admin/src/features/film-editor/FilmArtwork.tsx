@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { ErrorNotice, Modal } from "@video-x/ui";
+import { ErrorNotice, Modal, useSortable } from "@video-x/ui";
 import { uploadArtwork } from "../../shared/Artwork";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { moveItem } from "./moveItem";
@@ -25,6 +25,27 @@ function ArtworkImage({ id, label }: { id: string; label: string }) {
       loading="lazy"
       onError={() => setFailed(true)}
     />
+  );
+}
+
+function CoverImage({ id, label }: { id: string; label: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <span className="editor-image-empty">图片读取失败</span>
+  ) : (
+    <>
+      <span
+        className="editor-cover-fill"
+        style={{ backgroundImage: "url(/api/art/" + id + ")" }}
+        aria-hidden="true"
+      />
+      <img
+        src={"/api/art/" + id}
+        alt={label}
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    </>
   );
 }
 
@@ -150,6 +171,7 @@ export function FilmArtwork({
   function move(from: number, to: number) {
     patch({ stillIds: moveItem(stills, from, to) });
   }
+  const sortable = useSortable({ onReorder: move });
   function emptyImage(content: ReactNode) {
     return (
       <div className="editor-image-empty">
@@ -174,28 +196,33 @@ export function FilmArtwork({
       {selectFile}
       <ErrorNotice error={error} />
       {mode === "封面" ? (
-        <div className="editor-cover-layout">
+        <div className="cover-studio">
           {coverTypes.map(({ key, title, use }) => {
-            const image = d[key];
+            const fallback = key === "backdropId" ? d.posterId : null;
+            const image = d[key] ?? fallback;
+            const isFallback = !d[key] && !!fallback;
             const upload = (
               <button
                 type="button"
-                aria-label={(image ? "替换" : "选择") + title}
+                aria-label={(d[key] ? "替换" : "选择") + title}
                 onClick={() => choose(key)}
               >
-                {image ? "替换" : "选择图片"}
+                {d[key] ? "替换" : "选择图片"}
               </button>
             );
             return (
-              <section className="editor-cover" key={key}>
-                <h2>{title}</h2>
-                <p>{use}</p>
+              <section className="cover-asset" key={key}>
                 <div
-                  className="editor-cover-image"
+                  className="cover-media"
                   data-portrait={key === "posterId" || undefined}
                 >
                   {image ? (
-                    <ArtworkImage key={image} id={image} label={title} />
+                    <>
+                      <CoverImage key={image} id={image} label={title} />
+                      {isFallback && (
+                        <span className="cover-badge">回退：竖版海报</span>
+                      )}
+                    </>
                   ) : (
                     emptyImage(
                       <>
@@ -205,25 +232,36 @@ export function FilmArtwork({
                     )
                   )}
                 </div>
-                {image && (
-                  <div className="editor-inline-actions">
-                    {upload}
-                    <button
-                      type="button"
-                      aria-label={"预览" + title}
-                      onClick={() => setPreview(key)}
-                    >
-                      预览
-                    </button>
-                    <button
-                      type="button"
-                      className="editor-quiet"
-                      aria-label={"移除" + title}
-                      onClick={() => patch({ [key]: null })}
-                    >
-                      移除
-                    </button>
-                  </div>
+                <div className="cover-meta">
+                  <span className="cover-title">{title}</span>
+                  <span className="cover-use">{use}</span>
+                </div>
+                <div className="cover-actions">
+                  {upload}
+                  {image && !isFallback && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={"预览" + title}
+                        onClick={() => setPreview(key)}
+                      >
+                        预览
+                      </button>
+                      <button
+                        type="button"
+                        className="editor-quiet"
+                        aria-label={"移除" + title}
+                        onClick={() => patch({ [key]: null })}
+                      >
+                        移除
+                      </button>
+                    </>
+                  )}
+                </div>
+                {isFallback && (
+                  <p className="cover-note">
+                    未设置横图，观看端会先用竖版海报。
+                  </p>
                 )}
               </section>
             );
@@ -233,7 +271,10 @@ export function FilmArtwork({
         <>
           <header className="editor-section-heading">
             <h2>
-              剧照 <small>{stills.length}</small>
+              剧照列表 <small>{stills.length}</small>
+              {stills.length > 1 && (
+                <span className="editor-sort-hint">拖动排序</span>
+              )}
             </h2>
             <div className="editor-inline-actions">
               {stills.length > 0 && (
@@ -258,7 +299,14 @@ export function FilmArtwork({
           {stills.length ? (
             <ol className="editor-still-grid">
               {stills.map((id, index) => (
-                <li key={id}>
+                <li key={id} {...sortable.getItemProps(index)}>
+                  <span
+                    className="editor-still-drag"
+                    title="拖动排序"
+                    aria-hidden="true"
+                  >
+                    ⠿
+                  </span>
                   <button
                     type="button"
                     className="editor-still-preview"

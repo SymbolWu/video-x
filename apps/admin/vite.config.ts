@@ -6,4 +6,8 @@ export default defineConfig(({ command }) => ({
   base: command === "build" ? "/manage/" : "/",
   plugins: [react()],
   server: { proxy: { "/api": frontendDevProxy() } },
+  build:
+    command === "build"
+      ? { rollupOptions: { input: ["index.html", "gallery.html"] } }
+      : undefined,
 }));

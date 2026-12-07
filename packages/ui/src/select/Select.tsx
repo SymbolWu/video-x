@@ -45,6 +45,7 @@ export function Select({
   required,
   disabled,
   portalContainer,
+  size = "md",
 }: {
   options: SelectOption[];
   value?: string;
@@ -55,6 +56,7 @@ export function Select({
   required?: boolean;
   disabled?: boolean;
   portalContainer?: HTMLElement;
+  size?: "sm" | "md" | "lg";
 }) {
   const group = useContext(SelectGroupContext);
   const id = useId();
@@ -86,6 +88,7 @@ export function Select({
       <SelectPrimitive.Trigger
         ref={trigger}
         className="select-trigger"
+        data-size={size}
         aria-label={label}
       >
         <SelectPrimitive.Value placeholder="请选择" />
@@ -109,7 +112,7 @@ export function Select({
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal container={portalContainer}>
         <SelectPrimitive.Content
-          className="select-content"
+          className="select-content vx-glass-menu"
           position="popper"
           sideOffset={7}
           collisionPadding={12}

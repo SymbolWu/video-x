@@ -1,15 +1,18 @@
 import { useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { ErrorNotice } from "@video-x/ui";
+import { ErrorNotice, validReleaseDate } from "@video-x/ui";
 import { ReplaceEdition } from "./ReplaceEdition";
 import { AppendEdition } from "./AppendEdition";
 import { CommonFields } from "./CommonFields";
+import { EditorAside } from "./EditorAside";
 import { EpisodeList, type EpisodeOrigin } from "./EpisodeList";
 import {
   checkFields,
   commonTabs,
   Frame,
+  Section,
+  sectionId,
   useLeaveGuard,
   type FieldIssue,
   type Fields,
@@ -17,7 +20,6 @@ import {
   type Tab,
 } from "./FilmWorkspace";
 import { PublishedFiles } from "./PublishedFiles";
-import { validReleaseDate } from "./releaseDate";
 import { useEditionPublication } from "./useEditionPublication";
 
 type Media = Schemas["MediaDetail"];
@@ -157,6 +159,14 @@ function Editor({
     }
   }, [navigation.restoreVersions, section]);
 
+  useEffect(() => {
+    if (navigation.restoreVersions && !group) {
+      document
+        .getElementById(sectionId("版本与文件"))
+        ?.scrollIntoView({ block: "start" });
+    }
+  }, [navigation.restoreVersions, group]);
+
   function adopt(next: Media) {
     setBase(next);
     set(fields(next));
@@ -258,6 +268,37 @@ function Editor({
             : saved
               ? { text: "已保存", tone: "positive" }
               : { text: "暂无未保存修改" };
+  const categoryName =
+    categories.find((category) => category.id === d.categoryId)?.name ??
+    "未分类";
+  const editionCount = base.editions?.length ?? 0;
+  const episodeCount = base.episodes?.length ?? 0;
+  const facts = [
+    { label: "编号", value: d.identifier || "—" },
+    { label: "发行日期", value: d.releaseDate || "未填写" },
+    { label: "主分类", value: categoryName },
+    {
+      label: "中文资料",
+      value:
+        d.supportsChinese == null
+          ? "未标注"
+          : d.supportsChinese
+            ? "支持"
+            : "不支持",
+    },
+    {
+      label: group ? "分集" : "播放版本",
+      value: group ? episodeCount + " 集" : editionCount + " 个",
+    },
+    { label: "演员", value: d.actorIds.length + " 位" },
+    { label: "资料版本", value: "r" + base.revision },
+  ];
+  const metaDetail = [
+    d.releaseDate ?? base.releaseYear,
+    group ? episodeCount + " 集" : editionCount + " 个版本",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Frame
       tab={section}
@@ -268,6 +309,7 @@ function Editor({
       }}
       title={d.title || m.title}
       identifier={d.identifier}
+      metaDetail={metaDetail}
       poster={d.posterId || d.backdropId}
       backLabel={navigation.inEpisode ? "返回分集列表" : "返回资料列表"}
       back={() => {
@@ -275,6 +317,13 @@ function Editor({
       }}
       meta={group ? "分集容器" : m.kind === "episode" ? "单集" : "已发布影片"}
       published
+      aside={
+        <EditorAside
+          poster={d.posterId}
+          backdrop={d.backdropId}
+          facts={facts}
+        />
+      }
       status={status}
       error={error}
       issue={issue}
@@ -291,7 +340,6 @@ function Editor({
       }
     >
       <CommonFields
-        tab={section}
         d={d}
         patch={patch}
         categories={categories}
@@ -300,23 +348,25 @@ function Editor({
         issue={issue}
         onUploading={setUploading}
       />
-      {section === "分集" && (
-        <EpisodeList
-          episodes={base.episodes ?? []}
-          ids={episodeIds}
-          restored={initialRestore.current}
-          onOpen={(id) => {
-            if (canLeave()) navigation.openEpisode(id);
-          }}
-          onReorder={(ids) => {
-            fail("");
-            didSave(false);
-            reorder(ids);
-          }}
-        />
+      {group && (
+        <Section tab="分集">
+          <EpisodeList
+            episodes={base.episodes ?? []}
+            ids={episodeIds}
+            restored={initialRestore.current}
+            onOpen={(id) => {
+              if (canLeave()) navigation.openEpisode(id);
+            }}
+            onReorder={(ids) => {
+              fail("");
+              didSave(false);
+              reorder(ids);
+            }}
+          />
+        </Section>
       )}
-      {section === "版本与文件" && (
-        <>
+      {!group && (
+        <Section tab="版本与文件">
           {publication?.state === "running" && (
             <div className="editor-notice" role="status">
               {publication.replacement
@@ -388,7 +438,7 @@ function Editor({
               }}
             />
           )}
-        </>
+        </Section>
       )}
     </Frame>
   );

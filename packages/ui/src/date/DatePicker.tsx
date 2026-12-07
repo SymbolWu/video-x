@@ -6,7 +6,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { StudioIcon } from "../../shared/StudioIcon";
+import { Icon } from "../icon/Icon";
 import {
   earliestReleaseYear,
   latestReleaseYear,
@@ -14,7 +14,6 @@ import {
   releaseDateValue,
   validReleaseDate,
 } from "./releaseDate";
-import "./release-date.css";
 
 const monthNames = [
   "一月",
@@ -31,6 +30,10 @@ const monthNames = [
   "十二月",
 ];
 const weekdays = ["一", "二", "三", "四", "五", "六", "日"];
+const years = Array.from(
+  { length: latestReleaseYear - earliestReleaseYear + 1 },
+  (_, index) => earliestReleaseYear + index,
+);
 const start = Date.UTC(earliestReleaseYear, 0, 1);
 const end = Date.UTC(latestReleaseYear, 11, 31);
 
@@ -57,18 +60,33 @@ function todayAsDate() {
   return atDate(today.getFullYear(), today.getMonth(), today.getDate());
 }
 
-export function ReleaseDateField({
+export function DatePicker({
   value,
+  label = "日期",
+  hint = "可输入完整年月日，或打开日历选择。",
+  required = false,
+  disabled = false,
   legacyYear,
   error,
+  dataField,
+  id: idProp,
+  placeholder = "YYYY-MM-DD",
   onChange,
 }: {
   value: string;
+  label?: string;
+  hint?: string;
+  required?: boolean;
+  disabled?: boolean;
   legacyYear?: number | null;
   error?: string;
+  dataField?: string;
+  id?: string;
+  placeholder?: string;
   onChange: (value: string) => void;
 }) {
-  const id = useId();
+  const generatedId = useId();
+  const id = idProp ?? generatedId;
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(todayAsDate);
   const [align, setAlign] = useState({ up: false, end: false, maxHeight: 336 });
@@ -224,7 +242,7 @@ export function ReleaseDateField({
 
   return (
     <div
-      className="editor-field release-date"
+      className="vx-date"
       ref={root}
       onKeyDown={(event) => {
         if (open && event.key === "Escape") {
@@ -236,19 +254,24 @@ export function ReleaseDateField({
     >
       <label htmlFor={id + "-value"}>
         <span>
-          发行日期{" "}
-          <span className="editor-required" aria-hidden="true">
-            *
-          </span>
+          {label}
+          {required && (
+            <span className="vx-date-required" aria-hidden="true">
+              {" "}
+              *
+            </span>
+          )}
         </span>
       </label>
-      <div className="release-date-control">
+      <div className="vx-date-control">
         <input
           id={id + "-value"}
-          data-editor-field="releaseDate"
-          aria-label="发行日期（必填）"
-          required
-          placeholder="YYYY-MM-DD"
+          className="vx-input"
+          data-editor-field={dataField}
+          aria-label={required ? label + "（必填）" : label}
+          required={required}
+          disabled={disabled}
+          placeholder={placeholder}
           autoComplete="off"
           maxLength={14}
           value={value}
@@ -267,74 +290,50 @@ export function ReleaseDateField({
         />
         <button
           ref={trigger}
-          className="release-date-trigger"
+          className="vx-date-trigger"
           type="button"
-          aria-label="选择发行日期"
+          disabled={disabled}
+          aria-label={"选择" + label}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? id + "-calendar" : undefined}
           onClick={show}
         >
-          <StudioIcon name="calendar" />
+          <Icon name="calendar" size={16} />
         </button>
         {open && (
           <div
-            className="release-calendar"
+            className="vx-date-panel vx-glass-menu"
             id={id + "-calendar"}
             role="dialog"
-            aria-label="选择发行日期"
+            aria-label={"选择" + label}
             ref={calendar}
             style={{ maxHeight: align.maxHeight }}
             data-up={align.up || undefined}
             data-align-end={align.end || undefined}
           >
-            <div className="release-calendar-header">
+            <div className="vx-date-header">
               <button
                 type="button"
                 aria-label="上个月"
                 disabled={year === earliestReleaseYear && month === 0}
                 onClick={() => move(inMonth(cursor, year, month - 1))}
               >
-                <StudioIcon name="chevronLeft" />
+                <Icon name="chevronLeft" size={16} />
               </button>
-              <input
-                key={year}
-                type="number"
+              <select
                 aria-label="年份"
-                min={earliestReleaseYear}
-                max={latestReleaseYear}
-                defaultValue={year}
-                onFocus={(event) => event.currentTarget.select()}
-                onBlur={(event) => {
-                  const target = event.currentTarget;
-                  const next = target.valueAsNumber;
-                  if (
-                    !Number.isInteger(next) ||
-                    next < earliestReleaseYear ||
-                    next > latestReleaseYear
-                  )
-                    target.value = String(year);
-                  else move(inMonth(cursor, next, month));
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter") return;
-                  event.preventDefault();
-                  const next = event.currentTarget.valueAsNumber;
-                  if (
-                    Number.isInteger(next) &&
-                    next >= earliestReleaseYear &&
-                    next <= latestReleaseYear
-                  ) {
-                    if (next === year)
-                      calendar.current
-                        ?.querySelector<HTMLButtonElement>(
-                          '[data-date="' + cursorValue + '"]',
-                        )
-                        ?.focus();
-                    else move(inMonth(cursor, next, month), true);
-                  }
-                }}
-              />
+                value={year}
+                onChange={(event) =>
+                  move(inMonth(cursor, Number(event.target.value), month))
+                }
+              >
+                {years.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
               <select
                 aria-label="月份"
                 value={month}
@@ -354,15 +353,15 @@ export function ReleaseDateField({
                 disabled={year === latestReleaseYear && month === 11}
                 onClick={() => move(inMonth(cursor, year, month + 1))}
               >
-                <StudioIcon name="chevronRight" />
+                <Icon name="chevronRight" size={16} />
               </button>
             </div>
             <div
-              className="release-calendar-grid"
+              className="vx-date-grid"
               role="grid"
               aria-label={year + "年" + monthNames[month]}
             >
-              <div role="row" className="release-calendar-weekdays">
+              <div role="row" className="vx-date-weekdays">
                 {weekdays.map((day) => (
                   <span key={day} role="columnheader" aria-label={"星期" + day}>
                     {day}
@@ -421,14 +420,14 @@ export function ReleaseDateField({
         )}
       </div>
       {error ? (
-        <small className="editor-field-error" id={id + "-error"}>
+        <small className="vx-date-error" id={id + "-error"}>
           {error}
         </small>
       ) : (
-        <small id={id + "-help"}>
+        <small className="vx-date-help" id={id + "-help"}>
           {legacyYear && !value
             ? "原记录仅有 " + legacyYear + " 年，保存时需填完整年月日。"
-            : "可输入完整年月日，或打开日历选择。"}
+            : hint}
         </small>
       )}
     </div>

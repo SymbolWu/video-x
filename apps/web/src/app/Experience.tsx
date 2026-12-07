@@ -13,6 +13,7 @@ import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../shared/Icon";
+import type { IconName } from "@video-x/ui";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
 import { Playback } from "../features/playback/Playback";
 import { Overlay } from "../shared/Overlay";
@@ -45,6 +46,30 @@ export function Experience({
   logout: () => Promise<void>;
 }) {
   const [theme, setTheme] = useState(loadViewerTheme);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--accent", theme.color);
+    root.style.setProperty(
+      "--accent-soft",
+      `color-mix(in srgb, ${theme.color} 12%, transparent)`,
+    );
+    root.style.setProperty(
+      "--accent-border",
+      `color-mix(in srgb, ${theme.color} 35%, transparent)`,
+    );
+    root.style.setProperty(
+      "--focus-border",
+      `color-mix(in srgb, ${theme.color} 52%, transparent)`,
+    );
+    root.style.setProperty(
+      "--focus-halo",
+      `color-mix(in srgb, ${theme.color} 14%, transparent)`,
+    );
+    root.style.setProperty(
+      "--focus-ring",
+      `0 0 0 3px color-mix(in srgb, ${theme.color} 14%, transparent)`,
+    );
+  }, [theme]);
   function updateTheme(next: typeof theme) {
     setTheme(next);
     try {
@@ -515,7 +540,7 @@ export function Experience({
     window.addEventListener("keydown", search);
     return () => window.removeEventListener("keydown", search);
   }, [desktop, detail, panel]);
-  const navItems: [string, string][] = [
+  const navItems: [string, IconName][] = [
     ["发现", "discover"],
     ["片库", "grid"],
     ["收藏", "heart"],
