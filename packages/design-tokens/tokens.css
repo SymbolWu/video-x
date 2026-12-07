@@ -766,7 +766,7 @@ small,
   background: var(--admin-button, rgb(255 255 255 / 7%));
   color: var(--text);
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 400;
   line-height: 1;
   white-space: nowrap;
   transition:
@@ -792,6 +792,7 @@ small,
 .vx-btn[data-variant="primary"] {
   background: var(--accent);
   color: var(--accent-ink);
+  font-weight: 600;
 }
 .vx-btn[data-variant="primary"]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 85%, white);
@@ -1887,13 +1888,14 @@ small,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 28px;
+  min-height: 26px;
   padding: 0 11px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: rgb(255 255 255 / 3%);
+  background: transparent;
   color: var(--muted);
   font-size: 12px;
+  font-weight: 400;
   white-space: nowrap;
   transition:
     background var(--duration-fast) var(--ease-out),
@@ -1910,7 +1912,7 @@ small,
   border-color: var(--accent-border);
   background: var(--accent-soft);
   color: var(--text);
-  font-weight: 600;
+  font-weight: 400;
 }
 .vx-choice-chip:disabled {
   opacity: 0.45;
@@ -2255,10 +2257,10 @@ small,
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 54px;
-  padding: 10px 12px;
+  min-height: 57px;
+  padding: 9px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 9px;
   background: transparent;
   color: var(--text);
   font-size: 12px;
@@ -2293,12 +2295,13 @@ small,
   flex: none;
   width: 16px;
   height: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid rgb(255 255 255 / 20%);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--bg) 86%, black);
+  background: transparent;
 }
 .vx-radio-card[data-selected] .vx-radio-card-dot {
   border-color: var(--accent);
+  background: transparent;
 }
 .vx-radio-card[data-selected] .vx-radio-card-dot::after {
   position: absolute;
@@ -2322,8 +2325,9 @@ small,
 }
 .vx-radio-card-copy strong,
 .vx-option-card-copy strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 15px;
 }
 .vx-radio-card-copy small,
 .vx-option-card-copy small {
@@ -2375,7 +2379,7 @@ small,
 }
 .vx-section-header-title h2 {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
 }
 .vx-section-header-count {

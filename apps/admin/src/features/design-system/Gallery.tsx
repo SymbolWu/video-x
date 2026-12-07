@@ -341,7 +341,7 @@ export function Gallery() {
               <Demo label="Typography" wide>
                 <div className="ds-type">
                   {[
-                    ["17px", "页面标题 / Detail title"],
+                    ["22px", "页面标题 / Detail title"],
                     ["15px", "浮层标题 / Sheet title"],
                     ["13px", "正文 / Body"],
                     ["12px", "表格与控件 / Control"],
