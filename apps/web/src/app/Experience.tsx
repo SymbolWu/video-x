@@ -815,7 +815,7 @@ export function Experience({
       {panel === "viewing-queue" &&
         (desktop ? (
           <Modal
-            className="viewer-overlay"
+            className="viewer-overlay viewer-queue"
             title="播放列表"
             close={() => setPanel(null)}
           >

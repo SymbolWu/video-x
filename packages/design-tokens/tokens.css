@@ -2510,6 +2510,43 @@ small,
   overscroll-behavior: contain;
 }
 
+/* Queue dialog: production has no outer padding, a plain close icon and a compact body. */
+.dialog.viewer-queue {
+  width: min(480px, 100%);
+  padding: 0;
+  border-color: rgb(255 255 255 / 12.5%);
+  background: rgb(16 18 24 / 84%);
+  font-size: 14px;
+}
+.dialog.viewer-queue > header {
+  margin: 0;
+  padding: 16px 16px 7px 22px;
+  border-bottom: 1px solid rgb(255 255 255 / 8.6%);
+}
+.dialog.viewer-queue > header > button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgb(156 158 168);
+  font-size: 14px;
+  line-height: 1;
+}
+.dialog.viewer-queue > header > button:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.dialog.viewer-queue .viewer-overlay-body {
+  padding: 0;
+}
+.dialog.viewer-queue .queue-empty {
+  margin: 0;
+  padding: 12px 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
 .dialog.viewer-folder-picker {
   width: min(760px, 100%);
   padding: 18px;
