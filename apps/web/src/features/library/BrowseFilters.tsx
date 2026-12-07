@@ -34,7 +34,6 @@ export function BrowseFilters({
   const picks = (key: keyof Filters, label: string, values: string[]) => (
     <ChoiceChipGroup
       label={label}
-      shape="rounded"
       value={String(draft[key])}
       onValueChange={(value) => setDraft({ ...draft, [key]: value })}
       items={values.map((value) => ({

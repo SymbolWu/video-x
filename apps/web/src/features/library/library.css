@@ -1094,11 +1094,21 @@
 .vx-anchored-popover.vx-filter-popover .vx-filter-content .vx-choice-chip {
   min-height: 26px;
   padding: 0 10px;
+  border-radius: 999px;
 }
 .vx-anchored-popover.vx-filter-popover
   .vx-filter-content
   .vx-choice-chip-group {
   gap: 6px;
+}
+.vx-anchored-popover-footer .vx-btn {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.vx-toolbar .vx-btn[data-size="sm"] {
+  font-size: 12px;
 }
 .vx-filter-content select {
   width: 132px;
