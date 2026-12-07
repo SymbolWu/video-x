@@ -1363,6 +1363,12 @@ test("演员、系列键盘切换并打开各自的资料和作品，返回时�
     [actorTab, series.name, "系列", "s", "franchiseId", "系列作品"],
   ]) {
     await previous.press("ArrowRight");
+    await p.waitForFunction((tabKind) => {
+      const tab = [...document.querySelectorAll('[role="tab"]')].find((el) =>
+        new RegExp(tabKind).test(el.textContent || ""),
+      );
+      return tab?.getAttribute("aria-selected") === "true";
+    }, kind);
     assert.equal(
       await p
         .getByRole("tab", { name: new RegExp(kind) })
@@ -2058,6 +2064,45 @@ test("桌面我的下悬面板切换主题并链接到同环境管理端", async
   const link = mobile.getByRole("link", { name: "进入管理端", exact: true });
   await link.waitFor();
   assert.equal(await link.getAttribute("href"), "/manage/");
+});
+
+test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
+  const p = await openPage(t, "/#/library", {
+    viewport: { width: 1440, height: 900 },
+  });
+  await p.getByRole("heading", { name: "片库", exact: true }).waitFor();
+  await p
+    .getByRole("button", { name: "查看" + film.title, exact: true })
+    .click({ position: { x: 8, y: 8 } });
+  await p.getByRole("button", { name: "收藏夹", exact: true }).click();
+  const picker = p.getByRole("dialog", { name: "加入收藏夹" });
+  await picker.waitFor();
+  const metrics = await picker.evaluate((dialog) => {
+    const header = dialog.querySelector(":scope > header");
+    const footer = dialog.querySelector(".vx-collector-foot");
+    const thumb = dialog.querySelector(".vx-collector-thumb");
+    return {
+      width: Math.round(dialog.getBoundingClientRect().width),
+      radius: getComputedStyle(dialog).borderRadius,
+      background: getComputedStyle(dialog).backgroundColor,
+      headerHeight: Math.round(header.getBoundingClientRect().height),
+      footerHeight: Math.round(footer.getBoundingClientRect().height),
+      thumb: thumb
+        ? [
+            Math.round(thumb.getBoundingClientRect().width),
+            Math.round(thumb.getBoundingClientRect().height),
+          ]
+        : null,
+    };
+  });
+  assert.equal(metrics.width, 760);
+  assert.equal(metrics.radius, "24px");
+  assert.equal(metrics.background, "rgba(20, 23, 30, 0.58)");
+  assert.equal(metrics.headerHeight, 57);
+  assert.equal(metrics.footerHeight, 59);
+  assert.deepEqual(metrics.thumb, [38, 57]);
+  await picker.getByRole("button", { name: "关闭" }).click();
+  await picker.waitFor({ state: "hidden" });
 });
 
 test("观看端下悬排序需要确认，播放列表可加入和移除", async (t) => {

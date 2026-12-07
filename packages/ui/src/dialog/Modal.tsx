@@ -5,11 +5,15 @@ export function Modal({
   close,
   children,
   className,
+  headerLeading,
+  description,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
   className?: string;
+  headerLeading?: ReactNode;
+  description?: ReactNode;
 }) {
   const returnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -33,7 +37,15 @@ export function Modal({
             }}
           >
             <header>
-              <DialogPrimitive.Title>{title}</DialogPrimitive.Title>
+              {headerLeading ? (
+                <div className="dialog-header-leading">{headerLeading}</div>
+              ) : null}
+              <div className="dialog-header-copy">
+                <DialogPrimitive.Title>{title}</DialogPrimitive.Title>
+                {description ? (
+                  <p className="dialog-header-description">{description}</p>
+                ) : null}
+              </div>
               <DialogPrimitive.Close asChild>
                 <button type="button" aria-label="关闭">
                   ×

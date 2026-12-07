@@ -561,12 +561,15 @@
   color: #9aa2b1;
   font-size: 11px;
 }
+.vx-collector-foot {
+  min-height: 59px;
+}
 .vx-collector-foot button {
-  height: 28px;
-  min-height: 28px;
-  padding: 0 10px;
-  border-radius: 5px;
-  font-size: 12px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 7px;
+  font-size: 13px;
 }
 .vx-collector-foot .vx-primary {
   flex: 0 0 auto;

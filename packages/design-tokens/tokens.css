@@ -238,6 +238,10 @@ small,
   backdrop-filter: var(--glass-sheet-blur);
   padding: 28px;
 }
+.dialog:focus,
+.dialog:focus-visible {
+  outline: none;
+}
 .dialog header {
   display: flex;
   align-items: center;
@@ -248,6 +252,22 @@ small,
 .dialog h2 {
   font-size: 22px;
   margin: 0;
+}
+.dialog-header-leading {
+  flex: none;
+  display: flex;
+}
+.dialog-header-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.dialog-header-description {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
 }
 .dialog form {
   display: grid;
@@ -2557,7 +2577,43 @@ small,
   width: min(760px, 100%);
   padding: 18px;
 }
+.dialog.viewer-folder-picker {
+  max-height: calc(100dvh - 24px);
+  border-color: rgb(255 255 255 / 16%);
+  border-radius: 24px;
+  background: rgb(20 23 30 / 58%);
+  font-size: 14px;
+}
 .dialog.viewer-folder-picker > header {
-  margin: 0 -18px 16px;
-  padding: 12px 18px;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+.dialog.viewer-folder-picker > header h2 {
+  font-size: 17px;
+}
+.dialog.viewer-folder-picker > header > button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+.dialog.viewer-folder-picker > header > button:hover {
+  background: #ffffff0a;
+  color: var(--text);
+}
+.dialog.viewer-folder-picker > header > button:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.dialog.viewer-folder-picker .viewer-overlay-body {
+  padding-top: 12px;
 }

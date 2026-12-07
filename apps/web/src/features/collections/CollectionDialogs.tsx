@@ -77,19 +77,21 @@ export function CollectionDialogs({
               </Button>
             </>
           );
+          const filmHead = (
+            <div className="vx-collector-head">
+              <span className="vx-collector-thumb">
+                <Art id={current.posterId ?? current.backdropId} alt="" />
+              </span>
+              <span className="vx-collector-heading">
+                <p>
+                  {current.title}
+                  {current.releaseYear ? ` · ${current.releaseYear}` : ""}
+                </p>
+              </span>
+            </div>
+          );
           const body = (
             <>
-              <div className="vx-collector-head">
-                <span className="vx-collector-thumb">
-                  <Art id={current.posterId ?? current.backdropId} alt="" />
-                </span>
-                <span className="vx-collector-heading">
-                  <p>
-                    {current.title}
-                    {current.releaseYear ? ` · ${current.releaseYear}` : ""}
-                  </p>
-                </span>
-              </div>
               <div className="vx-collector-tools">
                 <SearchField
                   label="搜索收藏夹"
@@ -160,6 +162,17 @@ export function CollectionDialogs({
               className="viewer-overlay viewer-folder-picker"
               title="加入收藏夹"
               close={close}
+              headerLeading={
+                <span className="vx-collector-thumb">
+                  <Art id={current.posterId ?? current.backdropId} alt="" />
+                </span>
+              }
+              description={
+                <>
+                  {current.title}
+                  {current.releaseYear ? ` · ${current.releaseYear}` : ""}
+                </>
+              }
             >
               <div className="viewer-overlay-body">{body}</div>
               <footer className="vx-collector-foot">{footer}</footer>
@@ -172,6 +185,7 @@ export function CollectionDialogs({
               onClose={close}
               footer={footer}
             >
+              {filmHead}
               {body}
             </Sheet>
           );
