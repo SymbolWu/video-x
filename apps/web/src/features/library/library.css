@@ -1114,3 +1114,33 @@
   background-repeat: no-repeat;
   background-position: right 8px center;
 }
+
+.vx-empty {
+  grid-column: 1 / -1;
+  padding: 70px 10px;
+  color: var(--vx-muted);
+  text-align: center;
+}
+.vx-empty svg {
+  margin: 0 auto 18px;
+}
+.vx-empty h3 {
+  margin: 0 0 8px;
+  color: var(--vx-text);
+  font-size: 16px;
+}
+.vx-empty p {
+  font-size: 12px;
+}
+.vx-empty button {
+  margin-top: 20px;
+  padding: 10px 15px;
+  border-radius: 8px;
+  background: #262832;
+}
+.vx-design .vx-empty {
+  margin: 12px 0;
+  padding: clamp(24px, 6vw, 55px) 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}

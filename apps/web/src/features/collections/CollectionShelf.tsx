@@ -1,6 +1,6 @@
 import "./collections.css";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Button, ChoiceChipGroup, EmptyState, PageHeader } from "@video-x/ui";
+import { Button, ChoiceChipGroup, PageHeader } from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
 import { Art } from "../../shared/Art";
 
@@ -46,10 +46,9 @@ export function CollectionShelf({
       </div>
       {selected === "folders" &&
         (folders.length === 0 ? (
-          <EmptyState
-            title="还没有收藏夹"
-            description="新建后，就能把影片归到一起。"
-          />
+          <p className="vx-collection-empty">
+            还没有收藏夹。新建后，就能把影片归到一起。
+          </p>
         ) : (
           <div className="collection-grid">
             {folders.map((folder) => (

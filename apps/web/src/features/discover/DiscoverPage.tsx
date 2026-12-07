@@ -1,12 +1,6 @@
 import type { Schemas } from "@video-x/sdk-ts";
 import type { ReactNode } from "react";
-import {
-  Button,
-  EmptyState,
-  ErrorNotice,
-  SectionHeader,
-  Spinner,
-} from "@video-x/ui";
+import { Button, SectionHeader } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import { playTime } from "../../shared/mediaText";
@@ -84,12 +78,10 @@ export function DiscoverPage({
               }
             />
             {resumeFeed.error && (
-              <div className="discover-error">
-                <ErrorNotice error="续播记录读取失败。" />
-                <Button size="sm" onClick={() => resumeFeed.refetch()}>
-                  重新加载
-                </Button>
-              </div>
+              <p role="alert">
+                续播记录读取失败。{" "}
+                <button onClick={() => resumeFeed.refetch()}>重新加载</button>
+              </p>
             )}
             <div className="resume-grid">
               {continuing.slice(0, 8).map((film) => (
@@ -195,27 +187,16 @@ export function DiscoverPage({
             }
           />
           {recentFeed.error ? (
-            <div className="discover-error">
-              <ErrorNotice error="影片读取失败。" />
-              <Button size="sm" onClick={() => recentFeed.refetch()}>
-                重新加载
-              </Button>
-            </div>
+            <p role="alert">
+              影片读取失败。{" "}
+              <button onClick={() => recentFeed.refetch()}>重新加载</button>
+            </p>
           ) : films.length ? (
             <div className="vx-film-grid">{films.slice(0, 12).map(card)}</div>
           ) : (
-            <EmptyState
-              icon={
-                recentFeed.isPending ? (
-                  <Spinner />
-                ) : (
-                  <Icon name="film" size={28} />
-                )
-              }
-              title={
-                recentFeed.isPending ? "正在读取影片…" : "片库里还没有影片"
-              }
-            />
+            <p className="vx-empty" role="status">
+              {recentFeed.isPending ? "正在读取影片…" : "片库里还没有影片"}
+            </p>
           )}
         </section>
       </div>
