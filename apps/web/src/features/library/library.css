@@ -33,6 +33,24 @@
 .vx-toolbar .vx-cover-trigger {
   min-width: 63px;
 }
+.vx-toolbar .vx-series-view {
+  gap: 2px;
+}
+.vx-toolbar .vx-series-view .vx-choice-chip {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--vx-muted);
+  font-weight: 400;
+}
+.vx-toolbar .vx-series-view .vx-choice-chip[aria-pressed="true"] {
+  border: 0;
+  background: #392c33;
+  color: #f0b7c6;
+  font-weight: 400;
+}
 .vx-toolbar .vx-btn.is-active,
 .vx-toolbar .vx-btn[aria-expanded="true"] {
   background: var(--accent-soft);

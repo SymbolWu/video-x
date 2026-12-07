@@ -1375,6 +1375,22 @@ test("演员、系列键盘切换并打开各自的资料和作品，返回时�
         .getAttribute("aria-selected"),
       "true",
     );
+    if (kind === "系列") {
+      const seriesView = p.locator(".vx-series-view");
+      await seriesView.waitFor();
+      assert.equal(
+        await seriesView
+          .getByRole("button", { name: "海报", exact: true })
+          .getAttribute("aria-pressed"),
+        "true",
+      );
+      assert.equal(
+        await seriesView
+          .getByRole("button", { name: "横图", exact: true })
+          .getAttribute("aria-pressed"),
+        "false",
+      );
+    }
     const entry = p.getByRole("button", { name: new RegExp(name) });
     await Promise.all([
       p.waitForRequest((r) => new URL(r.url()).searchParams.get(param) === id),
