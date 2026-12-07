@@ -2066,17 +2066,25 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   const filterMetrics = await filterPanel.evaluate((dialog) => {
     const content = dialog.querySelector(".vx-filter-content");
     const chip = dialog.querySelector(".vx-choice-chip");
+    const h3 = dialog.querySelector(".vx-filter-content h3");
     const contentStyle = getComputedStyle(content);
     const chipStyle = getComputedStyle(chip);
+    const h3Style = getComputedStyle(h3);
     return {
       padding: contentStyle.padding,
+      contentHeight: Math.round(content.getBoundingClientRect().height),
+      h3Margin: h3Style.margin,
+      chipPadding: chipStyle.padding,
       chipRadius: chipStyle.borderRadius,
       chipHeight: chipStyle.minHeight,
       panelWidth: dialog.getBoundingClientRect().width,
       panelBackground: getComputedStyle(dialog).backgroundColor,
     };
   });
-  assert.equal(filterMetrics.padding, "4px 22px 18px");
+  assert.equal(filterMetrics.padding, "13px 14px 0px");
+  assert.equal(filterMetrics.contentHeight, 286);
+  assert.equal(filterMetrics.h3Margin, "0px 0px 6px");
+  assert.equal(filterMetrics.chipPadding, "0px 11px");
   assert.equal(filterMetrics.chipRadius, "999px");
   assert.equal(filterMetrics.chipHeight, "26px");
   assert.equal(Math.round(filterMetrics.panelWidth), 330);

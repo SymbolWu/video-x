@@ -1050,15 +1050,17 @@
 
 /* Desktop filters stay anchored to their trigger, matching production. */
 .vx-anchored-popover .vx-filter-content {
-  padding: 4px 22px 18px;
+  padding: 13px 14px 0;
 }
 .vx-anchored-popover .vx-filter-content h3 {
-  margin: 10px 0 6px;
-  color: #c2c3cb;
+  margin: 13px 0 6px;
+  color: #c9cdd6;
   font-size: 12px;
+  font-weight: 550;
+  line-height: 18px;
 }
 .vx-anchored-popover .vx-filter-content h3:first-child {
-  margin-top: 4px;
+  margin-top: 0;
 }
 .vx-anchored-popover.vx-sort-popover .vx-filter-content {
   padding: 5px 9px 8px;
@@ -1093,7 +1095,7 @@
 }
 .vx-anchored-popover.vx-filter-popover .vx-filter-content .vx-choice-chip {
   min-height: 26px;
-  padding: 0 10px;
+  padding: 0 11px;
   border-radius: 999px;
 }
 .vx-anchored-popover.vx-filter-popover
