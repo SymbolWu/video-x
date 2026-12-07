@@ -108,36 +108,46 @@ export function ViewerSearch({
   return (
     <Modal className="viewer-search-dialog" title="搜索片库" close={close}>
       <div className="viewer-search" ref={root}>
-        <SearchField
-          value={query}
-          onValueChange={(value) => {
-            setQuery(value);
-            select(-1);
-          }}
-          label="搜索片库、演员、系列"
-          placeholder="搜索影片、演员、系列…"
-          onKeyDown={(event) => {
-            if (!list.length) return;
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              event.preventDefault();
-              const next =
-                selected < 0
-                  ? event.key === "ArrowDown"
-                    ? 0
-                    : list.length - 1
-                  : (selected +
-                      (event.key === "ArrowDown" ? 1 : -1) +
-                      list.length) %
-                    list.length;
-              select(next);
-              document
-                .getElementById("viewer-hit-" + list[next]?.id)
-                ?.scrollIntoView({ block: "nearest" });
-            }
-            if (event.key === "Enter")
-              choose(list[selected < 0 ? 0 : selected]!);
-          }}
-        />
+        <div className="viewer-search-field">
+          <SearchField
+            value={query}
+            onValueChange={(value) => {
+              setQuery(value);
+              select(-1);
+            }}
+            label="搜索片库、演员、系列"
+            placeholder="搜索影片、演员、系列…"
+            onKeyDown={(event) => {
+              if (!list.length) return;
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                const next =
+                  selected < 0
+                    ? event.key === "ArrowDown"
+                      ? 0
+                      : list.length - 1
+                    : (selected +
+                        (event.key === "ArrowDown" ? 1 : -1) +
+                        list.length) %
+                      list.length;
+                select(next);
+                document
+                  .getElementById("viewer-hit-" + list[next]?.id)
+                  ?.scrollIntoView({ block: "nearest" });
+              }
+              if (event.key === "Enter")
+                choose(list[selected < 0 ? 0 : selected]!);
+            }}
+          />
+          <button
+            type="button"
+            className="viewer-search-esc"
+            aria-label="关闭搜索"
+            onClick={close}
+          >
+            Esc
+          </button>
+        </div>
         <div className="viewer-search-results">
           {groups.map(
             ([name, items]) =>
@@ -189,7 +199,7 @@ export function ViewerSearch({
         <footer className="viewer-search-help">
           <span>↑↓ 选择</span>
           <span>↵ 打开</span>
-          <span>Esc 关闭</span>
+          <span>⌘K 关闭</span>
           <span className="spacer" />
           <span>
             {results[0].data?.total ?? 0} 部影片 · {results[1].data?.total ?? 0}{" "}

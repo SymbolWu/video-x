@@ -2061,8 +2061,11 @@ test("桌面我的下悬面板切换主题并链接到同环境管理端", async
 });
 
 test("观看端下悬排序需要确认，播放列表可加入和移除", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/franchises", pageOf([]));
   const p = await openPage(t, "/#/library", {
     viewport: { width: 1440, height: 900 },
+    fixtures,
   });
   await p.getByRole("heading", { name: "片库", exact: true }).waitFor();
   assert.equal(
@@ -2209,4 +2212,20 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   assert.equal(queueMetrics.emptyMargin, "0px");
   assert.equal(queueMetrics.emptyPadding, "12px 0px");
   assert.equal(queueMetrics.emptyFont, "14px");
+  await p.keyboard.press("Escape");
+  await queue.waitFor({ state: "hidden" });
+  await p.getByRole("button", { name: "搜索片库", exact: true }).click();
+  const search = p.getByRole("dialog", { name: "搜索片库" });
+  await search.waitFor();
+  const searchMetrics = await search.evaluate((dialog) => ({
+    width: Math.round(dialog.getBoundingClientRect().width),
+    radius: getComputedStyle(dialog).borderRadius,
+    closeText: dialog.querySelector(".viewer-search-esc")?.textContent?.trim(),
+  }));
+  assert.equal(searchMetrics.width, 680);
+  assert.equal(searchMetrics.radius, "24px");
+  assert.equal(searchMetrics.closeText, "Esc");
+  await search.getByText(/⌘K 关闭/).waitFor();
+  await search.getByRole("button", { name: "关闭搜索" }).click();
+  await search.waitFor({ state: "hidden" });
 });

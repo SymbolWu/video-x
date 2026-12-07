@@ -178,8 +178,7 @@
 }
 
 .viewer-search {
-  display: grid;
-  gap: 12px;
+  display: block;
 }
 .viewer-search .vx-search {
   height: 44px;
@@ -202,12 +201,16 @@
 }
 
 /* Production search is a full-width input row inside the compact overlay. */
+.viewer-search-field {
+  position: relative;
+}
 .viewer-search .vx-search {
-  height: 55px;
+  height: 52px;
   border: 0;
   border-bottom: 1px solid #ffffff12;
   border-radius: 0;
   background: transparent;
+  padding: 14px 16px;
 }
 .viewer-search .vx-search:focus-within {
   border-color: #ffffff12;
@@ -217,6 +220,29 @@
   left: 16px;
 }
 .viewer-search .vx-search-input {
-  padding: 0 68px 0 38px;
+  padding: 0 68px 0 27px;
   font-size: 15px;
+}
+.viewer-search-field .vx-search-clear {
+  right: 52px;
+}
+.viewer-search-esc {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 21px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 21px;
+}
+.viewer-search-results section button {
+  border: 0;
+  background: transparent;
+  color: inherit;
 }
