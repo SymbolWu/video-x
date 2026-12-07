@@ -51,21 +51,20 @@ export function CollectionDialogs({
   );
   return (
     <>
-      {panel === "collection" && detail && (
-        <Sheet
-          open
-          title="加入收藏夹"
-          side="right"
-          onClose={() => {
+      {panel === "collection" &&
+        detail &&
+        (() => {
+          const current = detail;
+          const close = () => {
             if (!busy) setPanel(null);
-          }}
-          footer={
+          };
+          const footer = (
             <>
               <span className="vx-collector-count">
                 已选{" "}
                 {
                   folders.filter(
-                    (f) => draft[f.id] ?? f.mediaIds.includes(detail.id),
+                    (f) => draft[f.id] ?? f.mediaIds.includes(current.id),
                   ).length
                 }{" "}
                 个收藏夹
@@ -80,91 +79,112 @@ export function CollectionDialogs({
               <Button
                 variant="primary"
                 disabled={busy}
-                onClick={() => saveFolders(draft, detail.id)}
+                onClick={() => saveFolders(draft, current.id)}
               >
                 保存
               </Button>
             </>
-          }
-        >
-          <div className="vx-collector-head">
-            <span className="vx-collector-thumb">
-              <Art id={detail.posterId ?? detail.backdropId} alt="" />
-            </span>
-            <span className="vx-collector-heading">
-              <p>
-                {detail.title}
-                {detail.releaseYear ? ` · ${detail.releaseYear}` : ""}
-              </p>
-            </span>
-          </div>
-          <div className="vx-collector-tools">
-            <SearchField
-              label="搜索收藏夹"
-              placeholder="搜索收藏夹"
-              value={search}
-              onValueChange={setSearch}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Icon name="plus" size={14} />}
-              onClick={() => {
-                setName("");
-                setPanel("new-folder");
-              }}
-            >
-              新建收藏夹
-            </Button>
-          </div>
-          <div className="vx-collector-list">
-            {visible.length === 0 ? (
-              <EmptyState
-                title={folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
-                description={
-                  folders.length
-                    ? "换个关键词试试。"
-                    : "新建收藏夹后，就能把影片归到一起。"
-                }
-              />
-            ) : (
-              <div
-                className="vx-collector-grid"
-                role="group"
-                aria-label="收藏夹"
-              >
-                {visible.map((f) => {
-                  const checked = draft[f.id] ?? f.mediaIds.includes(detail.id);
-                  return (
-                    <button
-                      key={f.id}
-                      disabled={busy}
-                      className="vx-collector-row"
-                      aria-pressed={checked}
-                      onClick={() => setDraft({ ...draft, [f.id]: !checked })}
-                    >
-                      <span className="vx-collector-covers">
-                        <CollectionCover folder={f} />
-                      </span>
-                      <span className="vx-collector-meta">
-                        <strong>{f.name}</strong>
-                        <small>{f.mediaIds.length} 部影片</small>
-                      </span>
-                      <span
-                        className={
-                          "vx-collector-check" + (checked ? " checked" : "")
-                        }
-                      >
-                        {checked && <Icon name="check" size={12} />}
-                      </span>
-                    </button>
-                  );
-                })}
+          );
+          const body = (
+            <>
+              <div className="vx-collector-head">
+                <span className="vx-collector-thumb">
+                  <Art id={current.posterId ?? current.backdropId} alt="" />
+                </span>
+                <span className="vx-collector-heading">
+                  <p>
+                    {current.title}
+                    {current.releaseYear ? ` · ${current.releaseYear}` : ""}
+                  </p>
+                </span>
               </div>
-            )}
-          </div>
-        </Sheet>
-      )}
+              <div className="vx-collector-tools">
+                <SearchField
+                  label="搜索收藏夹"
+                  placeholder="搜索收藏夹"
+                  value={search}
+                  onValueChange={setSearch}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Icon name="plus" size={14} />}
+                  onClick={() => {
+                    setName("");
+                    setPanel("new-folder");
+                  }}
+                >
+                  新建收藏夹
+                </Button>
+              </div>
+              <div className="vx-collector-list">
+                {visible.length === 0 ? (
+                  <EmptyState
+                    title={folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
+                    description={
+                      folders.length
+                        ? "换个关键词试试。"
+                        : "新建收藏夹后，就能把影片归到一起。"
+                    }
+                  />
+                ) : (
+                  <div
+                    className="vx-collector-grid"
+                    role="group"
+                    aria-label="收藏夹"
+                  >
+                    {visible.map((f) => {
+                      const checked =
+                        draft[f.id] ?? f.mediaIds.includes(current.id);
+                      return (
+                        <button
+                          key={f.id}
+                          disabled={busy}
+                          className="vx-collector-row"
+                          aria-pressed={checked}
+                          onClick={() =>
+                            setDraft({ ...draft, [f.id]: !checked })
+                          }
+                        >
+                          <span className="vx-collector-covers">
+                            <CollectionCover folder={f} />
+                          </span>
+                          <span className="vx-collector-meta">
+                            <strong>{f.name}</strong>
+                            <small>{f.mediaIds.length} 部影片</small>
+                          </span>
+                          <span
+                            className={
+                              "vx-collector-check" + (checked ? " checked" : "")
+                            }
+                          >
+                            {checked && <Icon name="check" size={12} />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </>
+          );
+          return desktop ? (
+            <Modal className="viewer-overlay" title="加入收藏夹" close={close}>
+              <div className="viewer-overlay-body">{body}</div>
+              <footer className="vx-collector-foot">{footer}</footer>
+            </Modal>
+          ) : (
+            <Sheet
+              open
+              title="加入收藏夹"
+              side="bottom"
+              onClose={close}
+              footer={footer}
+            >
+              {body}
+            </Sheet>
+          );
+        })()}
       {panel === "new-folder" &&
         (() => {
           const close = () => {

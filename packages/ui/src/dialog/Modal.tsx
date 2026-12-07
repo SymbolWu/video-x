@@ -4,10 +4,12 @@ export function Modal({
   title,
   close,
   children,
+  className,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  className?: string;
 }) {
   const returnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -23,7 +25,7 @@ export function Modal({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="dialog-backdrop">
           <DialogPrimitive.Content
-            className="dialog"
+            className={"dialog" + (className ? " " + className : "")}
             aria-describedby={undefined}
             onCloseAutoFocus={(event) => {
               event.preventDefault();

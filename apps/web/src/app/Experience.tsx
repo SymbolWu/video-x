@@ -13,7 +13,7 @@ import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../shared/Icon";
-import { Sheet, type IconName } from "@video-x/ui";
+import { Modal, Sheet, type IconName } from "@video-x/ui";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
 import { Playback } from "../features/playback/Playback";
 import { loadViewerTheme } from "./ViewerTheme";
@@ -812,16 +812,27 @@ export function Experience({
           openLibrary={() => openNav("片库")}
         />
       )}
-      {panel === "viewing-queue" && (
-        <Sheet
-          open
-          side="right"
-          title="播放列表"
-          onClose={() => setPanel(null)}
-        >
-          <QueueList {...queueActions} />
-        </Sheet>
-      )}
+      {panel === "viewing-queue" &&
+        (desktop ? (
+          <Modal
+            className="viewer-overlay"
+            title="播放列表"
+            close={() => setPanel(null)}
+          >
+            <div className="viewer-overlay-body">
+              <QueueList {...queueActions} />
+            </div>
+          </Modal>
+        ) : (
+          <Sheet
+            open
+            side="bottom"
+            title="播放列表"
+            onClose={() => setPanel(null)}
+          >
+            <QueueList {...queueActions} />
+          </Sheet>
+        ))}
       {(panel === "filters" || panel === "sort") && (
         <BrowseFilters
           favoritesOnly={nav === "收藏" && !scope}

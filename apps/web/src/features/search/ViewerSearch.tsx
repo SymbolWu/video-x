@@ -106,7 +106,7 @@ export function ViewerSearch({
   const hasError = results.some((result) => result.isError);
   const pending = results.some((result) => result.isPending);
   return (
-    <Modal title="搜索片库" close={close}>
+    <Modal className="viewer-search-dialog" title="搜索片库" close={close}>
       <div className="viewer-search" ref={root}>
         <SearchField
           value={query}

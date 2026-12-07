@@ -9,6 +9,7 @@ export function Sheet({
   children,
   side = "bottom",
   footer,
+  className,
 }: {
   open: boolean;
   onClose: () => void;
@@ -16,6 +17,7 @@ export function Sheet({
   children: ReactNode;
   side?: "bottom" | "right";
   footer?: ReactNode;
+  className?: string;
 }) {
   return (
     <DialogPrimitive.Root
@@ -27,7 +29,7 @@ export function Sheet({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="vx-sheet-backdrop" />
         <DialogPrimitive.Content
-          className="vx-sheet"
+          className={"vx-sheet" + (className ? " " + className : "")}
           data-side={side}
           aria-describedby={undefined}
         >
