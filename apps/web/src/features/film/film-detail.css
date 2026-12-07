@@ -392,6 +392,17 @@
   height: 57px;
   min-height: 57px;
 }
+.detail-editions .vx-radio-card-dot {
+  border-color: rgb(255 255 255 / 20%);
+  background: transparent;
+}
+.detail-editions .vx-radio-card[data-selected] .vx-radio-card-dot {
+  border-color: var(--accent);
+  background: transparent;
+}
+.detail-editions .vx-radio-card[data-selected] .vx-radio-card-dot::after {
+  background: var(--accent);
+}
 .detail-editions .vx-radio-card-copy strong {
   display: block;
   color: #fff;
