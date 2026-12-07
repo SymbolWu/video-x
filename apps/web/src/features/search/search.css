@@ -200,3 +200,23 @@
   padding: 28px 10px;
   border: 0;
 }
+
+/* Production search is a full-width input row inside the compact overlay. */
+.viewer-search .vx-search {
+  height: 55px;
+  border: 0;
+  border-bottom: 1px solid #ffffff12;
+  border-radius: 0;
+  background: transparent;
+}
+.viewer-search .vx-search:focus-within {
+  border-color: #ffffff12;
+  box-shadow: none;
+}
+.viewer-search .vx-search-icon {
+  left: 16px;
+}
+.viewer-search .vx-search-input {
+  padding: 0 68px 0 38px;
+  font-size: 15px;
+}

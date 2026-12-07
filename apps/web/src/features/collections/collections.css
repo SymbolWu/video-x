@@ -635,3 +635,10 @@
   color: #f4f5f8;
   font-weight: 500;
 }
+
+.vx-collector-tools .vx-search {
+  height: 36px;
+  border-color: #ffffff1f;
+  border-radius: 9px;
+  background: rgb(0 0 0 / 18%);
+}
