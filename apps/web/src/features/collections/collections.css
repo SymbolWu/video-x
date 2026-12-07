@@ -291,6 +291,9 @@
 .vx-design .vx-collection-heading {
   margin-bottom: 16px;
 }
+.vx-design .vx-collection-heading .vx-page-header-title h1 {
+  font-size: 25px;
+}
 .vx-design .vx-collection-new {
   margin-left: auto;
   display: inline-flex;
@@ -617,13 +620,14 @@
   gap: 8px;
 }
 .vx-collection-bar .vx-choice-chip {
-  min-height: 30px;
+  min-height: 28px;
   padding: 0 12px;
+  border-radius: 7px;
   border-color: transparent;
   background: transparent;
   color: var(--vx-muted);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 500;
 }
 .vx-collection-bar .vx-choice-chip:hover:not(:disabled) {
   background: rgb(255 255 255 / 5%);
@@ -631,7 +635,7 @@
 }
 .vx-collection-bar .vx-choice-chip[aria-pressed="true"] {
   border-color: #ffffff24;
-  background: #ffffff10;
+  background: #ffffff14;
   color: #f4f5f8;
   font-weight: 500;
 }

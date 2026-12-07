@@ -1414,6 +1414,18 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   await p.getByRole("button", { name: "取消" }).click();
   await nav.getByRole("button", { name: "收藏" }).click();
   await p.getByRole("button", { name: "新建收藏夹" }).waitFor();
+  const folderScope = p.getByRole("button", { name: /收藏夹 ·/ });
+  const scopeStyle = await folderScope.evaluate((button) => {
+    const style = getComputedStyle(button);
+    return {
+      height: button.getBoundingClientRect().height,
+      radius: style.borderRadius,
+      weight: style.fontWeight,
+    };
+  });
+  assert.equal(scopeStyle.height, 28);
+  assert.equal(scopeStyle.radius, "7px");
+  assert.equal(scopeStyle.weight, "500");
   assert.equal(
     await p
       .getByRole("button", { name: "查看" + film.title, exact: true })
