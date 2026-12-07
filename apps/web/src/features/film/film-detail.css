@@ -399,6 +399,12 @@
   font-weight: 600;
   line-height: 15px;
 }
+.detail-editions .vx-badge {
+  min-height: 23px;
+  margin-top: 8px;
+  padding: 3px 8px;
+  font-size: 10px;
+}
 .detail-edition-rows {
   display: grid;
   gap: 6px;
