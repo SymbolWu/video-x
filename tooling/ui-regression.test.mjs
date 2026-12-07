@@ -2049,7 +2049,9 @@ test("桌面我的下悬面板切换主题并链接到同环境管理端", async
 });
 
 test("观看端下悬排序需要确认，播放列表可加入和移除", async (t) => {
-  const p = await openPage(t, "/#/library");
+  const p = await openPage(t, "/#/library", {
+    viewport: { width: 1440, height: 900 },
+  });
   await p.getByRole("heading", { name: "片库", exact: true }).waitFor();
   assert.equal(
     await p
@@ -2058,6 +2060,38 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
     "true",
   );
   assert.equal(await p.getByRole("tablist").locator("small").count(), 0);
+
+  const category = p.getByRole("button", { name: "全部", exact: true });
+  const categoryMetrics = await category.evaluate((button) => {
+    const style = getComputedStyle(button);
+    return {
+      height: button.getBoundingClientRect().height,
+      padding: style.padding,
+      weight: style.fontWeight,
+      pressed: button.getAttribute("aria-pressed"),
+      background: style.backgroundColor,
+    };
+  });
+  assert.equal(categoryMetrics.height, 26);
+  assert.equal(categoryMetrics.padding, "0px 12px");
+  assert.equal(categoryMetrics.weight, "400");
+  assert.equal(categoryMetrics.pressed, "true");
+  assert.match(categoryMetrics.background, /0\.12/);
+  const cardMetrics = await p
+    .locator(".vx-film:has(button.vx-title)")
+    .first()
+    .evaluate((card) => {
+      const title = card.querySelector("button.vx-title");
+      const titleStyle = getComputedStyle(title);
+      return {
+        titleFont: titleStyle.fontSize,
+        titleLineHeight: titleStyle.lineHeight,
+        titleMarginTop: titleStyle.marginTop,
+      };
+    });
+  assert.equal(cardMetrics.titleFont, "12.5px");
+  assert.equal(cardMetrics.titleLineHeight, "16.875px");
+  assert.equal(cardMetrics.titleMarginTop, "9px");
 
   const filterButton = p.getByRole("button", { name: "筛选", exact: true });
   await filterButton.click();

@@ -24,10 +24,13 @@
   gap: 5px;
   align-items: center;
 }
+.vx-toolbar .vx-btn {
+  color: #b0b0ba;
+}
 .vx-toolbar .vx-btn.is-active,
 .vx-toolbar .vx-btn[aria-expanded="true"] {
   background: var(--accent-soft);
-  color: var(--muted);
+  color: #b0b0ba;
 }
 .vx-film-grid {
   display: grid;
@@ -1019,8 +1022,8 @@
 
 /* Viewer category row keeps the original neutral active pill. */
 .vx-category-bar .vx-choice-chip {
-  min-height: 28px;
-  padding: 0 11px;
+  min-height: 26px;
+  padding: 0 12px;
   border-color: transparent;
   background: transparent;
   color: var(--vx-muted);
@@ -1032,10 +1035,10 @@
   color: var(--text);
 }
 .vx-category-bar .vx-choice-chip[aria-pressed="true"] {
-  border-color: #ffffff1a;
-  background: #ffffff0a;
-  color: #f4f5f8;
-  font-weight: 500;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 400;
 }
 
 .vx-toolbar .vx-result-count {
@@ -1097,6 +1100,11 @@
   min-height: 26px;
   padding: 0 11px;
   border-radius: 999px;
+}
+.vx-anchored-popover.vx-filter-popover
+  .vx-filter-content
+  .vx-choice-chip[aria-pressed="true"] {
+  font-weight: 400;
 }
 .vx-anchored-popover.vx-filter-popover
   .vx-filter-content

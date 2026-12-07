@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Badge, Button, IconButton } from "@video-x/ui";
+import { Badge, IconButton } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 type Film = Schemas["Media"];
@@ -50,11 +50,11 @@ export function FilmCard({
             />
           ) : null}
           {m.durationMs != null && (
-            <Badge className="vx-runtime">
+            <span className="vx-runtime">
               {m.durationMs < 60000
                 ? Math.floor(m.durationMs / 1000) + " 秒"
                 : Math.round(m.durationMs / 60000) + " 分钟"}
-            </Badge>
+            </span>
           )}
         </button>
         <IconButton
@@ -82,9 +82,9 @@ export function FilmCard({
           />
         </div>
       </div>
-      <Button variant="ghost" className="vx-title" onClick={onOpen}>
+      <button type="button" className="vx-title" onClick={onOpen}>
         {m.title}
-      </Button>
+      </button>
       <div className="vx-film-meta">
         <span className="vx-meta-line">
           {[m.releaseYear, m.categoryName, m.watchedAt ? "已看" : null]
