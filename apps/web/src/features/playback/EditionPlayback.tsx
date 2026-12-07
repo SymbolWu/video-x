@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Badge, RadioCard, SectionHeader, Select } from "@video-x/ui";
+import { Badge, RadioCard, Select } from "@video-x/ui";
 import type { QueueActions } from "./QueueList";
 import { Playback } from "./Playback";
 
@@ -73,7 +73,7 @@ export function EditionPlayback({
             : undefined
         }
       >
-        <SectionHeader title="播放版本" />
+        <h3>播放版本</h3>
         <div className="detail-edition-rows">
           {versions.map((item) => (
             <RadioCard
