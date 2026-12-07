@@ -1192,3 +1192,18 @@
 .vx-design .vx-page-header-title h1 {
   font-size: 22px;
 }
+
+.discover-layout .vx-section-header-action .vx-btn {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #9aa2b1;
+  font-size: 11px;
+  font-weight: 400;
+}
+.discover-layout .vx-section-header-action .vx-btn:hover:not(:disabled) {
+  background: transparent;
+  color: #f4f5f8;
+}
