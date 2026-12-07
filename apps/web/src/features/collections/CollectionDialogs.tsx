@@ -169,7 +169,11 @@ export function CollectionDialogs({
             </>
           );
           return desktop ? (
-            <Modal className="viewer-overlay" title="加入收藏夹" close={close}>
+            <Modal
+              className="viewer-overlay viewer-folder-picker"
+              title="加入收藏夹"
+              close={close}
+            >
               <div className="viewer-overlay-body">{body}</div>
               <footer className="vx-collector-foot">{footer}</footer>
             </Modal>

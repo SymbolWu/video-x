@@ -3,7 +3,6 @@ import {
   Button,
   ChoiceChipGroup,
   SegmentedControl,
-  Select,
   Sheet,
 } from "@video-x/ui";
 import { defaultFilters, type Filters } from "./filterModel";
@@ -62,10 +61,10 @@ export function BrowseFilters({
   };
   const footer = (
     <>
-      <Button variant="ghost" onClick={reset}>
+      <Button size="sm" variant="ghost" onClick={reset}>
         重置
       </Button>
-      <Button variant="primary" onClick={apply}>
+      <Button size="sm" variant="primary" onClick={apply}>
         {sorting
           ? "确认"
           : entity === "影片"
@@ -117,18 +116,18 @@ export function BrowseFilters({
             </>
           )}
           <h3>发行年份</h3>
-          <Select
-            label="发行年份"
+          <select
+            aria-label="发行年份"
             value={draft.year}
-            onValueChange={(year) => setDraft({ ...draft, year })}
-            options={[
-              { value: "全部", label: "全部年份" },
-              ...releaseYears.map((year) => ({
-                value: year,
-                label: year,
-              })),
-            ]}
-          />
+            onChange={(event) =>
+              setDraft({ ...draft, year: event.target.value })
+            }
+          >
+            <option value="全部">全部年份</option>
+            {releaseYears.map((year) => (
+              <option key={year}>{year}</option>
+            ))}
+          </select>
           <h3>我的评分</h3>
           {picks("rating", "我的评分", [
             "全部",
