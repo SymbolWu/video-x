@@ -2058,6 +2058,43 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
     "true",
   );
   assert.equal(await p.getByRole("tablist").locator("small").count(), 0);
+
+  const filterButton = p.getByRole("button", { name: "筛选", exact: true });
+  await filterButton.click();
+  const filterPanel = p.getByRole("dialog", { name: "筛选影片" });
+  await filterPanel.waitFor();
+  const filterMetrics = await filterPanel.evaluate((dialog) => {
+    const content = dialog.querySelector(".vx-filter-content");
+    const chip = dialog.querySelector(".vx-choice-chip");
+    const contentStyle = getComputedStyle(content);
+    const chipStyle = getComputedStyle(chip);
+    return {
+      padding: contentStyle.padding,
+      chipRadius: chipStyle.borderRadius,
+      chipHeight: chipStyle.minHeight,
+      panelWidth: dialog.getBoundingClientRect().width,
+      panelBackground: getComputedStyle(dialog).backgroundColor,
+    };
+  });
+  assert.equal(filterMetrics.padding, "4px 22px 18px");
+  assert.equal(filterMetrics.chipRadius, "999px");
+  assert.equal(filterMetrics.chipHeight, "26px");
+  assert.equal(Math.round(filterMetrics.panelWidth), 330);
+  assert.equal(filterMetrics.panelBackground, "rgba(18, 22, 30, 0.82)");
+  const triggerMetrics = await filterButton.evaluate((trigger) => {
+    const style = getComputedStyle(trigger);
+    return {
+      padding: style.padding,
+      weight: style.fontWeight,
+      width: trigger.getBoundingClientRect().width,
+    };
+  });
+  assert.equal(triggerMetrics.padding, "0px 9px");
+  assert.equal(triggerMetrics.weight, "400");
+  assert.equal(Math.round(triggerMetrics.width), 65);
+  await p.keyboard.press("Escape");
+  await filterPanel.waitFor({ state: "hidden" });
+
   const sort = p.getByRole("button", { name: /添加时间/ });
   await sort.click();
   const panel = p.getByRole("dialog", { name: "排序方式" });
