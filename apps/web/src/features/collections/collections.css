@@ -582,13 +582,14 @@
 }
 
 /* New folder dialog: production uses a full-width create action and a compact form. */
-.dialog.viewer-create-folder {
+.dialog.viewer-create-folder,
+.dialog:has(.vx-create-folder) {
   width: min(480px, 100%);
   padding: 0;
   border-radius: 16px;
-  border-color: rgb(255 255 255 / 16%);
-  background: rgb(20 23 30 / 58%);
-  backdrop-filter: blur(26px) saturate(140%);
+  border-color: rgb(255 255 255 / 16%) !important;
+  background: rgb(20 23 30 / 58%) !important;
+  backdrop-filter: blur(26px) saturate(140%) !important;
   font-size: 14px;
 }
 .dialog.viewer-create-folder > header {
