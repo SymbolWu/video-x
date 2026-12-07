@@ -109,7 +109,9 @@ export function Experience({
   const [collectionTab, setCollectionTab] = useState<"folders" | "likes">(
     "folders",
   );
-  const [seriesView, setSeriesView] = useState<"poster" | "backdrop">("poster");
+  const [seriesView, setSeriesView] = useState<"poster" | "backdrop">(
+    "backdrop",
+  );
   const [filterAnchor, setFilterAnchor] = useState<DOMRect>();
   const collectionsHome = nav === "收藏" && !scope;
   const filmList = scope?.kind ?? nav;

@@ -619,7 +619,7 @@
   min-width: 0;
 }
 .vx-design .vx-person-portrait {
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 1;
   overflow: hidden;
   border-radius: 12px;
   background: var(--raised);
