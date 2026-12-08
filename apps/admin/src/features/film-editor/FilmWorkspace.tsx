@@ -17,6 +17,7 @@ import {
 import type { Schemas } from "@video-x/sdk-ts";
 import { StudioIcon } from "../../shared/StudioIcon";
 import "./film-workspace.css";
+import "./film-workspace-v2.css";
 
 export type Fields = Schemas["ImportFields"];
 export type Tab =
@@ -104,6 +105,7 @@ export function Frame({
   error,
   issue,
   locked,
+  variant,
   children,
 }: {
   tabs: Tab[];
@@ -123,6 +125,7 @@ export function Frame({
   error: unknown;
   issue?: FieldIssue | null;
   locked?: boolean;
+  variant?: "v2";
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -166,6 +169,95 @@ export function Frame({
     label: t,
     icon: <StudioIcon name={sectionIcons[t]} />,
   }));
+  if (variant === "v2") {
+    return (
+      <section className="film-editor film-editor-v2">
+        <div className="v2-workbench">
+          <aside className="v2-rail">
+            <SectionNav
+              items={navItems}
+              active={sectionId(active)}
+              disabled={locked}
+              onSelect={(id) => {
+                const next = tabs.find(
+                  (candidate) => sectionId(candidate) === id,
+                );
+                if (next && !locked) navigate(next);
+              }}
+            />
+            {aside && <div className="v2-rail-summary">{aside}</div>}
+          </aside>
+          <div className="v2-main">
+            <header className="editor-heading v2-heading">
+              <IconButton
+                className="editor-back"
+                size="sm"
+                label={"← " + backLabel}
+                icon={<StudioIcon name="chevronLeft" />}
+                onClick={back}
+                disabled={locked}
+              />
+              {poster && (
+                <span className="editor-head-art" aria-hidden="true">
+                  <img
+                    src={"/api/art/" + poster}
+                    alt=""
+                    onError={(event) => {
+                      event.currentTarget.parentElement!.hidden = true;
+                    }}
+                  />
+                </span>
+              )}
+              <div className="editor-identity">
+                <h1 title={title}>{title}</h1>
+                {(identifier || metaDetail) && (
+                  <p>
+                    {identifier && <code>{identifier}</code>}
+                    {identifier && metaDetail && (
+                      <span className="editor-meta-sep" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    {metaDetail && <span>{metaDetail}</span>}
+                  </p>
+                )}
+              </div>
+              <Badge
+                className="editor-kind"
+                tone={published ? "success" : "neutral"}
+                dot={published}
+              >
+                {meta}
+              </Badge>
+            </header>
+            <ErrorNotice error={error} />
+            <div className="v2-sections" inert={locked} ref={panel}>
+              {children}
+            </div>
+          </div>
+        </div>
+        <footer className="v2-save">
+          <div className="v2-save-inner">
+            <span className="editor-save-status" role="status">
+              <Badge
+                tone={
+                  status.tone === "positive"
+                    ? "success"
+                    : status.tone === "attention"
+                      ? "warning"
+                      : "neutral"
+                }
+                dot={Boolean(status.tone)}
+              >
+                {status.text}
+              </Badge>
+            </span>
+            <div className="editor-actions">{actions}</div>
+          </div>
+        </footer>
+      </section>
+    );
+  }
   return (
     <section className="film-editor">
       <header className="editor-heading">

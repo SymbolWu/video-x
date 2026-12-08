@@ -290,7 +290,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   assert.ok(icon.width <= 24 && icon.height <= 24);
   const nav = p.getByRole("navigation", { name: "管理导航" });
   const rail = await nav.boundingBox();
-  await nav.getByRole("link", { name: "影片资料库" }).click();
+  await nav.getByRole("link", { name: "影片资料库", exact: true }).click();
   const card = p.getByRole("button", { name: "编辑资料：" + film.title });
   await card.waitFor();
   const next = await nav.boundingBox();
@@ -661,7 +661,7 @@ test("管理菜单按任务分组，新增演员按钮在静止与悬浮时都�
     })),
   );
   assert.deepEqual(groups, [
-    { name: "工作区", routes: ["#ingest", "#media"] },
+    { name: "工作区", routes: ["#ingest", "#media", "#media-v2"] },
     {
       name: "资料维护",
       routes: [
@@ -1535,6 +1535,23 @@ test("系统状态分开显示录入工作区、图片仓库与已登记的影�
   assert.ok(await disks.getByText("暂无可信的容量读数").isVisible());
   assert.ok(await disks.getByText("离线或缺少标识").isVisible());
   assert.equal(await page.getByText(/126 TB/).count(), 0);
+});
+
+test("影片资料库 v2 从左侧列表打开详情并复用现有编辑逻辑", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/manage/media", pageOf([film]));
+  const page = await openPage(t, "/manage/#media-v2", { fixtures });
+  const list = page.getByRole("complementary", {
+    name: "影片资料库 v2 列表",
+  });
+  const entry = list.getByRole("button", { name: /双版本测试片/ });
+  await entry.click();
+  await page.getByRole("heading", { name: /双版本测试片/, level: 1 }).waitFor();
+  assert.equal(await entry.getAttribute("aria-current"), "true");
+  assert.ok(await page.getByText("资料概况").isVisible());
+  assert.ok(
+    await page.getByText("基本资料", { exact: true }).first().isVisible(),
+  );
 });
 
 test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修改", async (t) => {

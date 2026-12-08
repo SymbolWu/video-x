@@ -1,0 +1,136 @@
+.film-editor-v2 {
+  min-width: 0;
+}
+
+.film-editor-v2 .v2-workbench {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+
+.film-editor-v2 .v2-rail {
+  position: sticky;
+  top: 58px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.film-editor-v2 .v2-rail .vx-section-nav {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 5px;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.film-editor-v2 .v2-rail .vx-section-nav button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.film-editor-v2 .v2-rail .vx-section-nav button[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.film-editor-v2 .v2-rail .vx-section-nav-indicator {
+  display: none;
+}
+
+.film-editor-v2 .v2-rail .aside-card {
+  border-radius: 12px;
+}
+
+.film-editor-v2 .v2-main {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.film-editor-v2 .v2-heading {
+  margin: 0;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.film-editor-v2 .v2-sections {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.film-editor-v2 .v2-sections > .editor-section {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.film-editor-v2 .v2-sections > .editor-section:last-child {
+  border-bottom: 0;
+}
+
+.film-editor-v2 .v2-sections .editor-section {
+  scroll-margin-top: 72px;
+}
+
+.film-editor-v2 .v2-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 18px -2px -86px;
+  padding: 8px 0 14px;
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+
+.film-editor-v2 .v2-save-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+}
+
+@media (max-width: 980px) {
+  .film-editor-v2 .v2-workbench {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .film-editor-v2 .v2-rail {
+    position: static;
+  }
+
+  .film-editor-v2 .v2-rail .vx-section-nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .film-editor-v2 .v2-rail .vx-section-nav button {
+    width: auto;
+    flex: none;
+  }
+
+  .film-editor-v2 .v2-rail-summary {
+    display: none;
+  }
+}

@@ -57,11 +57,13 @@ export function PublishedWorkspace({
   categories,
   back,
   navigation,
+  variant,
 }: {
   id: string;
   categories: Schemas["Category"][];
   back: () => void;
   navigation: EditorNavigation;
+  variant?: "v2";
 }) {
   const result = useQuery({
     queryKey: ["editor", id],
@@ -98,6 +100,7 @@ export function PublishedWorkspace({
       categories={categories}
       back={back}
       navigation={navigation}
+      variant={variant}
     />
   );
 }
@@ -107,11 +110,13 @@ function Editor({
   categories,
   back,
   navigation,
+  variant,
 }: {
   m: Media;
   categories: Schemas["Category"][];
   back: () => void;
   navigation: EditorNavigation;
+  variant?: "v2";
 }) {
   const cache = useQueryClient();
   const [base, setBase] = useState(m);
@@ -328,6 +333,7 @@ function Editor({
       error={error}
       issue={issue}
       locked={locked}
+      variant={variant}
       actions={
         <Button
           variant="primary"
