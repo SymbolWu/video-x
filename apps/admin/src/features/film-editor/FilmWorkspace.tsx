@@ -213,82 +213,84 @@ export function Frame({
   if (variant === "v2") {
     return (
       <section className="film-editor film-editor-v2">
-        <header className="v2-command">
-          <IconButton
-            className="editor-back"
-            size="sm"
-            label={"← " + backLabel}
-            icon={<StudioIcon name="chevronLeft" />}
-            onClick={back}
-            disabled={locked}
-          />
-          {poster && (
-            <span className="editor-head-art" aria-hidden="true">
-              <img
-                src={"/api/art/" + poster}
-                alt=""
-                onError={(event) => {
-                  event.currentTarget.parentElement!.hidden = true;
-                }}
-              />
-            </span>
-          )}
-          <div className="v2-identity">
-            <h1 title={title}>{title}</h1>
-            {(identifier || metaDetail) && (
-              <p>
-                {identifier && <code>{identifier}</code>}
-                {identifier && metaDetail && (
-                  <span className="editor-meta-sep" aria-hidden="true">
-                    ·
-                  </span>
-                )}
-                {metaDetail && <span>{metaDetail}</span>}
-              </p>
+        <div className="v2-masthead">
+          <header className="v2-command">
+            <IconButton
+              className="editor-back"
+              size="sm"
+              label={"← " + backLabel}
+              icon={<StudioIcon name="chevronLeft" />}
+              onClick={back}
+              disabled={locked}
+            />
+            {poster && (
+              <span className="editor-head-art" aria-hidden="true">
+                <img
+                  src={"/api/art/" + poster}
+                  alt=""
+                  onError={(event) => {
+                    event.currentTarget.parentElement!.hidden = true;
+                  }}
+                />
+              </span>
             )}
-          </div>
-          <Badge
-            className="editor-kind"
-            tone={published ? "success" : "neutral"}
-            dot={published}
-          >
-            {meta}
-          </Badge>
-          <span className="v2-command-status">
+            <div className="v2-identity">
+              <h1 title={title}>{title}</h1>
+              {(identifier || metaDetail) && (
+                <p>
+                  {identifier && <code>{identifier}</code>}
+                  {identifier && metaDetail && (
+                    <span className="editor-meta-sep" aria-hidden="true">
+                      ·
+                    </span>
+                  )}
+                  {metaDetail && <span>{metaDetail}</span>}
+                </p>
+              )}
+            </div>
             <Badge
-              tone={
-                status.tone === "positive"
-                  ? "success"
-                  : status.tone === "attention"
-                    ? "warning"
-                    : "neutral"
-              }
-              dot={Boolean(status.tone)}
+              className="editor-kind"
+              tone={published ? "success" : "neutral"}
+              dot={published}
             >
-              {status.text}
+              {meta}
             </Badge>
-          </span>
-          <div className="v2-command-actions">{actions}</div>
-        </header>
-        <div className="v2-tabs">
-          <Tabs
-            value={sectionId(active)}
-            onValueChange={(id) => {
-              const next = tabs.find(
-                (candidate) => sectionId(candidate) === id,
-              );
-              if (next && !locked) navigate(next);
-            }}
-          >
-            <TabsList label="影片编辑分区">
-              {tabs.map((t) => (
-                <TabsTrigger key={t} value={sectionId(t)}>
-                  <StudioIcon name={sectionIcons[t]} />
-                  <span>{t}</span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+            <span className="v2-command-status">
+              <Badge
+                tone={
+                  status.tone === "positive"
+                    ? "success"
+                    : status.tone === "attention"
+                      ? "warning"
+                      : "neutral"
+                }
+                dot={Boolean(status.tone)}
+              >
+                {status.text}
+              </Badge>
+            </span>
+            <div className="v2-command-actions">{actions}</div>
+          </header>
+          <div className="v2-tabs">
+            <Tabs
+              value={sectionId(active)}
+              onValueChange={(id) => {
+                const next = tabs.find(
+                  (candidate) => sectionId(candidate) === id,
+                );
+                if (next && !locked) navigate(next);
+              }}
+            >
+              <TabsList label="影片编辑分区">
+                {tabs.map((t) => (
+                  <TabsTrigger key={t} value={sectionId(t)}>
+                    <StudioIcon name={sectionIcons[t]} />
+                    <span>{t}</span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
         </div>
         <div className="v2-body">
           <EditorFocusContext.Provider value={active}>
