@@ -20,6 +20,7 @@ import {
   type Tab,
 } from "./FilmWorkspace";
 import { PublishedFiles } from "./PublishedFiles";
+import { FilmPreview } from "./FilmPreview";
 import { useEditionPublication } from "./useEditionPublication";
 
 type Media = Schemas["MediaDetail"];
@@ -334,6 +335,20 @@ function Editor({
       issue={issue}
       locked={locked}
       variant={variant}
+      preview={
+        <FilmPreview
+          title={d.title || m.title}
+          identifier={d.identifier}
+          summary={d.summary}
+          poster={d.posterId}
+          backdrop={d.backdropId}
+          year={d.releaseYear}
+          category={categoryName}
+          tagCount={(d.tagIds ?? []).length}
+          facts={facts}
+          published
+        />
+      }
       actions={
         <Button
           variant="primary"
@@ -350,11 +365,12 @@ function Editor({
         categories={categories}
         initialItems={initialItems}
         legacyYear={base.releaseDate ? null : base.releaseYear}
+        variant={variant}
         issue={issue}
         onUploading={setUploading}
       />
       {group && (
-        <Section tab="分集">
+        <Section variant={variant} tab="分集">
           <EpisodeList
             episodes={base.episodes ?? []}
             ids={episodeIds}
@@ -371,7 +387,7 @@ function Editor({
         </Section>
       )}
       {!group && (
-        <Section tab="版本与文件">
+        <Section variant={variant} tab="版本与文件">
           {publication?.state === "running" && (
             <div className="editor-notice" role="status">
               {publication.replacement

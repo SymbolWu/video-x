@@ -30,6 +30,7 @@ export function CommonFields({
   categories,
   initialItems,
   legacyYear,
+  variant,
   issue,
   onUploading,
 }: {
@@ -38,6 +39,7 @@ export function CommonFields({
   categories: Schemas["Category"][];
   initialItems: Record<string, RelationItem>;
   legacyYear?: number | null;
+  variant?: "v2";
   issue?: FieldIssue | null;
   onUploading: (uploading: boolean) => void;
 }) {
@@ -89,7 +91,7 @@ export function CommonFields({
   const titleError = issue?.field === "title" ? issue.message : undefined;
   return (
     <>
-      <Section tab="基本资料">
+      <Section variant={variant} tab="基本资料">
         <div className="editor-form editor-form-grid">
           <Field
             className="editor-span-3"
@@ -181,7 +183,7 @@ export function CommonFields({
         </div>
       </Section>
 
-      <Section tab="封面">
+      <Section variant={variant} tab="封面">
         <FilmArtwork
           mode="封面"
           d={d}
@@ -190,7 +192,7 @@ export function CommonFields({
         />
       </Section>
 
-      <Section tab="剧照">
+      <Section variant={variant} tab="剧照">
         <FilmArtwork
           mode="剧照"
           d={d}
@@ -199,14 +201,14 @@ export function CommonFields({
         />
       </Section>
 
-      <Section tab="演职员">
+      <Section variant={variant} tab="演职员">
         <div className="editor-relations">
           {relation("actors")}
           {relation("directors")}
         </div>
       </Section>
 
-      <Section tab="归类与关联">
+      <Section variant={variant} tab="归类与关联">
         <div className="meta-properties">
           <div className="meta-property">
             <span className="meta-label">主分类</span>

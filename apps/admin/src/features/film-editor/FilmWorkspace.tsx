@@ -1,5 +1,7 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -11,7 +13,11 @@ import {
   Card,
   ErrorNotice,
   IconButton,
+  SectionHeader,
   SectionNav,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   validReleaseDate,
 } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
@@ -60,7 +66,18 @@ export function sectionId(tab: Tab) {
   return sectionIds[tab];
 }
 
-export function Section({ tab, children }: { tab: Tab; children: ReactNode }) {
+const EditorFocusContext = createContext<Tab | null>(null);
+
+export function Section({
+  tab,
+  variant,
+  children,
+}: {
+  tab: Tab;
+  variant?: "v2";
+  children: ReactNode;
+}) {
+  if (variant === "v2") return <V2Section tab={tab}>{children}</V2Section>;
   return (
     <Card
       className="editor-section"
@@ -75,6 +92,28 @@ export function Section({ tab, children }: { tab: Tab; children: ReactNode }) {
     >
       {children}
     </Card>
+  );
+}
+
+function V2Section({ tab, children }: { tab: Tab; children: ReactNode }) {
+  const focused = useContext(EditorFocusContext);
+  return (
+    <section
+      className="v2-section"
+      id={sectionId(tab)}
+      aria-label={tab}
+      data-active={focused === tab || undefined}
+    >
+      <SectionHeader
+        title={
+          <>
+            <StudioIcon name={sectionIcons[tab]} />
+            <span>{tab}</span>
+          </>
+        }
+      />
+      <div className="v2-section-body">{children}</div>
+    </section>
   );
 }
 export type FieldIssue = { field: "title" | "releaseDate"; message: string };
@@ -106,6 +145,7 @@ export function Frame({
   issue,
   locked,
   variant,
+  preview,
   children,
 }: {
   tabs: Tab[];
@@ -126,6 +166,7 @@ export function Frame({
   issue?: FieldIssue | null;
   locked?: boolean;
   variant?: "v2";
+  preview?: ReactNode;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -172,89 +213,96 @@ export function Frame({
   if (variant === "v2") {
     return (
       <section className="film-editor film-editor-v2">
-        <div className="v2-workbench">
-          <aside className="v2-rail">
-            <SectionNav
-              items={navItems}
-              active={sectionId(active)}
-              disabled={locked}
-              onSelect={(id) => {
-                const next = tabs.find(
-                  (candidate) => sectionId(candidate) === id,
-                );
-                if (next && !locked) navigate(next);
-              }}
-            />
-            {aside && <div className="v2-rail-summary">{aside}</div>}
-          </aside>
-          <div className="v2-main">
-            <header className="editor-heading v2-heading">
-              <IconButton
-                className="editor-back"
-                size="sm"
-                label={"← " + backLabel}
-                icon={<StudioIcon name="chevronLeft" />}
-                onClick={back}
-                disabled={locked}
+        <header className="v2-command">
+          <IconButton
+            className="editor-back"
+            size="sm"
+            label={"← " + backLabel}
+            icon={<StudioIcon name="chevronLeft" />}
+            onClick={back}
+            disabled={locked}
+          />
+          {poster && (
+            <span className="editor-head-art" aria-hidden="true">
+              <img
+                src={"/api/art/" + poster}
+                alt=""
+                onError={(event) => {
+                  event.currentTarget.parentElement!.hidden = true;
+                }}
               />
-              {poster && (
-                <span className="editor-head-art" aria-hidden="true">
-                  <img
-                    src={"/api/art/" + poster}
-                    alt=""
-                    onError={(event) => {
-                      event.currentTarget.parentElement!.hidden = true;
-                    }}
-                  />
-                </span>
-              )}
-              <div className="editor-identity">
-                <h1 title={title}>{title}</h1>
-                {(identifier || metaDetail) && (
-                  <p>
-                    {identifier && <code>{identifier}</code>}
-                    {identifier && metaDetail && (
-                      <span className="editor-meta-sep" aria-hidden="true">
-                        ·
-                      </span>
-                    )}
-                    {metaDetail && <span>{metaDetail}</span>}
-                  </p>
-                )}
-              </div>
-              <Badge
-                className="editor-kind"
-                tone={published ? "success" : "neutral"}
-                dot={published}
-              >
-                {meta}
-              </Badge>
-            </header>
-            <ErrorNotice error={error} />
-            <div className="v2-sections" inert={locked} ref={panel}>
-              {children}
-            </div>
-          </div>
-        </div>
-        <footer className="v2-save">
-          <div className="v2-save-inner">
-            <span className="editor-save-status" role="status">
-              <Badge
-                tone={
-                  status.tone === "positive"
-                    ? "success"
-                    : status.tone === "attention"
-                      ? "warning"
-                      : "neutral"
-                }
-                dot={Boolean(status.tone)}
-              >
-                {status.text}
-              </Badge>
             </span>
-            <div className="editor-actions">{actions}</div>
+          )}
+          <div className="v2-identity">
+            <h1 title={title}>{title}</h1>
+            {(identifier || metaDetail) && (
+              <p>
+                {identifier && <code>{identifier}</code>}
+                {identifier && metaDetail && (
+                  <span className="editor-meta-sep" aria-hidden="true">
+                    ·
+                  </span>
+                )}
+                {metaDetail && <span>{metaDetail}</span>}
+              </p>
+            )}
           </div>
-        </footer>
+          <Badge
+            className="editor-kind"
+            tone={published ? "success" : "neutral"}
+            dot={published}
+          >
+            {meta}
+          </Badge>
+          <span className="v2-command-status">
+            <Badge
+              tone={
+                status.tone === "positive"
+                  ? "success"
+                  : status.tone === "attention"
+                    ? "warning"
+                    : "neutral"
+              }
+              dot={Boolean(status.tone)}
+            >
+              {status.text}
+            </Badge>
+          </span>
+          <div className="v2-command-actions">{actions}</div>
+        </header>
+        <div className="v2-tabs">
+          <Tabs
+            value={sectionId(active)}
+            onValueChange={(id) => {
+              const next = tabs.find(
+                (candidate) => sectionId(candidate) === id,
+              );
+              if (next && !locked) navigate(next);
+            }}
+          >
+            <TabsList label="影片编辑分区">
+              {tabs.map((t) => (
+                <TabsTrigger key={t} value={sectionId(t)}>
+                  <StudioIcon name={sectionIcons[t]} />
+                  <span>{t}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
+        <div className="v2-body">
+          <EditorFocusContext.Provider value={active}>
+            <main className="v2-form" ref={panel} inert={locked}>
+              <ErrorNotice error={error} />
+              {children}
+            </main>
+          </EditorFocusContext.Provider>
+          {preview && (
+            <aside className="v2-preview" aria-label="观看端预览">
+              {preview}
+            </aside>
+          )}
+        </div>
       </section>
     );
   }

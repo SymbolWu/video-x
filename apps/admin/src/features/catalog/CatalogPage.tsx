@@ -13,7 +13,7 @@ import { StudioIcon } from "../../shared/StudioIcon";
 import { StudioCard } from "../../shared/StudioCard";
 import { EntityEditor } from "./EntityEditor";
 import { labels } from "../../app/AdminShell";
-import { openFilm } from "../../app/AdminRoute";
+import { openFilm, openFilmV2 } from "../../app/AdminRoute";
 import "./catalog-table.css";
 import "./record-catalog.css";
 type CatalogKind = "media" | "people" | "franchises" | "categories";
@@ -26,10 +26,12 @@ export function CatalogPage({
   kind,
   detailId,
   categories,
+  v2,
 }: {
   kind: CatalogKind;
   detailId: string;
   categories: Schemas["Category"][];
+  v2?: boolean;
 }) {
   const client = useQueryClient();
   const saved = useRef(
@@ -109,7 +111,8 @@ export function CatalogPage({
       { ...history.state, filmOrigin: { id, scroll: window.scrollY } },
       "",
     );
-    openFilm(id);
+    if (v2) openFilmV2(id);
+    else openFilm(id);
   }
   const params = {
     q: q || undefined,

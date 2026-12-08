@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { ErrorNotice } from "@video-x/ui";
 import { PublishedWorkspace } from "../features/film-editor/PublishedWorkspace";
-import { LibraryV2 } from "../features/library-v2/LibraryV2";
 import { AdminShell } from "./AdminShell";
 import {
   openEpisode,
@@ -79,7 +78,13 @@ export function Admin({ logout }: { logout: () => Promise<void> }) {
             }}
           />
         ) : (
-          <LibraryV2 />
+          <CatalogPage
+            key="media-v2"
+            kind="media"
+            detailId=""
+            categories={options}
+            v2
+          />
         );
       case "media":
         return filmId ? (

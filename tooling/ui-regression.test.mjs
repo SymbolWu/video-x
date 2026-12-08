@@ -1537,18 +1537,20 @@ test("系统状态分开显示录入工作区、图片仓库与已登记的影�
   assert.equal(await page.getByText(/126 TB/).count(), 0);
 });
 
-test("影片资料库 v2 用独立列表页进入详情并复用现有编辑逻辑", async (t) => {
+test("影片资料库 v2 复用 v1 列表进入新的聚焦详情页", async (t) => {
   const fixtures = new Map(responses);
   fixtures.set("/api/manage/media", pageOf([film]));
   const page = await openPage(t, "/manage/#media-v2", { fixtures });
-  const entry = page.getByRole("button", { name: /双版本测试片/ });
+  const entry = page.getByRole("button", {
+    name: "编辑资料：" + film.title,
+  });
   await entry.click();
-  await page.getByRole("heading", { name: /双版本测试片/, level: 1 }).waitFor();
+  await page.getByRole("heading", { name: film.title, level: 1 }).waitFor();
   assert.ok(page.url().endsWith("#media-v2/" + film.id));
-  assert.ok(await page.getByText("资料概况").isVisible());
-  assert.ok(
-    await page.getByText("基本资料", { exact: true }).first().isVisible(),
-  );
+  assert.ok(await page.getByText("观看端预览").isVisible());
+  assert.ok(await page.getByRole("tab", { name: "基本资料" }).isVisible());
+  await page.getByRole("tab", { name: "封面" }).click();
+  await page.getByText("竖版海报").waitFor();
 });
 
 test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修改", async (t) => {
