@@ -1,12 +1,18 @@
 import path from "node:path";
 import { Database, AppError, sql } from "../../platform/db.js";
-import { rootMarker, openVideo, probeVideo, videoPaths } from "./files.js";
+import { rootMarker, type probeVideo, videoPaths } from "./files.js";
+import { MediaReader } from "./media-reader.js";
 
 import { activeInbox, layout, problem } from "./layout.js";
 const library = "10000000-0000-4000-8000-000000000001";
-export async function startScan(db: Database, root: string, profile: string) {
+export async function startScan(
+  db: Database,
+  root: string,
+  profile: string,
+  reader = new MediaReader(),
+) {
   if (layout(root)?.pickerOnly) throw problem("请在下载目录选择要导入的文件。");
-  const marker = await rootMarker(root);
+  const marker = await reader.read("marker", root);
   return db.transaction(async (tx) => {
     await tx.query(
       sql`INSERT INTO video_x.storage_roots(library_id,name,mount_path,expected_marker) VALUES(${library},'本地媒体目录',${root},${marker}) ON CONFLICT(library_id,mount_path) DO NOTHING`,
@@ -35,6 +41,7 @@ export async function manualFile(
   target?: { id: string; revision: number },
   expectedInbox?: string,
   inboxVolumeId?: string,
+  reader = new MediaReader(),
 ) {
   if (
     !relative ||
@@ -54,11 +61,15 @@ export async function manualFile(
     throw problem("下载目录已改变或文件位于目录之外，请重新选择。");
   const requiresMove = !!inbox && relative.startsWith(inbox.dir + "/");
   const mount = requiresMove ? inbox.mount : root;
-  const marker = await rootMarker(mount);
+  const marker = await reader.read("marker", mount);
   try {
-    const { file } = await openVideo(mount, relative);
-    await file.close();
-  } catch {
+    await reader.read("file", mount, relative, marker);
+  } catch (error) {
+    if (
+      !(error instanceof AppError) ||
+      !["MEDIA_FILE_MISSING", "MEDIA_FILE_UNREADABLE"].includes(error.code)
+    )
+      throw error;
     throw new AppError(
       400,
       "INVALID_FILE",
@@ -87,6 +98,8 @@ export async function manualFile(
     relative,
     target,
     requiresMove,
+    reader,
+    marker,
   );
   if (target) return { id: target.id };
   const [i] = await db.query(
@@ -132,143 +145,143 @@ async function catalogFile(
   relative: string,
   target?: { id: string; revision: number },
   requiresMove = false,
+  reader = new MediaReader(),
+  marker?: string,
 ) {
-  const { file, size, mtime } = await openVideo(root, relative);
-  try {
-    const reserved = async (reader: Pick<Database, "query">) =>
-      (
-        await reader.query(
-          sql`SELECT item_id FROM video_x.import_move_plans WHERE run_id IS NOT NULL AND NOT cleaned AND ((target_root=${rootId} AND target_path=${relative}) OR (source_root=${rootId} AND source_path=${relative})) LIMIT 1`,
-        )
-      ).length > 0;
-    if (await reserved(db)) {
+  const { size, mtime } = await reader.read("file", root, relative, marker);
+
+  const reserved = async (reader: Pick<Database, "query">) =>
+    (
+      await reader.query(
+        sql`SELECT item_id FROM video_x.import_move_plans WHERE run_id IS NOT NULL AND NOT cleaned AND ((target_root=${rootId} AND target_path=${relative}) OR (source_root=${rootId} AND source_path=${relative})) LIMIT 1`,
+      )
+    ).length > 0;
+  if (await reserved(db)) {
+    if (target) throw new AppError(409, "FILE_MOVING", "文件正在整理。");
+    return;
+  }
+  const [existing] = await db.query(
+    sql`SELECT id,size_bytes,mtime_ns,availability,probe_status FROM video_x.media_files WHERE root_id=${rootId} AND relative_path=${relative}`,
+  );
+  if (
+    !target &&
+    existing?.size_bytes === size &&
+    existing.mtime_ns === mtime &&
+    existing.availability === "present" &&
+    existing.probe_status === "succeeded"
+  ) {
+    if (requiresMove)
+      await db.query(
+        sql`UPDATE video_x.import_item_files SET requires_move=true WHERE file_id=${existing.id} AND NOT requires_move`,
+      );
+    await db.query(
+      sql`UPDATE video_x.media_files SET last_seen_at=now() WHERE id=${existing.id}`,
+    );
+    return;
+  }
+  const { facts } = await reader.read("probe", root, relative, marker, {
+    size,
+    mtime,
+  });
+  await db.transaction(async (tx) => {
+    await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+    if (await reserved(tx)) {
       if (target) throw new AppError(409, "FILE_MOVING", "文件正在整理。");
       return;
     }
-    const [existing] = await db.query(
-      sql`SELECT id,size_bytes,mtime_ns,availability,probe_status FROM video_x.media_files WHERE root_id=${rootId} AND relative_path=${relative}`,
+    const f = await storeProbe(
+      tx,
+      rootId,
+      relative,
+      size,
+      mtime,
+      facts ?? undefined,
     );
-    if (
-      !target &&
-      existing?.size_bytes === size &&
-      existing.mtime_ns === mtime &&
-      existing.availability === "present" &&
-      existing.probe_status === "succeeded"
-    ) {
-      if (requiresMove)
-        await db.query(
-          sql`UPDATE video_x.import_item_files SET requires_move=true WHERE file_id=${existing.id} AND NOT requires_move`,
-        );
-      await db.query(
-        sql`UPDATE video_x.media_files SET last_seen_at=now() WHERE id=${existing.id}`,
+    const [item] = await tx.query(
+      sql`SELECT i.id,i.stage,i.reviewed_revision,i.draft_revision,iab.mode FROM video_x.import_items i JOIN video_x.import_batches iab ON iab.id=i.batch_id JOIN video_x.import_item_files b ON b.item_id=i.id WHERE b.file_id=${f!.id} FOR UPDATE OF i`,
+    );
+    if (target) {
+      const [draft] = await tx.query(
+        sql`SELECT revision::int,stage FROM video_x.import_items WHERE id=${target.id} AND merged_into_id IS NULL FOR UPDATE`,
       );
-      return;
-    }
-    let facts: Awaited<ReturnType<typeof probeVideo>> | undefined;
-    try {
-      facts = await probeVideo(file, relative);
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === "ENOENT")
-        throw new AppError(503, "NO_PROBE", "服务端缺少 FFprobe。");
-    }
-    const after = await file.stat({ bigint: true });
-    if (after.size.toString() !== size || after.mtimeNs.toString() !== mtime)
-      throw new AppError(409, "FILE_CHANGED", "文件正在变化，请稍后重试。");
-    await db.transaction(async (tx) => {
-      await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
-      if (await reserved(tx)) {
-        if (target) throw new AppError(409, "FILE_MOVING", "文件正在整理。");
-        return;
-      }
-      const f = await storeProbe(tx, rootId, relative, size, mtime, facts);
-      const [item] = await tx.query(
-        sql`SELECT i.id,i.stage,i.reviewed_revision,i.draft_revision,iab.mode FROM video_x.import_items i JOIN video_x.import_batches iab ON iab.id=i.batch_id JOIN video_x.import_item_files b ON b.item_id=i.id WHERE b.file_id=${f!.id} FOR UPDATE OF i`,
-      );
-      if (target) {
-        const [draft] = await tx.query(
-          sql`SELECT revision::int,stage FROM video_x.import_items WHERE id=${target.id} AND merged_into_id IS NULL FOR UPDATE`,
+      if (
+        !draft ||
+        draft.stage === "published" ||
+        draft.revision !== target.revision
+      )
+        throw new AppError(
+          409,
+          "REVISION_CONFLICT",
+          "草稿已改变，请刷新后重试。",
         );
+      if (
+        (
+          await tx.query(
+            sql`SELECT file_id FROM video_x.import_item_files WHERE item_id=${target.id}`,
+          )
+        ).length
+      )
+        throw new AppError(409, "ALREADY_BOUND", "这条草稿已经绑定文件。");
+      if (item) {
         if (
-          !draft ||
-          draft.stage === "published" ||
-          draft.revision !== target.revision
-        )
-          throw new AppError(
-            409,
-            "REVISION_CONFLICT",
-            "草稿已改变，请刷新后重试。",
-          );
-        if (
+          item.mode !== "scan" ||
+          item.stage === "published" ||
+          Number(item.draft_revision) !== 1 ||
+          item.reviewed_revision ||
           (
             await tx.query(
-              sql`SELECT file_id FROM video_x.import_item_files WHERE item_id=${target.id}`,
+              sql`SELECT id FROM video_x.import_lookups WHERE item_id=${item.id} LIMIT 1`,
             )
           ).length
         )
-          throw new AppError(409, "ALREADY_BOUND", "这条草稿已经绑定文件。");
-        if (item) {
-          if (
-            item.mode !== "scan" ||
-            item.stage === "published" ||
-            Number(item.draft_revision) !== 1 ||
-            item.reviewed_revision ||
-            (
-              await tx.query(
-                sql`SELECT id FROM video_x.import_lookups WHERE item_id=${item.id} LIMIT 1`,
-              )
-            ).length
-          )
-            throw new AppError(
-              409,
-              "FILE_IN_USE",
-              "文件已属于其他草稿或已发布作品。",
-            );
-          await tx.query(
-            sql`UPDATE video_x.import_items SET merged_into_id=${target.id},execution_status='cancelled' WHERE id=${item.id}`,
+          throw new AppError(
+            409,
+            "FILE_IN_USE",
+            "文件已属于其他草稿或已发布作品。",
           );
-          await tx.query(
-            sql`DELETE FROM video_x.import_item_files WHERE item_id=${item.id} AND file_id=${f!.id}`,
-          );
-        }
         await tx.query(
-          sql`INSERT INTO video_x.import_item_files(item_id,file_id,part_no,requires_move) VALUES(${target.id},${f!.id},1,${requiresMove})`,
+          sql`UPDATE video_x.import_items SET merged_into_id=${target.id},execution_status='cancelled' WHERE id=${item.id}`,
         );
         await tx.query(
-          sql`UPDATE video_x.import_items SET stage=${facts ? "probed" : "discovered"},execution_status=${facts ? "waiting_user" : "failed"},error_code=${facts ? null : "INVALID_MEDIA"},draft_revision=draft_revision+1,reviewed_revision=null,reviewed_by=null,reviewed_at=null WHERE id=${target.id}`,
+          sql`DELETE FROM video_x.import_item_files WHERE item_id=${item.id} AND file_id=${f!.id}`,
         );
-        return;
       }
-      if (item) {
-        if (requiresMove && item.stage !== "published")
-          await tx.query(
-            sql`UPDATE video_x.import_item_files SET requires_move=true WHERE file_id=${f!.id}`,
-          );
-        if (item.stage !== "published")
-          await tx.query(
-            sql`UPDATE video_x.import_items SET stage=${facts ? "probed" : "discovered"},execution_status=${facts ? "waiting_user" : "failed"},error_code=${facts ? null : "INVALID_MEDIA"},draft_revision=draft_revision+1,reviewed_by=null,reviewed_at=null,reviewed_revision=null WHERE id=${item.id}`,
-          );
-        return;
-      }
-      const draft = {
-        title: path.parse(relative).name,
-        summary: null,
-        notes: null,
-        releaseYear: null,
-        categoryId: "20000000-0000-4000-8000-000000000001",
-        supportsChinese: null,
-        actorIds: [],
-        franchiseIds: [],
-      };
-      const [i] = await tx.query(
-        sql`INSERT INTO video_x.import_items(batch_id,item_key,stage,execution_status,draft,error_code) VALUES(${batchId},${relative},${facts ? "probed" : "discovered"},${facts ? "waiting_user" : "failed"},${JSON.stringify(draft)}::jsonb,${facts ? null : "INVALID_MEDIA"}) RETURNING id`,
+      await tx.query(
+        sql`INSERT INTO video_x.import_item_files(item_id,file_id,part_no,requires_move) VALUES(${target.id},${f!.id},1,${requiresMove})`,
       );
       await tx.query(
-        sql`INSERT INTO video_x.import_item_files(item_id,file_id,part_no,requires_move) VALUES(${i!.id},${f!.id},1,${requiresMove})`,
+        sql`UPDATE video_x.import_items SET stage=${facts ? "probed" : "discovered"},execution_status=${facts ? "waiting_user" : "failed"},error_code=${facts ? null : "INVALID_MEDIA"},draft_revision=draft_revision+1,reviewed_revision=null,reviewed_by=null,reviewed_at=null WHERE id=${target.id}`,
       );
-    });
-  } finally {
-    await file.close();
-  }
+      return;
+    }
+    if (item) {
+      if (requiresMove && item.stage !== "published")
+        await tx.query(
+          sql`UPDATE video_x.import_item_files SET requires_move=true WHERE file_id=${f!.id}`,
+        );
+      if (item.stage !== "published")
+        await tx.query(
+          sql`UPDATE video_x.import_items SET stage=${facts ? "probed" : "discovered"},execution_status=${facts ? "waiting_user" : "failed"},error_code=${facts ? null : "INVALID_MEDIA"},draft_revision=draft_revision+1,reviewed_by=null,reviewed_at=null,reviewed_revision=null WHERE id=${item.id}`,
+        );
+      return;
+    }
+    const draft = {
+      title: path.parse(relative).name,
+      summary: null,
+      notes: null,
+      releaseYear: null,
+      categoryId: "20000000-0000-4000-8000-000000000001",
+      supportsChinese: null,
+      actorIds: [],
+      franchiseIds: [],
+    };
+    const [i] = await tx.query(
+      sql`INSERT INTO video_x.import_items(batch_id,item_key,stage,execution_status,draft,error_code) VALUES(${batchId},${relative},${facts ? "probed" : "discovered"},${facts ? "waiting_user" : "failed"},${JSON.stringify(draft)}::jsonb,${facts ? null : "INVALID_MEDIA"}) RETURNING id`,
+    );
+    await tx.query(
+      sql`INSERT INTO video_x.import_item_files(item_id,file_id,part_no,requires_move) VALUES(${i!.id},${f!.id},1,${requiresMove})`,
+    );
+  });
 }
 export async function runScan(
   db: Database,

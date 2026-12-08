@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { testStorageLayout, verifyTestMounts } from "./restore-test.mjs";
 import {
   installedConfig,
+  productionApiWithoutMediaMounts,
   stateRoot,
   verifyVolumes,
 } from "./deployment-layout.mjs";
@@ -128,6 +129,8 @@ test("production keeps its macOS playback connection and intake mounts", () => {
   const reader = {
     VIDEO_X_PLAYBACK_READER_URL: "http://host.docker.internal:5376",
     VIDEO_X_PLAYBACK_READER_ROOTS: '["/legacy/disk"]',
+    VIDEO_X_PLAYBACK_READER_TOKEN: "test-only",
+    VIDEO_X_STORAGE_LAYOUT: '{"readRoots":["/legacy/disk"]}',
   };
   const download = bind(
     "/Volumes/disk/Download",
@@ -163,4 +166,13 @@ test("production keeps its macOS playback connection and intake mounts", () => {
   assert.deepEqual(config.services.api.environment, reader);
   assert.deepEqual(config.services.api.volumes[0], download);
   assert.deepEqual(config.services.worker.volumes[0], media);
+  const next = productionApiWithoutMediaMounts(config);
+  verifyVolumes(next, name);
+  assert.equal(next.services.api.volumes.length, 1);
+  assert.deepEqual(next.services.api.environment, reader);
+  assert.deepEqual(next.services.worker, config.services.worker);
+  assert.deepEqual(config.services.api.volumes[0], download);
+  config.services.api.environment.VIDEO_X_PLAYBACK_READER_ROOTS =
+    '["/legacy/other"]';
+  assert.throws(() => productionApiWithoutMediaMounts(config), /macOS/);
 });

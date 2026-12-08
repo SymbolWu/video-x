@@ -6,7 +6,7 @@ import {
   notFound,
   sql,
 } from "../../platform/db.js";
-import { openVideo, probeVideo, rootMarker } from "../imports/files.js";
+import { MediaReader } from "../imports/media-reader.js";
 import { allowedRoot } from "../imports/layout.js";
 
 type Reader = Pick<Transaction, "query">;
@@ -74,47 +74,35 @@ export async function activeBinding(
   return row;
 }
 
-async function inspect(root: string, row: Binding) {
+async function inspect(reader: MediaReader, root: string, row: Binding) {
   if (row.root_archived || !allowedRoot(root, row.mount_path))
     return { status: "offline" } as const;
-  if (
-    (await rootMarker(row.mount_path).catch(() => null)) !== row.expected_marker
-  )
-    return { status: "offline" } as const;
-  if (row.content_revision !== row.bound_content_revision)
-    return { status: "changed" } as const;
-  let current: Awaited<ReturnType<typeof openVideo>>;
   try {
-    current = await openVideo(row.mount_path, row.relative_path);
-  } catch (e) {
-    return {
-      status:
-        (e as NodeJS.ErrnoException).code === "ENOENT"
-          ? "missing"
-          : "unreadable",
-    } as const;
-  }
-  try {
-    if (current.size !== row.size_bytes || current.mtime !== row.mtime_ns)
+    if ((await reader.read("marker", row.mount_path)) !== row.expected_marker)
+      return { status: "offline" } as const;
+    if (row.content_revision !== row.bound_content_revision)
       return { status: "changed" } as const;
-    const facts = await probeVideo(current.file, row.relative_path).catch(
-      (error) => {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT")
-          throw new AppError(503, "NO_PROBE", "服务端缺少 FFprobe。");
-        return null;
-      },
+    const { facts } = await reader.read(
+      "probe",
+      row.mount_path,
+      row.relative_path,
+      row.expected_marker,
+      { size: row.size_bytes, mtime: row.mtime_ns },
     );
-    const after = await current.file.stat({ bigint: true });
-    if (
-      after.size.toString() !== current.size ||
-      after.mtimeNs.toString() !== current.mtime
-    )
-      return { status: "changed" } as const;
     return facts
       ? ({ status: "present", facts } as const)
       : ({ status: "probe_failed" } as const);
-  } finally {
-    await current.file.close();
+  } catch (error) {
+    if (error instanceof AppError) {
+      if (["ROOT_OFFLINE", "STORAGE_CONFLICT"].includes(error.code))
+        return { status: "offline" } as const;
+      if (error.code === "MEDIA_FILE_MISSING")
+        return { status: "missing" } as const;
+      if (error.code === "MEDIA_FILE_UNREADABLE")
+        return { status: "unreadable" } as const;
+      if (error.code === "FILE_CHANGED") return { status: "changed" } as const;
+    }
+    throw error;
   }
 }
 
@@ -129,11 +117,12 @@ export class EditionFiles {
   constructor(
     private db: Database,
     private root: string,
+    private reader = new MediaReader(),
   ) {}
 
   async check(mediaId: string, editionId: string, revision: number) {
     const binding = await activeBinding(this.db, mediaId, editionId, revision);
-    const result = await inspect(this.root, binding);
+    const result = await inspect(this.reader, this.root, binding);
     await this.db.transaction(async (tx) => {
       await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
       const current = await activeBinding(tx, mediaId, editionId, revision);
@@ -177,7 +166,7 @@ export class EditionFiles {
     if (!link) throw notFound();
     const previous = await editionBinding(this.db, mediaId, link.id);
     if (!previous.archived_at) throw conflict();
-    if ((await inspect(this.root, previous)).status !== "present")
+    if ((await inspect(this.reader, this.root, previous)).status !== "present")
       throw new AppError(
         409,
         "PREVIOUS_FILE_UNAVAILABLE",

@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import { runMove, recoverMoves } from "../src/modules/imports/moves.js";
 import { stat, mkdir, readFile, rename } from "node:fs/promises";
 import { spawn, execFileSync } from "node:child_process";
+import { createHostPlaybackReader } from "../src/modules/playback/host-reader.js";
 import { runScan } from "../src/modules/imports/scan.js";
 import { runLookup } from "../src/modules/sources/service.js";
 import { parseSearch, parseDetail } from "../src/modules/sources/javdb.js";
@@ -1514,6 +1515,127 @@ test("Docker storage status uses only a fresh, identity-matched host capacity", 
     await rm(home, { recursive: true, force: true });
   }
 });
+test("an API without a media bind browses and verifies files through the host reader", async (t) => {
+  const fixture = await mkdtemp(join(tmpdir(), "vx-host-storage-"));
+  const volume = join(fixture, "volume");
+  const alias = join(fixture, "api-only-alias");
+  const secret = randomBytes(32).toString("hex");
+  const marker = randomUUID();
+  await mkdir(join(volume, "Library", "review"), { recursive: true });
+  await writeFile(join(volume, ".video-x-root"), marker);
+  await symlink("Library", join(volume, "linked"));
+  const video = join(volume, "Library", "review", "sample.mp4");
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=160x90:rate=10",
+    "-t",
+    "1",
+    "-c:v",
+    "libx264",
+    video,
+  ]);
+  const host = createHostPlaybackReader({ [alias]: volume }, secret);
+  const address = await host.listen({ host: "127.0.0.1", port: 0 });
+  t.after(async () => {
+    await host.close();
+    await rm(fixture, { recursive: true, force: true });
+  });
+  const env = {
+    VIDEO_X_PLAYBACK_READER_URL: address,
+    VIDEO_X_PLAYBACK_READER_TOKEN: secret,
+    VIDEO_X_PLAYBACK_READER_ROOTS: JSON.stringify([alias]),
+    VIDEO_X_STORAGE_LAYOUT: JSON.stringify({
+      targets: [{ key: "remote", label: "示例卷", dir: "Library" }],
+    }),
+  };
+  const previous = Object.keys(env).map(
+    (key) => [key, process.env[key]] as const,
+  );
+  Object.assign(process.env, env);
+  t.after(() => {
+    for (const [key, value] of previous)
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+  });
+  const remote = await createApp(db, false, alias);
+  t.after(() => remote.close());
+  const call = (
+    method: "GET" | "POST" | "PUT",
+    url: string,
+    payload?: object,
+  ) => remote.inject({ method, url, payload, headers: headers() });
+  const ok = async (
+    method: "GET" | "POST" | "PUT",
+    url: string,
+    payload?: object,
+  ) => {
+    const result = await call(method, url, payload);
+    assert.equal(result.statusCode, 200, result.body);
+    return result.json();
+  };
+  const browse = "/api/storage/browse?area=target&target=remote";
+  assert.deepEqual((await ok("GET", browse)).entries, [
+    { name: "review", folder: true, videoCount: 1 },
+  ]);
+  assert.ok(BigInt((await ok("GET", browse)).availableBytes) > 0n);
+  const read = (
+    root: string,
+    relative: string,
+    authorization = "Bearer " + secret,
+  ) =>
+    host.inject({
+      method: "POST",
+      url: "/storage/read",
+      headers: { authorization },
+      payload: { operation: "entries", root, relative, marker },
+    });
+  assert.equal((await read(alias, "", "Bearer wrong")).statusCode, 401);
+  assert.equal((await read(volume, "")).statusCode, 403);
+  assert.equal((await read(alias, "../")).statusCode, 400);
+  assert.equal((await read(alias, "linked")).statusCode, 409);
+
+  const { id } = await ok("POST", "/api/imports/manual", {
+    relativePath: "Library/review/sample.mp4",
+  });
+  const draftPath = "/api/imports/" + id;
+  const draft = await ok("GET", draftPath);
+  assert.equal(draft.probeStatus, "succeeded");
+  const edited = await ok("PUT", draftPath, {
+    expectedRevision: draft.revision,
+    fields: { ...draft.fields, releaseDate: "2024-02-29", releaseYear: 2024 },
+  });
+  const reviewed = await ok("POST", draftPath + "/review", {
+    expectedRevision: edited.revision,
+  });
+  const preview = await remote.inject({
+    url: draftPath + "/edition-preview",
+    headers: { ...headers(), range: "bytes=0-31" },
+  });
+  assert.equal(preview.statusCode, 206);
+  assert.deepEqual(preview.rawPayload, (await readFile(video)).subarray(0, 32));
+  const published = await ok("POST", draftPath + "/publish", {
+    expectedRevision: reviewed.revision,
+  });
+  const mediaPath = "/api/media/" + published.publishedMediaId;
+  const [edition] = (await ok("GET", mediaPath)).editions;
+  const check = () =>
+    ok("POST", mediaPath + "/editions/" + edition.id + "/check", {
+      expectedRevision: edition.revision,
+    });
+  assert.equal((await check()).status, "present");
+  await rename(volume, volume + "-offline");
+  assert.equal((await ok("GET", "/api/health/ready")).status, "ok");
+  assert.equal((await check()).status, "offline");
+  assert.equal((await call("GET", browse)).statusCode, 409);
+  await rename(volume + "-offline", volume);
+  assert.equal((await check()).status, "present");
+  assert.equal((await ok("GET", browse)).entries.length, 1);
+});
+
 test("Download selection, target planning, manual publication and recoverable moves", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "vx-move-"));
   const archive =

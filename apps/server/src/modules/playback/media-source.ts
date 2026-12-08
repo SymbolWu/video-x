@@ -1,6 +1,11 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AppError } from "../../platform/db.js";
 import { openVideo, rootMarker } from "../imports/files.js";
+import type {
+  ReadOperation,
+  ReadRequest,
+  ReadResult,
+} from "../imports/media-operations.js";
 import { sendVideo } from "./video-response.js";
 
 export const playbackMediaHeader = "x-video-x-playback-media";
@@ -75,6 +80,40 @@ export class PlaybackMedia {
 
   usesHostReader(root: string) {
     return this.roots.has(root);
+  }
+
+  async readStorage<K extends ReadOperation>(
+    operation: K,
+    input: ReadRequest,
+  ): Promise<ReadResult<K>> {
+    try {
+      const response = await fetch(new URL("/storage/read", this.endpoint!), {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${this.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ operation, ...input }),
+        signal: AbortSignal.timeout(
+          operation === "probe" || operation === "summary" ? 35000 : 5000,
+        ),
+        redirect: "error",
+      });
+      if (response.ok) {
+        const { result } = (await response.json()) as { result: ReadResult<K> };
+        return result;
+      }
+      if (response.status === 409 || response.status === 503) {
+        const { code, message } = await response.json();
+        if (typeof code === "string" && typeof message === "string")
+          throw new AppError(response.status, code, message);
+      }
+      await response.body?.cancel().catch(() => {});
+      throw readerUnavailable();
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw readerUnavailable();
+    }
   }
 
   async check(source: MediaSource) {

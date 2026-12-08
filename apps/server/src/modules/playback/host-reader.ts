@@ -3,6 +3,12 @@ import { timingSafeEqual } from "node:crypto";
 import { isAbsolute, normalize } from "node:path";
 import { AppError } from "../../platform/db.js";
 import {
+  mediaOperations,
+  runMediaOperation,
+  type ReadOperation,
+  type ReadRequest,
+} from "../imports/media-operations.js";
+import {
   openCheckedMedia,
   playbackErrorHeader,
   playbackMediaHeader,
@@ -14,6 +20,7 @@ import { sendVideo } from "./video-response.js";
 export function createHostPlaybackReader(
   roots: Record<string, string>,
   token: string,
+  ffprobe?: string,
 ) {
   const allowed = new Map(Object.entries(roots));
   const authorization = Buffer.from(`Bearer ${token}`);
@@ -27,16 +34,76 @@ export function createHostPlaybackReader(
   )
     throw Error("Invalid host playback reader configuration");
   const app = Fastify({ exposeHeadRoutes: false });
+  function authorized(header?: string) {
+    const supplied = Buffer.from(header ?? "");
+    return (
+      supplied.length === authorization.length &&
+      timingSafeEqual(supplied, authorization)
+    );
+  }
+  app.post<{ Body: ReadRequest & { operation: ReadOperation } }>(
+    "/storage/read",
+    {
+      bodyLimit: 16384,
+      onRequest: async (req, reply) => {
+        if (!authorized(req.headers.authorization))
+          return reply.code(401).send();
+      },
+    },
+    async (req, reply) => {
+      const input = req.body;
+      if (
+        typeof input?.operation !== "string" ||
+        !Object.hasOwn(mediaOperations, input.operation) ||
+        typeof input.root !== "string" ||
+        typeof input.relative !== "string" ||
+        Buffer.byteLength(input.relative) > 2048 ||
+        /[\\\u0000-\u001f]/.test(input.relative) ||
+        (input.relative &&
+          input.relative
+            .split("/")
+            .some((part) => !part || part === "." || part === "..")) ||
+        (["file", "probe", "exists", "nameExists"].includes(input.operation) &&
+          !input.relative) ||
+        (input.marker !== undefined &&
+          (typeof input.marker !== "string" ||
+            !/^[0-9a-f-]{36}$/.test(input.marker))) ||
+        (input.version !== undefined &&
+          (typeof input.version?.size !== "string" ||
+            !/^\d{1,20}$/.test(input.version.size) ||
+            typeof input.version.mtime !== "string" ||
+            !/^-?\d{1,20}$/.test(input.version.mtime)))
+      )
+        return reply.code(400).send();
+      const root = allowed.get(input.root);
+      if (!root) return reply.code(403).send();
+      reply.header("Cache-Control", "no-store");
+      try {
+        const result = await runMediaOperation(
+          input.operation,
+          root,
+          input,
+          ffprobe,
+          true,
+        );
+        return { result };
+      } catch (error) {
+        if (error instanceof AppError)
+          return reply
+            .code(error.statusCode)
+            .send({ code: error.code, message: error.message });
+        return reply.code(409).send({
+          code: "MEDIA_DIRECTORY_UNAVAILABLE",
+          message: "媒体目录无法读取。",
+        });
+      }
+    },
+  );
   app.route({
     method: ["GET", "HEAD"],
     url: "/media",
     async handler(req, reply) {
-      const supplied = Buffer.from(req.headers.authorization ?? "");
-      if (
-        supplied.length !== authorization.length ||
-        !timingSafeEqual(supplied, authorization)
-      )
-        return reply.code(401).send();
+      if (!authorized(req.headers.authorization)) return reply.code(401).send();
       const encoded = req.headers[playbackMediaHeader];
       if (typeof encoded !== "string" || encoded.length > 4800)
         return reply.code(400).send();

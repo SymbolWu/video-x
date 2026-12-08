@@ -6,6 +6,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { config } from "../../platform/config.js";
 import { Database, sql } from "../../platform/db.js";
 import { observeStorage } from "./storage-status.js";
+import type { MediaReader } from "../imports/media-reader.js";
 import { providers } from "../sources/providers.js";
 
 const exec = promisify(execFile);
@@ -20,7 +21,7 @@ async function version(binary: "ffmpeg" | "ffprobe") {
     return null;
   }
 }
-export function readStatus(db: Database, root: string) {
+export function readStatus(db: Database, root: string, reader: MediaReader) {
   // Many browser tabs share the cheap, short-lived observation.
   let last: ReturnType<typeof inspect> | undefined,
     expires = 0;
@@ -30,7 +31,7 @@ export function readStatus(db: Database, root: string) {
         db.query(sql`SELECT (SELECT count(*)::int FROM video_x.import_items WHERE merged_into_id IS NULL AND stage<>'published') pending,
         (SELECT coalesce(sum(size_bytes),0)::float8 FROM video_x.assets WHERE state='ready') bytes,
         current_setting('server_version') AS pg`),
-        observeStorage(db, root),
+        observeStorage(db, root, reader),
         access(config.artRoot, constants.W_OK).then(
           () => true,
           () => false,

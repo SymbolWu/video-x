@@ -11,7 +11,8 @@ import { config } from "./platform/config.js";
 import { login, authenticate } from "./modules/identity/service.js";
 import { Dictionary } from "./modules/catalog/dictionary.js";
 import { EditionFiles } from "./modules/catalog/edition-files.js";
-import { sendVideo } from "./modules/playback/video-response.js";
+import { PlaybackMedia } from "./modules/playback/media-source.js";
+import { MediaReader } from "./modules/imports/media-reader.js";
 import { Catalog } from "./modules/catalog/service.js";
 import { Replacements } from "./modules/imports/replacements.js";
 import { Imports } from "./modules/imports/service.js";
@@ -33,6 +34,8 @@ export async function createApp(
   logger = false,
   mediaRoot = config.mediaRoot,
 ) {
+  const playback = new PlaybackMedia();
+  const reader = new MediaReader(playback);
   const app = Fastify({
     logger: logger
       ? {
@@ -335,6 +338,7 @@ export async function createApp(
         undefined,
         req.body.expectedInbox,
         req.body.inboxVolumeId,
+        reader,
       ),
   );
   app.post<{ Body: Static<typeof C.CategoryCreate> }>(
@@ -621,7 +625,7 @@ export async function createApp(
     (req) =>
       personal.setCollectionItems(req.viewer.id, req.params.id, req.body),
   );
-  const status = readStatus(db, mediaRoot);
+  const status = readStatus(db, mediaRoot, reader);
   app.get(
     "/api/system/status",
     {
@@ -633,7 +637,7 @@ export async function createApp(
     },
     async () => status(),
   );
-  const imports = new Imports(db, mediaRoot);
+  const imports = new Imports(db, mediaRoot, reader);
   const operation = (operationId: string) => ({
     ...authSchema,
     operationId,
@@ -648,7 +652,7 @@ export async function createApp(
         response: response(C.DirectoryView),
       },
     },
-    (r) => browse(db, mediaRoot, r.query),
+    (r) => browse(db, mediaRoot, r.query, reader),
   );
   app.put<{ Body: Static<typeof C.DownloadDirectory> }>(
     "/api/storage/inbox",
@@ -659,7 +663,7 @@ export async function createApp(
         response: response(C.DirectoryView),
       },
     },
-    (r) => selectInbox(db, mediaRoot, r.body),
+    (r) => selectInbox(db, mediaRoot, r.body, reader),
   );
   app.post<{ Body: Static<typeof C.TargetPlan> }>(
     "/api/imports/targets",
@@ -670,7 +674,7 @@ export async function createApp(
         response: response(C.PlanCount),
       },
     },
-    (r) => setTargets(db, mediaRoot, r.body),
+    (r) => setTargets(db, mediaRoot, r.body, reader),
   );
   app.get(
     "/api/sources",
@@ -716,6 +720,7 @@ export async function createApp(
         },
         r.body.expectedInbox,
         r.body.inboxVolumeId,
+        reader,
       );
       return imports.get(r.params.id);
     },
@@ -800,7 +805,7 @@ export async function createApp(
         response: response(C.ScanResult),
       },
     },
-    (req) => startScan(db, mediaRoot, req.viewer.id),
+    (req) => startScan(db, mediaRoot, req.viewer.id, reader),
   );
   app.get<{ Params: { id: string } }>(
     "/api/imports/:id",
@@ -892,7 +897,7 @@ export async function createApp(
         r.body,
       ),
   );
-  const editionFiles = new EditionFiles(db, mediaRoot);
+  const editionFiles = new EditionFiles(db, mediaRoot, reader);
   const editionParams = C.T.Object({
     id: C.T.String({ format: "uuid", description: "作品 ID" }),
     editionId: C.T.String({ format: "uuid", description: "播放版本 ID" }),
@@ -951,10 +956,10 @@ export async function createApp(
     schema: { hide: true, params: C.IdParams },
     handler: async (req, reply) => {
       reply.header("Cache-Control", "private, no-store");
-      return sendVideo(req, reply, await imports.preview(req.params.id));
+      return playback.send(req, reply, await imports.preview(req.params.id));
     },
   });
-  const replacements = new Replacements(db, mediaRoot);
+  const replacements = new Replacements(db, mediaRoot, reader);
   const replacementPath = "/api/media/:id/editions/:editionId/replacement";
   const replacementOperation = (
     operationId: string,
@@ -1021,7 +1026,7 @@ export async function createApp(
     schema: { hide: true, querystring: C.ReplacementPreviewQuery },
     handler: async (r, reply) => {
       reply.header("Cache-Control", "private, no-store");
-      return sendVideo(
+      return playback.send(
         r,
         reply,
         await replacements.preview(
@@ -1033,7 +1038,7 @@ export async function createApp(
     },
   });
   registerArt(app, db);
-  registerPlayback(app, db, mediaRoot, authSchema);
+  registerPlayback(app, db, mediaRoot, authSchema, playback);
   app.get(
     "/api/catalog/archive",
     {

@@ -10,8 +10,8 @@ export function registerPlayback(
   db: Database,
   root: string,
   auth: { security: Record<string, string[]>[] },
+  media = new PlaybackMedia(),
 ) {
-  const media = new PlaybackMedia();
   const playback = new Playback(db, root, media);
   const schema = (
     operationId: string,

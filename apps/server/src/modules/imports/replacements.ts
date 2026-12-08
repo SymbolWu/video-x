@@ -1,6 +1,5 @@
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { readdir } from "node:fs/promises";
 import type { Static } from "@sinclair/typebox";
 import type {
   CheckReplacementName,
@@ -15,11 +14,11 @@ import {
   type Database,
   type Transaction,
 } from "../../platform/db.js";
-import { openVideo, probeVideo, rootMarker } from "./files.js";
+import { MediaReader } from "./media-reader.js";
+import type { MediaSource } from "../playback/media-source.js";
 import {
   activeInbox,
   checkTarget,
-  directory,
   layout,
   problem,
   relative,
@@ -70,7 +69,12 @@ function parent(relativePath: string) {
   return dir === "." ? "" : dir;
 }
 
-async function replacementTarget(db: Reader, root: string, old: Location) {
+async function replacementTarget(
+  reader: MediaReader,
+  db: Reader,
+  root: string,
+  old: Location,
+) {
   const dir = parent(old.relative_path);
   const target = layout(root)?.targets.find(
     (t) =>
@@ -91,16 +95,25 @@ async function replacementTarget(db: Reader, root: string, old: Location) {
   )
     throw problem("下载目录不能作为整理目标。");
   if (
-    (await rootMarker(old.mount_path).catch(() => null)) !== old.expected_marker
+    (await reader.read("marker", old.mount_path).catch(diskMarkerError)) !==
+    old.expected_marker
   )
     throw problem("原文件所在媒体盘离线或盘标识不符。");
-  const absolute = await directory(old.mount_path, dir).catch(() => {
-    throw problem("原文件所在目录无法读取。");
-  });
-  return { target, dir, absolute };
+  await reader
+    .read("directory", old.mount_path, dir, old.expected_marker)
+    .catch(() => {
+      throw problem("原文件所在目录无法读取。");
+    });
+  return { target, dir, marker: old.expected_marker };
+}
+
+function diskMarkerError(error: unknown) {
+  if (error instanceof AppError && error.code === "ROOT_OFFLINE") return null;
+  throw error;
 }
 
 async function openDownload(
+  reader: MediaReader,
   db: Reader,
   root: string,
   source: Source,
@@ -113,45 +126,53 @@ async function openDownload(
     !relative(source.relativePath).startsWith(inbox.dir + "/")
   )
     throw problem("下载目录已变更或文件不在下载目录内，请重新选择。");
-  const [disk] = await db.query(
+  const [disk] = await db.query<{ expected_marker: string }>(
     sql`SELECT expected_marker FROM video_x.storage_roots WHERE id=${inbox.id} AND archived_at IS NULL`,
   );
-  if (
-    !disk ||
-    (await rootMarker(inbox.mount).catch(() => null)) !== disk.expected_marker
-  )
-    throw problem("下载目录所在媒体盘离线或盘标识不符。");
-  const opened = await openVideo(inbox.mount, source.relativePath).catch(() => {
-    throw problem("找不到或无法读取所选 MP4 / MKV 文件。");
-  });
-  const fileVersion = opened.size + ":" + opened.mtime;
-  if (expected && expected !== fileVersion) {
-    await opened.file.close();
+  if (!disk) throw problem("下载目录所在媒体盘离线或盘标识不符。");
+  const { size, mtime } = await reader
+    .read("file", inbox.mount, source.relativePath, disk.expected_marker)
+    .catch((error) => {
+      if (error instanceof AppError) {
+        if (["ROOT_OFFLINE", "STORAGE_CONFLICT"].includes(error.code))
+          throw problem("下载目录所在媒体盘离线或盘标识不符。");
+        if (
+          ["MEDIA_FILE_MISSING", "MEDIA_FILE_UNREADABLE"].includes(error.code)
+        )
+          throw problem("找不到或无法读取所选 MP4 / MKV 文件。");
+      }
+      throw error;
+    });
+  const fileVersion = size + ":" + mtime;
+  if (expected && expected !== fileVersion)
     throw problem("源文件已改变，请重新选择并检测。");
-  }
-  return { ...opened, fileVersion, volume: inbox.volume };
+  return {
+    size,
+    mtime,
+    fileVersion,
+    volume: inbox.volume,
+    mount: inbox.mount,
+    marker: disk.expected_marker,
+  };
 }
 
 async function inspectVideo(
+  reader: MediaReader,
   source: Awaited<ReturnType<typeof openDownload>>,
   relativePath: string,
 ) {
-  try {
-    const facts = await probeVideo(source.file, relativePath).catch((error) => {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT")
-        throw new AppError(503, "NO_PROBE", "服务端缺少 FFprobe。");
-      throw problem("无法读取所选文件的视频流，请选择其他文件。");
+  const { facts } = await reader
+    .read("probe", source.mount, relativePath, source.marker, {
+      size: source.size,
+      mtime: source.mtime,
+    })
+    .catch((error) => {
+      if (error instanceof AppError && error.code === "FILE_CHANGED")
+        throw problem("源文件仍在变化，请等下载完成后重试。");
+      throw error;
     });
-    const after = await source.file.stat({ bigint: true });
-    if (
-      after.size.toString() !== source.size ||
-      after.mtimeNs.toString() !== source.mtime
-    )
-      throw problem("源文件仍在变化，请等下载完成后重试。");
-    return facts;
-  } finally {
-    await source.file.close();
-  }
+  if (!facts) throw problem("无法读取所选文件的视频流，请选择其他文件。");
+  return facts;
 }
 
 async function availableSource(db: Reader, source: Source) {
@@ -168,6 +189,7 @@ async function availableSource(db: Reader, source: Source) {
 }
 
 async function checkName(
+  reader: MediaReader,
   db: Reader,
   rootId: string,
   dest: Awaited<ReturnType<typeof replacementTarget>>,
@@ -184,11 +206,10 @@ async function checkName(
     SELECT relative_path FROM video_x.media_files WHERE root_id=${rootId} AND lower(normalize(relative_path))=lower(normalize(${target}))
     UNION ALL
     SELECT target_path FROM video_x.import_move_plans WHERE target_root=${rootId} AND lower(normalize(target_path))=lower(normalize(${target})) AND NOT cleaned LIMIT 1`);
-  const nameKey = filename.toLowerCase();
-  const exists = (await readdir(dest.absolute)).some(
-    (entry) => entry.normalize("NFC").toLowerCase() === nameKey,
-  );
-  if (reserved || exists)
+  if (
+    reserved ||
+    (await reader.read("nameExists", dest.target.root, target, dest.marker))
+  )
     return {
       path: null,
       error: "原目录已存在或已预留这个文件名，请改用其他名称。",
@@ -201,8 +222,9 @@ export class Replacements {
   constructor(
     private db: Database,
     private root: string,
+    private reader = new MediaReader(),
   ) {
-    this.imports = new Imports(db, root);
+    this.imports = new Imports(db, root, reader);
   }
 
   async inspect(mediaId: string, editionId: string, input: Inspect) {
@@ -213,8 +235,8 @@ export class Replacements {
       input.expectedRevision,
     );
     await availableSource(this.db, input);
-    const source = await openDownload(this.db, this.root, input);
-    const facts = await inspectVideo(source, input.relativePath);
+    const source = await openDownload(this.reader, this.db, this.root, input);
+    const facts = await inspectVideo(this.reader, source, input.relativePath);
     const track = facts.tracks.find(
       (t) => t.codec_type === "video" && !t.disposition?.attached_pic,
     );
@@ -264,15 +286,21 @@ export class Replacements {
       input.expectedRevision,
     );
     try {
-      const file = await openDownload(
+      await openDownload(
+        this.reader,
         this.db,
         this.root,
         input,
         input.fileVersion,
       );
-      await file.file.close();
-      const dest = await replacementTarget(this.db, this.root, old);
-      return checkName(
+      const dest = await replacementTarget(
+        this.reader,
+        this.db,
+        this.root,
+        old,
+      );
+      return await checkName(
+        this.reader,
         this.db,
         old.root_id,
         dest,
@@ -286,12 +314,25 @@ export class Replacements {
     }
   }
 
-  async preview(source: Source, version: string, format: "mp4" | "matroska") {
-    const opened = await openDownload(this.db, this.root, source, version);
+  async preview(
+    source: Source,
+    version: string,
+    format: "mp4" | "matroska",
+  ): Promise<MediaSource> {
+    const opened = await openDownload(
+      this.reader,
+      this.db,
+      this.root,
+      source,
+      version,
+    );
     return {
-      file: opened.file,
-      size: Number(opened.size),
-      mime: format === "mp4" ? "video/mp4" : "video/x-matroska",
+      mount_path: opened.mount,
+      expected_marker: opened.marker,
+      relative_path: source.relativePath,
+      size_bytes: opened.size,
+      mtime_ns: opened.mtime,
+      container_format: format,
     };
   }
 
@@ -309,12 +350,13 @@ export class Replacements {
         AND draft->'editionTarget'->'replacement'->>'editionId'=${editionId}`);
     if ((await prior(this.db)).length) return this.imports.get(input.requestId);
     const source = await openDownload(
+      this.reader,
       this.db,
       this.root,
       input,
       input.fileVersion,
     );
-    const facts = await inspectVideo(source, input.relativePath);
+    const facts = await inspectVideo(this.reader, source, input.relativePath);
     return this.db.transaction(async (tx) => {
       await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
       if ((await prior(tx)).length)
@@ -331,10 +373,16 @@ export class Replacements {
           AND i.draft->'editionTarget'->'replacement'->>'editionId'=${editionId}`);
       if (pending) throw problem("这个版本已有替换任务，请等待任务完成。");
       await availableSource(tx, input);
-      const dest = await replacementTarget(tx, this.root, old);
-      const file = await openDownload(tx, this.root, input, input.fileVersion);
-      await file.file.close();
+      const dest = await replacementTarget(this.reader, tx, this.root, old);
+      const file = await openDownload(
+        this.reader,
+        tx,
+        this.root,
+        input,
+        input.fileVersion,
+      );
       const result = await checkName(
+        this.reader,
         tx,
         old.root_id,
         dest,
@@ -383,7 +431,14 @@ export class Replacements {
         VALUES(${item!.id},${stored.id},1,true)`);
       await tx.query(sql`INSERT INTO video_x.import_move_plans(item_id,file_id,source_root,source_path,target_root,target_path,target_key)
         VALUES(${item!.id},${stored.id},${input.volumeId},${input.relativePath},${old.root_id},${result.path},${dest.target.key})`);
-      await queueMove(tx, this.root, item!.id, item!.revision, profile);
+      await queueMove(
+        tx,
+        this.root,
+        item!.id,
+        item!.revision,
+        profile,
+        this.reader,
+      );
       return this.imports.row(tx, item!.id);
     });
   }

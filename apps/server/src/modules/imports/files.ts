@@ -56,7 +56,7 @@ export async function* videoPaths(
     else if (entry.isFile() && mediaExtension.test(item)) yield item;
   }
 }
-async function sameFilePath(base: string, target: string) {
+export async function sameFilePath(base: string, target: string) {
   const resolved = await realpath(target);
   if (resolved === target) return true;
   if (
@@ -111,7 +111,11 @@ interface Probe {
   format?: { duration?: string; format_name?: string };
   streams?: Track[];
 }
-export async function probeVideo(file: FileHandle, relative: string) {
+export async function probeVideo(
+  file: FileHandle,
+  relative: string,
+  binary = "ffprobe",
+) {
   // Some legacy files carry a valid Matroska container under an MP4 filename.
   // Peek without advancing the shared descriptor passed to ffprobe below.
   const signature = Buffer.alloc(8);
@@ -125,7 +129,7 @@ export async function probeVideo(file: FileHandle, relative: string) {
       : "mov";
   const bytes = await new Promise<Buffer>((resolve, reject) => {
     const proc = spawn(
-      "ffprobe",
+      binary,
       [
         "-v",
         "error",

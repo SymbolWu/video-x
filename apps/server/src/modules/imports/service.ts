@@ -22,7 +22,8 @@ import { publishedRelations } from "../sources/service.js";
 import { replaceDictionaryLinks } from "../catalog/dictionary.js";
 import { checkActive } from "../catalog/service.js";
 import { activeBinding } from "../catalog/edition-files.js";
-import { rootMarker, openVideo } from "./files.js";
+import { MediaReader } from "./media-reader.js";
+import type { MediaSource } from "../playback/media-source.js";
 import { activeInbox, allowedRoot, layout, problem } from "./layout.js";
 import { inDownload, queueMove } from "./moves.js";
 type Fields = Static<typeof ImportFields>;
@@ -43,6 +44,7 @@ export class Imports {
   constructor(
     private db: Database,
     private root: string,
+    private reader = new MediaReader(),
   ) {}
   async list(q: Static<typeof ImportQuery>) {
     const page = q.page ?? 1,
@@ -137,8 +139,8 @@ export class Imports {
     if (!row) throw notFound();
     return this.describe(row);
   }
-  async preview(id: string) {
-    const [row] = await this.db.query(
+  async preview(id: string): Promise<MediaSource> {
+    const [row] = await this.db.query<MediaSource>(
       sql`SELECT f.relative_path,f.size_bytes,f.mtime_ns,f.container_format,r.mount_path,r.expected_marker
         FROM video_x.import_items i
         JOIN video_x.import_item_files b ON b.item_id=i.id
@@ -150,33 +152,13 @@ export class Imports {
           AND NOT EXISTS(SELECT 1 FROM video_x.import_move_runs run WHERE i.id=ANY(run.members) AND run.state IN ('queued','running','cleanup'))`,
     );
     if (!row) throw notFound();
-    const unavailable = () =>
-      new AppError(
+    if (!allowedRoot(this.root, row.mount_path))
+      throw new AppError(
         409,
         "FILE_UNAVAILABLE",
         "候选文件不可用，请重新扫描并核对。",
       );
-    if (
-      !allowedRoot(this.root, row.mount_path) ||
-      (await rootMarker(row.mount_path).catch(() => null)) !==
-        row.expected_marker
-    )
-      throw unavailable();
-    const opened = await openVideo(row.mount_path, row.relative_path).catch(
-      () => {
-        throw unavailable();
-      },
-    );
-    if (opened.size !== row.size_bytes || opened.mtime !== row.mtime_ns) {
-      await opened.file.close();
-      throw unavailable();
-    }
-    return {
-      file: opened.file,
-      size: Number(opened.size),
-      mime:
-        row.container_format === "matroska" ? "video/x-matroska" : "video/mp4",
-    };
+    return row;
   }
   private async validateFields(tx: Transaction, fields: Fields) {
     if (!fields.releaseDate)
@@ -348,7 +330,10 @@ export class Imports {
           revision = changed.revision;
         } else revision = row.revision;
       }
-      if (publish && (await queueMove(tx, this.root, id, revision, profile)))
+      if (
+        publish &&
+        (await queueMove(tx, this.root, id, revision, profile, this.reader))
+      )
         return this.row(tx, id);
       return this.decideTx(tx, id, revision, profile, publish);
     });
@@ -483,16 +468,23 @@ export class Imports {
       f.availability === "present"
     ) {
       try {
-        if ((await rootMarker(f.mount_path)) === f.expected_marker) {
-          const current = await openVideo(f.mount_path, f.relative_path);
-          try {
-            valid =
-              current.size === f.size_bytes && current.mtime === f.mtime_ns;
-          } finally {
-            await current.file.close();
-          }
-        }
-      } catch {
+        await this.reader.read(
+          "file",
+          f.mount_path,
+          f.relative_path,
+          f.expected_marker,
+          {
+            size: f.size_bytes,
+            mtime: f.mtime_ns,
+          },
+        );
+        valid = true;
+      } catch (error) {
+        if (
+          error instanceof AppError &&
+          error.code === "PLAYBACK_READER_UNAVAILABLE"
+        )
+          throw error;
         valid = false;
       }
     }

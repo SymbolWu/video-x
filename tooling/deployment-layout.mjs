@@ -108,6 +108,40 @@ export function verifyVolumes(config, name, names = {}) {
   }
 }
 
+export function productionApiWithoutMediaMounts(config) {
+  verifyVolumes(config, environmentName("production"));
+  const api = config.services.api;
+  const env = api.environment;
+  const roots = JSON.parse(env.VIDEO_X_PLAYBACK_READER_ROOTS ?? "[]");
+  const layout = JSON.parse(env.VIDEO_X_STORAGE_LAYOUT ?? "{}");
+  const primary = env.VIDEO_X_MEDIA_ROOT ?? "/media/library";
+  const registered = [
+    ...(layout.readRoots ?? []),
+    ...(layout.targets ?? []).map((target) => target.root ?? primary),
+  ];
+  if (
+    !env.VIDEO_X_PLAYBACK_READER_URL ||
+    !env.VIDEO_X_PLAYBACK_READER_TOKEN ||
+    !Array.isArray(roots) ||
+    !roots.length ||
+    !registered.every((root) => root === primary || roots.includes(root))
+  )
+    throw Error("生产 API 配置的外置盘必须由 macOS 媒体服务读取");
+  const volumes = api.volumes.filter((mount) => {
+    if (mount.type !== "bind") return true;
+    const mapped = roots.some(
+      (root) => mount.target === root || mount.target.startsWith(root + "/"),
+    );
+    if (!mapped && mount.source.startsWith("/Volumes/"))
+      throw Error(`生产 API 有未登记的外置盘挂载 ${mount.target}`);
+    return !mapped;
+  });
+  return {
+    ...config,
+    services: { ...config.services, api: { ...api, volumes } },
+  };
+}
+
 export function installedConfig(
   config,
   environment,

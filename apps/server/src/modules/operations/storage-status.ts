@@ -1,6 +1,6 @@
-import { readFile, statfs } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { sql, type Database } from "../../platform/db.js";
-import { rootMarker } from "../imports/files.js";
+import { MediaReader } from "../imports/media-reader.js";
 import { allowedRoot } from "../imports/layout.js";
 
 type Space = { total: number; used: number; available: number };
@@ -45,21 +45,8 @@ async function readHostSnapshot() {
   }
 }
 
-async function nativeSpace(path: string): Promise<Space | null> {
-  try {
-    const fs = await statfs(path, { bigint: true });
-    return {
-      total: Number(fs.blocks * fs.bsize),
-      used: Number((fs.blocks - fs.bfree) * fs.bsize),
-      available: Number(fs.bavail * fs.bsize),
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function liveState(path: string, expected?: string) {
-  const marker = await rootMarker(path).catch(() => null);
+async function liveState(reader: MediaReader, path: string, expected?: string) {
+  const marker = await reader.read("marker", path).catch(() => null);
   return !marker
     ? "offline"
     : !expected
@@ -69,7 +56,11 @@ async function liveState(path: string, expected?: string) {
         : "online";
 }
 
-export async function observeStorage(db: Database, root: string) {
+export async function observeStorage(
+  db: Database,
+  root: string,
+  reader = new MediaReader(),
+) {
   const [registered, host] = await Promise.all([
     db.query<RegisteredRoot>(sql`SELECT name, mount_path AS path, expected_marker AS marker
       FROM video_x.storage_roots WHERE archived_at IS NULL ORDER BY name, id`),
@@ -78,23 +69,35 @@ export async function observeStorage(db: Database, root: string) {
   const compose = process.env.VIDEO_X_DEPLOYMENT === "compose";
   const expected = registered.find((item) => item.path === root)?.marker;
   const [state, mediaRoots] = await Promise.all([
-    liveState(root, expected),
+    liveState(reader, root, expected),
     Promise.all(
       registered
         .filter((item) => item.path !== root && allowedRoot(root, item.path))
         .map(async (item) => {
-          const state = await liveState(item.path, item.marker);
+          const state = await liveState(reader, item.path, item.marker);
           let space: Space | null = null;
           let capacityCheckedAt: string | null = null;
           if (state === "online") {
             // The container's shared filesystem can return the same synthetic capacity for distinct disks.
-            space = compose
-              ? (host?.spaces.get(item.marker) ?? null)
-              : await nativeSpace(item.path);
-            if (space)
-              capacityCheckedAt = compose
-                ? host!.checkedAt
-                : new Date().toISOString();
+            if (compose && host?.spaces.has(item.marker)) {
+              space = host.spaces.get(item.marker)!;
+              capacityCheckedAt = host.checkedAt;
+            } else if (!compose || reader.usesHostReader(item.path)) {
+              const bytes = await reader
+                .read("space", item.path, "", item.marker)
+                .catch(() => null);
+              if (bytes) {
+                const value = {
+                  total: Number(bytes.total),
+                  used: Number(bytes.used),
+                  available: Number(bytes.available),
+                };
+                if (isSpace(value)) {
+                  space = value;
+                  capacityCheckedAt = new Date().toISOString();
+                }
+              }
+            }
           }
           return {
             name: item.name,

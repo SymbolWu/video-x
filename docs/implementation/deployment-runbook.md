@@ -41,14 +41,14 @@ curl -fsS http://127.0.0.1:8380/api/health/ready
 | PostgreSQL 命名卷 | `video-x-test_postgres` | `video-x-production_postgres` |
 | 封面和剧照命名卷 | `video-x-test_artwork` | `video-x-production_artwork` |
 | 本机录入工作区 | `$state/workspaces/test/media` | `$state/workspaces/production/media`，正式录入和整理使用登记的外置盘目录 |
-| macOS 播放服务 | `com.video-x.test-playback-reader`，`127.0.0.1:5276` | `com.video-x.production-playback-reader`，`127.0.0.1:5376` |
+| macOS 只读媒体服务 | `com.video-x.test-playback-reader`，`127.0.0.1:5276` | `com.video-x.production-playback-reader`，`127.0.0.1:5376` |
 | 本机备份根目录 | `~/Video-X Backups/test` | `~/Video-X Backups/production` |
 | 备份恢复演练入口 | `http://127.0.0.1:18280/` | `http://127.0.0.1:18380/` |
 
 - 管理端路径为 `/manage/`。两套环境有各自的登录文件 `$state/deploy/<环境>/login.json`，它们是账号密码的来源。项目内的私有登记文档由本机维护，并由 Git 忽略。 [本机管理员账号与密码](../local-deployment-credentials.md)
 - 四个卷均由各自 Compose 以 `external: true` 引用。数据库卷挂到 `db:/var/lib/postgresql/data`，图片卷挂到本环境 API 和 Worker 的 `/var/lib/video-x/art`。命名卷的数据在 Docker Desktop 的 `Docker.raw` 中。宿主机备份目录独立于这个文件。
-- 两套 API 经 `host.docker.internal` 和各自的密钥访问 macOS 播放服务。程序在各自部署目录的 `playback-reader/app/dist/entrypoints/playback-reader.js`，由登录启动项启动。两套播放服务只读访问 `/Volumes/WD_12T_DISK` 和 `/Volumes/WD_8T_DISK`。
-- 测试录入使用工作区内的 `Download`，整理目标在 `Library`。生产 API 对登记目录做只读挂载，Worker 对两块外置盘做读写挂载，盘根标识另以只读方式挂载。Worker 从外置下载目录整理时校验目标文件并保留下载源。在管理端「系统状态 → 媒体存储」查看登记目录，文件动作以有效 Compose 配置及 `VIDEO_X_STORAGE_LAYOUT.targets` 为准。
+- 两套 API 经 `host.docker.internal` 和各自的密钥访问 macOS 只读媒体服务。程序在各自部署目录的 `playback-reader/app/dist/entrypoints/playback-reader.js`，由登录启动项启动。服务访问配置中登记的两块外置盘，核对盘标识，并使用 macOS 上的 FFprobe 检测文件。配置可通过 `ffprobe` 指定绝对路径，默认查找 Homebrew 的安装路径。
+- 测试录入使用工作区内的 `Download`，整理目标在 `Library`。生产 API 通过 macOS 服务播放、浏览外置盘目录并核验文件。生产 API 启动仅依赖内置盘上的工作区、图片和系统配置。生产 Worker 对两块外置盘做读写挂载，盘根标识以只读方式挂载。Worker 从外置下载目录整理时校验目标文件并保留下载源。在管理端「系统状态 → 媒体存储」查看登记目录，文件动作以有效 Compose 配置及 `VIDEO_X_STORAGE_LAYOUT.targets` 为准。
 - 局域网代理程序与证书在 `$state/deploy/production/android-lan`，负责把 `https://192.168.1.2:8381/` 的观看端接口转发到 8380。管理端路径应返回 404。IP 变化时同时核对监听地址、证书和 Android 打包配置。重新打包在 `apps/android` 运行 `./gradlew :app:assembleDebug -PvideoXLanResources="$state/deploy/production/android-lan/android-res"`。
 - `com.video-x.storage-status` 独立采集两块盘的容量。脚本在 `$state/macos-storage-snapshot.mjs`，盘 UUID 登记在 `$state/storage-status/volume-identities.json`，`storage.json` 是可重新生成的输出。此采集器的启动项与登记文件随宿主机配置单独保管。
 
@@ -87,7 +87,9 @@ curl -fsS http://127.0.0.1:8380/api/health/ready
 4. 对照容器实际镜像 ID、卷挂载和服务健康状态。在 8380 验收改动相关入口。播放改动抽检两块盘的已登记影片，确认鉴权、`HEAD 200`、范围请求 `206` 和解码。图片改动分别检查封面、剧照；涉及 Android 代理时核对 HTTPS 健康接口和管理路径的 404。记录未覆盖的验证项。
 5. 验收失败时把发布前的配置还原，用相同的 `up` 重建受影响服务，API 变更后重载网关。数据库版本变化须按经验证的迁移或恢复方案处理，避免用镜像回滚覆盖数据差异。
 
-macOS 播放程序独立于 API 镜像更新。先验收测试的 `reader` 发布，再打包同版本程序，保持生产专用 `active-host.json` 和 LaunchAgent 参数，使用同一父目录中的暂存目录替换 `playback-reader/app`。执行 `launchctl kickstart -k "gui/$(id -u)/com.video-x.production-playback-reader"` 并按上面的两盘播放验收。保留发布前的程序包，失败时换回并再次重启该启动项。
+macOS 只读程序独立于 API 镜像更新。涉及读取协议的发布先更新测试 `reader` 和 API，使用独立样片检查目录浏览、版本核验、盘离线和恢复，再把相同的程序和 API 镜像发布到生产。生产先更新宿主程序，保持专用 `active-host.json` 和 LaunchAgent 参数，使用同一父目录中的暂存目录替换 `playback-reader/app`，再更新 API。执行 `launchctl kickstart -k "gui/$(id -u)/com.video-x.production-playback-reader"` 并按上面的两盘播放验收。保留发布前的程序包，失败时换回并再次重启该启动项。
+
+从旧生产配置迁移时，用 `tooling/deployment-layout.mjs` 导出的 `productionApiWithoutMediaMounts` 生成 Compose 候选配置。它核对外置盘映射并移除 API 的媒体盘绑定。检查两个数据卷、Worker 挂载和网关端口，并核对 API 的容器挂载中没有 `/Volumes/`。旧备份按备份中的镜像和配置成套恢复，升级时按测试后生产的顺序重新切换。
 
 ## 创建备份
 
@@ -122,7 +124,7 @@ node "$bundle/deployment-data.mjs" restore \
 
 1. 演练前确认对应的 18280 或 18380 未被其他演练占用，Docker 存储有可用空间。工具验证清单签名、归档摘要与镜像，创建独立 Compose 项目、数据库卷和图片卷，恢复后逐个校验被引用的图片。演练只有 PostgreSQL、API 和网关，媒体播放可以通过宿主只读服务验收。
 2. 用工具返回的入口核对登录、片库记录、封面、剧照和两盘的可播放影片。需要验证备份里的宿主程序时，用临时回环端口启动恢复出的播放程序并读取两块盘，结束后停掉进程。记录各项结果和演练的准确项目名。
-3. 正式重装或换盘先演练，准备 macOS、Node、Docker Desktop 和原命名的两块外置媒体盘。确认卷标识正确、Docker 文件共享能重新挂载生产登记的目录。使用同一命令，将 `--drill` 改成 `--install`。目标项目、部署目录、工作区和命名卷需要是全新的；同名旧数据先按单独确认的方案导出、保全或切换。工具拒绝覆盖已有目标。
+3. 正式重装或换盘先演练，准备 macOS、Node、Docker Desktop 和原命名的两块外置媒体盘。确认卷标识正确、Docker 文件共享能为生产 Worker 重新挂载登记的目录。使用同一命令，将 `--drill` 改成 `--install`。目标项目、部署目录、工作区和命名卷需要是全新的；同名旧数据先按单独确认的方案导出、保全或切换。工具拒绝覆盖已有目标。
 4. 正式恢复会注册对应的播放启动项，生产还会注册 Android 局域网代理。按现行布局检查两块盘和局域网配置；如需容量显示，恢复或重新登记独立的 `com.video-x.storage-status` 采集器。检查真实入口、卷挂载、图片和播放。确认真实媒体盘挂载与恢复出的待处理任务后，用目标环境的 `./compose up -d --no-deps worker` 启动 Worker。
 
 ## 影片盘故障
@@ -135,8 +137,8 @@ docker run --rm --pull=never --network=none --read-only \
   --entrypoint sh postgres:16.14-alpine -ec 'test -s /probe'
 ```
 
-- macOS 不能读时检查实际盘名和卷挂载，保留原来的盘标识。macOS 能读、Docker 新容器仍挂载失败时检查 Docker Desktop 文件共享；如需重启，先核对两套环境的文件任务和已授权的停机范围。重启后先探测两个新挂载，再查实际的生产 API 和 Worker，最后验收 8280 与 8380。
-- 新容器可读、只有原生产 API 或 Worker 的挂载失效时，等文件任务结束后按本手册用已安装配置重建受影响容器，并重载网关。播放故障另检查播放启动项、API 到 `host.docker.internal` 的连接，以及两块盘的播放范围请求。
+- macOS 不能读时检查实际盘名和卷挂载，保留原来的盘标识。macOS 能读、Docker 新容器仍挂载失败时检查 Docker Desktop 文件共享；如需重启，先核对两套环境的文件任务和已授权的停机范围。重启后先探测两个新挂载，再查实际的生产 Worker，最后验收 8280 与 8380。
+- 新容器可读、只有生产 Worker 的挂载失效时，等文件任务结束后按本手册用已安装配置重建 Worker。播放、目录浏览或文件检测失败时，检查 macOS 启动项、API 到 `host.docker.internal` 的连接、两块盘的标识和文件权限。API 的健康检查应在媒体盘离线时继续通过。
 
 ## 清理部署与演练产物
 

@@ -1,31 +1,20 @@
 import path from "node:path";
-import { lstat, realpath, readdir, statfs } from "node:fs/promises";
-import {
-  AppError,
-  sql,
-  type Database,
-  type Transaction,
-} from "../../platform/db.js";
-import { mediaExtension, rootMarker } from "./files.js";
-export const problem = (s: string) => new AppError(409, "STORAGE_CONFLICT", s);
+import { sql, type Database, type Transaction } from "../../platform/db.js";
+import { MediaReader } from "./media-reader.js";
+import { problem, relative } from "./storage-paths.js";
+export {
+  directory,
+  listDirectory,
+  maybeStat,
+  problem,
+  relative,
+} from "./storage-paths.js";
 export interface Target {
   key: string;
   label: string;
   root: string;
   dir: string;
   limit: number;
-}
-export function relative(value: string, allowEmpty = false) {
-  if (value === "" && allowEmpty) return value;
-  if (
-    !value ||
-    Buffer.byteLength(value) > 2048 ||
-    value.includes("\\") ||
-    /[\u0000-\u001f]/.test(value) ||
-    value.split("/").some((s) => !s || s.startsWith("."))
-  )
-    throw problem("目录或文件路径无效。");
-  return value;
 }
 export function layout(root: string): {
   inbox: string | null;
@@ -87,31 +76,6 @@ export function checkTarget(root: string, t: Target, sub: string) {
     throw problem("下载箱不能作为整理目标。");
   return dest === "." ? "" : dest;
 }
-export async function directory(root: string, sub: string) {
-  relative(sub, true);
-  const base = await realpath(root),
-    abs = path.join(base, sub);
-  if ((await realpath(abs)) !== abs || !(await lstat(abs)).isDirectory())
-    throw problem("目录不可用或为符号链接。");
-  return abs;
-}
-export async function listDirectory(root: string, sub: string) {
-  const dir = await directory(root, sub);
-  const entries = await readdir(dir, { withFileTypes: true });
-  return entries
-    .filter(
-      (e) =>
-        !e.name.startsWith(".") &&
-        !e.name.includes("\\") &&
-        (e.isDirectory() || (e.isFile() && mediaExtension.test(e.name))),
-    )
-    .map((e) => ({ name: e.name, folder: e.isDirectory() }))
-    .sort(
-      (a, b) =>
-        Number(b.folder) - Number(a.folder) ||
-        a.name.localeCompare(b.name, "zh", { numeric: true }),
-    );
-}
 type Reader = Pick<Transaction, "query">;
 type DownloadRoot = {
   id: string;
@@ -163,6 +127,7 @@ export async function selectInbox(
     volumeId?: string;
     expectedVolumeId?: string | null;
   },
+  reader = new MediaReader(),
 ) {
   const cfg = layout(root);
   if (!cfg) throw problem("尚未登记可选择的存储卷。");
@@ -175,10 +140,10 @@ export async function selectInbox(
     if ((!chosen && cfg.readRoots.length) || (volumeId && !chosen))
       throw problem("请从已登记的媒体盘中选择下载目录。");
     const mount = chosen?.mount_path ?? root;
-    const marker = await rootMarker(mount);
+    const marker = await reader.read("marker", mount);
     if (chosen && chosen.expected_marker !== marker)
       throw problem("已挂载磁盘与登记卷标识不符。");
-    await directory(mount, dir).catch(() => {
+    await reader.read("directory", mount, dir, marker).catch(() => {
       throw problem("此目录无法读取，请选择已挂载的目录。");
     });
     if (
@@ -231,6 +196,7 @@ export async function browse(
     dir?: string;
     summaryOnly?: boolean;
   },
+  reader = new MediaReader(),
 ) {
   const cfg = layout(root);
   const active = await activeInbox(db, root);
@@ -272,7 +238,7 @@ export async function browse(
     t?.root ??
     selected?.mount_path ??
     (q.area === "inbox" ? active!.mount : root);
-  const marker = await rootMarker(mount);
+  const marker = await reader.read("marker", mount);
   const [registered] = await db.query(
     sql`SELECT expected_marker FROM video_x.storage_roots WHERE mount_path=${mount} AND archived_at IS NULL`,
   );
@@ -283,43 +249,35 @@ export async function browse(
       volume: selected?.name ?? path.basename(mount),
       inbox,
       targets,
-      entries: (await listDirectory(mount, sub)).filter((e) => e.folder),
+      entries: (await reader.read("entries", mount, sub, marker)).filter(
+        (e) => e.folder,
+      ),
       used: 0,
       limit: 0,
     };
   const folder = t ? checkTarget(root, t, sub) : path.join(inbox!, sub);
-  const all = await listDirectory(mount, folder);
   if (t && q.summaryOnly) {
-    const directories = all
-      .filter((e) => e.folder)
-      .map((e) => path.join(folder, e.name));
-    const used = all.filter((e) => !e.folder).length;
-    let totalVideoCount = used;
-    while (directories.length) {
-      const parent = directories.pop()!;
-      for (const entry of await listDirectory(mount, parent)) {
-        if (entry.folder) directories.push(path.join(parent, entry.name));
-        else totalVideoCount++;
-      }
-    }
+    const counts = await reader.read("summary", mount, folder, marker);
     return {
       volume: path.basename(mount),
       inbox,
       targets,
       entries: [],
-      used,
-      totalVideoCount,
+      ...counts,
       limit: t.limit,
     };
   }
+  const all = await reader.read("entries", mount, folder, marker);
   const folders = all.filter((entry) => entry.folder);
   const countedFolders = [];
   if (t) {
     for (const entry of folders) {
       try {
-        const children = await listDirectory(
+        const children = await reader.read(
+          "entries",
           mount,
           path.join(folder, entry.name),
+          marker,
         );
         countedFolders.push({
           ...entry,
@@ -332,7 +290,7 @@ export async function browse(
     }
   }
   const prefix = folder ? folder + "/" : "";
-  const capacity = await statfs(path.join(mount, folder), { bigint: true });
+  const capacity = await reader.read("space", mount, folder, marker);
   const drafts = t
     ? []
     : await db.query(
@@ -357,7 +315,7 @@ export async function browse(
     pending: reservations.filter(
       (d) => !onDisk.has(path.basename(d.target_path)),
     ).length,
-    availableBytes: String(capacity.bavail * capacity.bsize),
+    availableBytes: capacity.available,
     used: all.filter((e) => !e.folder).length,
     limit: t?.limit ?? 0,
   };
@@ -365,22 +323,13 @@ export async function browse(
 export async function registerTarget(
   tx: Transaction,
   target: Target,
-  expectedMarker?: string,
+  marker: string,
 ) {
-  const marker = expectedMarker ?? (await rootMarker(target.root));
   const [r] = await tx.query(
     sql`INSERT INTO video_x.storage_roots(library_id,name,mount_path,expected_marker) VALUES('10000000-0000-4000-8000-000000000001',${target.label},${target.root},${marker}) ON CONFLICT(library_id,mount_path) DO UPDATE SET last_checked_at=now() WHERE storage_roots.expected_marker=excluded.expected_marker AND storage_roots.archived_at IS NULL RETURNING id`,
   );
   if (!r) throw problem("目标卷的标识已改变。");
   return r.id as string;
-}
-export async function maybeStat(file: string) {
-  try {
-    return await lstat(file, { bigint: true });
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw e;
-  }
 }
 export async function setTargets(
   db: Database,
@@ -391,18 +340,21 @@ export async function setTargets(
     dir: string;
     newFolder?: string;
   },
+  reader = new MediaReader(),
 ) {
   const t = targetFor(root, input.target);
   let dir = checkTarget(root, t, input.dir);
-  await directory(t.root, dir);
+  const marker = await reader.read("marker", t.root);
+  await reader.read("directory", t.root, dir, marker);
   if (input.newFolder) {
     if (input.newFolder.includes("/")) throw problem("请输入一个子目录名称。");
     dir = checkTarget(root, t, path.join(input.dir, relative(input.newFolder)));
   }
-  const folder = path.join(await realpath(t.root), dir),
-    present = await maybeStat(folder);
+  const present = !dir || (await reader.read("exists", t.root, dir, marker));
   const diskCount = present
-    ? (await listDirectory(t.root, dir)).filter((e) => !e.folder).length
+    ? (await reader.read("entries", t.root, dir, marker)).filter(
+        (e) => !e.folder,
+      ).length
     : 0;
   return db.transaction(async (tx) => {
     await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
@@ -413,7 +365,7 @@ export async function setTargets(
       (dir === current.dir || dir.startsWith(current.dir + "/"))
     )
       throw problem("下载目录不能作为整理目标。");
-    const targetId = await registerTarget(tx, t);
+    const targetId = await registerTarget(tx, t, marker);
     const ids = input.members.map((m) => m.id);
     if (new Set(ids).size !== ids.length) throw problem("请勿重复选择草稿。");
     for (const m of input.members) {
@@ -451,7 +403,7 @@ export async function setTargets(
       );
       if (reservedPath)
         throw problem("这一路径已被另一条整理计划占用：" + path.basename(dest));
-      if (await maybeStat(path.join(folder, path.basename(dest))))
+      if (await reader.read("exists", t.root, dest, marker))
         throw problem("目标已有同名文件：" + path.basename(dest));
       await tx.query(
         sql`INSERT INTO video_x.import_move_plans(item_id,file_id,source_root,source_path,target_root,target_path,target_key,create_dir) VALUES(${m.id},${r.file_id},${r.root_id},${r.relative_path},${targetId},${dest},${t.key},${!present}) ON CONFLICT(item_id) DO UPDATE SET target_root=excluded.target_root,target_path=excluded.target_path,target_key=excluded.target_key,create_dir=excluded.create_dir WHERE import_move_plans.run_id IS NULL`,
