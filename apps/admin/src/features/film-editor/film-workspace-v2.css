@@ -68,7 +68,9 @@
 }
 
 .film-editor-v2 .v2-tabs .vx-tabs-trigger {
+  display: flex;
   flex: 1;
+  align-items: center;
   justify-content: center;
   gap: 6px;
   min-height: 38px;
