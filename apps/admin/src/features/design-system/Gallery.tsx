@@ -481,7 +481,7 @@ export function Gallery() {
             id="ds-fields"
             kicker="Components"
             title="表单"
-            description="字段、文本输入、文本域、搜索和日期字段共享同一套 32px 高度、12% 描边与柔光焦点。错误与提示固定放在控件下方。"
+            description="字段、文本输入、文本域、搜索和日期字段共享同一套观看端 44px/36px 高度、12% 描边与柔光焦点。错误与提示固定放在控件下方。"
           >
             <div className="ds-grid">
               <Demo label="Input · hint">

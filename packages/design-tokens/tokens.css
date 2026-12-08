@@ -854,7 +854,7 @@ small,
   align-items: baseline;
   gap: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .vx-field-required {
@@ -884,8 +884,11 @@ small,
     box-shadow var(--duration-fast) var(--ease-out);
 }
 .vx-input {
-  height: 32px;
-  padding: 0 10px;
+  height: 44px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #13151b;
+  font-size: 13px;
 }
 .vx-textarea {
   min-height: 92px;
@@ -1214,10 +1217,10 @@ small,
 .vx-empty {
   display: grid;
   place-items: center;
-  gap: 7px;
-  padding: 36px 16px;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-lg);
+  gap: 8px;
+  padding: clamp(24px, 6vw, 55px) 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   color: var(--muted);
   text-align: center;
 }
@@ -1795,10 +1798,10 @@ small,
   display: flex;
   align-items: center;
   min-width: 0;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--bg) 86%, black);
+  height: 36px;
+  border: 1px solid #ffffff1f;
+  border-radius: 9px;
+  background: rgb(0 0 0 / 18%);
   transition:
     border-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out);

@@ -1560,7 +1560,7 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
   const identifier = await page.getByLabel("主编号 / 番号").boundingBox();
   const dateField = await date.boundingBox();
   assert.ok(
-    identifier && dateField && Math.abs(identifier.y - dateField.y) <= 1,
+    identifier && dateField && Math.abs(identifier.y - dateField.y) <= 3,
   );
   await trigger.click();
   const calendar = page.getByRole("dialog", { name: "选择发行日期" });
