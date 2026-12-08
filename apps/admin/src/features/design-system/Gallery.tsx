@@ -56,7 +56,7 @@ import glassPanel from "./assets/glass-panel.webp";
 import glassSheet from "./assets/glass-sheet.webp";
 
 const themes = [
-  { id: "rose", label: "玫瑰", color: "#ff5c7a" },
+  { id: "rose", label: "玫瑰", color: "#ff7096" },
   { id: "amber", label: "琥珀", color: "#f0b072" },
   { id: "coral", label: "珊瑚", color: "#ff8f6b" },
   { id: "jade", label: "翡翠", color: "#5fd3a8" },
@@ -442,7 +442,7 @@ export function Gallery() {
             id="ds-buttons"
             kicker="Components"
             title="按钮"
-            description="平涂主按钮、7% 白次按钮、透明幽灵按钮和危险按钮；桌面 32px，紧凑 28px，大号 38px。"
+            description="平涂主按钮、7% 白次按钮、透明幽灵按钮和危险按钮；桌面 34px，紧凑 28px，大号 42px。"
           >
             <div className="ds-grid">
               <Demo label="Variants">
@@ -481,7 +481,7 @@ export function Gallery() {
             id="ds-fields"
             kicker="Components"
             title="表单"
-            description="字段、文本输入、文本域、搜索和日期字段共享同一套观看端 44px/36px 高度、12% 描边与柔光焦点。错误与提示固定放在控件下方。"
+            description="字段、文本输入、文本域、搜索和日期字段共享同一套 32px 控件、11px 标签、12% 描边与柔光焦点。错误与提示固定放在控件下方。"
           >
             <div className="ds-grid">
               <Demo label="Input · hint">

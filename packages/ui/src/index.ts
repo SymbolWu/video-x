@@ -11,6 +11,7 @@ export { SectionNav, type SectionNavItem } from "./nav/SectionNav";
 export { useSortable } from "./sortable/useSortable";
 export {
   Button,
+  ButtonLink,
   IconButton,
   type ButtonSize,
   type ButtonVariant,

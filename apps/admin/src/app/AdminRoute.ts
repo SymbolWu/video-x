@@ -5,10 +5,11 @@ function legacyDestination(): Kind | undefined {
   if (location.hash === "#sources") return "settings";
 }
 function locationKind(): Kind {
+  const segment = location.hash.slice(1).split("/")[0];
   return (
     legacyDestination() ??
     (Object.keys(routes) as Kind[]).find(
-      (k) => routes[k] === location.hash.slice(1).split("/")[0],
+      (k) => routes[k] === (segment === "media-v2" ? "media" : segment),
     ) ??
     "intake"
   );
@@ -19,24 +20,14 @@ function profileId() {
   );
 }
 function filmId() {
-  return location.hash.match(/^#media\/([0-9a-f-]{36})$/i)?.[1] ?? "";
-}
-function filmV2Id() {
-  return location.hash.match(/^#media-v2\/([0-9a-f-]{36})$/i)?.[1] ?? "";
+  return (
+    location.hash.match(/^#(?:media|media-v2)\/([0-9a-f-]{36})$/i)?.[1] ?? ""
+  );
 }
 
 function navigate(hash: string, state: object) {
   history.pushState(state, "", hash);
   window.dispatchEvent(new Event("hashchange"));
-}
-
-export function openFilmV2(id: string) {
-  navigate("#media-v2/" + id, { returnToFilmV2: true });
-}
-
-export function returnFromFilmV2() {
-  if (history.state?.returnToFilmV2) history.back();
-  else location.hash = "media-v2";
 }
 
 export function openFilm(id: string) {
@@ -76,7 +67,6 @@ export function useAdminRoute() {
       kind: locationKind(),
       recordId: profileId(),
       filmId: filmId(),
-      filmV2Id: filmV2Id(),
       draft: location.hash.startsWith("#draft/"),
     };
   }
@@ -85,18 +75,15 @@ export function useAdminRoute() {
     function navigate() {
       const legacy = legacyDestination();
       if (legacy) history.replaceState(history.state, "", "#" + routes[legacy]);
+      const mediaV2 = location.hash.match(/^#media-v2(\/.*)?$/);
+      if (mediaV2)
+        history.replaceState(history.state, "", "#media" + (mediaV2[1] ?? ""));
       const next = current();
       setRoute(next);
-      if (
-        next.recordId ||
-        next.filmId ||
-        next.filmV2Id ||
-        next.draft ||
-        !history.state?.catalog
-      )
+      if (next.recordId || next.filmId || next.draft || !history.state?.catalog)
         window.scrollTo(0, 0);
     }
-    if (legacyDestination()) navigate();
+    navigate();
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);

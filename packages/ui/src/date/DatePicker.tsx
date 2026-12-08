@@ -252,7 +252,7 @@ export function DatePicker({
         }
       }}
     >
-      <label htmlFor={id + "-value"}>
+      <label className="vx-field-label" htmlFor={id + "-value"}>
         <span>
           {label}
           {required && (
@@ -420,11 +420,11 @@ export function DatePicker({
         )}
       </div>
       {error ? (
-        <small className="vx-date-error" id={id + "-error"}>
+        <small className="vx-field-error vx-date-error" id={id + "-error"}>
           {error}
         </small>
       ) : (
-        <small className="vx-date-help" id={id + "-help"}>
+        <small className="vx-field-hint vx-date-help" id={id + "-help"}>
           {legacyYear && !value
             ? "原记录仅有 " + legacyYear + " 年，保存时需填完整年月日。"
             : hint}

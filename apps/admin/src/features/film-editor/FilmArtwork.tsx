@@ -1,5 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
+  Badge,
   Button,
   ErrorNotice,
   Field,
@@ -13,6 +15,7 @@ import {
 import { uploadArtwork } from "../../shared/Artwork";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { moveItem } from "./moveItem";
+import { useSectionActions } from "./EditorParts";
 import type { Fields } from "./FilmWorkspace";
 import "./film-artwork.css";
 
@@ -115,10 +118,12 @@ export function FilmArtwork({
   mode,
   d,
   patch,
+  variant,
   onUploading,
 }: {
   mode: "封面" | "剧照";
   d: Fields;
+  variant?: "v2";
   patch: (p: Partial<Fields>) => void;
   onUploading: (uploading: boolean) => void;
 }) {
@@ -129,6 +134,8 @@ export function FilmArtwork({
   const [preview, setPreview] = useState<CoverKey | number>();
   const [position, setPosition] = useState<number>();
   const stills = d.stillIds ?? [];
+  const actionsSlot = useSectionActions();
+  const actionsInHeader = variant === "v2" && actionsSlot;
 
   function choose(key: Target) {
     target.current = key;
@@ -193,6 +200,32 @@ export function FilmArtwork({
       </div>
     );
   }
+
+  const stillActions = (
+    <div className="editor-inline-actions editor-still-actions">
+      <Badge tone="neutral">{stills.length} 张</Badge>
+      {stills.length > 1 && <span className="editor-sort-hint">拖动排序</span>}
+      {stills.length > 0 && (
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-pressed={ordering}
+          onClick={() => setOrdering(!ordering)}
+        >
+          {ordering ? "完成整理" : "调整顺序"}
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="primary"
+        icon={<Icon name="plus" size={14} />}
+        disabled={stills.length >= stillLimit}
+        onClick={() => choose("stillIds")}
+      >
+        添加剧照
+      </Button>
+    </div>
+  );
 
   const currentCover = coverTypes.find((type) => type.key === preview);
   const currentImage =
@@ -284,34 +317,15 @@ export function FilmArtwork({
         </div>
       ) : (
         <>
-          <SectionHeader
-            title="剧照列表"
-            count={stills.length}
-            description={stills.length > 1 ? "拖动排序" : undefined}
-            action={
-              <div className="editor-inline-actions">
-                {stills.length > 0 && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    aria-pressed={ordering}
-                    onClick={() => setOrdering(!ordering)}
-                  >
-                    {ordering ? "完成整理" : "调整顺序"}
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="primary"
-                  icon={<Icon name="plus" size={14} />}
-                  disabled={stills.length >= stillLimit}
-                  onClick={() => choose("stillIds")}
-                >
-                  添加剧照
-                </Button>
-              </div>
-            }
-          />
+          {actionsInHeader ? (
+            createPortal(stillActions, actionsSlot)
+          ) : (
+            <SectionHeader
+              title="剧照列表"
+              count={stills.length}
+              action={stillActions}
+            />
+          )}
           {stills.length ? (
             <ol className="editor-still-grid">
               {stills.map((id, index) => (

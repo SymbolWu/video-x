@@ -7,10 +7,8 @@ import { AdminShell } from "./AdminShell";
 import {
   openEpisode,
   openFilm,
-  openFilmV2,
   openIntakeForEdition,
   returnFromFilm,
-  returnFromFilmV2,
   useAdminRoute,
 } from "./AdminRoute";
 import { CatalogPage } from "../features/catalog/CatalogPage";
@@ -27,7 +25,7 @@ const Intake = lazy(() =>
   import("../features/intake/Intake").then((m) => ({ default: m.Intake })),
 );
 export function Admin({ logout }: { logout: () => Promise<void> }) {
-  const { kind, recordId, filmId, filmV2Id, draft } = useAdminRoute();
+  const { kind, recordId, filmId, draft } = useAdminRoute();
   const [error, setError] = useState("");
   const [person, setPerson] = useState<Schemas["Person"] | null>(null);
   const categories = useQuery({
@@ -62,35 +60,12 @@ export function Admin({ logout }: { logout: () => Promise<void> }) {
             />
           </Suspense>
         );
-      case "mediaV2":
-        return filmV2Id ? (
-          <PublishedWorkspace
-            key={filmV2Id}
-            id={filmV2Id}
-            variant="v2"
-            categories={options}
-            back={returnFromFilmV2}
-            navigation={{
-              restoreVersions: false,
-              inEpisode: false,
-              openEpisode: openFilmV2,
-              openIntake: openIntakeForEdition,
-            }}
-          />
-        ) : (
-          <CatalogPage
-            key="media-v2"
-            kind="media"
-            detailId=""
-            categories={options}
-            v2
-          />
-        );
       case "media":
         return filmId ? (
           <PublishedWorkspace
             key={filmId}
             id={filmId}
+            variant="v2"
             categories={options}
             back={returnFromFilm}
             navigation={{

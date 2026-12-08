@@ -1,26 +1,19 @@
 :root {
-  --bg: #08090c;
-  --panel: #13161d;
-  --raised: #1a1e27;
-  --line: rgb(255 255 255 / 9.5%);
-  --text: #f4f5f8;
-  --muted: #bcc2ce;
   --glass: #14171e;
   --glass-overlay: #14171e;
-  --glass-line: rgb(255 255 255 / 16%);
+  --glass-line: rgb(255 255 255 / 9.5%);
   --glass-blur: blur(26px);
-  --danger: #ff8f86;
   --admin-sheet: #14171e;
   --admin-chrome-blur: blur(40px);
-  --admin-input: #0d0f14;
-  --admin-field-line: rgb(255 255 255 / 12%);
-  --admin-secondary: #9aa2b1;
-  --admin-success: #6fd7b5;
-  --admin-warning: #f3b57a;
+  --admin-input: rgb(0 0 0 / 30%);
+  --admin-field-line: var(--line-2);
+  --admin-secondary: var(--text-3);
+  --admin-success: var(--success);
+  --admin-warning: var(--warning);
   --admin-hover: rgb(255 255 255 / 3.5%);
   --admin-button: rgb(255 255 255 / 7%);
   --admin-button-hover: rgb(255 255 255 / 12%);
-  --admin-accent-hover: color-mix(in srgb, var(--accent) 75%, white);
+  --admin-accent-hover: var(--accent-hi);
   --admin-radius: 13px;
   --admin-control-radius: 9px;
   --admin-title: 17px;
@@ -56,9 +49,6 @@ button {
   border-color: var(--line);
   border-radius: var(--admin-control-radius);
   background: var(--admin-button);
-}
-button:hover:not(:disabled) {
-  background: var(--admin-button-hover);
 }
 button.primary {
   background: var(--accent);
@@ -97,55 +87,6 @@ textarea:focus {
 }
 input[type="checkbox"] {
   accent-color: var(--accent);
-}
-.select-trigger {
-  min-height: 32px;
-  padding: 5px 10px;
-  border-color: var(--admin-field-line);
-  border-radius: var(--admin-control-radius);
-  background: var(--admin-input);
-  box-shadow: none;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s,
-    background 0.15s;
-}
-.select-trigger:hover:not(:disabled) {
-  border-color: rgb(255 255 255 / 18%);
-}
-.select-trigger:focus,
-.select-trigger:focus-visible {
-  outline: none;
-  border-color: var(--focus-border);
-  box-shadow: var(--focus-ring);
-}
-.select-trigger[data-state="open"] {
-  background: var(--raised);
-  border-color: var(--focus-border);
-  box-shadow: var(--focus-ring);
-}
-.select-content {
-  border-radius: var(--admin-radius);
-}
-.select-item {
-  min-height: 32px;
-  padding-block: 5px;
-  font-size: 12px;
-}
-.select-item[data-highlighted] {
-  background: var(--raised);
-}
-.select-item[data-state="checked"] {
-  background: var(--accent-soft);
-  color: var(--text);
-}
-.select-item[data-state="checked"][data-highlighted] {
-  box-shadow: none;
-}
-@media (pointer: coarse) {
-  .select-item {
-    min-height: 44px;
-  }
 }
 .dialog-backdrop {
   background: rgb(4 5 8 / 62%);
@@ -721,10 +662,4 @@ legend {
   .jobs-page .ops-deck {
     grid-template-columns: 1fr;
   }
-}
-
-button:focus-visible,
-a:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }

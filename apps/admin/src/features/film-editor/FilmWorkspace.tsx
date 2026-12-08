@@ -10,10 +10,11 @@ import {
 } from "react";
 import {
   Badge,
+  Button,
+  ButtonLink,
   Card,
   ErrorNotice,
   IconButton,
-  SectionHeader,
   SectionNav,
   Tabs,
   TabsList,
@@ -22,6 +23,7 @@ import {
 } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import { StudioIcon } from "../../shared/StudioIcon";
+import { EditorIdentity, EditorSection } from "./EditorParts";
 import "./film-workspace.css";
 import "./film-workspace-v2.css";
 
@@ -71,13 +73,20 @@ const EditorFocusContext = createContext<Tab | null>(null);
 export function Section({
   tab,
   variant,
+  badge,
   children,
 }: {
   tab: Tab;
   variant?: "v2";
+  badge?: ReactNode;
   children: ReactNode;
 }) {
-  if (variant === "v2") return <V2Section tab={tab}>{children}</V2Section>;
+  if (variant === "v2")
+    return (
+      <V2Section tab={tab} badge={badge}>
+        {children}
+      </V2Section>
+    );
   return (
     <Card
       className="editor-section"
@@ -95,29 +104,34 @@ export function Section({
   );
 }
 
-function V2Section({ tab, children }: { tab: Tab; children: ReactNode }) {
+function V2Section({
+  tab,
+  badge,
+  children,
+}: {
+  tab: Tab;
+  badge?: ReactNode;
+  children: ReactNode;
+}) {
   const focused = useContext(EditorFocusContext);
   return (
-    <section
-      className="v2-section"
+    <EditorSection
       id={sectionId(tab)}
-      aria-label={tab}
-      data-active={focused === tab || undefined}
+      label={tab}
+      icon={sectionIcons[tab]}
+      active={focused === tab}
+      badge={badge}
     >
-      <SectionHeader
-        title={
-          <>
-            <StudioIcon name={sectionIcons[tab]} />
-            <span>{tab}</span>
-          </>
-        }
-      />
-      <div className="v2-section-body">{children}</div>
-    </section>
+      {children}
+    </EditorSection>
   );
 }
 export type FieldIssue = { field: "title" | "releaseDate"; message: string };
-export type SaveStatus = { text: string; tone?: "positive" | "attention" };
+export type SaveStatus = {
+  text: string;
+  tone?: "positive" | "attention";
+  idle?: boolean;
+};
 
 export function checkFields(d: Fields): FieldIssue | null {
   if (!d.title.trim()) return { field: "title", message: "请填写作品标题。" };
@@ -146,6 +160,9 @@ export function Frame({
   locked,
   variant,
   preview,
+  previewHref,
+  onReset,
+  canReset,
   children,
 }: {
   tabs: Tab[];
@@ -167,19 +184,22 @@ export function Frame({
   locked?: boolean;
   variant?: "v2";
   preview?: ReactNode;
+  previewHref?: string;
+  onReset?: () => void;
+  canReset?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<Tab>(tab);
   useLayoutEffect(() => {
-    if (tab === "基本资料" && issue) {
+    if (tab === "基本资料" && issue && active === tab) {
       panel.current
         ?.querySelector<HTMLInputElement>(
           '[data-editor-field="' + issue.field + '"]',
         )
         ?.focus();
     }
-  }, [tab, issue]);
+  }, [tab, issue, active]);
   useEffect(() => setActive(tab), [tab]);
   useEffect(() => {
     if (variant === "v2") return;
@@ -235,42 +255,56 @@ export function Frame({
               />
             </span>
           )}
-          <div className="v2-identity">
-            <h1 title={title}>{title}</h1>
-            {(identifier || metaDetail) && (
-              <p>
-                {identifier && <code>{identifier}</code>}
-                {identifier && metaDetail && (
-                  <span className="editor-meta-sep" aria-hidden="true">
-                    ·
-                  </span>
-                )}
-                {metaDetail && <span>{metaDetail}</span>}
-              </p>
-            )}
-          </div>
-          <Badge
-            className="editor-kind"
-            tone={published ? "success" : "neutral"}
-            dot={published}
-          >
-            {meta}
-          </Badge>
-          <span className="v2-command-status">
+          <EditorIdentity
+            title={title}
+            identifier={identifier}
+            metaDetail={metaDetail}
+          />
+          <div className="v2-command-actions">
             <Badge
-              tone={
-                status.tone === "positive"
-                  ? "success"
-                  : status.tone === "attention"
-                    ? "warning"
-                    : "neutral"
-              }
-              dot={Boolean(status.tone)}
+              className="editor-kind"
+              tone={published ? "success" : "neutral"}
+              dot={published}
             >
-              {status.text}
+              {meta}
             </Badge>
-          </span>
-          <div className="v2-command-actions">{actions}</div>
+            {!status.idle && (
+              <span
+                className="v2-command-status"
+                data-tone={status.tone}
+                role="status"
+              >
+                <i aria-hidden="true" />
+                {status.text}
+              </span>
+            )}
+            {previewHref && (
+              <ButtonLink
+                className="v2-command-button"
+                size="sm"
+                variant="secondary"
+                href={previewHref}
+                target="_blank"
+                rel="noreferrer"
+                icon={<StudioIcon name="eye" />}
+              >
+                预览
+              </ButtonLink>
+            )}
+            {onReset && (
+              <Button
+                className="v2-command-button"
+                size="sm"
+                variant="secondary"
+                icon={<StudioIcon name="refresh" />}
+                onClick={onReset}
+                disabled={locked || !canReset}
+              >
+                重置
+              </Button>
+            )}
+            {actions}
+          </div>
         </header>
         <div className="v2-tabs">
           <Tabs
@@ -330,20 +364,11 @@ export function Frame({
             />
           </span>
         )}
-        <div className="editor-identity">
-          <h1 title={title}>{title}</h1>
-          {(identifier || metaDetail) && (
-            <p>
-              {identifier && <code>{identifier}</code>}
-              {identifier && metaDetail && (
-                <span className="editor-meta-sep" aria-hidden="true">
-                  ·
-                </span>
-              )}
-              {metaDetail && <span>{metaDetail}</span>}
-            </p>
-          )}
-        </div>
+        <EditorIdentity
+          title={title}
+          identifier={identifier}
+          metaDetail={metaDetail}
+        />
         <Badge
           className="editor-kind"
           tone={published ? "success" : "neutral"}

@@ -169,6 +169,13 @@
 .editor-section {
   scroll-margin-top: 104px;
 }
+/* 日期面板等浮层可以超出卡片；不能因为卡片裁切而丢失日历底部操作。 */
+.film-editor .editor-section {
+  overflow: visible;
+}
+.film-editor .editor-section .vx-card-head {
+  border-radius: var(--admin-radius) var(--admin-radius) 0 0;
+}
 .film-editor .wb-panel {
   min-width: 0;
   min-height: 0;
@@ -219,7 +226,6 @@
 .aside-card {
   border: 1px solid var(--editor-line);
   border-radius: var(--admin-radius);
-  background: var(--editor-surface);
   overflow: hidden;
 }
 .aside-head {
@@ -455,19 +461,6 @@
 .editor-inline-actions {
   flex-wrap: wrap;
 }
-.film-editor button:where(:not(.editor-back, .select-trigger)),
-.relation-picker button:where(:not(.select-trigger)) {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 5px 10px;
-  border-color: transparent;
-  border-radius: var(--admin-control-radius);
-  background: var(--admin-button);
-  font-size: 12px;
-}
 .film-editor button.editor-quiet,
 .relation-picker button.editor-quiet {
   border-color: transparent;
@@ -499,11 +492,6 @@
   background: var(--editor-surface);
   border-color: var(--editor-line);
   opacity: 0.8;
-}
-.film-editor :focus-visible,
-.dialog:has(.relation-picker) :focus-visible {
-  outline: 2px solid var(--editor-accent);
-  outline-offset: 2px;
 }
 .editor-save-bar {
   position: fixed;
@@ -1184,4 +1172,28 @@ a.editor-row-name:hover,
 }
 .editor-save-status .vx-badge {
   min-height: 24px;
+}
+
+/* 演职员在卡片正文内是子分区，不再借用卡片头的底色 */
+.credit-relation {
+  display: grid;
+  gap: 10px;
+}
+.credit-relation-head {
+  min-height: 30px;
+}
+.credit-relation-head .vx-section-header-copy {
+  gap: 0;
+}
+.credit-relation-head .vx-section-header-title h2 {
+  font-size: 13px;
+}
+.credit-relation-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.credit-relation + .credit-relation {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }

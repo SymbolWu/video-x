@@ -107,18 +107,23 @@ export function RelationList({
     return (
       <section className="editor-relation credit-relation">
         <SectionHeader
+          className="credit-relation-head"
           title={label}
           count={ids.length}
-          description={ids.length > 1 ? "拖动排序" : undefined}
           action={
-            <Button
-              size="sm"
-              variant="secondary"
-              icon={<Icon name="plus" size={14} />}
-              onClick={() => setPicking(true)}
-            >
-              添加{label}
-            </Button>
+            <div className="editor-relation-actions">
+              {ids.length > 1 && (
+                <span className="editor-sort-hint">拖动排序</span>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={<Icon name="plus" size={14} />}
+                onClick={() => setPicking(true)}
+              >
+                添加{label}
+              </Button>
+            </div>
           }
         />
         {children}

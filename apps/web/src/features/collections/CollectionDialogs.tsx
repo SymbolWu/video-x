@@ -90,72 +90,71 @@ export function CollectionDialogs({
               </span>
             </div>
           );
-          const body = (
-            <>
-              <div className="vx-collector-tools">
-                <SearchField
-                  label="搜索收藏夹"
-                  placeholder="搜索收藏夹"
-                  value={search}
-                  onValueChange={setSearch}
-                />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Icon name="plus" size={14} />}
-                  onClick={() => {
-                    setName("");
-                    setPanel("new-folder");
-                  }}
+          const tools = (
+            <div className="vx-collector-tools">
+              <SearchField
+                label="搜索收藏夹"
+                placeholder="搜索收藏夹"
+                value={search}
+                onValueChange={setSearch}
+              />
+              <Button
+                className="vx-collector-new"
+                variant="secondary"
+                size="sm"
+                icon={<Icon name="plus" size={14} />}
+                onClick={() => {
+                  setName("");
+                  setPanel("new-folder");
+                }}
+              >
+                新建收藏夹
+              </Button>
+            </div>
+          );
+          const list = (
+            <div className="vx-collector-list">
+              {visible.length === 0 ? (
+                <p className="vx-collection-empty">
+                  {folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
+                </p>
+              ) : (
+                <div
+                  className="vx-collector-grid"
+                  role="group"
+                  aria-label="收藏夹"
                 >
-                  新建收藏夹
-                </Button>
-              </div>
-              <div className="vx-collector-list">
-                {visible.length === 0 ? (
-                  <p className="vx-collection-empty">
-                    {folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
-                  </p>
-                ) : (
-                  <div
-                    className="vx-collector-grid"
-                    role="group"
-                    aria-label="收藏夹"
-                  >
-                    {visible.map((f) => {
-                      const checked =
-                        draft[f.id] ?? f.mediaIds.includes(current.id);
-                      return (
-                        <button
-                          key={f.id}
-                          disabled={busy}
-                          className="vx-collector-row"
-                          aria-pressed={checked}
-                          onClick={() =>
-                            setDraft({ ...draft, [f.id]: !checked })
+                  {visible.map((f) => {
+                    const checked =
+                      draft[f.id] ?? f.mediaIds.includes(current.id);
+                    return (
+                      <button
+                        key={f.id}
+                        disabled={busy}
+                        className="vx-collector-row"
+                        aria-pressed={checked}
+                        onClick={() => setDraft({ ...draft, [f.id]: !checked })}
+                      >
+                        <span className="vx-collector-covers">
+                          <CollectionCover folder={f} />
+                        </span>
+                        <span className="vx-collector-meta">
+                          <strong>{f.name}</strong>
+                          <small>{f.mediaIds.length} 部影片</small>
+                        </span>
+                        <span
+                          className={
+                            "vx-collector-check" + (checked ? " checked" : "")
                           }
                         >
-                          <span className="vx-collector-covers">
-                            <CollectionCover folder={f} />
-                          </span>
-                          <span className="vx-collector-meta">
-                            <strong>{f.name}</strong>
-                            <small>{f.mediaIds.length} 部影片</small>
-                          </span>
-                          <span
-                            className={
-                              "vx-collector-check" + (checked ? " checked" : "")
-                            }
-                          >
-                            {checked && <Icon name="check" size={12} />}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </>
+                          {checked && <Icon name="check" size={12} />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           );
           return desktop ? (
             <Modal
@@ -174,7 +173,8 @@ export function CollectionDialogs({
                 </>
               }
             >
-              <div className="viewer-overlay-body">{body}</div>
+              {tools}
+              {list}
               <footer className="vx-collector-foot">{footer}</footer>
             </Modal>
           ) : (
@@ -186,7 +186,8 @@ export function CollectionDialogs({
               footer={footer}
             >
               {filmHead}
-              {body}
+              {tools}
+              {list}
             </Sheet>
           );
         })()}

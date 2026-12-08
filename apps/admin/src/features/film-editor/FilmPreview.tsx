@@ -1,5 +1,6 @@
-import { Badge, Card, Chip, DescriptionList } from "@video-x/ui";
+import { Badge, Chip, DescriptionList } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
+import { EditorSideCard } from "./EditorParts";
 import type { AsideFact } from "./EditorAside";
 
 export function FilmPreview({
@@ -27,15 +28,11 @@ export function FilmPreview({
 }) {
   return (
     <div className="v2-preview-inner">
-      <Card
+      <EditorSideCard
         className="v2-preview-card"
         ariaLabel="观看端预览"
-        title={
-          <>
-            <StudioIcon name="film" />
-            <span>观看端预览</span>
-          </>
-        }
+        title="观看端预览"
+        icon="film"
       >
         <div className="v2-preview-art">
           {backdrop ? (
@@ -67,16 +64,12 @@ export function FilmPreview({
         <p className="v2-preview-summary">
           {summary?.trim() || "暂无简介。填写后会实时出现在观看端详情。"}
         </p>
-      </Card>
-      <Card
+      </EditorSideCard>
+      <EditorSideCard
         className="v2-facts-card"
         ariaLabel="资料概况"
-        title={
-          <>
-            <StudioIcon name="info" />
-            <span>资料概况</span>
-          </>
-        }
+        title="资料概况"
+        icon="info"
       >
         <DescriptionList
           divided
@@ -85,7 +78,7 @@ export function FilmPreview({
             description: fact.value,
           }))}
         />
-      </Card>
+      </EditorSideCard>
     </div>
   );
 }

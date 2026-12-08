@@ -465,9 +465,10 @@
   align-items: center;
   gap: 6px;
   height: 28px;
+  min-height: 28px;
   padding: 0 10px;
-  border-radius: 5px;
   border: 0;
+  border-radius: 5px;
   background: #ffffff0a;
   color: #f4f5f8;
   font-size: 12px;
@@ -561,15 +562,12 @@
   color: #9aa2b1;
   font-size: 11px;
 }
-.vx-collector-foot {
-  min-height: 59px;
-}
 .vx-collector-foot button {
-  height: 38px;
-  min-height: 38px;
-  padding: 0 16px;
-  border-radius: 7px;
-  font-size: 13px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12px;
 }
 .vx-collector-foot .vx-primary {
   flex: 0 0 auto;
@@ -710,14 +708,26 @@
 }
 
 .vx-collector-tools .vx-search {
+  flex: 1;
+  min-width: 0;
   height: 36px;
   border-color: #ffffff1f;
   border-radius: 9px;
   background: rgb(0 0 0 / 18%);
 }
+.vx-collector-tools .vx-search:focus-within {
+  border-color: var(--focus-border);
+}
 
 .vx-collection-empty {
   padding: 18px 4px;
   color: var(--vx-muted);
+  font-size: 12px;
+}
+
+/* 加入收藏夹：剧情副标题沿用 8380 的 12px 规格 */
+.dialog.viewer-folder-picker .dialog-header-description {
+  margin-top: 2px;
+  color: #9aa2b1;
   font-size: 12px;
 }

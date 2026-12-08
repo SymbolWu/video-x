@@ -102,7 +102,7 @@ export function TagChoiceGroups({
                 >
                   <span>{item.name}</span>
                   {showCategories && item.category && (
-                    <small>{item.category}</small>
+                    <small> {item.category}</small>
                   )}
                   {linked && <small>已关联</small>}
                 </button>

@@ -22,6 +22,8 @@ import {
 import { PublishedFiles } from "./PublishedFiles";
 import { FilmPreview } from "./FilmPreview";
 import { useEditionPublication } from "./useEditionPublication";
+import { viewerFilmHref } from "../../app/viewer-link";
+import { StudioIcon } from "../../shared/StudioIcon";
 
 type Media = Schemas["MediaDetail"];
 type EditorNavigation = {
@@ -209,6 +211,15 @@ function Editor({
     tab("基本资料");
     setIssue({ field: "releaseDate", message: "请填写完整有效的发行日期。" });
   }
+  function reset() {
+    if (locked || !dirty) return;
+    if (!window.confirm("重置为上次保存的内容？")) return;
+    set(fields(base));
+    reorder((base.episodes ?? []).map((e) => e.id));
+    didSave(false);
+    fail("");
+    setIssue(null);
+  }
   async function save() {
     if (locked || !dirty) return;
     const invalid = checkFields(d);
@@ -273,7 +284,7 @@ function Editor({
             ? { text: "有未保存修改", tone: "attention" }
             : saved
               ? { text: "已保存", tone: "positive" }
-              : { text: "暂无未保存修改" };
+              : { text: "暂无未保存修改", idle: true };
   const categoryName =
     categories.find((category) => category.id === d.categoryId)?.name ??
     "未分类";
@@ -335,6 +346,11 @@ function Editor({
       issue={issue}
       locked={locked}
       variant={variant}
+      previewHref={
+        variant === "v2" && !group ? viewerFilmHref(m.id) : undefined
+      }
+      onReset={variant === "v2" ? reset : undefined}
+      canReset={dirty}
       preview={
         <FilmPreview
           title={d.title || m.title}
@@ -352,6 +368,8 @@ function Editor({
       actions={
         <Button
           variant="primary"
+          size={variant === "v2" ? "sm" : "md"}
+          icon={variant === "v2" ? <StudioIcon name="check" /> : undefined}
           disabled={locked || !dirty}
           onClick={() => void save()}
         >

@@ -1,57 +1,115 @@
 .film-editor-v2 {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
+  padding-bottom: 12px;
 }
 
+/* 页头：左侧身份，右侧状态与动作排在同一行，尺寸取 Ultra 的 page-head。 */
 .film-editor-v2 .v2-command {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   min-width: 0;
-  padding: 6px 0 16px;
+  margin: 0;
+  padding: 2px 0 12px;
 }
 
-.film-editor-v2 .v2-identity {
+.film-editor-v2 .v2-command .editor-head-art {
+  width: 32px;
+  height: 46px;
+  border-radius: 6px;
+}
+
+.film-editor-v2 .editor-identity {
   flex: 1;
   min-width: 0;
 }
 
-.film-editor-v2 .v2-identity h1 {
+.film-editor-v2 .editor-identity h1 {
   margin: 0;
   overflow: hidden;
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.film-editor-v2 .v2-identity p {
+.film-editor-v2 .editor-identity p {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 4px 0 0;
-  color: var(--admin-secondary);
-  font-size: 12px;
+  gap: 3px 8px;
+  margin: 2px 0 0;
+  color: var(--text-4);
+  font-size: 11px;
 }
 
-.film-editor-v2 .v2-identity code {
-  color: var(--admin-secondary);
+.film-editor-v2 .editor-identity code {
+  color: var(--text-4);
   font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
   font-size: 10.5px;
 }
 
-.film-editor-v2 .v2-command-status {
+.film-editor-v2 .editor-meta-sep {
+  color: var(--text-4);
+  font-size: 10.5px;
+}
+
+.film-editor-v2 .editor-kind {
   flex: none;
+  min-height: 20px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
 }
 
 .film-editor-v2 .v2-command-actions {
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
 }
 
+.film-editor-v2 .v2-command-actions .vx-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.film-editor-v2 .v2-command-actions .vx-btn .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.film-editor-v2 .v2-command-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-4);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.film-editor-v2 .v2-command-status i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.film-editor-v2 .v2-command-status[data-tone="positive"] {
+  color: var(--mint);
+}
+
+.film-editor-v2 .v2-command-status[data-tone="attention"] {
+  color: var(--amber);
+}
+
+/* 分区页签保留原型的细下划线，不再使用整块玻璃。 */
 .film-editor-v2 .v2-tabs {
   padding: 0;
 }
@@ -61,10 +119,16 @@
   width: auto;
   gap: 4px;
   padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
+}
+
+.film-editor-v2 .v2-tabs .vx-tabs-list::-webkit-scrollbar {
+  display: none;
 }
 
 .film-editor-v2 .v2-tabs .vx-tabs-trigger {
@@ -73,12 +137,12 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 36px;
   padding: 0 12px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--admin-secondary);
+  color: var(--text-3);
   font-size: 13px;
   font-weight: 400;
   text-align: center;
@@ -104,13 +168,15 @@
 
 .film-editor-v2 .v2-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 318px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 12px;
   align-items: start;
   min-width: 0;
 }
 
 .film-editor-v2 .v2-form {
+  display: grid;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -118,48 +184,127 @@
   display: none;
 }
 
+/* 正文卡片：surface-1 + 7% 描边 + 12px 内边距，和原型的 form-section 一致。 */
 .film-editor-v2 .v2-section {
   display: grid;
-  gap: 18px;
-  padding: 24px;
+  gap: 0;
+  padding: 0;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--panel);
+  border-radius: 13px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 2.6%), rgb(255 255 255 / 0.8%)),
+    var(--surface-2);
 }
 
-.film-editor-v2 .v2-section .vx-section-header {
+.film-editor-v2 .v2-section > .vx-section-header {
+  min-height: 38px;
   margin: 0;
-  padding-bottom: 13px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--line);
+  border-radius: 13px 13px 0 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 3.5%), transparent);
 }
 
-.film-editor-v2 .v2-section .vx-section-header h2 {
+.film-editor-v2 .v2-section > .vx-section-header h2 {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 15px;
+  color: var(--text-2);
+  font-size: 12px;
   font-weight: 600;
 }
 
-.film-editor-v2 .v2-section .vx-section-header .icon {
-  width: 15px;
-  height: 15px;
-  color: var(--muted);
+.film-editor-v2 .v2-section > .vx-section-header .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-4);
+}
+
+.film-editor-v2 .v2-section-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
 }
 
 .film-editor-v2 .v2-section-body {
   min-width: 0;
+  padding: 12px;
 }
 
+.film-editor-v2 .editor-form-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.film-editor-v2 .editor-span-3 {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1120px) {
+  .film-editor-v2 .editor-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .film-editor-v2 .editor-span-3 {
+    grid-column: 1 / -1;
+  }
+}
+
+.film-editor-v2 .editor-relations {
+  gap: 12px;
+}
+
+.film-editor-v2 .cover-studio {
+  gap: 18px;
+}
+
+/* 右栏检视卡片 */
 .film-editor-v2 .v2-preview {
   position: sticky;
-  top: 66px;
+  top: 62px;
   display: grid;
   gap: 12px;
   min-width: 0;
 }
 
-.film-editor-v2 .v2-preview-card .wb-panel-body {
+.film-editor-v2 .v2-preview-inner {
+  display: grid;
+  gap: 12px;
+}
+
+.film-editor-v2 .v2-preview-card,
+.film-editor-v2 .v2-facts-card {
+  border-color: var(--line);
+  border-radius: 13px;
+}
+
+.film-editor-v2 .v2-preview .vx-card-head {
+  min-height: 38px;
+  border-color: var(--line);
+  background: rgb(255 255 255 / 2%);
+}
+
+.film-editor-v2 .v2-preview .vx-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.film-editor-v2 .v2-preview .vx-card-head .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-4);
+}
+
+.film-editor-v2 .v2-preview .vx-card-body {
+  padding: 12px;
+}
+
+.film-editor-v2 .v2-preview-card .vx-card-body {
   display: grid;
   gap: 12px;
 }
@@ -169,7 +314,7 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 9px;
-  background: var(--raised);
+  background: var(--bg);
 }
 
 .film-editor-v2 .v2-preview-art img {
@@ -179,12 +324,14 @@
 }
 
 .film-editor-v2 .v2-preview-art-empty {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
+  align-content: center;
   gap: 6px;
-  width: 100%;
-  height: 100%;
-  color: var(--muted);
+  padding-bottom: 48px;
+  color: var(--text-4);
   font-size: 11px;
 }
 
@@ -204,9 +351,9 @@
 }
 
 .film-editor-v2 .v2-preview-art-copy strong {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .film-editor-v2 .v2-preview-art-copy span {
@@ -225,15 +372,19 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  color: var(--admin-secondary);
+  color: var(--text-3);
   font-size: 11.5px;
   line-height: 1.65;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
 }
 
+.film-editor-v2 .v2-facts-card .vx-card-body {
+  padding: 6px 12px 8px;
+}
+
 .film-editor-v2 .v2-facts-card .vx-description-row {
-  padding: 7px 0;
+  padding: 6px 0;
 }
 
 .film-editor-v2 .v2-facts-card .vx-description-row dt {
@@ -264,7 +415,7 @@
   margin-left: 1px;
   border-radius: 50%;
   background: transparent;
-  color: var(--muted);
+  color: var(--text-4);
 }
 
 .film-editor-v2 .vx-chip-remove:hover {
@@ -274,8 +425,8 @@
 
 @media (max-width: 1120px) {
   .film-editor-v2 .v2-body {
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) 292px;
+    gap: 12px;
   }
 }
 
@@ -292,7 +443,44 @@
     flex-wrap: wrap;
   }
 
+  .film-editor-v2 .v2-command .editor-identity {
+    flex-basis: 200px;
+  }
+
+  .film-editor-v2 .v2-command-actions {
+    margin-left: auto;
+  }
+
   .film-editor-v2 .v2-command-status {
     display: none;
   }
+}
+
+@media (max-width: 860px) {
+  .film-editor-v2 .v2-tabs .vx-tabs-trigger {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .film-editor-v2 .v2-tabs .vx-tabs-trigger .icon {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .film-editor-v2 .editor-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .film-editor-v2 .editor-span-3 {
+    grid-column: auto;
+  }
+
+  .film-editor-v2 .v2-section-body {
+    padding: 12px 10px;
+  }
+}
+
+.film-editor-v2 .editor-still-actions {
+  flex-wrap: nowrap;
 }

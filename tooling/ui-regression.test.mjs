@@ -339,7 +339,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   );
   assert.equal(
     await search.evaluate((el) => getComputedStyle(el.form).borderColor),
-    "rgb(255, 92, 122)",
+    "rgb(255, 112, 150)",
   );
   assert.equal(
     await toolbar.getByRole("combobox", { name: "每页条数" }).count(),
@@ -373,7 +373,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
       const style = getComputedStyle(el);
       return [style.boxShadow, style.backgroundColor];
     }),
-    ["none", "rgba(255, 92, 122, 0.14)"],
+    ["none", "rgba(255, 112, 150, 0.12)"],
   );
   await select("排序字段").click();
   await p.getByRole("option", { name: "添加时间", exact: true }).waitFor();
@@ -391,7 +391,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const scroll = await p.evaluate(() => window.scrollY);
   assert.ok(scroll > 0);
   await card.click();
-  await p.getByRole("button", { name: "版本与文件", exact: true }).click();
+  await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
   assert.ok(await p.getByRole("button", { name: "追加版本" }).isDisabled());
   await p.getByRole("button", { name: "补全发行日期" }).click();
   await p.getByLabel("发行日期（必填）").waitFor();
@@ -661,7 +661,7 @@ test("管理菜单按任务分组，新增演员按钮在静止与悬浮时都�
     })),
   );
   assert.deepEqual(groups, [
-    { name: "工作区", routes: ["#ingest", "#media", "#media-v2"] },
+    { name: "工作区", routes: ["#ingest", "#media"] },
     {
       name: "资料维护",
       routes: [
@@ -1042,7 +1042,7 @@ test("片库只允许把可发布的已核对文件追加到当前影片", async
   fixtures.set("/api/imports", { ...pageOf([draft, blocked]), groups: [] });
   fixtures.set(endpoint, { ...draft, publishedMediaId: film.id });
   const p = await openPage(t, "/manage/#media/" + film.id, { fixtures });
-  await p.getByRole("button", { name: "版本与文件", exact: true }).click();
+  await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
   await p.getByRole("button", { name: "追加版本" }).click();
   const picker = p.getByRole("dialog", { name: "追加播放版本" });
   const publish = picker.getByRole("button", { name: "确认追加并发布" });
@@ -1537,20 +1537,61 @@ test("系统状态分开显示录入工作区、图片仓库与已登记的影�
   assert.equal(await page.getByText(/126 TB/).count(), 0);
 });
 
-test("影片资料库 v2 复用 v1 列表进入新的聚焦详情页", async (t) => {
+test("影片资料库复用 v2 列表进入聚焦详情页", async (t) => {
   const fixtures = new Map(responses);
   fixtures.set("/api/manage/media", pageOf([film]));
-  const page = await openPage(t, "/manage/#media-v2", { fixtures });
+  const page = await openPage(t, "/manage/#media", { fixtures });
   const entry = page.getByRole("button", {
     name: "编辑资料：" + film.title,
   });
   await entry.click();
   await page.getByRole("heading", { name: film.title, level: 1 }).waitFor();
-  assert.ok(page.url().endsWith("#media-v2/" + film.id));
+  assert.ok(page.url().endsWith("#media/" + film.id));
   assert.ok(await page.getByText("观看端预览").isVisible());
   assert.ok(await page.getByRole("tab", { name: "基本资料" }).isVisible());
+  assert.ok(await page.getByText("必填 2").isVisible());
+  const reset = page.getByRole("button", { name: "重置" });
+  assert.ok(await reset.isDisabled());
+  const preview = page.getByRole("link", { name: "预览" });
+  assert.equal(await preview.getAttribute("target"), "_blank");
+  assert.ok((await preview.getAttribute("href")).endsWith("#/film/" + film.id));
+  const title = page.getByLabel("作品标题");
+  await title.fill(film.title + "（修改）");
+  await page.getByText("有未保存修改", { exact: true }).waitFor();
+  assert.ok(await reset.isEnabled());
+  page.once("dialog", (dialog) => dialog.accept());
+  await reset.click();
+  await page.waitForFunction(
+    (expected) => document.querySelector("#film-title")?.value === expected,
+    film.title,
+  );
+  assert.equal(
+    await page.getByText("有未保存修改", { exact: true }).count(),
+    0,
+  );
   await page.getByRole("tab", { name: "封面" }).click();
   await page.getByText("竖版海报").waitFor();
+  await page.getByRole("tab", { name: "剧照" }).click();
+  const stillsSection = page.locator("#film-section-stills");
+  assert.equal(
+    await stillsSection.locator(".v2-section-body .vx-section-header").count(),
+    0,
+  );
+  assert.ok(
+    await page
+      .locator("#film-section-stills > .vx-section-header")
+      .getByRole("button", { name: "添加剧照" })
+      .isVisible(),
+  );
+});
+
+test("旧的影片资料库 v2 链接重定向到影片资料库", async (t) => {
+  const page = await openPage(t, "/manage/#media-v2/" + film.id, {
+    fixtures: new Map(responses),
+  });
+  await page.getByRole("heading", { name: film.title, level: 1 }).waitFor();
+  await page.waitForFunction((id) => location.hash === "#media/" + id, film.id);
+  assert.ok(page.url().endsWith("#media/" + film.id));
 });
 
 test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修改", async (t) => {
@@ -1585,6 +1626,9 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
       .getByRole("button", { name: "2024-10-18" })
       .evaluate((node) => document.activeElement === node),
   );
+  const todayButton = calendar.getByRole("button", { name: "定位今天" });
+  assert.ok(await todayButton.isVisible());
+  await todayButton.click();
   await calendar.getByLabel("年份").selectOption("1984");
   await calendar.getByLabel("月份").selectOption("1");
   await calendar.getByRole("button", { name: "1984-02-28" }).focus();
@@ -1613,7 +1657,7 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1280, height: 760 });
   await date.fill("1900-02-29");
-  await page.getByRole("button", { name: "封面", exact: true }).click();
+  await page.getByRole("tab", { name: "封面", exact: true }).click();
   const save = page.getByRole("button", { name: "保存资料", exact: true });
   await save.click();
   await page.getByText("请填写完整有效的发行日期。").waitFor();
@@ -1622,7 +1666,7 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
   await date.fill("1984/2/29");
   await page.getByLabel("我的资料备注").fill("跨分区保存");
   assert.equal(await date.inputValue(), "1984-02-29");
-  await page.getByRole("button", { name: "剧照", exact: true }).click();
+  await page.getByRole("tab", { name: "剧照", exact: true }).click();
   await save.click();
   await page.getByText("测试保存失败，请重试").waitFor();
   await save.click();
@@ -1680,7 +1724,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
     });
   });
   const p = await openPage(t, "/manage/#media/" + groupId, { fixtures });
-  await p.getByRole("button", { name: "分集", exact: true }).click();
+  await p.getByRole("tab", { name: "分集", exact: true }).click();
   const episode = p.getByRole("link", { name: film.title });
   await episode.click();
   await p.getByRole("button", { name: "← 返回分集列表" }).click();
@@ -1689,7 +1733,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
     () => document.activeElement?.textContent === "双版本测试片",
   );
   await episode.click();
-  await p.getByRole("button", { name: "剧照", exact: true }).click();
+  await p.getByRole("tab", { name: "剧照", exact: true }).click();
   await p.getByRole("button", { name: "调整顺序" }).click();
   await p.getByRole("button", { name: "调整第 3 张剧照的位置" }).click();
   await p.getByRole("spinbutton", { name: /移动到第几位/ }).fill("1");
@@ -1701,7 +1745,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
       .getAttribute("src"),
     /photo-3$/,
   );
-  await p.getByRole("button", { name: "演职员", exact: true }).click();
+  await p.getByRole("tab", { name: "演职员", exact: true }).click();
   const add = p.getByRole("button", { name: "添加演员" });
   await add.click();
   const picker = p.getByRole("dialog", { name: "添加演员" });
@@ -1720,7 +1764,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   await p.getByText("已保存", { exact: true }).waitFor();
   assert.deepEqual(current.actorIds, ["actor-1", "actor-2"]);
   assert.deepEqual(current.stillIds, ["photo-3", "photo-1", "photo-2"]);
-  await p.getByRole("button", { name: "版本与文件", exact: true }).click();
+  await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
   await p.getByRole("button", { name: "追加版本" }).click();
   await p.getByText("没有已核对的文件。").waitFor();
   await p
@@ -1809,7 +1853,7 @@ test("影片系列和标签带入未保存主分类，分组筛选时保留所�
     fixtures,
     viewport: { width: 390, height: 760 },
   });
-  await p.getByRole("button", { name: "归类与关联", exact: true }).click();
+  await p.getByRole("tab", { name: "归类与关联", exact: true }).click();
   await p.getByRole("combobox", { name: "主分类", exact: true }).click();
   await p.getByRole("option", { name: "动画", exact: true }).click();
 
@@ -1969,7 +2013,7 @@ test("替换直接从下载盘选文件，入库位置固定且文件名出错�
     fixtures,
     viewport: { width: 390, height: 844 },
   });
-  await page.getByRole("button", { name: "版本与文件", exact: true }).click();
+  await page.getByRole("tab", { name: "版本与文件", exact: true }).click();
   await page.getByRole("button", { name: "原版文件详情" }).click();
   await page.getByRole("button", { name: "替换文件", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "替换播放文件" });
@@ -2114,10 +2158,17 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
     const header = dialog.querySelector(":scope > header");
     const footer = dialog.querySelector(".vx-collector-foot");
     const thumb = dialog.querySelector(".vx-collector-thumb");
+    const search = dialog.querySelector(".vx-collector-tools .vx-search");
+    const footerButton = footer?.querySelector("button");
+    const backdrop = dialog.closest(".dialog-backdrop");
     return {
       width: Math.round(dialog.getBoundingClientRect().width),
       radius: getComputedStyle(dialog).borderRadius,
       background: getComputedStyle(dialog).backgroundColor,
+      maxHeight: getComputedStyle(dialog).maxHeight,
+      gap: getComputedStyle(dialog).gap,
+      listFlex: getComputedStyle(dialog.querySelector(".vx-collector-list"))
+        .flexGrow,
       headerHeight: Math.round(header.getBoundingClientRect().height),
       footerHeight: Math.round(footer.getBoundingClientRect().height),
       thumb: thumb
@@ -2126,14 +2177,56 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
             Math.round(thumb.getBoundingClientRect().height),
           ]
         : null,
+      searchFlex: search && getComputedStyle(search).flexGrow,
+      footerButton: footerButton && {
+        height: Math.round(footerButton.getBoundingClientRect().height),
+        fontSize: getComputedStyle(footerButton).fontSize,
+        radius: getComputedStyle(footerButton).borderRadius,
+      },
+      backdrop: backdrop && {
+        background: getComputedStyle(backdrop).backgroundColor,
+        blur: getComputedStyle(backdrop).backdropFilter,
+      },
     };
   });
   assert.equal(metrics.width, 760);
   assert.equal(metrics.radius, "24px");
   assert.equal(metrics.background, "rgba(20, 23, 30, 0.58)");
+  assert.equal(metrics.maxHeight, "730px");
+  assert.equal(metrics.gap, "12px");
+  assert.equal(metrics.listFlex, "1");
   assert.equal(metrics.headerHeight, 57);
-  assert.equal(metrics.footerHeight, 59);
+  assert.equal(metrics.footerHeight, 41);
   assert.deepEqual(metrics.thumb, [38, 57]);
+  assert.equal(metrics.searchFlex, "1");
+  assert.deepEqual(metrics.footerButton, {
+    height: 28,
+    fontSize: "12px",
+    radius: "5px",
+  });
+  assert.deepEqual(metrics.backdrop, {
+    background: "rgba(9, 10, 16, 0.6)",
+    blur: "blur(14px) saturate(1.15)",
+  });
+  await picker.getByRole("searchbox", { name: "搜索收藏夹" }).click();
+  await picker
+    .locator(".vx-collector-tools .vx-search")
+    .evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((a) => a.finished));
+    });
+  const searchFocus = await picker.evaluate((dialog) => {
+    const wrapper = dialog.querySelector(".vx-collector-tools .vx-search");
+    const input = dialog.querySelector(".vx-search-input");
+    const wrapperStyle = getComputedStyle(wrapper);
+    return {
+      inputShadow: getComputedStyle(input).boxShadow,
+      wrapperBorder: wrapperStyle.borderColor,
+      wrapperShadow: wrapperStyle.boxShadow,
+    };
+  });
+  assert.equal(searchFocus.inputShadow, "none");
+  assert.match(searchFocus.wrapperBorder, /0\.52/);
+  assert.match(searchFocus.wrapperShadow, /0\.14/);
   await picker.getByRole("button", { name: "新建收藏夹" }).click();
   const create = p.getByRole("dialog", { name: "新建收藏夹" });
   await create.waitFor();

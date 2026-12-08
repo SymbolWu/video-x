@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Card, DescriptionList } from "@video-x/ui";
+import { DescriptionList } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
+import { EditorSideCard } from "./EditorParts";
 
 export type AsideFact = { label: string; value: ReactNode };
 
@@ -37,15 +38,11 @@ export function EditorAside({
   const cover = backdrop || poster;
   return (
     <div className="editor-aside-inner">
-      <Card
+      <EditorSideCard
         className="aside-card"
         ariaLabel="封面与剧照"
-        title={
-          <>
-            <StudioIcon name="landscape" />
-            <span>封面与剧照</span>
-          </>
-        }
+        title="封面与剧照"
+        icon="landscape"
       >
         <div className="aside-cover-art">
           <Art
@@ -74,17 +71,13 @@ export function EditorAside({
             <small>2∶3 海报卡片</small>
           </div>
         </div>
-      </Card>
+      </EditorSideCard>
 
-      <Card
+      <EditorSideCard
         className="aside-card"
         ariaLabel="资料概况"
-        title={
-          <>
-            <StudioIcon name="film" />
-            <span>资料概况</span>
-          </>
-        }
+        title="资料概况"
+        icon="film"
       >
         <DescriptionList
           divided
@@ -93,7 +86,7 @@ export function EditorAside({
             description: fact.value,
           }))}
         />
-      </Card>
+      </EditorSideCard>
     </div>
   );
 }

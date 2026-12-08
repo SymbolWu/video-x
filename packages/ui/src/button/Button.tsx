@@ -1,4 +1,8 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type {
+  AnchorHTMLAttributes,
+  ButtonHTMLAttributes,
+  ReactNode,
+} from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -67,5 +71,36 @@ export function IconButton({
     >
       {icon}
     </button>
+  );
+}
+
+export function ButtonLink({
+  variant = "secondary",
+  size = "md",
+  icon,
+  iconRight,
+  block = false,
+  className,
+  children,
+  ...rest
+}: AnchorHTMLAttributes<HTMLAnchorElement> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: ReactNode;
+  iconRight?: ReactNode;
+  block?: boolean;
+}) {
+  return (
+    <a
+      {...rest}
+      className={"vx-btn" + (className ? " " + className : "")}
+      data-variant={variant}
+      data-size={size}
+      data-block={block || undefined}
+    >
+      {icon}
+      {children != null && <span className="vx-btn-label">{children}</span>}
+      {iconRight}
+    </a>
   );
 }

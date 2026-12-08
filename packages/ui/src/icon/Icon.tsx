@@ -36,6 +36,12 @@ export const iconPaths = {
     </>
   ),
   edit: <path d="m15 4 5 5M4 20l4-1L21 6l-5-5L3 14l1 6Z" />,
+  eye: (
+    <>
+      <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.6" />
+    </>
+  ),
   film: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />

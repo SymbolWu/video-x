@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { StudioIcon, studioNavIcons } from "../shared/StudioIcon";
+import { viewerBase } from "./viewer-link";
 import "./admin-shell.css";
 export type Kind = keyof typeof studioNavIcons;
 export const routes: Record<Kind, string> = {
   intake: "ingest",
   media: "media",
-  mediaV2: "media-v2",
   people: "actors",
   franchises: "series",
   categories: "categories",
@@ -20,7 +20,6 @@ export const routes: Record<Kind, string> = {
 export const labels = {
   intake: "录入工作台",
   media: "影片资料库",
-  mediaV2: "影片资料库 v2",
   people: "演员",
   franchises: "系列",
   categories: "分类",
@@ -34,7 +33,7 @@ export const labels = {
 };
 
 const sections: { name: string; keys: Kind[] }[] = [
-  { name: "工作区", keys: ["intake", "media", "mediaV2"] },
+  { name: "工作区", keys: ["intake", "media"] },
   {
     name: "资料维护",
     keys: [
@@ -66,13 +65,7 @@ export function AdminShell({
   logout: () => void;
   children: ReactNode;
 }) {
-  const watch = import.meta.env.DEV
-    ? location.protocol +
-      "//" +
-      location.hostname +
-      ":" +
-      (location.port === "5281" ? "5280" : "5180")
-    : "/";
+  const watch = viewerBase() || "/";
   return (
     <div className="vx-admin">
       <div className="vx-aurora" aria-hidden="true">

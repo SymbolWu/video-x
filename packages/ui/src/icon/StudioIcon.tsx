@@ -2,8 +2,7 @@ import { Icon, type IconName } from "./Icon";
 
 export const studioNavIcons = {
   intake: "inbox",
-  media: "filmGrid",
-  mediaV2: "grid",
+  media: "grid",
   people: "users",
   franchises: "layers",
   categories: "folderRounded",

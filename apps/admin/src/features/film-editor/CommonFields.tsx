@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Badge,
   DatePicker,
   Field,
   Input,
@@ -91,7 +92,7 @@ export function CommonFields({
   const titleError = issue?.field === "title" ? issue.message : undefined;
   return (
     <>
-      <Section variant={variant} tab="基本资料">
+      <Section variant={variant} tab="基本资料" badge={<Badge>必填 2</Badge>}>
         <div className="editor-form editor-form-grid">
           <Field
             className="editor-span-3"
@@ -197,6 +198,7 @@ export function CommonFields({
           mode="剧照"
           d={d}
           patch={patch}
+          variant={variant}
           onUploading={onUploading}
         />
       </Section>
