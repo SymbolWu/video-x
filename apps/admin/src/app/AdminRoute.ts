@@ -21,10 +21,22 @@ function profileId() {
 function filmId() {
   return location.hash.match(/^#media\/([0-9a-f-]{36})$/i)?.[1] ?? "";
 }
+function filmV2Id() {
+  return location.hash.match(/^#media-v2\/([0-9a-f-]{36})$/i)?.[1] ?? "";
+}
 
 function navigate(hash: string, state: object) {
   history.pushState(state, "", hash);
   window.dispatchEvent(new Event("hashchange"));
+}
+
+export function openFilmV2(id: string) {
+  navigate("#media-v2/" + id, { returnToFilmV2: true });
+}
+
+export function returnFromFilmV2() {
+  if (history.state?.returnToFilmV2) history.back();
+  else location.hash = "media-v2";
 }
 
 export function openFilm(id: string) {
@@ -64,6 +76,7 @@ export function useAdminRoute() {
       kind: locationKind(),
       recordId: profileId(),
       filmId: filmId(),
+      filmV2Id: filmV2Id(),
       draft: location.hash.startsWith("#draft/"),
     };
   }
@@ -74,7 +87,13 @@ export function useAdminRoute() {
       if (legacy) history.replaceState(history.state, "", "#" + routes[legacy]);
       const next = current();
       setRoute(next);
-      if (next.recordId || next.filmId || next.draft || !history.state?.catalog)
+      if (
+        next.recordId ||
+        next.filmId ||
+        next.filmV2Id ||
+        next.draft ||
+        !history.state?.catalog
+      )
         window.scrollTo(0, 0);
     }
     if (legacyDestination()) navigate();

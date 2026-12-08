@@ -1537,17 +1537,14 @@ test("系统状态分开显示录入工作区、图片仓库与已登记的影�
   assert.equal(await page.getByText(/126 TB/).count(), 0);
 });
 
-test("影片资料库 v2 从左侧列表打开详情并复用现有编辑逻辑", async (t) => {
+test("影片资料库 v2 用独立列表页进入详情并复用现有编辑逻辑", async (t) => {
   const fixtures = new Map(responses);
   fixtures.set("/api/manage/media", pageOf([film]));
   const page = await openPage(t, "/manage/#media-v2", { fixtures });
-  const list = page.getByRole("complementary", {
-    name: "影片资料库 v2 列表",
-  });
-  const entry = list.getByRole("button", { name: /双版本测试片/ });
+  const entry = page.getByRole("button", { name: /双版本测试片/ });
   await entry.click();
   await page.getByRole("heading", { name: /双版本测试片/, level: 1 }).waitFor();
-  assert.equal(await entry.getAttribute("aria-current"), "true");
+  assert.ok(page.url().endsWith("#media-v2/" + film.id));
   assert.ok(await page.getByText("资料概况").isVisible());
   assert.ok(
     await page.getByText("基本资料", { exact: true }).first().isVisible(),
