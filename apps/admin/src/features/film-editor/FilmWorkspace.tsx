@@ -182,6 +182,7 @@ export function Frame({
   }, [tab, issue]);
   useEffect(() => setActive(tab), [tab]);
   useEffect(() => {
+    if (variant === "v2") return;
     function onScroll() {
       let current = tabs[0];
       for (const candidate of tabs) {
@@ -195,10 +196,11 @@ export function Frame({
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [tabs.join("|")]);
+  }, [tabs.join("|"), variant]);
   function navigate(next: Tab) {
     select(next);
     setActive(next);
+    if (variant === "v2") return;
     requestAnimationFrame(() => {
       document
         .getElementById(sectionId(next))

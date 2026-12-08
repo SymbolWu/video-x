@@ -57,6 +57,7 @@
 }
 
 .film-editor-v2 .v2-tabs .vx-tabs-list {
+  justify-content: center;
   gap: 4px;
   padding: 0;
   border: 0;
