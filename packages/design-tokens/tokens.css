@@ -368,13 +368,13 @@ small,
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 32px;
+  min-height: 36px;
   min-width: 120px;
   max-width: 100%;
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--bg) 86%, black);
+  padding: 6px 10px;
+  border: 1px solid #ffffff1f;
+  border-radius: 9px;
+  background: rgb(0 0 0 / 18%);
   font-size: 12px;
   text-align: left;
   transition:

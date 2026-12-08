@@ -1239,7 +1239,11 @@ export function Gallery() {
       </div>
 
       {modal && (
-        <Modal title="核对当前资料" close={() => setModal(false)}>
+        <Modal
+          className="viewer-create-folder"
+          title="核对当前资料"
+          close={() => setModal(false)}
+        >
           <div className="ds-stack">
             <Field label="作品标题" htmlFor="ds-modal-title">
               <Input id="ds-modal-title" defaultValue="沙丘：第二部" />
