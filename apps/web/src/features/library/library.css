@@ -949,9 +949,12 @@
 }
 .vx-design .vx-series h3 {
   margin: 8px 0 0;
+  overflow: hidden;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .vx-design .vx-series > span {
   display: block;

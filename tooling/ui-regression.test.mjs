@@ -2256,6 +2256,38 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
   await create.waitFor({ state: "hidden" });
 });
 
+test("系列列表标题单行省略并在 tooltip 保留完整标题", async (t) => {
+  const fixtures = new Map(responses);
+  const longName =
+    "一个非常非常长的系列名称，用来验证标题只显示一行并且省略号正确出现";
+  fixtures.set(
+    "/api/franchises",
+    pageOf([{ id: "long-series", name: longName, workCount: 3, coverIds: [] }]),
+  );
+  const p = await openPage(t, "/#/library", { fixtures });
+  await p.getByRole("tab", { name: /系列/ }).click();
+  const card = p.locator(".vx-series").first();
+  await card.waitFor();
+  assert.equal(await card.getAttribute("title"), longName);
+  const title = card.locator("h3");
+  const metrics = await title.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      whiteSpace: style.whiteSpace,
+      overflow: style.overflow,
+      textOverflow: style.textOverflow,
+      height: element.getBoundingClientRect().height,
+      lineHeight: Number.parseFloat(style.lineHeight),
+      clipped: element.scrollWidth > element.clientWidth,
+    };
+  });
+  assert.equal(metrics.whiteSpace, "nowrap");
+  assert.equal(metrics.overflow, "hidden");
+  assert.equal(metrics.textOverflow, "ellipsis");
+  assert.ok(metrics.clipped);
+  assert.ok(metrics.height <= metrics.lineHeight + 1);
+});
+
 test("观看端下悬排序需要确认，播放列表可加入和移除", async (t) => {
   const fixtures = new Map(responses);
   fixtures.set("/api/franchises", pageOf([]));

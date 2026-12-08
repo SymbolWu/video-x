@@ -174,6 +174,7 @@ export function LibraryResults({
               <button
                 className="vx-series"
                 key={s.id}
+                title={s.name}
                 onClick={() => explore(s.name, "系列", s.id)}
               >
                 <div className="vx-series-art" data-layers={ids.length || 1}>
