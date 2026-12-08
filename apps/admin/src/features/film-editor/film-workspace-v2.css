@@ -57,8 +57,9 @@
 }
 
 .film-editor-v2 .v2-tabs .vx-tabs-list {
-  justify-content: center;
-  gap: 4px;
+  justify-content: stretch;
+  width: 100%;
+  gap: 0;
   padding: 0;
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -67,16 +68,18 @@
 }
 
 .film-editor-v2 .v2-tabs .vx-tabs-trigger {
+  flex: 1;
   justify-content: center;
   gap: 6px;
   min-height: 38px;
-  padding: 0 12px;
+  padding: 0 8px;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--admin-secondary);
   font-size: 13px;
   font-weight: 400;
+  text-align: center;
 }
 
 .film-editor-v2 .v2-tabs .vx-tabs-trigger .icon {
