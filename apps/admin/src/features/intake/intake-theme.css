@@ -396,8 +396,7 @@ body:has(.intake-layout) .select-content {
 }
 .ig-page .queue-toolbar {
   flex-wrap: wrap;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
 }
 .queue-toolbar nav {
   gap: 13px;
@@ -950,14 +949,6 @@ body:has(.ig-page) .dialog .ig-review-list article > div p {
 }
 .ig-page:has(.queue-empty .btn.primary) .queue-heading .btn.primary:hover {
   background: var(--accent-soft);
-}
-.ig-page .queue-toolbar {
-  padding: 8px 10px;
-  margin-bottom: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--admin-radius);
-  background: var(--glass);
-  backdrop-filter: var(--glass-blur);
 }
 .queue-toolbar nav {
   flex-wrap: wrap;

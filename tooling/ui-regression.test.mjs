@@ -352,6 +352,26 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   await entry.waitFor();
   const icon = await entry.locator("svg").boundingBox();
   assert.ok(icon.width <= 24 && icon.height <= 24);
+  const queueToolbar = p.locator(".queue-toolbar");
+  const queueStatus = p.getByRole("navigation", { name: "录入队列状态" });
+  const queueSearch = queueToolbar.getByRole("search");
+  const surface = await queueToolbar.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.backgroundColor, style.borderWidth, style.backdropFilter];
+  });
+  assert.deepEqual(surface, ["rgba(0, 0, 0, 0)", "0px", "none"]);
+  const queue = await queueToolbar.boundingBox();
+  const statusBounds = await queueStatus.boundingBox();
+  const searchBounds = await queueSearch.boundingBox();
+  assert.equal(statusBounds.x, queue.x);
+  assert.equal(searchBounds.x + searchBounds.width, queue.x + queue.width);
+  await p.setViewportSize({ width: 390, height: 844 });
+  const narrowStatus = await queueStatus.boundingBox();
+  const narrowSearch = await queueSearch.boundingBox();
+  assert.equal(narrowSearch.x, narrowStatus.x);
+  assert.ok(narrowSearch.y >= narrowStatus.y + narrowStatus.height);
+  assert.ok(narrowSearch.x + narrowSearch.width <= 390);
+  await p.setViewportSize({ width: 1280, height: 760 });
   const nav = p.getByRole("navigation", { name: "管理导航" });
   const rail = await nav.boundingBox();
   await nav.getByRole("link", { name: "影片资料库", exact: true }).click();
