@@ -119,7 +119,7 @@ video-x 是个人自用的影视资料库与播放器。它应完整承接现有
 | 编号 | 主编号、编号类型、补充来源编号 | 两阶段可改和清空；来源 ID 与本地作品 ID 分开；搜索可用 | media_identifiers.scheme/value/is_primary；旧 serial_number 转换 |
 | 日期 | 未知、仅年份、完整日期 | 不要求伪造月日；完整日期校验；用于展示、筛选和排序 | release_year/release_date/release_precision |
 | 中文资料标记 | 支持、不支持、未知 | 允许人工判断；与当前文件是否有中文字幕轨道分别展示 | supports_chinese；沿用旧中文标记 |
-| 图片 | 封面、横竖布局、背景图、剧照及顺序 | 选已有素材、图片 URL 获取、本地图片上传、移除；失败可重试且保留旧图 | assets、media_images、cover_layout；旧封面与扩展图片信息 |
+| 图片 | 封面、横竖布局、背景图、剧照及顺序 | 支持选择已有素材、通过 URL 获取图片、本地上传和移除。移除封面须确认并保存才生效，原素材会保留。操作失败时保留旧图并可重试。 | assets、media_images、cover_layout；旧封面与扩展图片信息 |
 | 演职员 | 添加/移除/替换人物、演员或导演职责、显示顺序 | 新旧人物都能移除；就地新建缺失人物；人物姓名使用独立共享资料维护 | credits、people；旧 movie_actor 与 extra_info 导演 |
 | 分类与标签 | 一个主分类、多个标签 | 两阶段可改；未分类是有效值；标签支持搜索、创建和移除 | primary_category_id、media_tags、tags |
 | 系列与片商 | 系列成员关系、系列内位置、片商及职责 | 多关联能力有模型依据；首选复用已有项；移除关系不删除资料主体 | franchise_items、media_organizations；旧 series、extra_info |

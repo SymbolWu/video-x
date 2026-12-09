@@ -1675,9 +1675,12 @@ test("影片资料库复用 v2 列表进入聚焦详情页", async (t) => {
   );
 });
 
-test("影片封面的说明与操作对齐，缺图时各自只有一个上传入口", async (t) => {
+test("影片封面操作靠右，确认后才移除，缺图时只显示上传入口", async (t) => {
   const fixtures = new Map(responses);
-  fixtures.set("/api/media/" + film.id, { ...film, posterId: "poster" });
+  fixtures.set("/api/media/" + film.id, (route) => {
+    assert.equal(route.request().method(), "GET");
+    return route.fulfill({ json: { ...film, posterId: "poster" } });
+  });
   for (const [id, width, height] of [
     ["poster", 200, 300],
     ["landscape", 320, 180],
@@ -1718,21 +1721,32 @@ test("影片封面的说明与操作对齐，缺图时各自只有一个上传�
           .querySelector(".cover-media")
           .getBoundingClientRect();
         const actions = cover.querySelector("footer").getBoundingClientRect();
+        const lastButton = cover
+          .querySelector("footer button:last-child")
+          .getBoundingClientRect();
         return {
           headingBottom: heading.bottom,
           previewTop: preview.top,
           previewBottom: preview.bottom,
           actionsTop: actions.top,
+          actionsRight: actions.right,
+          lastButtonRight: lastButton.right,
         };
       }),
     );
   for (const metrics of coverMetrics) {
     assert.ok(metrics.headingBottom <= metrics.previewTop);
     assert.ok(metrics.previewBottom <= metrics.actionsTop);
+    assert.ok(Math.abs(metrics.lastButtonRight - metrics.actionsRight) <= 1);
   }
   assert.ok(
     Math.abs(coverMetrics[0].actionsTop - coverMetrics[1].actionsTop) <= 1,
   );
+  assert.deepEqual(await portrait.getByRole("button").allInnerTexts(), [
+    "移除",
+    "预览",
+    "替换",
+  ]);
   assert.equal(await landscape.getByRole("button").count(), 1);
 
   await portrait.getByRole("button", { name: "预览竖版海报" }).click();
@@ -1745,8 +1759,31 @@ test("影片封面的说明与操作对齐，缺图时各自只有一个上传�
   assert.ok(
     (await portrait.boundingBox()).y < (await landscape.boundingBox()).y,
   );
-  await portrait.getByRole("button", { name: "移除竖版海报" }).click();
+  const save = page.getByRole("button", { name: "保存资料", exact: true });
+  const remove = portrait.getByRole("button", { name: "移除竖版海报" });
+  assert.equal(await remove.getAttribute("data-variant"), "danger");
+  await remove.click();
+  const confirmation = page.getByRole("dialog", { name: "移除竖版海报？" });
+  const cancel = confirmation.getByRole("button", { name: "取消" });
+  await cancel.and(page.locator(":focus")).waitFor();
+  await page.keyboard.press("Enter");
+  await confirmation.waitFor({ state: "hidden" });
+  await remove.and(page.locator(":focus")).waitFor();
+  await portrait.getByRole("img", { name: "竖版海报" }).waitFor();
+  await landscape.getByText("未设置横图，暂用竖版海报").waitFor();
+  assert.ok(await save.isDisabled());
+
+  await remove.click();
+  const confirm = confirmation.getByRole("button", { name: "确认移除" });
+  assert.equal(await confirm.getAttribute("data-variant"), "danger");
+  await confirm.click();
+  await confirmation.waitFor({ state: "hidden" });
+  await portrait
+    .getByRole("button", { name: "选择竖版海报" })
+    .and(page.locator(":focus"))
+    .waitFor();
   assert.equal(await portrait.getByRole("button").count(), 1);
+  assert.ok(await save.isEnabled());
   await landscape.getByText("未设置", { exact: true }).waitFor();
   const emptyPreviews = await page
     .locator(".cover-media")

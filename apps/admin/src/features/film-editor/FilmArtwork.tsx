@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   Badge,
@@ -138,10 +138,12 @@ export function FilmArtwork({
   onUploading: (uploading: boolean) => void;
 }) {
   const imageInput = useRef<HTMLInputElement>(null);
+  const coverPickerId = useId();
   const target = useRef<Target>("posterId");
   const [error, setError] = useState("");
   const [ordering, setOrdering] = useState(false);
   const [preview, setPreview] = useState<CoverKey | number>();
+  const [removeCover, setRemoveCover] = useState<CoverKey>();
   const [position, setPosition] = useState<number>();
   const stills = d.stillIds ?? [];
   const actionsSlot = useSectionActions();
@@ -238,6 +240,7 @@ export function FilmArtwork({
   );
 
   const currentCover = coverTypes.find((type) => type.key === preview);
+  const pendingRemoval = coverTypes.find((type) => type.key === removeCover);
   const currentImage =
     typeof preview === "number"
       ? stills[preview]
@@ -292,16 +295,16 @@ export function FilmArtwork({
                     )}
                   </div>
                   <footer className="cover-actions">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      aria-label={(artwork ? "替换" : "选择") + title}
-                      onClick={() => choose(key)}
-                    >
-                      {artwork ? "替换" : "选择图片"}
-                    </Button>
                     {artwork && (
                       <>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          aria-label={"移除" + title}
+                          onClick={() => setRemoveCover(key)}
+                        >
+                          移除
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -310,17 +313,17 @@ export function FilmArtwork({
                         >
                           预览
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="cover-remove"
-                          aria-label={"移除" + title}
-                          onClick={() => patch({ [key]: null })}
-                        >
-                          移除
-                        </Button>
                       </>
                     )}
+                    <Button
+                      id={coverPickerId + key}
+                      size="sm"
+                      variant="secondary"
+                      aria-label={(artwork ? "替换" : "选择") + title}
+                      onClick={() => choose(key)}
+                    >
+                      {artwork ? "替换" : "选择图片"}
+                    </Button>
                   </footer>
                 </section>
               );
@@ -402,6 +405,37 @@ export function FilmArtwork({
             emptyImage("还没有剧照")
           )}
         </>
+      )}
+      {pendingRemoval && (
+        <Modal
+          className="cover-remove-dialog"
+          title={"移除" + pendingRemoval.title + "？"}
+          close={() => setRemoveCover(undefined)}
+        >
+          <p>保存后生效，原图片素材会保留。</p>
+          <div className="actions">
+            <Button
+              variant="ghost"
+              autoFocus
+              onClick={() => setRemoveCover(undefined)}
+            >
+              取消
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                const { key } = pendingRemoval;
+                patch({ [key]: null });
+                setRemoveCover(undefined);
+                requestAnimationFrame(() => {
+                  document.getElementById(coverPickerId + key)?.focus();
+                });
+              }}
+            >
+              确认移除
+            </Button>
+          </div>
+        </Modal>
       )}
       {currentImage && (
         <Modal title={title} close={() => setPreview(undefined)}>
