@@ -1582,6 +1582,7 @@ test("系统状态分开显示录入工作区、图片仓库与已登记的影�
         name: "样本盘 B",
         path: "/legacy/B",
         state: "online",
+        playbackOnly: true,
         space: null,
         capacityCheckedAt: null,
       },
@@ -1615,6 +1616,17 @@ test("系统状态分开显示录入工作区、图片仓库与已登记的影�
     1,
   );
   assert.ok(await disks.getByText("暂无可信的容量读数").isVisible());
+  const playbackDisk = disks
+    .getByRole("listitem")
+    .filter({ hasText: "样本盘 B" });
+  assert.ok(
+    await playbackDisk.getByText("可读取", { exact: true }).isVisible(),
+  );
+  assert.ok(
+    await playbackDisk
+      .getByText("/legacy/B · 仅供播放读取", { exact: true })
+      .isVisible(),
+  );
   assert.ok(await disks.getByText("离线或缺少标识").isVisible());
   assert.equal(await page.getByText(/126 TB/).count(), 0);
 });

@@ -51,6 +51,7 @@ curl -fsS http://127.0.0.1:8380/api/health/ready
 - 测试录入使用工作区内的 `Download`，整理目标在 `Library`。生产 API 通过 macOS 服务播放、浏览外置盘目录并核验文件。生产 API 启动仅依赖内置盘上的工作区、图片和系统配置。生产 Worker 对两块外置盘做读写挂载，盘根标识以只读方式挂载。Worker 从外置下载目录整理时校验目标文件并保留下载源。在管理端「系统状态 → 媒体存储」查看登记目录，文件动作以有效 Compose 配置及 `VIDEO_X_STORAGE_LAYOUT.targets` 为准。
 - 局域网代理程序与证书在 `$state/deploy/production/android-lan`，负责把 `https://192.168.1.2:8381/` 的观看端接口转发到 8380。管理端路径应返回 404。IP 变化时同时核对监听地址、证书和 Android 打包配置。重新打包在 `apps/android` 运行 `./gradlew :app:assembleDebug -PvideoXLanResources="$state/deploy/production/android-lan/android-res"`。
 - `com.video-x.storage-status` 独立采集两块盘的容量。脚本在 `$state/macos-storage-snapshot.mjs`，盘 UUID 登记在 `$state/storage-status/volume-identities.json`，`storage.json` 是可重新生成的输出。此采集器的启动项与登记文件随宿主机配置单独保管。
+- 系统状态会列出当前环境通过 macOS 媒体服务登记的影片盘。测试环境的外置盘会标为「仅供播放读取」，下载目录和整理目标仍使用独立测试工作区。「可读取」表示 API 能读到正确的磁盘标识。生产整理前还应核对 Worker 的外置盘挂载。
 
 ## 发布测试
 
@@ -90,6 +91,16 @@ curl -fsS http://127.0.0.1:8380/api/health/ready
 macOS 只读程序独立于 API 镜像更新。涉及读取协议的发布先更新测试 `reader` 和 API，使用独立样片检查目录浏览、版本核验、盘离线和恢复，再把相同的程序和 API 镜像发布到生产。生产先更新宿主程序，保持专用 `active-host.json` 和 LaunchAgent 参数，使用同一父目录中的暂存目录替换 `playback-reader/app`，再更新 API。执行 `launchctl kickstart -k "gui/$(id -u)/com.video-x.production-playback-reader"` 并按上面的两盘播放验收。保留发布前的程序包，失败时换回并再次重启该启动项。
 
 从旧生产配置迁移时，用 `tooling/deployment-layout.mjs` 导出的 `productionApiWithoutMediaMounts` 生成 Compose 候选配置。它核对外置盘映射并移除 API 的媒体盘绑定。检查两个数据卷、Worker 挂载和网关端口，并核对 API 的容器挂载中没有 `/Volumes/`。旧备份按备份中的镜像和配置成套恢复，升级时按测试后生产的顺序重新切换。
+
+## 媒体盘服务的宿主任务模式
+
+现有播放读取入口支持可选的 `mediaJobs` 配置。启用后，同一 macOS 进程处理原有只读请求并消费该环境的 `media.scan` 和 `media.move`。盘别名、数据库中的相对路径、整理任务与恢复记录沿用现有格式。状态页优先通过宿主服务取外置盘容量，采集快照用于兼容和回退。容器 Worker 设置 `VIDEO_X_MEDIA_JOB_OWNER=host` 后只处理资料等非媒体任务。省略 `mediaJobs` 和 `VIDEO_X_MEDIA_JOB_OWNER` 时沿用当前任务分工。
+
+在相应环境的宿主配置中，`mediaJobs` 包含环境 `environment`、本机回环地址或 Unix socket 的 `databaseUrl`、逻辑工作区 `primaryRoot`、实际内置盘路径 `workspace`、允许写入的别名 `writableRoots` 和与 API 一致的 `storageLayout`。外置盘别名对应现有的 `roots`。测试环境只能写自己的工作区别名，生产只开放已登记的目标盘和目录。宿主配置与数据库连接凭据按现有私有配置权限保管。
+
+切换任务执行者属于单独的变更。先在独立样片和测试数据库核对同盘与跨盘整理、源文件保留、同名冲突、掉盘与重试，再核对目标环境的数据库连接归属。切换时暂停提交新媒体任务，确认扫描、整理、替换及源清理队列已排空，停掉原媒体消费者后再启用新的消费者。测试和生产分别验证。只更新读取程序的发布不切换任务执行者。
+
+确认宿主机能读取并核对卷标识、任务能消费并落到正确目录后，再计划解除容器的外置盘挂载。回退前也要确认媒体任务已排空，保留当前配置和任务记录，再恢复原执行者与挂载。
 
 ## 创建备份
 

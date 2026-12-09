@@ -1336,6 +1336,7 @@ export interface components {
                 name: string;
                 path: string;
                 state: string;
+                playbackOnly?: boolean;
                 space: {
                     total: number;
                     used: number;

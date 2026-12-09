@@ -34,6 +34,7 @@ import com.squareup.moshi.JsonClass
  * @param state
  * @param space
  * @param capacityCheckedAt
+ * @param playbackOnly
  */
 
 
@@ -52,7 +53,10 @@ data class RuntimeStatusMediaRootsInner (
     val space: RuntimeStatusMediaSpace?,
 
     @Json(name = "capacityCheckedAt")
-    val capacityCheckedAt: kotlin.String?
+    val capacityCheckedAt: kotlin.String?,
+
+    @Json(name = "playbackOnly")
+    val playbackOnly: kotlin.Boolean? = null
 
 ) {
 

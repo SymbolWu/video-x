@@ -20,6 +20,7 @@ import {
   targetFor,
 } from "./layout.js";
 import { Database, sql, type Transaction } from "../../platform/db.js";
+import type { MediaFilesystem } from "./media-reader.js";
 type BigStat = NonNullable<Awaited<ReturnType<typeof maybeStat>>>;
 type Identity = { ino: string; birth: string };
 type Scratch = { partial?: Identity; final?: Identity };
@@ -73,28 +74,31 @@ async function digest(file: FileHandle) {
     hash.update(chunk);
   return hash.digest("hex");
 }
-async function targetDirectory(primary: string, p: MoveFile) {
+async function targetDirectory(
+  primary: string,
+  p: MoveFile,
+  filesystem: MediaFilesystem,
+) {
   const t = targetFor(primary, p.target_key);
   const parent =
     path.posix.dirname(p.target_path) === "."
       ? ""
       : path.posix.dirname(p.target_path);
   const sub = path.relative(t.dir || ".", parent || ".");
-  if (
-    t.root !== p.target_mount ||
-    checkTarget(primary, t, sub) !== parent ||
-    (await rootMarker(t.root)) !== p.target_marker
-  )
+  if (t.root !== p.target_mount || checkTarget(primary, t, sub) !== parent)
     throw problem("目标配置或卷标识已变更。");
-  if (p.create_dir && !(await maybeStat(path.join(t.root, parent)))) {
+  const mount = filesystem.root(t.root, "write");
+  if ((await rootMarker(mount)) !== p.target_marker)
+    throw problem("目标配置或卷标识已变更。");
+  if (p.create_dir && !(await maybeStat(path.join(mount, parent)))) {
     const above = path.dirname(parent);
-    const base = await directory(t.root, above === "." ? "" : above);
+    const base = await directory(mount, above === "." ? "" : above);
     await mkdir(path.join(base, path.basename(parent))).catch((e) => {
       if (e.code !== "EEXIST") throw e;
     });
     await syncDir(base);
   }
-  return directory(t.root, parent);
+  return { mount, dir: await directory(mount, parent) };
 }
 // Comparing the parent directory identities also covers case-insensitive and bind-mounted aliases.
 async function distinctLocation(srcPath: string, destDir: string) {
@@ -179,15 +183,16 @@ export async function stageFile(
   db: Database,
   primary: string,
   p: MoveFile,
+  filesystem: MediaFilesystem,
   step?: Step,
 ) {
-  if (
-    !allowedRoot(primary, p.source_mount) ||
-    (await rootMarker(p.source_mount)) !== p.source_marker
-  )
+  if (!allowedRoot(primary, p.source_mount))
+    throw problem("源盘离线或标识不符。");
+  const sourceMount = filesystem.root(p.source_mount, "read");
+  if ((await rootMarker(sourceMount)) !== p.source_marker)
     throw problem("源盘离线或标识不符。");
   const keepSource = p.source_mount !== primary;
-  const src = await openVideo(p.source_mount, p.source_path).catch((error) => {
+  const src = await openVideo(sourceMount, p.source_path).catch((error) => {
     if (error.code === "ENOENT")
       throw problem("找不到待整理的源文件。请检查录入时登记的位置，再重试。");
     throw error;
@@ -195,11 +200,11 @@ export async function stageFile(
   try {
     if (src.size !== p.size_bytes || src.mtime !== p.mtime_ns)
       throw problem("源文件已改变，请重新探测。");
-    const dir = await targetDirectory(primary, p),
+    const { mount, dir } = await targetDirectory(primary, p, filesystem),
       dest = path.join(dir, path.basename(p.target_path));
     const original = await src.file.stat({ bigint: true }),
       here = await maybeStat(dir);
-    const srcPath = path.join(await realpath(p.source_mount), p.source_path);
+    const srcPath = path.join(await realpath(sourceMount), p.source_path);
     await distinctLocation(srcPath, dir);
     const existing = await maybeStat(dest);
     const sameSource =
@@ -265,7 +270,7 @@ export async function stageFile(
         await part.close();
       }
     }
-    const checked = await openVideo(p.target_mount, p.target_path);
+    const checked = await openVideo(mount, p.target_path);
     try {
       const target = await checked.file.stat({ bigint: true });
       const hash = await digest(src.file);
@@ -290,49 +295,55 @@ export async function stageFile(
     await src.file.close();
   }
 }
-export async function cleanSource(db: Database, primary: string, p: MoveFile) {
+export async function cleanSource(
+  db: Database,
+  primary: string,
+  p: MoveFile,
+  filesystem: MediaFilesystem,
+) {
   if (p.cleaned) return;
-  const dir = await targetDirectory(primary, p);
-  const keepSource = p.source_mount !== primary;
+  const { mount, dir } = await targetDirectory(primary, p, filesystem);
+  const sourceMount =
+    p.source_mount === primary ? filesystem.root(primary, "write") : null;
   if (
     !p.verified ||
-    (!keepSource && (await rootMarker(primary)) !== p.source_marker)
+    (sourceMount && (await rootMarker(sourceMount)) !== p.source_marker)
   )
     throw problem("源文件清理等待对应磁盘。");
   const v = p.verified as NonNullable<typeof p.verified> & {
     source: Identity;
     sourceMtime: string;
   };
-  const dst = await openVideo(p.target_mount, p.target_path);
+  const dst = await openVideo(mount, p.target_path);
   try {
     if (
       !matches(await dst.file.stat({ bigint: true }), v.identity) ||
       (await digest(dst.file)) !== v.digest
     )
       throw problem("目标身份或内容改变，保留源文件。");
-    const srcPath = keepSource
-      ? ""
-      : path.join(await realpath(primary), p.source_path);
-    if (!keepSource && (await maybeStat(srcPath))) {
-      await distinctLocation(srcPath, dir);
-      const src = await openVideo(primary, p.source_path);
-      try {
-        if (
-          !matches(await src.file.stat({ bigint: true }), v.source) ||
-          src.mtime !== v.sourceMtime ||
-          (await digest(src.file)) !== v.digest ||
-          !matches(await maybeStat(srcPath), v.source) ||
-          !matches(
-            await maybeStat(path.join(dir, path.basename(p.target_path))),
-            v.identity,
-          ) ||
-          String((await dst.file.stat({ bigint: true })).mtimeNs) !== v.mtime
-        )
-          throw problem("源文件已被替换，保留该文件。");
-        await unlink(srcPath);
-        await syncDir(path.dirname(srcPath));
-      } finally {
-        await src.file.close();
+    if (sourceMount) {
+      const srcPath = path.join(await realpath(sourceMount), p.source_path);
+      if (await maybeStat(srcPath)) {
+        await distinctLocation(srcPath, dir);
+        const src = await openVideo(sourceMount, p.source_path);
+        try {
+          if (
+            !matches(await src.file.stat({ bigint: true }), v.source) ||
+            src.mtime !== v.sourceMtime ||
+            (await digest(src.file)) !== v.digest ||
+            !matches(await maybeStat(srcPath), v.source) ||
+            !matches(
+              await maybeStat(path.join(dir, path.basename(p.target_path))),
+              v.identity,
+            ) ||
+            String((await dst.file.stat({ bigint: true })).mtimeNs) !== v.mtime
+          )
+            throw problem("源文件已被替换，保留该文件。");
+          await unlink(srcPath);
+          await syncDir(path.dirname(srcPath));
+        } finally {
+          await src.file.close();
+        }
       }
     }
     const tmp = path.join(

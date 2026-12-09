@@ -84,6 +84,8 @@ export function SystemStatus() {
     },
   });
   const s = query.data?.status;
+  const usesWorkspaceInbox =
+    !!s?.mediaRoots?.length && s.mediaRoots.every((disk) => disk.playbackOnly);
   const rootLabels: Record<string, string> = {
     online: "已连接",
     offline: "离线或缺少标识",
@@ -127,6 +129,9 @@ export function SystemStatus() {
                     ? [storage.data.volume, storage.data.inbox].join(" / ")
                     : "尚未选择"}
                 </p>
+                {usesWorkspaceInbox && (
+                  <p>本环境从独立录入工作区选择下载目录。</p>
+                )}
               </div>
               <button
                 type="button"
@@ -186,8 +191,15 @@ export function SystemStatus() {
                     <li key={disk.path}>
                       <Line
                         title={disk.name}
-                        detail={disk.path}
-                        tag={rootLabels[disk.state] ?? "未知"}
+                        detail={
+                          disk.path +
+                          (disk.playbackOnly ? " · 仅供播放读取" : "")
+                        }
+                        tag={
+                          disk.state === "online"
+                            ? "可读取"
+                            : (rootLabels[disk.state] ?? "未知")
+                        }
                         tone={disk.state === "online" ? "ok" : "warn"}
                       />
                       {disk.space ? (

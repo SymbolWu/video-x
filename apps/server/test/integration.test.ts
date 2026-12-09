@@ -26,7 +26,9 @@ import { runMove, recoverMoves } from "../src/modules/imports/moves.js";
 import { stat, mkdir, readFile, rename } from "node:fs/promises";
 import { spawn, execFileSync } from "node:child_process";
 import { createHostPlaybackReader } from "../src/modules/playback/host-reader.js";
-import { runScan } from "../src/modules/imports/scan.js";
+import { configureHostMediaJobs } from "../src/modules/imports/host-media-jobs.js";
+import { MediaReader } from "../src/modules/imports/media-reader.js";
+import { runScan, startScan } from "../src/modules/imports/scan.js";
 import { runLookup } from "../src/modules/sources/service.js";
 import { parseSearch, parseDetail } from "../src/modules/sources/javdb.js";
 import type { MetadataProvider } from "../src/modules/sources/providers.js";
@@ -1519,10 +1521,23 @@ test("an API without a media bind browses and verifies files through the host re
   const fixture = await mkdtemp(join(tmpdir(), "vx-host-storage-"));
   const volume = join(fixture, "volume");
   const alias = join(fixture, "api-only-alias");
+  const playbackVolume = join(fixture, "playback-volume");
+  const playbackAlias = join(fixture, "playback-alias");
+  const playbackMarker = randomUUID();
   const secret = randomBytes(32).toString("hex");
   const marker = randomUUID();
   await mkdir(join(volume, "Library", "review"), { recursive: true });
   await writeFile(join(volume, ".video-x-root"), marker);
+  await mkdir(join(playbackVolume, "Download"), { recursive: true });
+  await writeFile(join(playbackVolume, ".video-x-root"), playbackMarker);
+  const [playbackRoot] = await db.query<{ id: string }>(sql`
+    INSERT INTO video_x.storage_roots(library_id,name,mount_path,expected_marker)
+    VALUES(${ids.library},'只读样本盘',${playbackAlias},${playbackMarker}) RETURNING id`);
+  t.after(() =>
+    db.query(
+      sql`DELETE FROM video_x.storage_roots WHERE id=${playbackRoot!.id}`,
+    ),
+  );
   await symlink("Library", join(volume, "linked"));
   const video = join(volume, "Library", "review", "sample.mp4");
   execFileSync("ffmpeg", [
@@ -1538,7 +1553,10 @@ test("an API without a media bind browses and verifies files through the host re
     "libx264",
     video,
   ]);
-  const host = createHostPlaybackReader({ [alias]: volume }, secret);
+  const host = createHostPlaybackReader(
+    { [alias]: volume, [playbackAlias]: playbackVolume },
+    secret,
+  );
   const address = await host.listen({ host: "127.0.0.1", port: 0 });
   t.after(async () => {
     await host.close();
@@ -1547,7 +1565,7 @@ test("an API without a media bind browses and verifies files through the host re
   const env = {
     VIDEO_X_PLAYBACK_READER_URL: address,
     VIDEO_X_PLAYBACK_READER_TOKEN: secret,
-    VIDEO_X_PLAYBACK_READER_ROOTS: JSON.stringify([alias]),
+    VIDEO_X_PLAYBACK_READER_ROOTS: JSON.stringify([alias, playbackAlias]),
     VIDEO_X_STORAGE_LAYOUT: JSON.stringify({
       targets: [{ key: "remote", label: "示例卷", dir: "Library" }],
     }),
@@ -1582,6 +1600,28 @@ test("an API without a media bind browses and verifies files through the host re
     { name: "review", folder: true, videoCount: 1 },
   ]);
   assert.ok(BigInt((await ok("GET", browse)).availableBytes) > 0n);
+  const status = await ok("GET", "/api/system/status");
+  const playback = status.mediaRoots.find(
+    (item: { path: string }) => item.path === playbackAlias,
+  );
+  assert.equal(playback?.state, "online");
+  assert.equal(playback?.playbackOnly, true);
+  assert.ok(playback.space.total > 0);
+  assert.ok(
+    !(await ok("GET", "/api/storage/browse")).inboxVolumes.some(
+      (item: { id: string }) => item.id === playbackRoot!.id,
+    ),
+  );
+  assert.equal(
+    (
+      await call("PUT", "/api/storage/inbox", {
+        dir: "Download",
+        expected: null,
+        volumeId: playbackRoot!.id,
+      })
+    ).statusCode,
+    409,
+  );
   const read = (
     root: string,
     relative: string,
@@ -1634,6 +1674,172 @@ test("an API without a media bind browses and verifies files through the host re
   await rename(volume + "-offline", volume);
   assert.equal((await check()).status, "present");
   assert.equal((await ok("GET", browse)).entries.length, 1);
+});
+
+test("host media jobs publish a verified copy between mapped volumes and preserve the external download", async (t) => {
+  const fixture = await mkdtemp(join(tmpdir(), "vx-host-media-jobs-"));
+  const primary = join(fixture, "workspace-alias");
+  const workspace = join(fixture, "workspace");
+  const source = join(fixture, "source-alias");
+  const sourceMount = join(fixture, "source");
+  const target = join(fixture, "target-alias");
+  const targetFixture = process.env.VIDEO_X_TEST_CROSS_ROOT
+    ? await mkdtemp(
+        join(process.env.VIDEO_X_TEST_CROSS_ROOT, "vx-host-target-"),
+      )
+    : fixture;
+  const targetMount = join(targetFixture, "target");
+  t.after(async () => {
+    await rm(fixture, { recursive: true, force: true });
+    if (targetFixture !== fixture)
+      await rm(targetFixture, { recursive: true, force: true });
+  });
+  const roots = { [source]: sourceMount, [target]: targetMount };
+  const token = randomBytes(32).toString("hex");
+  const sourceId = randomUUID();
+  const sourceMarker = randomUUID();
+  await mkdir(workspace);
+  await mkdir(join(sourceMount, "Download"), { recursive: true });
+  await mkdir(join(targetMount, "Library"), { recursive: true });
+  await writeFile(join(workspace, ".video-x-root"), randomUUID());
+  await writeFile(join(sourceMount, ".video-x-root"), sourceMarker);
+  await writeFile(join(targetMount, ".video-x-root"), randomUUID());
+  const input = join(sourceMount, "Download", "sample.mp4");
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=160x90:rate=10",
+    "-t",
+    "1",
+    "-c:v",
+    "libx264",
+    input,
+  ]);
+  await writeFile(join(workspace, "scan.mp4"), await readFile(input));
+  await db.query(sql`INSERT INTO video_x.storage_roots(id,library_id,name,mount_path,expected_marker)
+    VALUES(${sourceId},${ids.library},'外置样本下载盘',${source},${sourceMarker})`);
+
+  const options = {
+    databaseUrl: process.env.TEST_DATABASE_URL!,
+    primaryRoot: primary,
+    workspace,
+    writableRoots: [target],
+    storageLayout: {
+      readRoots: [source, target],
+      targets: [
+        { key: "archive", label: "样片归档", root: target, dir: "Library" },
+      ],
+    },
+  };
+  assert.throws(() =>
+    configureHostMediaJobs({ ...options, environment: "test" }, roots),
+  );
+  const jobs = configureHostMediaJobs(
+    { ...options, environment: "production" },
+    roots,
+  );
+  assert.throws(() => jobs.filesystem.root(source, "write"));
+  const host = createHostPlaybackReader(roots, token);
+  const env = {
+    VIDEO_X_STORAGE_LAYOUT: jobs.layoutJson,
+    VIDEO_X_PLAYBACK_READER_URL: await host.listen({
+      host: "127.0.0.1",
+      port: 0,
+    }),
+    VIDEO_X_PLAYBACK_READER_ROOTS: JSON.stringify(Object.keys(roots)),
+    VIDEO_X_PLAYBACK_READER_TOKEN: token,
+  };
+  const previous = Object.keys(env).map(
+    (key) => [key, process.env[key]] as const,
+  );
+  Object.assign(process.env, env);
+  t.after(async () => {
+    for (const [key, value] of previous)
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    await host.close();
+  });
+  const scan = await startScan(
+    db,
+    primary,
+    profileId,
+    new MediaReader(undefined, jobs.filesystem),
+  );
+  await runScan(db, scan.id, primary, jobs.filesystem);
+  const [scanned] = await db.query(
+    sql`SELECT f.relative_path, f.probe_status FROM video_x.media_files f JOIN video_x.storage_roots r ON r.id=f.root_id WHERE r.mount_path=${primary}`,
+  );
+  assert.deepEqual(scanned, {
+    relative_path: "scan.mp4",
+    probe_status: "succeeded",
+  });
+  const api = await createApp(db, false, primary);
+  t.after(() => api.close());
+  async function ok(
+    method: "GET" | "POST" | "PUT",
+    url: string,
+    payload?: object,
+  ) {
+    const result = await api.inject({
+      method,
+      url,
+      payload,
+      headers: headers(),
+    });
+    assert.equal(result.statusCode, 200, result.body);
+    return result.json();
+  }
+  await ok("PUT", "/api/storage/inbox", {
+    volumeId: sourceId,
+    expectedVolumeId: null,
+    expected: null,
+    dir: "Download",
+  });
+  const { id } = await ok("POST", "/api/imports/manual", {
+    relativePath: "Download/sample.mp4",
+    expectedInbox: "Download",
+    inboxVolumeId: sourceId,
+  });
+  const draftPath = "/api/imports/" + id;
+  const draft = await ok("GET", draftPath);
+  assert.equal(draft.probeStatus, "succeeded");
+  const saved = await ok("PUT", draftPath, {
+    expectedRevision: draft.revision,
+    fields: { ...draft.fields, releaseYear: 2024, releaseDate: "2024-02-29" },
+  });
+  await ok("POST", "/api/imports/targets", {
+    target: "archive",
+    dir: "",
+    members: [{ id, revision: saved.revision }],
+  });
+  const planned = await ok("GET", draftPath);
+  const reviewed = await ok("POST", draftPath + "/review", {
+    expectedRevision: planned.revision,
+  });
+  await ok("POST", draftPath + "/publish", {
+    expectedRevision: reviewed.revision,
+  });
+  const [run] = await db.query<{ id: string }>(
+    sql`SELECT run_id AS id FROM video_x.import_move_plans WHERE item_id=${id}`,
+  );
+  await runMove(db, primary, run!.id, undefined, jobs.filesystem);
+  const published = await ok("GET", draftPath);
+  assert.equal(published.move.state, "done", published.move.error);
+  assert.ok(published.publishedMediaId);
+  assert.deepEqual(
+    await readFile(join(targetMount, "Library", "sample.mp4")),
+    await readFile(input),
+  );
+  const [file] = await db.query(
+    sql`SELECT r.mount_path, f.relative_path FROM video_x.media_files f JOIN video_x.storage_roots r ON r.id=f.root_id JOIN video_x.import_item_files b ON b.file_id=f.id WHERE b.item_id=${id}`,
+  );
+  assert.deepEqual(file, {
+    mount_path: target,
+    relative_path: "Library/sample.mp4",
+  });
 });
 
 test("Download selection, target planning, manual publication and recoverable moves", async (t) => {

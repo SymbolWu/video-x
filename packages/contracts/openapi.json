@@ -2018,6 +2018,9 @@
                 "state": {
                   "type": "string"
                 },
+                "playbackOnly": {
+                  "type": "boolean"
+                },
                 "space": {
                   "type": "object",
                   "required": [

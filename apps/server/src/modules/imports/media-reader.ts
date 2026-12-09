@@ -5,8 +5,18 @@ import {
   type ReadOperation,
 } from "./media-operations.js";
 
+export type MediaFilesystem = {
+  root(alias: string, mode: "read" | "write"): string;
+  ffprobe?: string;
+};
+
+export const localMediaFilesystem: MediaFilesystem = { root: (path) => path };
+
 export class MediaReader {
-  constructor(private playback?: PlaybackMedia) {}
+  constructor(
+    private playback?: PlaybackMedia,
+    private filesystem = localMediaFilesystem,
+  ) {}
 
   usesHostReader(root: string) {
     return this.playback?.usesHostReader(root) ?? false;
@@ -22,6 +32,11 @@ export class MediaReader {
     const input = { root, relative, marker, version };
     if (this.playback?.usesHostReader(root))
       return this.playback.readStorage(operation, input);
-    return runMediaOperation(operation, root, input);
+    return runMediaOperation(
+      operation,
+      this.filesystem.root(root, "read"),
+      input,
+      this.filesystem.ffprobe,
+    );
   }
 }

@@ -204,6 +204,12 @@ async function loadReaderConfig() {
   const hostText = await readRequired(join(reader, "host.json"));
   const host = parseConfig(hostText, "test host.json");
   if (
+    host.mediaJobs !== undefined &&
+    (host.mediaJobs?.environment !== "test" ||
+      host.mediaJobs.workspace !== join(workspace, "media"))
+  )
+    throw Error("test 媒体盘服务只允许使用独立测试工作区");
+  if (
     !Number.isInteger(host.port) ||
     host.port < 1024 ||
     host.port > 65535 ||
@@ -657,7 +663,8 @@ async function deploy(scope, rollback) {
     if (
       config.host.port !== active.port ||
       config.host.token !== active.token ||
-      JSON.stringify(config.host.roots) !== JSON.stringify(active.roots)
+      JSON.stringify(config.host.roots) !== JSON.stringify(active.roots) ||
+      JSON.stringify(config.host.mediaJobs) !== JSON.stringify(active.mediaJobs)
     )
       throw Error(
         "播放服务连接配置已改变，请用 pnpm restore:test 同步 API 和宿主服务",

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { Database, AppError, sql } from "../../platform/db.js";
 import { rootMarker, type probeVideo, videoPaths } from "./files.js";
-import { MediaReader } from "./media-reader.js";
+import { localMediaFilesystem, MediaReader } from "./media-reader.js";
 
 import { activeInbox, layout, problem } from "./layout.js";
 const library = "10000000-0000-4000-8000-000000000001";
@@ -287,6 +287,7 @@ export async function runScan(
   db: Database,
   batchId: string,
   configuredRoot: string,
+  filesystem = localMediaFilesystem,
 ) {
   const lock = await db.pool.connect();
   try {
@@ -304,7 +305,8 @@ export async function runScan(
         status = "offline";
         if (
           batch.mount_path !== configuredRoot ||
-          (await rootMarker(configuredRoot)) !== batch.expected_marker
+          (await rootMarker(filesystem.root(configuredRoot, "read"))) !==
+            batch.expected_marker
         ) {
           status = "identity_mismatch";
           throw Error("WRONG_ROOT");
@@ -312,8 +314,11 @@ export async function runScan(
         status = "unknown";
       };
       await verify();
+      const reader = new MediaReader(undefined, filesystem);
       let partial = false;
-      for await (const relative of videoPaths(configuredRoot)) {
+      for await (const relative of videoPaths(
+        filesystem.root(configuredRoot, "read"),
+      )) {
         try {
           await catalogFile(
             db,
@@ -321,6 +326,9 @@ export async function runScan(
             batch.root_id,
             batchId,
             relative,
+            undefined,
+            false,
+            reader,
           );
         } catch (error) {
           const code = (error as NodeJS.ErrnoException).code ?? "";

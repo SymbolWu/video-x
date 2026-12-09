@@ -5,7 +5,11 @@ import {
   conflict,
   type Transaction,
 } from "../../platform/db.js";
-import { MediaReader } from "./media-reader.js";
+import {
+  localMediaFilesystem,
+  MediaReader,
+  type MediaFilesystem,
+} from "./media-reader.js";
 import { Imports } from "./service.js";
 import {
   layout,
@@ -83,7 +87,12 @@ export async function queueMove(
   await tx.enqueue("media.move", { id: run!.id });
   return true;
 }
-async function checkCapacity(db: Database, root: string, run: string) {
+async function checkCapacity(
+  db: Database,
+  root: string,
+  run: string,
+  filesystem: MediaFilesystem,
+) {
   const files = await filePlans(db, run),
     dirs = new Set<string>();
   for (const p of files) {
@@ -93,8 +102,9 @@ async function checkCapacity(db: Database, root: string, run: string) {
     const key = p.target_mount + "/" + folder;
     if (dirs.has(key) || !t.limit) continue;
     dirs.add(key);
-    const disk = (await maybeStat(key))
-      ? (await listDirectory(p.target_mount, folder))
+    const mount = filesystem.root(p.target_mount, "write");
+    const disk = (await maybeStat(path.join(mount, folder)))
+      ? (await listDirectory(mount, folder))
           .filter((e) => !e.folder)
           .map((e) => e.name)
       : [];
@@ -113,6 +123,7 @@ export async function runMove(
   root: string,
   id: string,
   step?: (bytes: number) => Promise<void>,
+  filesystem = localMediaFilesystem,
 ) {
   const lock = await db.pool.connect();
   try {
@@ -127,7 +138,7 @@ export async function runMove(
         await db.query(
           sql`UPDATE video_x.import_move_runs SET state='running',error=null WHERE id=${id}`,
         );
-        if (!run.replacement_id) await checkCapacity(db, root, id);
+        if (!run.replacement_id) await checkCapacity(db, root, id, filesystem);
         else {
           const [valid] = await db.query(sql`
             SELECT 1 FROM video_x.editions old
@@ -140,7 +151,7 @@ export async function runMove(
           if (!valid) throw problem("原版本的文件位置已变更，请重新选择。");
         }
         for (const p of await filePlans(db, id))
-          await stageFile(db, root, p, step);
+          await stageFile(db, root, p, filesystem, step);
         await db.transaction(async (tx) => {
           await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
           await tx.query(
@@ -149,19 +160,18 @@ export async function runMove(
           const [draft] = await tx.query(
             sql`SELECT revision::int FROM video_x.import_items WHERE id=${run.item_id}`,
           );
-          await new Imports(db, root).decideTx(
-            tx,
-            run.item_id,
-            draft!.revision,
-            run.profile_id,
-            true,
-          );
+          await new Imports(
+            db,
+            root,
+            new MediaReader(undefined, filesystem),
+          ).decideTx(tx, run.item_id, draft!.revision, run.profile_id, true);
           await tx.query(
             sql`UPDATE video_x.import_move_runs SET state='cleanup',error=null WHERE id=${id}`,
           );
         });
       }
-      for (const p of await filePlans(db, id)) await cleanSource(db, root, p);
+      for (const p of await filePlans(db, id))
+        await cleanSource(db, root, p, filesystem);
       await db.query(
         sql`UPDATE video_x.import_move_runs SET state='done',error=null WHERE id=${id}`,
       );

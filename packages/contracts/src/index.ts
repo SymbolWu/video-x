@@ -36,6 +36,7 @@ export const RuntimeStatus = obj("RuntimeStatus", {
         name: T.String(),
         path: T.String(),
         state: T.String(),
+        playbackOnly: T.Optional(T.Boolean()),
         space: nullable(T.Object(storageSpace)),
         capacityCheckedAt: nullable(T.String()),
       }),

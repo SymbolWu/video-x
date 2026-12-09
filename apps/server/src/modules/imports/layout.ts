@@ -16,13 +16,15 @@ export interface Target {
   dir: string;
   limit: number;
 }
-export function layout(root: string): {
+export function layout(
+  root: string,
+  raw = process.env.VIDEO_X_STORAGE_LAYOUT,
+): {
   inbox: string | null;
   targets: Target[];
   readRoots: string[];
   pickerOnly: boolean;
 } | null {
-  const raw = process.env.VIDEO_X_STORAGE_LAYOUT;
   if (!raw) return null;
   const cfg = JSON.parse(raw);
   const targets: Target[] = cfg.targets.map((t: Target) => ({

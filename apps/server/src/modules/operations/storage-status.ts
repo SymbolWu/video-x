@@ -72,17 +72,20 @@ export async function observeStorage(
     liveState(reader, root, expected),
     Promise.all(
       registered
-        .filter((item) => item.path !== root && allowedRoot(root, item.path))
+        .filter((item) => item.path !== root)
+        .map((item) => ({
+          ...item,
+          playbackOnly: !allowedRoot(root, item.path),
+        }))
+        .filter(
+          (item) => !item.playbackOnly || reader.usesHostReader(item.path),
+        )
         .map(async (item) => {
           const state = await liveState(reader, item.path, item.marker);
           let space: Space | null = null;
           let capacityCheckedAt: string | null = null;
           if (state === "online") {
-            // The container's shared filesystem can return the same synthetic capacity for distinct disks.
-            if (compose && host?.spaces.has(item.marker)) {
-              space = host.spaces.get(item.marker)!;
-              capacityCheckedAt = host.checkedAt;
-            } else if (!compose || reader.usesHostReader(item.path)) {
+            if (!compose || reader.usesHostReader(item.path)) {
               const bytes = await reader
                 .read("space", item.path, "", item.marker)
                 .catch(() => null);
@@ -98,11 +101,19 @@ export async function observeStorage(
                 }
               }
             }
+            // Docker's shared filesystem can report synthetic capacity for distinct disks.
+            const measured =
+              !space && compose ? host?.spaces.get(item.marker) : undefined;
+            if (measured && host) {
+              space = measured;
+              capacityCheckedAt = host.checkedAt;
+            }
           }
           return {
             name: item.name,
             path: item.path,
             state,
+            playbackOnly: item.playbackOnly,
             space,
             capacityCheckedAt,
           };
