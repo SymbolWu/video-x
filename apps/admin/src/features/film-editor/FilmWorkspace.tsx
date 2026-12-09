@@ -92,6 +92,7 @@ export function Section({
       className="editor-section"
       id={sectionId(tab)}
       ariaLabel={tab}
+      actions={badge}
       title={
         <>
           <StudioIcon name={sectionIcons[tab]} />

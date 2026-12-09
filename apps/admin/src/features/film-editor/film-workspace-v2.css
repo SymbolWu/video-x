@@ -212,13 +212,6 @@
   color: var(--text-4);
 }
 
-.film-editor-v2 .v2-section-actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-}
-
 .film-editor-v2 .v2-section-body {
   min-width: 0;
   padding: 12px;
@@ -467,8 +460,4 @@
   .film-editor-v2 .v2-section-body {
     padding: 12px 10px;
   }
-}
-
-.film-editor-v2 .editor-still-actions {
-  flex-wrap: nowrap;
 }

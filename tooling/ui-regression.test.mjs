@@ -1663,13 +1663,17 @@ test("影片资料库复用 v2 列表进入聚焦详情页", async (t) => {
   await page.getByText("竖版海报").waitFor();
   await page.getByRole("tab", { name: "剧照" }).click();
   const stillsSection = page.locator("#film-section-stills");
+  await stillsSection
+    .locator(":scope > header .vx-section-header-action")
+    .getByText("0 张", { exact: true })
+    .waitFor();
   assert.equal(
     await stillsSection.locator(".v2-section-body .vx-section-header").count(),
     0,
   );
   assert.ok(
-    await page
-      .locator("#film-section-stills > .vx-section-header")
+    await stillsSection
+      .locator(".v2-section-body")
       .getByRole("button", { name: "添加剧照" })
       .isVisible(),
   );
@@ -1982,7 +1986,31 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   );
   await episode.click();
   await p.getByRole("tab", { name: "剧照", exact: true }).click();
-  await p.getByRole("button", { name: "调整顺序" }).click();
+  const stillSection = p.getByRole("region", { name: "剧照", exact: true });
+  const stillHeader = stillSection.locator(":scope > header");
+  const stillBody = stillSection.locator(".v2-section-body");
+  await stillHeader
+    .locator('.vx-section-header-action .vx-badge[data-tone="neutral"]')
+    .getByText("3 张", { exact: true })
+    .waitFor();
+  assert.equal(await stillHeader.getByRole("button").count(), 0);
+  assert.equal(await stillBody.getByText("3 张", { exact: true }).count(), 0);
+  assert.equal(
+    await stillSection.getByText("拖动排序", { exact: true }).count(),
+    0,
+  );
+  const sort = stillBody.getByRole("button", { name: "调整顺序" });
+  const addStill = stillBody.getByRole("button", { name: "添加剧照" });
+  assert.ok(await addStill.isVisible());
+  const addBounds = await addStill.boundingBox();
+  const gridBounds = await stillBody.getByRole("list").boundingBox();
+  assert.ok(addBounds.y + addBounds.height <= gridBounds.y);
+  assert.ok(
+    Math.abs(addBounds.x + addBounds.width - gridBounds.x - gridBounds.width) <=
+      1,
+  );
+  await sort.click();
+  await stillBody.getByRole("button", { name: "完成整理" }).waitFor();
   await p.getByRole("button", { name: "调整第 3 张剧照的位置" }).click();
   await p.getByRole("spinbutton", { name: /移动到第几位/ }).fill("1");
   await p.getByRole("button", { name: "移动", exact: true }).click();

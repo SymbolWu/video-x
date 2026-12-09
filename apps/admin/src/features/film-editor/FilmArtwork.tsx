@@ -1,5 +1,4 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import {
   Badge,
   Button,
@@ -9,13 +8,11 @@ import {
   IconButton,
   Input,
   Modal,
-  SectionHeader,
   useSortable,
 } from "@video-x/ui";
 import { uploadArtwork } from "../../shared/Artwork";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { moveItem } from "./moveItem";
-import { useSectionActions } from "./EditorParts";
 import type { Fields } from "./FilmWorkspace";
 import "./film-artwork.css";
 
@@ -128,12 +125,10 @@ export function FilmArtwork({
   mode,
   d,
   patch,
-  variant,
   onUploading,
 }: {
   mode: "封面" | "剧照";
   d: Fields;
-  variant?: "v2";
   patch: (p: Partial<Fields>) => void;
   onUploading: (uploading: boolean) => void;
 }) {
@@ -146,8 +141,6 @@ export function FilmArtwork({
   const [removeCover, setRemoveCover] = useState<CoverKey>();
   const [position, setPosition] = useState<number>();
   const stills = d.stillIds ?? [];
-  const actionsSlot = useSectionActions();
-  const actionsInHeader = variant === "v2" && actionsSlot;
 
   function choose(key: Target) {
     target.current = key;
@@ -215,8 +208,6 @@ export function FilmArtwork({
 
   const stillActions = (
     <div className="editor-inline-actions editor-still-actions">
-      <Badge tone="neutral">{stills.length} 张</Badge>
-      {stills.length > 1 && <span className="editor-sort-hint">拖动排序</span>}
       {stills.length > 0 && (
         <Button
           size="sm"
@@ -332,15 +323,7 @@ export function FilmArtwork({
         </div>
       ) : (
         <>
-          {actionsInHeader ? (
-            createPortal(stillActions, actionsSlot)
-          ) : (
-            <SectionHeader
-              title="剧照列表"
-              count={stills.length}
-              action={stillActions}
-            />
-          )}
+          {stillActions}
           {stills.length ? (
             <ol className="editor-still-grid">
               {stills.map((id, index) => (

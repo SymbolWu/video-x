@@ -98,6 +98,9 @@
   font-size: 10px;
   backdrop-filter: blur(8px);
 }
+.editor-still-actions {
+  margin-bottom: 12px;
+}
 .editor-still-preview {
   position: relative;
   display: grid;

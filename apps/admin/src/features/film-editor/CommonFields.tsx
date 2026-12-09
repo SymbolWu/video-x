@@ -92,7 +92,11 @@ export function CommonFields({
   const titleError = issue?.field === "title" ? issue.message : undefined;
   return (
     <>
-      <Section variant={variant} tab="基本资料" badge={<Badge>必填 2</Badge>}>
+      <Section
+        variant={variant}
+        tab="基本资料"
+        badge={variant === "v2" ? <Badge>必填 2</Badge> : undefined}
+      >
         <div className="editor-form editor-form-grid">
           <Field
             className="editor-span-3"
@@ -193,12 +197,15 @@ export function CommonFields({
         />
       </Section>
 
-      <Section variant={variant} tab="剧照">
+      <Section
+        variant={variant}
+        tab="剧照"
+        badge={<Badge>{d.stillIds?.length ?? 0} 张</Badge>}
+      >
         <FilmArtwork
           mode="剧照"
           d={d}
           patch={patch}
-          variant={variant}
           onUploading={onUploading}
         />
       </Section>
