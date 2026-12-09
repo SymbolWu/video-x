@@ -443,6 +443,7 @@ small,
   color: var(--accent);
 }
 .select-content {
+  --glass-panel-bg: rgb(20 23 30 / 60%);
   z-index: var(--z-select);
   width: min(var(--radix-select-trigger-width), 340px);
   min-width: min(180px, calc(100vw - 24px));

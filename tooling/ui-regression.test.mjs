@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 
 const base = "http://video-x.test";
 const filmEditorDialogTint = "rgba(20, 23, 30, 0.64)";
+const selectMenuTint = "rgba(20, 23, 30, 0.6)";
 const film = {
   id: "11111111-1111-4111-8111-111111111111",
   title: "双版本测试片",
@@ -309,7 +310,7 @@ test("组件库预览页可独立打开并展示基础原语", async (t) => {
   assert.match(searchWrapperShadow, /0\.14\)/);
 
   await p.locator("#ds-fields .select-trigger").first().click();
-  await assertPanelMaterial(p.getByRole("listbox"));
+  await assertPanelMaterial(p.getByRole("listbox"), selectMenuTint);
   const selectedOption = p.locator(
     '.select-content .select-item[data-state="checked"]',
   );
@@ -373,7 +374,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   assert.equal(searchBounds.height, moreBounds.height);
   await queueMore.press("ArrowDown");
   const queueOptions = p.getByRole("listbox");
-  await assertPanelMaterial(queueOptions);
+  await assertPanelMaterial(queueOptions, selectMenuTint);
   await p.keyboard.press("Escape");
   await queueOptions.waitFor({ state: "hidden" });
   await p.waitForFunction(
@@ -481,6 +482,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   }
   await select("分类").click();
   await p.getByRole("option", { name: "全部分类", exact: true }).waitFor();
+  await assertPanelMaterial(p.getByRole("listbox"), selectMenuTint);
   await select("中文字幕").click();
   const selected = p.getByRole("option", { name: "全部字幕", exact: true });
   await selected.waitFor();
@@ -1584,7 +1586,7 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   const mobileYear = filters.getByRole("combobox", { name: "发行年份" });
   await mobileYear.click();
   const mobileYears = p.getByRole("listbox");
-  await assertPanelMaterial(mobileYears);
+  await assertPanelMaterial(mobileYears, selectMenuTint);
   assert.ok(
     await mobileYears.evaluate((options) => {
       const portal = options.closest("[data-radix-popper-content-wrapper]");
@@ -1937,7 +1939,7 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
   const month = calendar.getByRole("combobox", { name: "月份" });
   const options = page.getByRole("listbox");
   await year.click();
-  await assertPanelMaterial(options);
+  await assertPanelMaterial(options, selectMenuTint);
   await page.keyboard.press("Escape");
   await options.waitFor({ state: "hidden" });
   assert.ok(
@@ -1946,7 +1948,7 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
   await year.click();
   await options.getByRole("option", { name: "1984", exact: true }).click();
   await month.click();
-  await assertPanelMaterial(options);
+  await assertPanelMaterial(options, selectMenuTint);
   await options.getByRole("option", { name: "二月", exact: true }).click();
   await calendar.getByRole("button", { name: "1984-02-28" }).focus();
   await page.keyboard.press("ArrowRight");
@@ -2977,7 +2979,7 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   const year = filterPanel.getByRole("combobox", { name: "发行年份" });
   const years = p.getByRole("listbox");
   await year.click();
-  await assertPanelMaterial(years);
+  await assertPanelMaterial(years, selectMenuTint);
   await p.keyboard.press("Escape");
   await years.waitFor({ state: "hidden" });
   assert.ok(
