@@ -1994,7 +1994,6 @@ small,
   position: fixed;
   inset: 0;
   z-index: 40;
-  animation: vx-fade-in var(--duration-base) var(--ease-out);
 }
 .vx-sheet {
   position: fixed;
@@ -2012,7 +2011,6 @@ small,
   left: 0;
   max-height: 92dvh;
   border-radius: 20px 20px 0 0;
-  animation: vx-sheet-up var(--duration-base) var(--ease-out);
 }
 .vx-sheet[data-side="right"] {
   top: 0;
@@ -2020,7 +2018,6 @@ small,
   bottom: 0;
   width: min(400px, 100vw);
   border-radius: 16px 0 0 16px;
-  animation: vx-sheet-right var(--duration-base) var(--ease-out);
 }
 .vx-sheet-handle {
   width: 30px;
@@ -2077,6 +2074,29 @@ small,
   flex: none;
   padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog-backdrop[data-state="open"]::before,
+  .vx-sheet-backdrop[data-state="open"],
+  dialog.vx-modal-surface[open]::backdrop {
+    animation: vx-fade-in var(--duration-base) var(--ease-out);
+  }
+  .dialog[data-state="open"],
+  dialog.vx-modal-surface[open] {
+    animation: vx-dialog-in var(--duration-base) var(--ease-out);
+  }
+  .vx-sheet[data-state="open"][data-side="bottom"] {
+    animation: vx-sheet-up var(--duration-base) var(--ease-out);
+  }
+  .vx-sheet[data-state="open"][data-side="right"] {
+    animation: vx-sheet-right var(--duration-base) var(--ease-out);
+  }
+}
+@keyframes vx-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
 }
 @keyframes vx-sheet-up {
   from {

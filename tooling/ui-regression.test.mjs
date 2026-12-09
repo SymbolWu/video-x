@@ -142,6 +142,52 @@ test("空录入队列提供下一步，隐藏无可操作的表格与批量按�
   await p.getByRole("heading", { name: "还没有录入记录" }).waitFor();
 });
 
+test("组件库弹窗、抽屉和底部面板入场遵循减少动态效果设置", async (t) => {
+  const p = await openPage(t, "/manage/gallery.html");
+  await p.evaluate(() => {
+    document.addEventListener("animationstart", (event) => {
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.matches('[role="dialog"]')
+      ) {
+        event.target.dataset.entryAnimation = event.animationName;
+      }
+    });
+  });
+
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    await p.emulateMedia({ reducedMotion });
+    for (const [trigger, title, animation] of [
+      ["打开核对弹窗", "核对当前资料", "vx-dialog-in"],
+      ["打开检视面板", "检视面板", "vx-sheet-right"],
+      ["打开筛选面板", "筛选影片", "vx-sheet-up"],
+    ]) {
+      await p.getByRole("button", { name: trigger }).click();
+      const dialog = p.getByRole("dialog", { name: title, exact: true });
+      const animations = await dialog.evaluate((element) => {
+        const backdrop = element.closest(".dialog-backdrop");
+        const scrim = backdrop
+          ? getComputedStyle(backdrop, "::before")
+          : getComputedStyle(element.previousElementSibling);
+        return [getComputedStyle(element).animationName, scrim.animationName];
+      });
+      assert.deepEqual(
+        animations,
+        reducedMotion === "reduce"
+          ? ["none", "none"]
+          : [animation, "vx-fade-in"],
+      );
+      if (reducedMotion === "no-preference") {
+        await p
+          .locator(`[role="dialog"][data-entry-animation="${animation}"]`)
+          .waitFor();
+      }
+      await p.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+    }
+  }
+});
+
 test("组件库预览页可独立打开并展示基础原语", async (t) => {
   const p = await openPage(t, "/manage/gallery.html", {
     viewport: { width: 1440, height: 900 },
@@ -2167,7 +2213,10 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
   const picker = p.getByRole("dialog", { name: "加入收藏夹" });
   await picker.waitFor();
   await assertPanelMaterial(picker);
-  const metrics = await picker.evaluate((dialog) => {
+  const metrics = await picker.evaluate(async (dialog) => {
+    await Promise.all(
+      dialog.getAnimations().map((animation) => animation.finished),
+    );
     const header = dialog.querySelector(":scope > header");
     const footer = dialog.querySelector(".vx-collector-foot");
     const thumb = dialog.querySelector(".vx-collector-thumb");
@@ -2245,7 +2294,10 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
   const create = p.getByRole("dialog", { name: "新建收藏夹" });
   await assertPanelMaterial(create);
   await create.waitFor();
-  const createMetrics = await create.evaluate((dialog) => {
+  const createMetrics = await create.evaluate(async (dialog) => {
+    await Promise.all(
+      dialog.getAnimations().map((animation) => animation.finished),
+    );
     const header = dialog.querySelector(":scope > header");
     const submit = dialog.querySelector(".vx-create-folder-submit");
     return {
@@ -2441,7 +2493,10 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   await p.getByRole("button", { name: "搜索片库", exact: true }).click();
   const search = p.getByRole("dialog", { name: "搜索片库" });
   await search.waitFor();
-  const searchMetrics = await search.evaluate((dialog) => {
+  const searchMetrics = await search.evaluate(async (dialog) => {
+    await Promise.all(
+      dialog.getAnimations().map((animation) => animation.finished),
+    );
     const panel = getComputedStyle(dialog);
     const backdrop = getComputedStyle(dialog.parentElement);
     const scrim = getComputedStyle(dialog.parentElement, "::before");

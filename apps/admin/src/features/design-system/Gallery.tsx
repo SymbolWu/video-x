@@ -982,7 +982,7 @@ export function Gallery() {
               <Demo label="Sheet · bottom" wide>
                 <Button onClick={() => setSheet(true)}>打开筛选面板</Button>
                 <span className="ds-muted">
-                  底部面板使用 sheet 档玻璃；Esc、关闭按钮或点遮罩关闭。
+                  底部面板从下方滑入。按 Esc、点关闭或点蒙层可收起。
                 </span>
                 {sheet && (
                   <Sheet
@@ -1033,9 +1033,7 @@ export function Gallery() {
               </Demo>
               <Demo label="Drawer · right" wide>
                 <Button onClick={() => setDrawer(true)}>打开检视面板</Button>
-                <span className="ds-muted">
-                  右侧抽屉复用 sheet 档玻璃，适合检视和属性面板。
-                </span>
+                <span className="ds-muted">检视面板从右侧滑入。</span>
                 {drawer && (
                   <Sheet
                     open

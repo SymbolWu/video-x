@@ -80,12 +80,6 @@
 }
 
 /* ===== Ultra 搜索面板 ===== */
-@keyframes vx-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.99);
-  }
-}
 .viewer-search-input {
   min-height: 0;
   padding: 14px 16px;
@@ -176,12 +170,6 @@
 .viewer-search-help .spacer {
   margin-left: auto;
 }
-@media (prefers-reduced-motion: reduce) {
-  .viewer-search {
-    animation: none;
-  }
-}
-
 .viewer-search-results section button > svg {
   width: 12px;
   height: 12px;
