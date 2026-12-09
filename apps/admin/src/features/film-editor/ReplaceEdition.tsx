@@ -1,9 +1,9 @@
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Button, ErrorNotice, Field, Input } from "@video-x/ui";
-import { DirectoryTree, useStorage } from "../storage/StoragePicker";
-import { StudioIcon } from "../../shared/StudioIcon";
+import { useStorage } from "../storage/StoragePicker";
+import { EditionDownloadPicker } from "./EditionDownloadPicker";
 import { EditionComparison } from "./EditionComparison";
 import { FilmEditorModal } from "./EditorParts";
 
@@ -144,51 +144,22 @@ export function ReplaceEdition({
   return (
     <FilmEditorModal title="替换播放文件" close={() => !busy && close()}>
       {picking && inbox && volumeId ? (
-        <fieldset
-          className="storage-picker edition-download-picker"
-          disabled={busy}
-        >
-          <div className="vx-device">
-            <StudioIcon name="folder" />
-            <div>
-              <strong>{storage.data?.volume}</strong>
-              <small>{inbox}</small>
-            </div>
-          </div>
-          <Suspense fallback={<p role="status">读取下载目录…</p>}>
-            <DirectoryTree
-              area="inbox"
-              title={inbox.split("/").at(-1) ?? inbox}
-              volumeId={volumeId}
-              inbox={inbox}
-              dir={dir}
-              onDir={navigate}
-              files={selected ? [selected] : []}
-              onFile={select}
-              single
-              close={() => pick(false)}
-            />
-          </Suspense>
-          <ErrorNotice error={error} />
-          <footer className="edition-actions">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                pick(false);
-                fail("");
-              }}
-            >
-              返回
-            </Button>
-            <Button
-              variant="primary"
-              disabled={busy || !selected}
-              onClick={() => void inspect()}
-            >
-              {checkingFile ? "正在检测…" : "选用文件"}
-            </Button>
-          </footer>
-        </fieldset>
+        <EditionDownloadPicker
+          inbox={inbox}
+          volumeId={volumeId}
+          volume={storage.data?.volume}
+          dir={dir}
+          onDir={navigate}
+          selected={selected}
+          onFile={select}
+          busy={busy}
+          error={error}
+          back={() => {
+            pick(false);
+            fail("");
+          }}
+          confirm={() => void inspect()}
+        />
       ) : (
         <form
           className="relation-picker edition-replacement-form"

@@ -33,6 +33,7 @@ import com.squareup.moshi.JsonClass
  * @param name
  * @param expectedRevision
  * @param replacement
+ * @param makeDefault
  */
 
 
@@ -48,7 +49,10 @@ data class PublishEdition (
     val expectedRevision: kotlin.Int,
 
     @Json(name = "replacement")
-    val replacement: ReplacementTarget? = null
+    val replacement: ReplacementTarget? = null,
+
+    @Json(name = "makeDefault")
+    val makeDefault: kotlin.Boolean? = null
 
 ) {
 

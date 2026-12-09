@@ -906,6 +906,32 @@ export async function createApp(
     Params: { id: string; editionId: string };
     Body: Static<typeof C.RevisionInput>;
   }>(
+    "/api/media/:id/editions/:editionId/default",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "setDefaultEdition",
+        summary: "设置默认播放版本",
+        description: "更改作品的默认播放标记，保留各版本的播放进度。",
+        tags: ["Catalog"],
+        params: editionParams,
+        body: C.T.Ref(C.RevisionInput),
+        response: response(C.MediaDetail),
+      },
+    },
+    async (r) => {
+      await editionFiles.setDefault(
+        r.params.id,
+        r.params.editionId,
+        r.body.expectedRevision,
+      );
+      return catalog.detail(r.viewer.id, r.params.id);
+    },
+  );
+  app.post<{
+    Params: { id: string; editionId: string };
+    Body: Static<typeof C.RevisionInput>;
+  }>(
     "/api/media/:id/editions/:editionId/check",
     {
       schema: {
@@ -960,6 +986,43 @@ export async function createApp(
     },
   });
   const replacements = new Replacements(db, mediaRoot, reader);
+  const appendParams = C.T.Object({
+    id: C.T.String({ format: "uuid", description: "作品 ID" }),
+  });
+  app.post<{
+    Params: { id: string };
+    Body: Static<typeof C.InspectAppendEdition>;
+  }>(
+    "/api/media/:id/editions/inspect",
+    {
+      schema: {
+        ...operation("inspectAppendEdition"),
+        summary: "检查追加版本的下载文件",
+        description: "核对下载文件并返回默认版本所在目录下的入库路径。",
+        params: appendParams,
+        body: C.T.Ref(C.InspectAppendEdition),
+        response: response(C.AppendEditionFile),
+      },
+    },
+    (r) => replacements.inspectAppend(r.params.id, r.body),
+  );
+  app.post<{
+    Params: { id: string };
+    Body: Static<typeof C.SubmitAppendEdition>;
+  }>(
+    "/api/media/:id/editions",
+    {
+      schema: {
+        ...operation("submitAppendEdition"),
+        summary: "从下载目录追加播放版本",
+        description: "确认后安排文件整理和版本发布，保留下载源。",
+        params: appendParams,
+        body: C.T.Ref(C.SubmitAppendEdition),
+        response: response(C.ImportRow),
+      },
+    },
+    (r) => replacements.append(r.params.id, r.viewer.id, r.body),
+  );
   const replacementPath = "/api/media/:id/editions/:editionId/replacement";
   const replacementOperation = (
     operationId: string,

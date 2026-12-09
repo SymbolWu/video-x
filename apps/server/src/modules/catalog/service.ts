@@ -205,6 +205,7 @@ export class Catalog {
       releaseDate: string | null;
       identifier: string | null;
       pendingReplacementId: string | null;
+      pendingEdition: MediaDetailDto["pendingEdition"];
     }>(
       sql`SELECT notes,release_date::text AS "releaseDate",(SELECT value FROM video_x.media_identifiers WHERE media_id=${id} AND is_primary LIMIT 1) identifier,(SELECT i.id FROM video_x.editions active
           JOIN video_x.import_items i ON i.draft->'editionTarget'->'replacement'->>'editionId'=active.id::text
@@ -212,6 +213,11 @@ export class Catalog {
           WHERE active.media_id=${id} AND active.archived_at IS NULL AND i.published_edition_id IS NULL
             AND run.state IN ('queued','running','failed')
           ORDER BY (run.state IN ('queued','running')) DESC,run.created_at DESC LIMIT 1) AS "pendingReplacementId",
+        (SELECT jsonb_build_object('id',i.id,'replacement',i.draft->'editionTarget' ? 'replacement') FROM video_x.import_items i
+          JOIN video_x.import_move_runs run ON i.id=ANY(run.members)
+          WHERE i.draft->'editionTarget'->>'mediaId'=${id}
+            AND i.published_edition_id IS NULL AND run.state IN ('queued','running','failed')
+          ORDER BY (run.state IN ('queued','running')) DESC,run.created_at DESC LIMIT 1) AS "pendingEdition",
         (SELECT count(DISTINCT part.file_id)::int FROM video_x.editions ed JOIN video_x.edition_parts part ON ed.id=part.edition_id WHERE ed.media_id=${id} AND ed.archived_at IS NULL) AS "linkedFileCount" FROM video_x.media_items WHERE id=${id}`,
     );
     const actors = await this.db.query<PersonDto>(
@@ -262,6 +268,7 @@ export class Catalog {
       editions,
       stillIds: stills.map((s) => s.asset_id),
       pendingReplacementId: notes?.pendingReplacementId ?? null,
+      pendingEdition: notes?.pendingEdition ?? null,
       resumeEditionId: state?.resume_edition_id ?? null,
       tagIds: (
         await this.db.query(

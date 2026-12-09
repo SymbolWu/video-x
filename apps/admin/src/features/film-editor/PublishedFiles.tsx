@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, ErrorNotice, SectionHeader } from "@video-x/ui";
@@ -50,7 +50,11 @@ export function PublishedFiles({
   const cache = useQueryClient();
   const [activity, setActivity] = useState<{
     id: string;
-    action: "check" | "restore";
+    action: "check" | "restore" | "default";
+  }>();
+  const [defaultFeedback, setDefaultFeedback] = useState<{
+    text: string;
+    error?: boolean;
   }>();
   const [restoring, setRestoring] = useState<Edition>();
   const [restored, setRestored] = useState(false);
@@ -103,6 +107,30 @@ export function PublishedFiles({
     }
   }
 
+  async function makeDefault(edition: Edition) {
+    if (activity || dirty || publishing || !media.revision) return false;
+    setActivity({ id: edition.id, action: "default" });
+    setDefaultFeedback(undefined);
+    try {
+      const detail = await unwrap(
+        api.POST("/api/media/{id}/editions/{editionId}/default", {
+          params: { path: { id: media.id, editionId: edition.id } },
+          body: { expectedRevision: media.revision },
+        }),
+      );
+      cache.setQueryData(["editor", media.id], detail);
+      await cache.invalidateQueries();
+      setDefaultFeedback({ text: "默认播放已设为「" + edition.name + "」。" });
+      return true;
+    } catch (error) {
+      setDefaultFeedback({ text: (error as Error).message, error: true });
+      void cache.invalidateQueries();
+      return false;
+    } finally {
+      setActivity(undefined);
+    }
+  }
+
   return (
     <div className="editor-versions">
       <SectionHeader
@@ -124,7 +152,7 @@ export function PublishedFiles({
         <div className="editor-notice" data-tone="attention">
           {dateRequired
             ? "追加版本前请补齐发行日期并保存。"
-            : "先保存资料变更，再追加、替换或恢复版本。"}
+            : "先保存资料变更，再维护播放版本。"}
           {dateRequired && (
             <Button size="sm" variant="ghost" onClick={fixDate}>
               补全发行日期
@@ -137,51 +165,55 @@ export function PublishedFiles({
           已恢复原播放文件。
         </p>
       )}
+      {defaultFeedback && (
+        <p
+          className="editor-notice"
+          role={defaultFeedback.error ? "alert" : "status"}
+          data-tone={defaultFeedback.error ? "attention" : "positive"}
+        >
+          {defaultFeedback.text}
+        </p>
+      )}
       {editions.length ? (
-        <table className="editor-version-table" aria-label="播放版本">
-          <thead>
-            <tr>
-              <th scope="col">版本</th>
-              <th scope="col">清晰度</th>
-              <th scope="col">状态</th>
-              <th scope="col">文件</th>
-            </tr>
-          </thead>
-          <tbody>
-            {editions.map((edition) => {
-              const open = expanded.has(edition.id);
-              const status = fileStatuses[edition.availability] ?? {
-                label: "待检查",
-              };
-              return (
-                <EditionRows
-                  key={edition.id}
-                  edition={edition}
-                  status={status}
-                  open={open}
-                  message={messages[edition.id]}
-                  busy={activity?.id === edition.id}
-                  canMaintain={
-                    !!edition.revision && edition.partCount === 1 && !activity
-                  }
-                  canReplace={!dirty && !publishing}
-                  check={() => void maintain(edition, "check")}
-                  replace={() => replace(edition)}
-                  restore={() => {
-                    setRestoreError("");
-                    setRestoring(edition);
-                  }}
-                  toggle={() => {
-                    const next = new Set(expanded);
+        <ul className="editor-version-list" aria-label="播放版本">
+          {editions.map((edition) => {
+            const open = expanded.has(edition.id);
+            return (
+              <EditionCard
+                key={edition.id}
+                edition={edition}
+                status={
+                  fileStatuses[edition.availability] ?? { label: "待检查" }
+                }
+                open={open}
+                message={messages[edition.id]}
+                busy={activity?.id === edition.id}
+                canMaintain={
+                  !!edition.revision && edition.partCount === 1 && !activity
+                }
+                canReplace={!dirty && !publishing}
+                canDefault={
+                  !dirty && !publishing && !activity && !!media.revision
+                }
+                makeDefault={() => makeDefault(edition)}
+                check={() => void maintain(edition, "check")}
+                replace={() => replace(edition)}
+                restore={() => {
+                  setRestoreError("");
+                  setRestoring(edition);
+                }}
+                toggle={() =>
+                  setExpanded((current) => {
+                    const next = new Set(current);
                     if (open) next.delete(edition.id);
                     else next.add(edition.id);
-                    setExpanded(next);
-                  }}
-                />
-              );
-            })}
-          </tbody>
-        </table>
+                    return next;
+                  })
+                }
+              />
+            );
+          })}
+        </ul>
       ) : (
         <p className="editor-list-empty">尚未绑定播放文件</p>
       )}
@@ -226,7 +258,7 @@ export function PublishedFiles({
   );
 }
 
-function EditionRows({
+function EditionCard({
   edition,
   status,
   open,
@@ -235,6 +267,8 @@ function EditionRows({
   message,
   canMaintain,
   canReplace,
+  canDefault,
+  makeDefault,
   check,
   replace,
   restore,
@@ -247,6 +281,8 @@ function EditionRows({
   message?: { text: string; tone: string };
   canMaintain: boolean;
   canReplace: boolean;
+  canDefault: boolean;
+  makeDefault: () => Promise<boolean>;
   check: () => void;
   replace: () => void;
   restore: () => void;
@@ -264,100 +300,104 @@ function EditionRows({
         ? edition.height + "p"
         : "未知";
   const showResolution = !dimensions || edition.name !== resolution;
+  const heading = useRef<HTMLHeadingElement>(null);
   return (
-    <>
-      <tr className={open ? "editor-version-expanded" : undefined}>
-        <th scope="row">
-          <span>{edition.name}</span>
-          {edition.isDefault && (
-            <small className="editor-version-default">默认播放</small>
-          )}
-        </th>
-        <td>
-          {showResolution && <span>{resolution}</span>}
-          {dimensions && (
-            <span className="editor-version-dimensions">
-              {showResolution ? <small>{dimensions}</small> : dimensions}
-            </span>
-          )}
-        </td>
-        <td>
+    <li className="editor-version-card">
+      <div className="editor-version-summary">
+        <div className="editor-version-title">
+          <h3 tabIndex={-1} ref={heading}>
+            {edition.name}
+          </h3>
+          {edition.isDefault && <Badge tone="accent">默认播放</Badge>}
           <Badge tone={badgeTone(status.tone)} dot>
             {status.label}
           </Badge>
-        </td>
-        <td>
-          <div className="editor-version-file">
-            <span>{name || "—"}</span>
-            {path && (
+          {showResolution && <span>{resolution}</span>}
+          {dimensions && (
+            <span className="editor-version-dimensions">{dimensions}</span>
+          )}
+        </div>
+        <div className="editor-version-actions">
+          {!edition.isDefault && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!canDefault}
+              aria-label={edition.name + "设为默认播放"}
+              onClick={async () => {
+                if (await makeDefault()) heading.current?.focus();
+              }}
+            >
+              设为默认
+            </Button>
+          )}
+          {path && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={edition.name + "文件详情"}
+              aria-expanded={open}
+              onClick={toggle}
+            >
+              {open ? "收起" : "详情"}
+            </Button>
+          )}
+        </div>
+      </div>
+      <p className="editor-version-file">{name || "—"}</p>
+      {open && (
+        <div className="editor-version-path">
+          <div className="edition-maintenance">
+            <dl>
+              <VideoFacts data={edition} />
+              <div className="edition-file-path">
+                <dt>媒体相对路径</dt>
+                <dd>{path}</dd>
+              </div>
+            </dl>
+            <div className="edition-maintenance-actions">
               <Button
                 size="sm"
-                variant="ghost"
-                aria-label={edition.name + "文件详情"}
-                aria-expanded={open}
-                onClick={toggle}
+                variant="secondary"
+                disabled={!canMaintain}
+                onClick={check}
               >
-                {open ? "收起" : "详情"}
+                {busy ? "处理中…" : "重新检测"}
               </Button>
-            )}
-          </div>
-        </td>
-      </tr>
-      {open && (
-        <tr>
-          <td colSpan={4} className="editor-version-path">
-            <div className="edition-maintenance">
-              <dl>
-                <VideoFacts data={edition} />
-                <div className="edition-file-path">
-                  <dt>媒体相对路径</dt>
-                  <dd>{path}</dd>
-                </div>
-              </dl>
-              <div className="edition-maintenance-actions">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={!canMaintain || !canReplace}
+                onClick={replace}
+              >
+                替换文件
+              </Button>
+              {edition.replacedEdition && (
                 <Button
                   size="sm"
-                  variant="secondary"
-                  disabled={!canMaintain}
-                  onClick={check}
-                >
-                  {busy ? "处理中…" : "重新检测"}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
+                  variant="ghost"
                   disabled={!canMaintain || !canReplace}
-                  onClick={replace}
+                  onClick={restore}
                 >
-                  替换文件
+                  恢复原文件
                 </Button>
-                {edition.replacedEdition && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={!canMaintain || !canReplace}
-                    onClick={restore}
-                  >
-                    恢复原文件
-                  </Button>
-                )}
-              </div>
-              {(edition.partCount ?? 1) > 1 && (
-                <p>该版本包含多个文件，暂不可执行单文件维护。</p>
-              )}
-              {message && (
-                <p
-                  role="status"
-                  className="editor-notice"
-                  data-tone={message.tone}
-                >
-                  {message.text}
-                </p>
               )}
             </div>
-          </td>
-        </tr>
+            {(edition.partCount ?? 1) > 1 && (
+              <p>该版本包含多个文件，暂不可执行单文件维护。</p>
+            )}
+            {message && (
+              <p
+                role="status"
+                className="editor-notice"
+                data-tone={message.tone}
+              >
+                {message.text}
+              </p>
+            )}
+          </div>
+        </div>
       )}
-    </>
+    </li>
   );
 }

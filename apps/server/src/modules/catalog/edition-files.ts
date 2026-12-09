@@ -113,12 +113,57 @@ export async function touchEditionMedia(tx: Transaction, mediaId: string) {
   await tx.emit({ mediaId, revision: media!.revision });
 }
 
+export async function clearDefaultEdition(tx: Transaction, mediaId: string) {
+  await tx.query(sql`UPDATE video_x.editions SET is_default=false
+    WHERE media_id=${mediaId} AND is_default AND archived_at IS NULL`);
+}
+
+export async function requireIdleEditionMoves(
+  tx: Transaction,
+  mediaId: string,
+) {
+  const [pending] = await tx.query(sql`
+    SELECT 1 FROM video_x.import_move_runs run
+    JOIN video_x.import_items i ON i.id=ANY(run.members)
+    WHERE i.draft->'editionTarget'->>'mediaId'=${mediaId}
+      AND i.published_media_id IS NULL AND run.state IN ('queued','running','cleanup')
+    LIMIT 1`);
+  if (pending)
+    throw new AppError(
+      409,
+      "EDITION_MOVE_ACTIVE",
+      "请等当前版本整理完成后再试。",
+    );
+}
+
 export class EditionFiles {
   constructor(
     private db: Database,
     private root: string,
     private reader = new MediaReader(),
   ) {}
+
+  async setDefault(mediaId: string, editionId: string, revision: number) {
+    await this.db.transaction(async (tx) => {
+      await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+      const [edition] = await tx.query(sql`
+        SELECT e.is_default,m.revision::int
+        FROM video_x.media_items m JOIN video_x.editions e ON e.media_id=m.id
+        WHERE m.id=${mediaId} AND e.id=${editionId} AND e.archived_at IS NULL
+          AND m.published_at IS NOT NULL AND m.archived_at IS NULL
+          AND EXISTS (SELECT 1 FROM video_x.edition_parts WHERE edition_id=e.id)
+        FOR UPDATE OF m`);
+      if (!edition) throw notFound();
+      if (edition.is_default) return;
+      if (edition.revision !== revision) throw conflict();
+      await requireIdleEditionMoves(tx, mediaId);
+      await clearDefaultEdition(tx, mediaId);
+      await tx.query(
+        sql`UPDATE video_x.editions SET is_default=true WHERE id=${editionId}`,
+      );
+      await touchEditionMedia(tx, mediaId);
+    });
+  }
 
   async check(mediaId: string, editionId: string, revision: number) {
     const binding = await activeBinding(this.db, mediaId, editionId, revision);

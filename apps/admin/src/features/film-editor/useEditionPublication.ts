@@ -15,16 +15,14 @@ type Publication =
 
 export function useEditionPublication(
   mediaId: string,
-  pendingReplacementId?: string | null,
+  pendingEdition?: Schemas["MediaDetail"]["pendingEdition"],
 ) {
   const cache = useQueryClient();
   const cacheKey = ["film-edition-publication", mediaId];
   const [publication, setPublication] = useState<Publication | undefined>(
     () =>
       cache.getQueryData<Publication>(cacheKey) ??
-      (pendingReplacementId
-        ? { state: "running", id: pendingReplacementId, replacement: true }
-        : undefined),
+      (pendingEdition ? { state: "running", ...pendingEdition } : undefined),
   );
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState("");
@@ -88,7 +86,7 @@ export function useEditionPublication(
     const params = { path: { id: publication.id } };
     try {
       const row = await unwrap(api.GET("/api/imports/{id}", { params }));
-      if (!row.editionTarget?.replacement) return;
+      if (!row.editionTarget) return;
       track(
         await unwrap(
           api.POST("/api/imports/{id}/publish-edition", {

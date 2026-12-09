@@ -244,6 +244,7 @@ export const EditionTarget = obj("EditionTarget", {
   mediaId: id(),
   replacement: T.Optional(T.Ref(ReplacementTarget)),
   name: T.String({ minLength: 1, maxLength: 160 }),
+  makeDefault: T.Optional(T.Boolean()),
 });
 
 export const MediaDetail = obj("MediaDetail", {
@@ -252,6 +253,9 @@ export const MediaDetail = obj("MediaDetail", {
   directors: T.Optional(T.Array(T.Ref(Person))),
   editions: T.Optional(T.Array(T.Ref(EditionInfo))),
   pendingReplacementId: T.Optional(nullable(id())),
+  pendingEdition: T.Optional(
+    nullable(T.Object({ id: id(), replacement: T.Boolean() })),
+  ),
   resumeEditionId: T.Optional(nullable(id())),
   releaseDate: T.Optional(nullable(T.String({ format: "date" }))),
   identifier: T.Optional(nullable(T.String())),
@@ -806,6 +810,22 @@ const replacementFile = {
   fileVersion: T.String({ pattern: "^[0-9]+:[0-9]+$", maxLength: 80 }),
   stem: T.String({ maxLength: 300 }),
 };
+export const InspectAppendEdition = obj("InspectAppendEdition", {
+  ...downloadSource,
+  ...RevisionInput.properties,
+});
+export const AppendEditionFile = obj("AppendEditionFile", {
+  requestId: id(),
+  fileVersion: replacementFile.fileVersion,
+  targetPath: T.String(),
+});
+export const SubmitAppendEdition = obj("SubmitAppendEdition", {
+  ...InspectAppendEdition.properties,
+  requestId: id(),
+  fileVersion: replacementFile.fileVersion,
+  name: EditionTarget.properties.name,
+  makeDefault: T.Boolean(),
+});
 export const CheckReplacementName = obj(
   "CheckReplacementName",
   replacementFile,
@@ -851,6 +871,9 @@ export const schemas = [
   EditionCheck,
   EditionRestore,
   InspectReplacement,
+  InspectAppendEdition,
+  AppendEditionFile,
+  SubmitAppendEdition,
   CheckReplacementName,
   SubmitReplacement,
   ReplacementFileInfo,

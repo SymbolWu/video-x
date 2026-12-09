@@ -37,6 +37,7 @@ export interface MoveFile {
   size_bytes: string;
   mtime_ns: string;
   create_dir: boolean;
+  retain_source: boolean;
   run_id: string;
   scratch: Scratch | null;
   verified: { identity: Identity; mtime: string; digest: string } | null;
@@ -44,7 +45,10 @@ export interface MoveFile {
 }
 export async function filePlans(db: Pick<Transaction, "query">, run: string) {
   return db.query<MoveFile>(
-    sql`SELECT p.*,f.size_bytes::text,f.mtime_ns::text,s.mount_path source_mount,s.expected_marker source_marker,t.mount_path target_mount,t.expected_marker target_marker FROM video_x.import_move_plans p JOIN video_x.media_files f ON f.id=p.file_id JOIN video_x.storage_roots s ON s.id=p.source_root JOIN video_x.storage_roots t ON t.id=p.target_root WHERE p.run_id=${run} ORDER BY p.item_id`,
+    sql`SELECT p.*,f.size_bytes::text,f.mtime_ns::text,s.mount_path source_mount,s.expected_marker source_marker,t.mount_path target_mount,t.expected_marker target_marker,
+      coalesce(i.draft->'editionTarget' ? 'download',false) retain_source
+      FROM video_x.import_move_plans p JOIN video_x.media_files f ON f.id=p.file_id JOIN video_x.storage_roots s ON s.id=p.source_root JOIN video_x.storage_roots t ON t.id=p.target_root
+      JOIN video_x.import_items i ON i.id=p.item_id WHERE p.run_id=${run} ORDER BY p.item_id`,
   );
 }
 const identity = (s: BigStat): Identity => ({
@@ -191,7 +195,7 @@ export async function stageFile(
   const sourceMount = filesystem.root(p.source_mount, "read");
   if ((await rootMarker(sourceMount)) !== p.source_marker)
     throw problem("源盘离线或标识不符。");
-  const keepSource = p.source_mount !== primary;
+  const keepSource = p.retain_source || p.source_mount !== primary;
   const src = await openVideo(sourceMount, p.source_path).catch((error) => {
     if (error.code === "ENOENT")
       throw problem("找不到待整理的源文件。请检查录入时登记的位置，再重试。");
@@ -208,6 +212,7 @@ export async function stageFile(
     await distinctLocation(srcPath, dir);
     const existing = await maybeStat(dest);
     const sameSource =
+      !p.retain_source &&
       !!existing &&
       existing.dev === original.dev &&
       matches(existing, identity(original));
@@ -304,7 +309,7 @@ export async function cleanSource(
   if (p.cleaned) return;
   const { mount, dir } = await targetDirectory(primary, p, filesystem);
   const sourceMount =
-    p.source_mount === primary
+    p.source_mount === primary && !p.retain_source
       ? filesystem.root(primary, "write", p.source_path)
       : null;
   if (

@@ -5,8 +5,13 @@ import type {
   CheckReplacementName,
   InspectReplacement,
   SubmitReplacement,
+  InspectAppendEdition,
+  SubmitAppendEdition,
 } from "@video-x/contracts";
-import { activeBinding } from "../catalog/edition-files.js";
+import {
+  activeBinding,
+  requireIdleEditionMoves,
+} from "../catalog/edition-files.js";
 import {
   AppError,
   conflict,
@@ -33,6 +38,7 @@ type Inspect = Static<typeof InspectReplacement>;
 type Name = Static<typeof CheckReplacementName>;
 type Submit = Static<typeof SubmitReplacement>;
 type Source = Pick<Inspect, "volumeId" | "relativePath">;
+type AppendInput = Static<typeof SubmitAppendEdition>;
 
 const fileStem = (title: string) =>
   title
@@ -69,7 +75,7 @@ function parent(relativePath: string) {
   return dir === "." ? "" : dir;
 }
 
-async function replacementTarget(
+async function existingFileTarget(
   reader: MediaReader,
   db: Reader,
   root: string,
@@ -192,7 +198,7 @@ async function checkName(
   reader: MediaReader,
   db: Reader,
   rootId: string,
-  dest: Awaited<ReturnType<typeof replacementTarget>>,
+  dest: Awaited<ReturnType<typeof existingFileTarget>>,
   stem: string,
   extension: string,
 ) {
@@ -293,7 +299,7 @@ export class Replacements {
         input,
         input.fileVersion,
       );
-      const dest = await replacementTarget(
+      const dest = await existingFileTarget(
         this.reader,
         this.db,
         this.root,
@@ -373,7 +379,7 @@ export class Replacements {
           AND i.draft->'editionTarget'->'replacement'->>'editionId'=${editionId}`);
       if (pending) throw problem("这个版本已有替换任务，请等待任务完成。");
       await availableSource(tx, input);
-      const dest = await replacementTarget(this.reader, tx, this.root, old);
+      const dest = await existingFileTarget(this.reader, tx, this.root, old);
       const file = await openDownload(
         this.reader,
         tx,
@@ -390,56 +396,213 @@ export class Replacements {
         path.posix.extname(input.relativePath.trimEnd()).toLowerCase(),
       );
       if (!result.path) throw problem(result.error ?? "无法确认目标文件名。");
-      const [batch] = await tx.query(sql`
-        INSERT INTO video_x.import_batches(library_id,root_id,created_by,mode,finished_at)
-        SELECT r.library_id,r.id,p.account_id,'selected_files',now() FROM video_x.storage_roots r
-        JOIN video_x.profiles p ON p.id=${profile} WHERE r.id=${input.volumeId}
-        RETURNING id,created_by`);
-      if (!batch) throw conflict();
-      const [media] = await tx.query(sql`
-        SELECT m.title,m.primary_category_id,m.release_date::text,m.release_year,m.supports_chinese,e.name edition_name
-        FROM video_x.media_items m JOIN video_x.editions e ON e.media_id=m.id WHERE e.id=${editionId}`);
-      const draft = {
-        title: media!.title,
-        categoryId: media!.primary_category_id,
-        summary: null,
-        notes: null,
-        releaseDate: media!.release_date,
-        releaseYear: media!.release_year,
-        supportsChinese: media!.supports_chinese,
-        actorIds: [],
-        franchiseIds: [],
-        editionTarget: {
-          mediaId,
-          name: media!.edition_name,
+      return this.queueDownload(
+        tx,
+        profile,
+        input,
+        old,
+        dest.target.key,
+        result.path,
+        file,
+        facts,
+        {
           replacement: { editionId, expectedRevision: input.expectedRevision },
         },
-      };
-      const stored = await storeProbe(
-        tx,
-        input.volumeId,
-        input.relativePath,
-        file.size,
-        file.mtime,
-        facts,
       );
-      const [item] = await tx.query(sql`
-        INSERT INTO video_x.import_items(id,batch_id,item_key,stage,execution_status,draft,reviewed_revision,reviewed_at,reviewed_by)
-        VALUES(${input.requestId},${batch.id},${input.relativePath},'ready','waiting_user',${JSON.stringify(draft)}::jsonb,1,now(),${batch.created_by})
-        RETURNING id,revision::int`);
-      await tx.query(sql`INSERT INTO video_x.import_item_files(item_id,file_id,part_no,requires_move)
-        VALUES(${item!.id},${stored.id},1,true)`);
-      await tx.query(sql`INSERT INTO video_x.import_move_plans(item_id,file_id,source_root,source_path,target_root,target_path,target_key)
-        VALUES(${item!.id},${stored.id},${input.volumeId},${input.relativePath},${old.root_id},${result.path},${dest.target.key})`);
-      await queueMove(
+    });
+  }
+
+  private async appendDestination(
+    db: Reader,
+    mediaId: string,
+    revision: number,
+    relativePath: string,
+  ) {
+    const [current] = await db.query(sql`
+      SELECT m.revision::int,m.release_date,e.id,e.revision::int AS edition_revision
+      FROM video_x.media_items m JOIN video_x.editions e ON e.media_id=m.id
+      WHERE m.id=${mediaId} AND m.published_at IS NOT NULL AND m.archived_at IS NULL
+        AND e.is_default AND e.archived_at IS NULL`);
+    if (!current)
+      throw problem("没有可沿用的默认版本目录，请在录入工作台设置整理目标。");
+    if (current.revision !== revision) throw conflict();
+    if (!current.release_date) throw problem("请先补齐影片的发行日期。");
+    const old = await activeBinding(
+      db,
+      mediaId,
+      current.id,
+      current.edition_revision,
+    );
+    const dest = await existingFileTarget(this.reader, db, this.root, old);
+    const filename = path.posix.basename(relativePath);
+    const extension = path.posix.extname(filename);
+    const result = await checkName(
+      this.reader,
+      db,
+      old.root_id,
+      dest,
+      filename.slice(0, -extension.length),
+      extension,
+    );
+    if (!result.path)
+      throw problem(
+        "不能使用所选文件的名称入库。请更换文件，或在下载目录改名后重新选择。",
+      );
+    return { old, dest, path: result.path };
+  }
+
+  async inspectAppend(
+    mediaId: string,
+    input: Static<typeof InspectAppendEdition>,
+  ) {
+    const source = await openDownload(this.reader, this.db, this.root, input);
+    await availableSource(this.db, input);
+    const { old, path } = await this.appendDestination(
+      this.db,
+      mediaId,
+      input.expectedRevision,
+      input.relativePath,
+    );
+    await inspectVideo(this.reader, source, input.relativePath);
+    return {
+      requestId: randomUUID(),
+      fileVersion: source.fileVersion,
+      targetPath: old.volume + " / " + path,
+    };
+  }
+
+  async append(mediaId: string, profile: string, input: AppendInput) {
+    const name = input.name.trim();
+    if (!name) throw problem("请填写版本名称。");
+    const download = {
+      volumeId: input.volumeId,
+      relativePath: input.relativePath,
+      fileVersion: input.fileVersion,
+    };
+    const prior = async (db: Reader) => {
+      const [row] = await db.query(sql`
+        SELECT (draft->'editionTarget') @>
+          ${JSON.stringify({ mediaId, name, makeDefault: input.makeDefault, download })}::jsonb AS same
+        FROM video_x.import_items WHERE id=${input.requestId}`);
+      if (row && !row.same) throw conflict();
+      return !!row;
+    };
+    if (await prior(this.db)) return this.imports.get(input.requestId);
+    const source = await openDownload(
+      this.reader,
+      this.db,
+      this.root,
+      input,
+      input.fileVersion,
+    );
+    const facts = await inspectVideo(this.reader, source, input.relativePath);
+    return this.db.transaction(async (tx) => {
+      await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+      if (await prior(tx)) return this.imports.row(tx, input.requestId);
+      await tx.query(
+        sql`SELECT id FROM video_x.media_items WHERE id=${mediaId} FOR UPDATE`,
+      );
+      await requireIdleEditionMoves(tx, mediaId);
+      await availableSource(tx, input);
+      const { old, dest, path } = await this.appendDestination(
+        tx,
+        mediaId,
+        input.expectedRevision,
+        input.relativePath,
+      );
+      const file = await openDownload(
+        this.reader,
         tx,
         this.root,
-        item!.id,
-        item!.revision,
-        profile,
-        this.reader,
+        input,
+        input.fileVersion,
       );
-      return this.imports.row(tx, item!.id);
+      return this.queueDownload(
+        tx,
+        profile,
+        input,
+        old,
+        dest.target.key,
+        path,
+        file,
+        facts,
+        {
+          name,
+          makeDefault: input.makeDefault,
+          download,
+        },
+      );
     });
+  }
+
+  private async queueDownload(
+    tx: Transaction,
+    profile: string,
+    input: Source & { requestId: string },
+    old: Location,
+    targetKey: string,
+    targetPath: string,
+    file: Awaited<ReturnType<typeof openDownload>>,
+    facts: Awaited<ReturnType<typeof inspectVideo>>,
+    edition:
+      | { replacement: { editionId: string; expectedRevision: number } }
+      | {
+          name: string;
+          makeDefault: boolean;
+          download: Source & { fileVersion: string };
+        },
+  ) {
+    const [batch] = await tx.query(sql`
+      INSERT INTO video_x.import_batches(library_id,root_id,created_by,mode,finished_at)
+      SELECT r.library_id,r.id,p.account_id,'selected_files',now() FROM video_x.storage_roots r
+      JOIN video_x.profiles p ON p.id=${profile} WHERE r.id=${input.volumeId}
+      RETURNING id,created_by,library_id`);
+    if (!batch) throw conflict();
+    const [media] = await tx.query(sql`
+      SELECT m.id,m.title,m.primary_category_id,m.release_date::text,m.release_year,m.supports_chinese,e.name edition_name
+      FROM video_x.media_items m JOIN video_x.editions e ON e.media_id=m.id
+      WHERE e.id=${old.id} AND m.library_id=${batch.library_id}`);
+    if (!media) throw problem("文件与影片必须属于同一资料库。");
+    const draft = {
+      title: media.title,
+      categoryId: media.primary_category_id,
+      summary: null,
+      notes: null,
+      releaseDate: media.release_date,
+      releaseYear: media.release_year,
+      supportsChinese: media.supports_chinese,
+      actorIds: [],
+      franchiseIds: [],
+      editionTarget: {
+        mediaId: media.id,
+        name: media.edition_name,
+        ...edition,
+      },
+    };
+    const stored = await storeProbe(
+      tx,
+      input.volumeId,
+      input.relativePath,
+      file.size,
+      file.mtime,
+      facts,
+    );
+    const [item] = await tx.query(sql`
+      INSERT INTO video_x.import_items(id,batch_id,item_key,stage,execution_status,draft,reviewed_revision,reviewed_at,reviewed_by)
+      VALUES(${input.requestId},${batch.id},${input.relativePath},'ready','waiting_user',${JSON.stringify(draft)}::jsonb,1,now(),${batch.created_by})
+      RETURNING id,revision::int`);
+    await tx.query(sql`INSERT INTO video_x.import_item_files(item_id,file_id,part_no,requires_move)
+      VALUES(${item!.id},${stored.id},1,true)`);
+    await tx.query(sql`INSERT INTO video_x.import_move_plans(item_id,file_id,source_root,source_path,target_root,target_path,target_key)
+      VALUES(${item!.id},${stored.id},${input.volumeId},${input.relativePath},${old.root_id},${targetPath},${targetKey})`);
+    await queueMove(
+      tx,
+      this.root,
+      item!.id,
+      item!.revision,
+      profile,
+      this.reader,
+    );
+    return this.imports.row(tx, item!.id);
   }
 }

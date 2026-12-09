@@ -21,7 +21,10 @@ import {
 import { publishedRelations } from "../sources/service.js";
 import { replaceDictionaryLinks } from "../catalog/dictionary.js";
 import { checkActive } from "../catalog/service.js";
-import { activeBinding } from "../catalog/edition-files.js";
+import {
+  activeBinding,
+  clearDefaultEdition,
+} from "../catalog/edition-files.js";
 import { MediaReader } from "./media-reader.js";
 import type { MediaSource } from "../playback/media-source.js";
 import { activeInbox, allowedRoot, layout, problem } from "./layout.js";
@@ -31,7 +34,7 @@ type Row = Static<typeof ImportRow>;
 type Target = Static<typeof EditionTarget>;
 const joins = sql`FROM video_x.import_items i LEFT JOIN video_x.import_item_files b ON b.item_id=i.id LEFT JOIN video_x.media_files f ON f.id=b.file_id LEFT JOIN video_x.storage_roots r ON r.id=f.root_id LEFT JOIN video_x.import_move_plans mp ON mp.item_id=i.id LEFT JOIN video_x.storage_roots mt ON mt.id=mp.target_root LEFT JOIN LATERAL (SELECT state,error FROM video_x.import_move_runs WHERE i.id=ANY(members) AND state<>'cancelled' ORDER BY created_at DESC LIMIT 1) mr ON true LEFT JOIN LATERAL (SELECT * FROM video_x.import_lookups WHERE item_id=i.id ORDER BY created_at DESC,id DESC LIMIT 1) l ON true LEFT JOIN LATERAL (SELECT codec,width,height FROM video_x.media_streams WHERE file_id=f.id AND kind='video' ORDER BY stream_index LIMIT 1) video ON true`;
 
-const columns = sql`b.requires_move AS "needsTarget",r.mount_path AS "sourceMount",CASE WHEN mp.item_id IS NOT NULL OR mr.state IS NOT NULL THEN jsonb_build_object('target',coalesce(mp.target_key,mt.name,'') ,'directory',coalesce(mp.target_path,''),'source',coalesce(mp.source_path,f.relative_path,''),'state',coalesce(mr.state,'planned'),'error',mr.error) END AS move,i.id,i.revision::int,i.draft-'group'-'editionTarget' AS fields,i.draft->'editionTarget' AS "editionTarget",i.draft->'group' AS "group",COALESCE(f.relative_path,'') AS "relativePath",COALESCE(f.size_bytes::text,'0') AS "sizeBytes",CASE WHEN l.id IS NOT NULL THEN jsonb_build_object('id',l.id,'provider',l.provider,'query',l.query,'state',l.state,'message',l.message,'choices',l.choices,'candidate',l.candidate,'appliedFields',l.applied_fields) END AS lookup,f.duration_ms::float8 AS "durationMs",f.container_format AS format,COALESCE(f.probe_status,'pending') AS "probeStatus",
+const columns = sql`b.requires_move AS "needsTarget",r.mount_path AS "sourceMount",CASE WHEN mp.item_id IS NOT NULL OR mr.state IS NOT NULL THEN jsonb_build_object('target',coalesce(mp.target_key,mt.name,'') ,'directory',coalesce(mp.target_path,''),'source',coalesce(mp.source_path,f.relative_path,''),'state',coalesce(mr.state,'planned'),'error',mr.error) END AS move,i.id,i.revision::int,i.draft-'group'-'editionTarget' AS fields,(i.draft->'editionTarget')-'download' AS "editionTarget",i.draft->'group' AS "group",COALESCE(f.relative_path,'') AS "relativePath",COALESCE(f.size_bytes::text,'0') AS "sizeBytes",CASE WHEN l.id IS NOT NULL THEN jsonb_build_object('id',l.id,'provider',l.provider,'query',l.query,'state',l.state,'message',l.message,'choices',l.choices,'candidate',l.candidate,'appliedFields',l.applied_fields) END AS lookup,f.duration_ms::float8 AS "durationMs",f.container_format AS format,COALESCE(f.probe_status,'pending') AS "probeStatus",
   CASE WHEN f.id IS NULL THEN 'unbound' WHEN r.status IN ('offline','identity_mismatch') THEN 'offline' ELSE f.availability END AS availability,
   (i.reviewed_revision IS NOT NULL AND i.reviewed_revision=i.draft_revision) AS reviewed,i.published_media_id AS "publishedMediaId",
   (SELECT name FROM video_x.categories WHERE id=(i.draft->>'categoryId')::uuid) AS "categoryName",
@@ -260,6 +263,7 @@ export class Imports {
           row.editionTarget &&
           (row.editionTarget.mediaId !== edition.mediaId ||
             row.editionTarget.name !== name ||
+            !!row.editionTarget.makeDefault !== !!edition.makeDefault ||
             row.editionTarget.replacement?.editionId !==
               edition.replacement?.editionId ||
             row.editionTarget.replacement?.expectedRevision !==
@@ -324,7 +328,7 @@ export class Imports {
           if (running.length)
             throw problem("此文件已有整理任务，请等待任务完成。");
           const [changed] = await tx.query(
-            sql`UPDATE video_x.import_items SET draft=jsonb_set(draft,'{editionTarget}',${JSON.stringify({ mediaId: edition.mediaId, name, replacement: edition.replacement })}::jsonb) WHERE id=${id} AND revision=${revision} RETURNING revision::int`,
+            sql`UPDATE video_x.import_items SET draft=jsonb_set(draft,'{editionTarget}',${JSON.stringify({ mediaId: edition.mediaId, name, replacement: edition.replacement, makeDefault: edition.makeDefault })}::jsonb) WHERE id=${id} AND revision=${revision} RETURNING revision::int`,
           );
           if (!changed) throw conflict();
           revision = changed.revision;
@@ -532,6 +536,9 @@ export class Imports {
           await tx.query(
             sql`UPDATE video_x.editions SET archived_at=now() WHERE id=${previous.id}`,
           );
+        } else if (target.makeDefault) {
+          await clearDefaultEdition(tx, media);
+          isDefault = true;
         } else {
           const existing = await tx.query(
             sql`SELECT id FROM video_x.editions WHERE media_id=${media} AND is_default AND archived_at IS NULL`,

@@ -2490,6 +2490,113 @@ test("Download selection, target planning, manual publication and recoverable mo
           assert.deepEqual(await readFile(replacementFile), bytes);
           assert.deepEqual(await readFile(join(root, old.filename)), original);
           assert.deepEqual(await readFile(candidatePath), bytes);
+
+          // A direct append from the primary workspace must copy, even on the same disk.
+          assert.equal(
+            (await choose(firstDisk.id, "Download", disk!.id)).statusCode,
+            200,
+          );
+          const append = mediaURL + "/editions";
+          const filename = "append-hd.mp4";
+          const sourceFile = join(root, "Download", filename);
+          const targetFile = join(root, "Library", filename);
+          await writeFile(sourceFile, bytes);
+          const appendSource = {
+            volumeId: firstDisk.id,
+            relativePath: "Download/" + filename,
+            expectedRevision: after.revision,
+          };
+          await writeFile(targetFile, original);
+          assert.equal(
+            (await call("POST", append + "/inspect", appendSource)).statusCode,
+            409,
+          );
+          await rm(targetFile);
+          const inspected = await ok("POST", append + "/inspect", appendSource);
+          assert.match(inspected.targetPath, /Library\/append-hd\.mp4$/);
+          const appendInput = {
+            ...appendSource,
+            requestId: inspected.requestId,
+            fileVersion: inspected.fileVersion,
+            name: "追加高清版",
+            makeDefault: true,
+          };
+          assert.equal(
+            (
+              await call("POST", append, {
+                ...appendInput,
+                expectedRevision: 1,
+              })
+            ).statusCode,
+            409,
+          );
+          const added = await ok("POST", append, appendInput);
+          assert.equal((await ok("POST", append, appendInput)).id, added.id);
+          const awaitingMove = await ok("GET", mediaURL);
+          assert.deepEqual(awaitingMove.pendingEdition, {
+            id: added.id,
+            replacement: false,
+          });
+          assert.equal(awaitingMove.editions[0].id, after.editions[0].id);
+          const appendRun = await runId(added.id);
+          await writeFile(targetFile, original);
+          await runMove(db, root, appendRun);
+          const failed = await row(added.id);
+          assert.equal(failed.move.state, "failed");
+          assert.equal(
+            (await ok("GET", mediaURL)).editions[0].id,
+            after.editions[0].id,
+          );
+          assert.deepEqual(await readFile(targetFile), original);
+          assert.deepEqual(await readFile(sourceFile), bytes);
+          await rm(targetFile);
+          await ok("POST", "/api/imports/" + added.id + "/publish-edition", {
+            ...failed.editionTarget,
+            expectedRevision: failed.revision,
+          });
+          await runMove(db, root, appendRun);
+          const completed = await row(added.id);
+          assert.equal(completed.move.state, "done", completed.move.error);
+          const updated = await ok("GET", mediaURL);
+          assert.equal(updated.pendingEdition, null);
+          assert.equal(updated.editions.length, after.editions.length + 1);
+          assert.deepEqual(
+            updated.editions
+              .filter((edition: { isDefault: boolean }) => edition.isDefault)
+              .map((edition: { id: string }) => edition.id),
+            [
+              updated.editions.find(
+                (edition: { name: string }) =>
+                  edition.name === appendInput.name,
+              ).id,
+            ],
+          );
+          assert.deepEqual(await readFile(sourceFile), bytes);
+          assert.deepEqual(await readFile(targetFile), bytes);
+          assert.notEqual(
+            (await stat(sourceFile)).ino,
+            (await stat(targetFile)).ino,
+          );
+          const resetDefault = append + "/" + after.editions[0].id + "/default";
+          assert.equal(
+            (
+              await call("POST", resetDefault, {
+                expectedRevision: after.revision,
+              })
+            ).statusCode,
+            409,
+          );
+          const switched = await ok("POST", resetDefault, {
+            expectedRevision: updated.revision,
+          });
+          assert.equal(switched.editions[0].id, after.editions[0].id);
+          assert.equal(
+            switched.editions.filter(
+              (edition: { isDefault: boolean }) => edition.isDefault,
+            ).length,
+            1,
+          );
+          assert.equal(switched.title, before.title);
         } finally {
           process.env.VIDEO_X_STORAGE_LAYOUT = cfg;
           await rm(sourceDisk, { recursive: true, force: true });

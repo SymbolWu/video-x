@@ -2323,6 +2323,145 @@ test("影片主分类可直接单选、保存和重置，系列及标签带入�
   );
 });
 
+test("播放版本分卡显示，可设默认并从下载目录直接追加", async (t) => {
+  const fixtures = new Map(responses);
+  const endpoint = "/api/media/" + film.id;
+  const version = (id, name, filename, isDefault) => ({
+    id,
+    name,
+    filename,
+    isDefault,
+    availability: "present",
+    partCount: 1,
+    revision: 1,
+    width: 1920,
+    height: 1080,
+  });
+  let current = {
+    ...film,
+    revision: 6,
+    releaseDate: "2026-04-20",
+    editions: [
+      version("one", "原版", "资料/原版.mp4", true),
+      version("two", "高清版", "资料/高清版.mp4", false),
+    ],
+  };
+  fixtures.set(endpoint, (route) => route.fulfill({ json: current }));
+  fixtures.set(endpoint + "/editions/two/default", (route) => {
+    assert.deepEqual(route.request().postDataJSON(), { expectedRevision: 6 });
+    current = {
+      ...current,
+      revision: 7,
+      editions: [
+        { ...current.editions[1], isDefault: true },
+        { ...current.editions[0], isDefault: false },
+      ],
+    };
+    return route.fulfill({ json: current });
+  });
+  const selection = {
+    volumeId: "test-disk",
+    relativePath: "Download/修复.mp4",
+  };
+  fixtures.set("/api/storage/browse", (route) =>
+    route.fulfill({
+      json: {
+        volume: "测试下载盘",
+        inbox: "Download",
+        inboxVolumeId: selection.volumeId,
+        targets: [],
+        entries: new URL(route.request().url()).searchParams.has("area")
+          ? [{ name: "修复.mp4", folder: false }]
+          : [],
+      },
+    }),
+  );
+  fixtures.set(endpoint + "/editions/inspect", (route) => {
+    assert.deepEqual(route.request().postDataJSON(), {
+      ...selection,
+      expectedRevision: 7,
+    });
+    return route.fulfill({
+      json: {
+        requestId: "append-id",
+        fileVersion: "100:200",
+        targetPath: "影片盘 / 资料/修复.mp4",
+      },
+    });
+  });
+  const requests = [];
+  fixtures.set(endpoint + "/editions", (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: { id: "append-id", move: { state: "queued" } },
+    });
+  });
+  fixtures.set("/api/imports/append-id", (route) => {
+    current = {
+      ...current,
+      revision: 8,
+      editions: [
+        version("three", "修复版", "资料/修复.mp4", true),
+        ...current.editions.map((edition) => ({
+          ...edition,
+          isDefault: false,
+        })),
+      ],
+    };
+    return route.fulfill({
+      json: { id: "append-id", publishedMediaId: film.id },
+    });
+  });
+  const page = await openPage(t, "/manage/#media/" + film.id, { fixtures });
+  await page.getByRole("tab", { name: "版本与文件", exact: true }).click();
+  const list = page.getByRole("list", { name: "播放版本", exact: true });
+  const cards = list.getByRole("listitem");
+  const add = page.getByRole("button", { name: "追加版本", exact: true });
+  const first = await cards.first().boundingBox();
+  const second = await cards.nth(1).boundingBox();
+  const toolbar = await add.boundingBox();
+  assert.ok(first.y - (toolbar.y + toolbar.height) >= 12);
+  assert.ok(second.y - (first.y + first.height) >= 10);
+  await list.getByRole("button", { name: "高清版设为默认播放" }).click();
+  await cards.first().getByText("默认播放", { exact: true }).waitFor();
+  await cards.first().getByRole("heading", { name: "高清版" }).waitFor();
+  assert.equal(await list.getByText("默认播放", { exact: true }).count(), 1);
+  await add.click();
+  const dialog = page.getByRole("dialog", { name: "追加播放版本" });
+  await assertPanelMaterial(dialog, filmEditorDialogTint);
+  const confirm = dialog.getByRole("button", { name: "确认追加", exact: true });
+  const makeDefault = dialog.getByRole("checkbox", {
+    name: "设为默认播放版本",
+  });
+  assert.ok(await confirm.isDisabled());
+  assert.equal(await makeDefault.isChecked(), false);
+  await dialog.getByRole("button", { name: "选择文件", exact: true }).click();
+  await dialog.getByText("修复.mp4", { exact: true }).click();
+  await dialog.getByRole("button", { name: "选用文件" }).click();
+  await dialog.getByText("影片盘 / 资料/修复.mp4", { exact: true }).waitFor();
+  assert.ok(await confirm.isDisabled());
+  await dialog.getByLabel("版本名称").fill("修复版");
+  await makeDefault.press("Space");
+  assert.ok(await makeDefault.isChecked());
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(
+    await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  );
+  await confirm.click();
+  await page.getByText("新版本已发布", { exact: true }).waitFor();
+  await cards.first().getByRole("heading", { name: "修复版" }).waitFor();
+  assert.deepEqual(requests, [
+    {
+      ...selection,
+      requestId: "append-id",
+      fileVersion: "100:200",
+      expectedRevision: 7,
+      name: "修复版",
+      makeDefault: true,
+    },
+  ]);
+});
+
 test("替换直接从下载盘选文件，入库位置固定且文件名出错可更正", async (t) => {
   const fixtures = new Map(responses);
   const old = {

@@ -665,6 +665,30 @@ interface CatalogApi {
     suspend fun setCategoryVisibility(@Path("id") id: java.util.UUID, @Body categoryVisibility: CategoryVisibility? = null): Response<Category>
 
     /**
+     * POST api/media/{id}/editions/{editionId}/default
+     * 设置默认播放版本
+     * 更改作品的默认播放标记，保留各版本的播放进度。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 作品 ID
+     * @param editionId 播放版本 ID
+     * @param revisionInput  (optional)
+     * @return [MediaDetail]
+     */
+    @POST("api/media/{id}/editions/{editionId}/default")
+    suspend fun setDefaultEdition(@Path("id") id: java.util.UUID, @Path("editionId") editionId: java.util.UUID, @Body revisionInput: RevisionInput? = null): Response<MediaDetail>
+
+    /**
      * PATCH api/franchises/{id}
      * 
      * 

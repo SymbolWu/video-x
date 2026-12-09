@@ -26,6 +26,7 @@ package com.wuxinbo.videox.api.models
 import com.wuxinbo.videox.api.models.EditionInfo
 import com.wuxinbo.videox.api.models.Franchise
 import com.wuxinbo.videox.api.models.Media
+import com.wuxinbo.videox.api.models.MediaDetailPendingEdition
 import com.wuxinbo.videox.api.models.Person
 
 import com.squareup.moshi.Json
@@ -55,6 +56,7 @@ import com.squareup.moshi.JsonClass
  * @param directors
  * @param editions
  * @param pendingReplacementId
+ * @param pendingEdition
  * @param resumeEditionId
  * @param releaseDate
  * @param identifier
@@ -139,6 +141,9 @@ data class MediaDetail (
 
     @Json(name = "pendingReplacementId")
     val pendingReplacementId: java.util.UUID? = null,
+
+    @Json(name = "pendingEdition")
+    val pendingEdition: MediaDetailPendingEdition? = null,
 
     @Json(name = "resumeEditionId")
     val resumeEditionId: java.util.UUID? = null,

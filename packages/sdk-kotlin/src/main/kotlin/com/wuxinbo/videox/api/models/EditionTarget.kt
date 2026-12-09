@@ -32,6 +32,7 @@ import com.squareup.moshi.JsonClass
  * @param mediaId
  * @param name
  * @param replacement
+ * @param makeDefault
  */
 
 
@@ -44,7 +45,10 @@ data class EditionTarget (
     val name: kotlin.String,
 
     @Json(name = "replacement")
-    val replacement: ReplacementTarget? = null
+    val replacement: ReplacementTarget? = null,
+
+    @Json(name = "makeDefault")
+    val makeDefault: kotlin.Boolean? = null
 
 ) {
 

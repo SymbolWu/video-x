@@ -6,6 +6,7 @@ import retrofit2.Response
 import okhttp3.RequestBody
 import com.squareup.moshi.Json
 
+import com.wuxinbo.videox.api.models.AppendEditionFile
 import com.wuxinbo.videox.api.models.ApplyLookup
 import com.wuxinbo.videox.api.models.BindFile
 import com.wuxinbo.videox.api.models.CheckReplacementName
@@ -16,6 +17,7 @@ import com.wuxinbo.videox.api.models.GroupInput
 import com.wuxinbo.videox.api.models.ImportEdit
 import com.wuxinbo.videox.api.models.ImportQueue
 import com.wuxinbo.videox.api.models.ImportRow
+import com.wuxinbo.videox.api.models.InspectAppendEdition
 import com.wuxinbo.videox.api.models.InspectReplacement
 import com.wuxinbo.videox.api.models.ManualFile
 import com.wuxinbo.videox.api.models.NewDraft
@@ -27,6 +29,7 @@ import com.wuxinbo.videox.api.models.RevisionInput
 import com.wuxinbo.videox.api.models.RunLookup
 import com.wuxinbo.videox.api.models.ScanResult
 import com.wuxinbo.videox.api.models.SourceProvider
+import com.wuxinbo.videox.api.models.SubmitAppendEdition
 import com.wuxinbo.videox.api.models.SubmitReplacement
 import com.wuxinbo.videox.api.models.TargetPlan
 
@@ -225,6 +228,29 @@ interface ImportsApi {
      */
     @POST("api/imports/groups")
     suspend fun groupDrafts(@Body groupInput: GroupInput? = null): Response<ScanResult>
+
+    /**
+     * POST api/media/{id}/editions/inspect
+     * 检查追加版本的下载文件
+     * 核对下载文件并返回默认版本所在目录下的入库路径。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 作品 ID
+     * @param inspectAppendEdition  (optional)
+     * @return [AppendEditionFile]
+     */
+    @POST("api/media/{id}/editions/inspect")
+    suspend fun inspectAppendEdition(@Path("id") id: java.util.UUID, @Body inspectAppendEdition: InspectAppendEdition? = null): Response<AppendEditionFile>
 
     /**
      * POST api/media/{id}/editions/{editionId}/replacement/inspect
@@ -504,6 +530,29 @@ interface ImportsApi {
      */
     @PUT("api/storage/inbox")
     suspend fun setDownloadDirectory(@Body downloadDirectory: DownloadDirectory? = null): Response<DirectoryView>
+
+    /**
+     * POST api/media/{id}/editions
+     * 从下载目录追加播放版本
+     * 确认后安排文件整理和版本发布，保留下载源。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 作品 ID
+     * @param submitAppendEdition  (optional)
+     * @return [ImportRow]
+     */
+    @POST("api/media/{id}/editions")
+    suspend fun submitAppendEdition(@Path("id") id: java.util.UUID, @Body submitAppendEdition: SubmitAppendEdition? = null): Response<ImportRow>
 
     /**
      * POST api/media/{id}/editions/{editionId}/replacement

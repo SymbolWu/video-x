@@ -148,7 +148,13 @@ function Editor({
   const locked = saving || uploading;
   const canLeave = useLeaveGuard(dirty || locked, locked);
   const { publication, progress, track, retry, retrying, retryError } =
-    useEditionPublication(m.id, m.pendingReplacementId);
+    useEditionPublication(
+      m.id,
+      m.pendingEdition ??
+        (m.pendingReplacementId
+          ? { id: m.pendingReplacementId, replacement: true }
+          : null),
+    );
   const initialRestore = useRef(navigation.restoredEpisode);
   const restored = useRef(false);
 
@@ -435,13 +441,13 @@ function Editor({
                 {publication.replacement && "替换未完成，原绑定已保留。"}
                 {retryError || publication.error}
               </span>
-              {publication.replacement && publication.retryable && (
+              {publication.retryable && (
                 <button
                   type="button"
                   disabled={retrying || dirty}
                   onClick={() => void retry()}
                 >
-                  {retrying ? "正在重试…" : "重试替换"}
+                  {retrying ? "正在重试…" : "重试整理"}
                 </button>
               )}
               {!publication.replacement && <a href="#jobs">查看后台任务</a>}

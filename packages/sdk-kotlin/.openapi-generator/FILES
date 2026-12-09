@@ -7,6 +7,7 @@ src/main/kotlin/com/wuxinbo/videox/api/apis/PersonalApi.kt
 src/main/kotlin/com/wuxinbo/videox/api/apis/PlaybackApi.kt
 src/main/kotlin/com/wuxinbo/videox/api/infrastructure/CollectionFormats.kt
 src/main/kotlin/com/wuxinbo/videox/api/infrastructure/UUIDAdapter.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/AppendEditionFile.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ApplyLookup.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ArchiveEntry.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/BindFile.kt
@@ -47,6 +48,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/ImportEdit.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportFields.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportQueue.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportRow.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/InspectAppendEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/InspectReplacement.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Login.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/LoginResult.kt
@@ -56,6 +58,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/ManagementMediaPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ManualFile.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Media.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MediaDetail.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/MediaDetailPendingEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MediaPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MediaPatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MediaStatePatch.kt
@@ -97,6 +100,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/SourceCandidateReferencesInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceLookup.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceNames.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceProvider.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SubmitAppendEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SubmitReplacement.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/TargetPlan.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/TargetPlanMembersInner.kt
