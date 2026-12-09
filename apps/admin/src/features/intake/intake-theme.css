@@ -354,22 +354,18 @@ body:has(.intake-layout) .select-content {
 }
 
 /* Layout for the compact workbench and its portaled dialogs. */
-.ig-page .queue-heading,
 .ig-page .queue-toolbar,
+.queue-status-filters,
 .ig-page .queue-batch,
 .queue-batch > div,
 .queue-toolbar nav,
-.inbox-location,
-.queue-heading .btn {
+.inbox-location {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .ig-page .queue-heading {
-  justify-content: space-between;
-  align-items: start;
-  margin: 0 0 12px;
-  gap: 12px;
+  margin-bottom: 12px;
 }
 .queue-heading h1 {
   font-size: var(--admin-title);
@@ -377,31 +373,17 @@ body:has(.intake-layout) .select-content {
   letter-spacing: -0.02em;
   margin: 0;
 }
-.queue-heading .btn.primary {
-  min-height: 30px;
-  padding: 3px 10px;
-  border-radius: 4px;
-  font-size: 13px;
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-.queue-heading .btn.primary:hover {
-  color: var(--accent-ink);
-  background: var(--admin-accent-hover);
-}
-.ig-page .inbox-location {
-  margin: 0 0 16px;
-  font-size: 12px;
-  color: #a9a7af;
-}
 .ig-page .queue-toolbar {
   flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 8px;
 }
-.queue-toolbar nav {
-  gap: 13px;
+.queue-status-filters {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
 }
-.queue-toolbar nav button,
 .queue-batch button,
 .cell-action,
 .file-actions .btn {
@@ -412,15 +394,6 @@ body:has(.intake-layout) .select-content {
   color: var(--muted);
   font-size: 12px;
 }
-.queue-toolbar nav button {
-  font-size: 13px;
-  height: 31px;
-  border-bottom: 2px solid transparent;
-}
-.queue-toolbar nav button[aria-pressed="true"] {
-  border-bottom-color: var(--accent);
-  color: #fff;
-}
 .queue-toolbar small {
   color: var(--admin-secondary);
   font-variant-numeric: tabular-nums;
@@ -428,32 +401,21 @@ body:has(.intake-layout) .select-content {
 .queue-toolbar .select-trigger {
   min-width: 112px;
 }
-.queue-toolbar #ig-search {
-  display: flex;
-  align-items: center;
-  width: 252px;
+.queue-toolbar .queue-search {
+  flex: 0 1 250px;
   max-width: 100%;
-  height: var(--admin-filter-control-height);
-  gap: 6px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--admin-input);
 }
-.queue-toolbar #ig-search input {
-  border: none;
-  font-size: 12px;
+.queue-toolbar-action {
   min-width: 0;
-  width: 100%;
-  padding: 0;
-  background: transparent;
+  max-width: 100%;
 }
-.queue-toolbar #ig-search button {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  width: 18px;
-  height: 24px;
+.queue-toolbar-action .vx-btn {
+  min-height: var(--admin-filter-control-height);
+  max-width: 100%;
+}
+.queue-toolbar-action .vx-btn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .queue-batch {
   min-height: 44px;
@@ -754,9 +716,6 @@ body:has(.intake-layout) .select-content {
   }
 }
 
-.ig-page .queue-heading {
-  min-height: 33px;
-}
 .ig-page .ig-table .draft-glance .select-trigger {
   width: auto;
   max-width: 100%;
@@ -910,6 +869,7 @@ body:has(.ig-page) .dialog .ig-review-list article > div p {
 .ig-page .inbox-location {
   gap: 7px;
   margin: 4px 0 0;
+  font-size: 12px;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -917,7 +877,6 @@ body:has(.ig-page) .dialog .ig-review-list article > div p {
   flex: none;
   color: var(--accent);
 }
-.ig-page .queue-heading .btn.primary,
 .queue-empty .btn.primary {
   min-height: 34px;
   padding: 6px 10px;
@@ -927,17 +886,8 @@ body:has(.ig-page) .dialog .ig-review-list article > div p {
   color: var(--accent-ink);
   font-weight: 650;
 }
-.ig-page .queue-heading .btn.primary:hover,
 .queue-empty .btn.primary:hover {
   background: var(--admin-accent-hover);
-}
-.ig-page:has(.queue-empty .btn.primary) .queue-heading .btn.primary {
-  background: var(--glass);
-  border-color: var(--accent-border);
-  color: var(--text);
-}
-.ig-page:has(.queue-empty .btn.primary) .queue-heading .btn.primary:hover {
-  background: var(--accent-soft);
 }
 .queue-toolbar nav {
   flex-wrap: wrap;
@@ -960,9 +910,6 @@ body:has(.ig-page) .dialog .ig-review-list article > div p {
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--text);
-}
-.queue-toolbar #ig-search:focus-within {
-  border-color: var(--accent);
 }
 .queue-selection-hint {
   margin: 8px 0;
@@ -1040,11 +987,16 @@ body:has(.ig-page)
   border-color: var(--glass-line);
   border-radius: 18px;
 }
-@media (max-width: 620px) {
-  .ig-page .queue-heading {
-    flex-wrap: wrap;
+@media (max-width: 1100px) {
+  .queue-toolbar .admin-filter-divided {
+    padding-inline-start: 0;
   }
-  .queue-toolbar #ig-search {
-    width: 100%;
+  .queue-toolbar .admin-filter-divided > .vx-divider {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .queue-toolbar .queue-search {
+    flex-basis: 100%;
   }
 }

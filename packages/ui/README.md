@@ -24,9 +24,10 @@ pnpm --filter @video-x/admin dev
 | 分组     | 导出                                                                            | 用途                                                              |
 | -------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | 按钮     | `Button`, `IconButton`                                                          | primary / secondary / ghost / danger，sm / md / lg，loading、图标 |
-| 表单     | `Field`, `Input`, `Textarea`, `DatePicker`                                      | 字段标签、提示、错误；32px 输入、柔光焦点和年月可选的日历         |
+| 表单     | `Field`, `Input`, `Textarea`, `DatePicker`, `SearchField`                       | 字段标签、提示、错误、日历、搜索与清除                            |
 | 选择     | `Select`, `SelectGroup`, `Checkbox`, `Switch`, `Radio`                          | 紧凑锚定下拉与原生选择行为                                        |
 | 数据展示 | `Avatar`, `Badge`, `Chip`, `ChipAdd`, `Card`, `DataTable`                       | 头像、状态徽标、令牌、卡片、通用表格                              |
+| 布局     | `Divider`                                                                       | 横向分隔内容、竖向分隔工具组，支持纯装饰模式                      |
 | 反馈     | `ErrorNotice`, `EmptyState`, `Spinner`, `Skeleton`, `ToastProvider`, `useToast` | 错误、空态、加载、骨架和通知                                      |
 | 浮层     | `Modal`, `Tooltip`, `Popover`                                                   | 焦点陷阱、Esc 关闭、锚定玻璃面板                                  |
 | 导航     | `Tabs`, `TabsList`, `TabsTrigger`, `TabsPanel`, `SectionNav`, `Pager`           | 下划线滑动 Tabs、胶囊 Tabs、分区导航、分页                        |

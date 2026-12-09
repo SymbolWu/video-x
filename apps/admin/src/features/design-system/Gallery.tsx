@@ -13,6 +13,7 @@ import {
   DataTable,
   DatePicker,
   DescriptionList,
+  Divider,
   DropdownMenu,
   EmptyState,
   ErrorNotice,
@@ -860,6 +861,17 @@ export function Gallery() {
                     </Button>
                   }
                 />
+              </Demo>
+              <Demo label="Divider">
+                <div className="ds-stack">
+                  <code>horizontal</code>
+                  <Divider />
+                  <div className="ds-row">
+                    <code>搜索与筛选</code>
+                    <Divider orientation="vertical" />
+                    <code>选择文件</code>
+                  </div>
+                </div>
               </Demo>
             </div>
           </DocsSection>

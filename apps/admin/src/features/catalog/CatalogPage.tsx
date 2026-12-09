@@ -1,7 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Select, SelectGroup, ErrorNotice, Modal, Pager } from "@video-x/ui";
+import {
+  Divider,
+  ErrorNotice,
+  Modal,
+  Pager,
+  Select,
+  SelectGroup,
+} from "@video-x/ui";
 import { CatalogTable, FilmCards } from "./CatalogTable";
 import {
   MediaCatalogFilters,
@@ -363,7 +370,7 @@ export function CatalogPage({
           {kind === "media" && (
             <SelectGroup className="media-catalog-tools admin-filter-tools">
               <div
-                className="media-catalog-tool-group media-search-filters"
+                className="media-search-filters"
                 role="group"
                 aria-label="搜索与筛选"
               >
@@ -405,8 +412,9 @@ export function CatalogPage({
               <div
                 role="group"
                 aria-label="影片展示方式"
-                className="media-catalog-tool-group"
+                className="admin-filter-divided"
               >
+                <Divider orientation="vertical" decorative />
                 <div className="catalog-view-switch">
                   {viewOptions.map(({ value, label, icon }) => (
                     <button

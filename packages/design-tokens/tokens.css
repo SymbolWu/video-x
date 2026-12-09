@@ -1836,6 +1836,20 @@ small,
   box-shadow: var(--focus-ring);
 }
 
+/* Divider */
+.vx-divider {
+  display: block;
+  flex: none;
+  inline-size: 100%;
+  block-size: 1px;
+  background: var(--line);
+}
+.vx-divider[data-orientation="vertical"] {
+  align-self: stretch;
+  inline-size: 1px;
+  block-size: auto;
+}
+
 /* SearchField */
 .vx-search {
   position: relative;
@@ -1874,6 +1888,9 @@ small,
   color: var(--text);
   font-size: 12px;
 }
+.vx-search[role="search"]:not(:has(.vx-search-kbd)) .vx-search-input {
+  padding-inline-end: 34px;
+}
 .vx-search-input::placeholder {
   color: var(--muted);
   opacity: 0.72;
@@ -1892,7 +1909,7 @@ small,
 .vx-search-input:disabled {
   cursor: not-allowed;
 }
-.vx-search-clear {
+:is(.vx-search-clear, .vx-search-submit) {
   position: absolute;
   right: 6px;
   display: grid;
@@ -1905,7 +1922,11 @@ small,
   background: transparent;
   color: var(--muted);
 }
-.vx-search-clear:hover {
+.vx-search-submit {
+  right: auto;
+  inset-inline-start: 6px;
+}
+:is(.vx-search-clear, .vx-search-submit):hover:not(:disabled) {
   background: var(--raised);
   color: var(--text);
 }
@@ -1922,7 +1943,7 @@ small,
   line-height: 1.4;
   pointer-events: none;
 }
-.vx-search-clear:focus-visible {
+:is(.vx-search-clear, .vx-search-submit):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }

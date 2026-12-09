@@ -15,10 +15,20 @@ import { QueueTable } from "./QueueTable";
 import { useIntakeQueue, tabs, stageTabs } from "./useIntakeQueue";
 import "./intake-theme.css";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Select, Modal, ErrorNotice, Pager } from "@video-x/ui";
+import {
+  Button,
+  ButtonLink,
+  Divider,
+  ErrorNotice,
+  Icon,
+  Modal,
+  Pager,
+  SearchField,
+  Select,
+} from "@video-x/ui";
 export function Intake({
   categories,
   toMedia,
@@ -32,7 +42,8 @@ export function Intake({
     [status, filter] = useState<keyof typeof tabs>("all"),
     [stage, setStage] = useState<keyof typeof stageTabs>("all"),
     [page, setPage] = useState(1),
-    [q, setQ] = useState("");
+    [q, setQ] = useState(""),
+    [searchInput, setSearchInput] = useState("");
   const [dialog, setDialog] = useState<{
       row: Row;
       kind: "edit" | "review" | "publish";
@@ -58,7 +69,6 @@ export function Intake({
       ),
   });
 
-  const searchForm = useRef<HTMLFormElement>(null);
   const storage = useStorage();
   const [picker, setPicker] = useState<"inbox" | Row[] | null>(null);
 
@@ -218,6 +228,14 @@ export function Intake({
       <p role="status">正在读取草稿…</p>
     );
   }
+  const inbox = storage.data?.inbox;
+  const fileAction = inbox ? `从 ${inbox.split("/").at(-1)} 选择文件` : "";
+  const emptyPrompt =
+    !!data &&
+    !data.items.length &&
+    !data.scanning &&
+    (counts.data?.all === 0 || (!q && status === "all" && stage === "all"));
+  const fileActionVariant = emptyPrompt ? "secondary" : "primary";
   return (
     <section className="ig-page">
       {returnToEdition && (
@@ -230,79 +248,87 @@ export function Intake({
         </button>
       )}
       <header className="queue-heading">
-        <div>
-          <h1>录入工作台</h1>
-          {storage.data?.inbox && (
-            <p className="inbox-location">
-              <StudioIcon name="folder" />
-              <span>
-                {storage.data.volume} / {storage.data.inbox}
-              </span>
-            </p>
-          )}
-        </div>
-        {storage.data?.inbox ? (
-          <button className="btn primary" onClick={() => setPicker("inbox")}>
-            <StudioIcon name="folder" />从{" "}
-            {storage.data.inbox.split("/").at(-1)} 选择文件
-          </button>
-        ) : (
-          <a className="btn primary" href="#settings">
-            设置下载目录
-          </a>
+        <h1>录入工作台</h1>
+        {inbox && (
+          <p className="inbox-location">
+            <StudioIcon name="folder" />
+            <span>
+              {storage.data?.volume} / {inbox}
+            </span>
+          </p>
         )}
       </header>
       <div className="queue-toolbar admin-filter-tools">
-        <nav aria-label="录入队列状态">
-          {(Object.keys(stageTabs) as (keyof typeof stageTabs)[]).map((k) => (
-            <button
-              key={k}
-              aria-pressed={stage === k}
-              onClick={() => {
-                setStage(k);
-                setPage(1);
-              }}
-            >
-              {stageTabs[k]} <small>{counts.data?.[k] ?? "—"}</small>
-            </button>
-          ))}
-        </nav>
-        <Select
-          label="更多状态"
-          value={status}
-          onValueChange={(v) => {
-            filter(v as keyof typeof tabs);
+        <SearchField
+          className="queue-search"
+          value={searchInput}
+          onValueChange={setSearchInput}
+          label="搜索录入队列"
+          placeholder="搜索影片、演员或文件"
+          maxLength={200}
+          title="支持片名、主编号、演员、导演和文件路径"
+          submitLabel="执行录入搜索"
+          onSubmit={(value) => {
+            setQ(value.trim());
             setPage(1);
           }}
-          options={[
-            { value: "all", label: "更多状态" },
-            ...Object.entries(tabs)
-              .filter(([k]) => !(k in stageTabs))
-              .map(([value, label]) => ({ value, label })),
-          ]}
+          onClear={() => {
+            setQ("");
+            setPage(1);
+          }}
         />
-        <form
-          id="ig-search"
-          ref={searchForm}
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setQ(String(new FormData(e.currentTarget).get("q") ?? "").trim());
-            setPage(1);
-          }}
+        <div
+          className="queue-status-filters admin-filter-divided"
+          role="group"
+          aria-label="状态筛选"
         >
-          <button className="icon-btn" aria-label="执行录入搜索">
-            <StudioIcon name="search" />
-          </button>
-          <input
-            aria-label="搜索录入队列"
-            name="q"
-            type="search"
-            maxLength={200}
-            placeholder="搜索影片、演员或文件"
-            title="支持片名、主编号、演员、导演和文件路径"
+          <Divider orientation="vertical" decorative />
+          <nav aria-label="录入队列状态">
+            {(Object.keys(stageTabs) as (keyof typeof stageTabs)[]).map((k) => (
+              <button
+                key={k}
+                aria-pressed={stage === k}
+                onClick={() => {
+                  setStage(k);
+                  setPage(1);
+                }}
+              >
+                {stageTabs[k]} <small>{counts.data?.[k] ?? "—"}</small>
+              </button>
+            ))}
+          </nav>
+          <Select
+            label="更多状态"
+            value={status}
+            onValueChange={(v) => {
+              filter(v as keyof typeof tabs);
+              setPage(1);
+            }}
+            options={[
+              { value: "all", label: "更多状态" },
+              ...Object.entries(tabs)
+                .filter(([k]) => !(k in stageTabs))
+                .map(([value, label]) => ({ value, label })),
+            ]}
           />
-        </form>
+        </div>
+        <div className="queue-toolbar-action admin-filter-divided">
+          <Divider orientation="vertical" decorative />
+          {inbox ? (
+            <Button
+              variant={fileActionVariant}
+              icon={<Icon name="folder" size={16} />}
+              title={fileAction}
+              onClick={() => setPicker("inbox")}
+            >
+              {fileAction}
+            </Button>
+          ) : (
+            <ButtonLink variant={fileActionVariant} href="#settings">
+              设置下载目录
+            </ButtonLink>
+          )}
+        </div>
       </div>
       {selection.length > 0 ? (
         <div className="queue-batch" role="group" aria-label="批量操作">
@@ -521,6 +547,7 @@ export function Intake({
               filter("all");
               setStage("all");
               setQ("");
+              setSearchInput("");
               setPage(1);
             }
           }}
@@ -596,8 +623,7 @@ export function Intake({
             </h2>
             {!!data &&
               !data.scanning &&
-              (counts.data?.all === 0 ||
-              (!q && status === "all" && stage === "all") ? (
+              (emptyPrompt ? (
                 <>
                   <p>从下载目录选择 MP4 或 MKV 文件，开始核对与入库。</p>
                   {storage.data?.inbox ? (
@@ -620,7 +646,7 @@ export function Intake({
                     filter("all");
                     setStage("all");
                     setPage(1);
-                    searchForm.current?.reset();
+                    setSearchInput("");
                   }}
                 >
                   清除搜索与状态筛选

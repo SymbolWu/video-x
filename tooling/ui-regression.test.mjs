@@ -197,6 +197,13 @@ test("组件库预览页可独立打开并展示基础原语", async (t) => {
   await p.getByRole("heading", { name: "一套原语，两个客户端。" }).waitFor();
   await p.getByRole("heading", { name: "按钮", exact: true }).waitFor();
   await p.getByText("浮层、抽屉与弹窗", { exact: true }).waitFor();
+  const separators = p.getByRole("separator");
+  assert.deepEqual(
+    await separators.evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute("aria-orientation")),
+    ),
+    ["horizontal", "vertical"],
+  );
   await p.getByRole("button", { name: "保存资料", exact: true }).waitFor();
   await p.getByRole("button", { name: "打开核对弹窗" }).click();
   const dialog = p.getByRole("dialog", { name: "核对当前资料" });
@@ -355,8 +362,12 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   assert.ok(icon.width <= 24 && icon.height <= 24);
   const queueToolbar = p.locator(".queue-toolbar");
   const queueStatus = p.getByRole("navigation", { name: "录入队列状态" });
+  await queueStatus.getByRole("button", { name: "全部 0" }).waitFor();
+  const statusGroup = queueToolbar.getByRole("group", { name: "状态筛选" });
   const queueMore = queueToolbar.getByRole("combobox", { name: "更多状态" });
   const queueSearch = queueToolbar.getByRole("search");
+  const input = queueSearch.getByRole("searchbox", { name: "搜索录入队列" });
+  const dividers = await queueToolbar.locator(".vx-divider").all();
   const surface = await queueToolbar.evaluate((element) => {
     const style = getComputedStyle(element);
     return [style.backgroundColor, style.borderWidth, style.backdropFilter];
@@ -366,12 +377,45 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const statusBounds = await queueStatus.boundingBox();
   const moreBounds = await queueMore.boundingBox();
   const searchBounds = await queueSearch.boundingBox();
-  assert.ok(statusBounds.x > queue.x);
+  const entryBounds = await entry.boundingBox();
+  assert.ok(searchBounds.x > queue.x);
+  assert.ok(statusBounds.x > searchBounds.x + searchBounds.width);
+  assert.ok(moreBounds.x > statusBounds.x + statusBounds.width);
   assert.ok(moreBounds.x - (statusBounds.x + statusBounds.width) <= 12);
-  assert.ok(searchBounds.x - (moreBounds.x + moreBounds.width) <= 12);
-  assert.equal(searchBounds.x + searchBounds.width, queue.x + queue.width);
+  assert.ok(entryBounds.x > moreBounds.x + moreBounds.width);
+  assert.equal(entryBounds.x + entryBounds.width, queue.x + queue.width);
   assert.equal(moreBounds.height, 32);
   assert.equal(searchBounds.height, moreBounds.height);
+  assert.equal(entryBounds.height, moreBounds.height);
+  assert.equal(searchBounds.y, entryBounds.y);
+  assert.equal(dividers.length, 2);
+  for (const [index, start, end] of [
+    [0, searchBounds.x + searchBounds.width, statusBounds.x],
+    [1, moreBounds.x + moreBounds.width, entryBounds.x],
+  ]) {
+    const line = await dividers[index].boundingBox();
+    assert.ok(line.x > start && line.x < end);
+    assert.equal(line.width, 1);
+  }
+  assert.equal(await input.getAttribute("class"), "vx-search-input");
+  const waitForSearch = (value) =>
+    p.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return (
+        url.pathname === "/api/imports" &&
+        url.searchParams.get("page") === "1" &&
+        url.searchParams.get("q") === value
+      );
+    });
+  await input.fill("  示例影片  ");
+  await Promise.all([waitForSearch("示例影片"), input.press("Enter")]);
+  await input.fill("示例文件");
+  await Promise.all([
+    waitForSearch("示例文件"),
+    queueSearch.getByRole("button", { name: "执行录入搜索" }).click(),
+  ]);
+  await queueSearch.getByRole("button", { name: "清除搜索" }).click();
+  assert.equal(await input.inputValue(), "");
   await queueMore.press("ArrowDown");
   const queueOptions = p.getByRole("listbox");
   await assertPanelMaterial(queueOptions, selectMenuTint);
@@ -387,23 +431,35 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
       return (
         query.pathname === "/api/imports" &&
         query.searchParams.get("pageSize") === "20" &&
-        query.searchParams.get("status") === "missing"
+        query.searchParams.get("status") === "missing" &&
+        !query.searchParams.has("q")
       );
     }),
     queueOptions.getByRole("option", { name: "缺少资料" }).click(),
   ]);
   assert.equal(await queueMore.textContent(), "缺少资料");
+  await entry.click();
+  const picker = p.getByRole("dialog", { name: "从下载目录导入" });
+  await picker.waitFor();
+  await p.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
+  await p.waitForFunction(
+    () => document.activeElement?.textContent === "从 Download 选择文件",
+  );
   await p.setViewportSize({ width: 390, height: 844 });
   const narrowQueue = await queueToolbar.boundingBox();
-  const narrowStatus = await queueStatus.boundingBox();
+  const narrowStatus = await statusGroup.boundingBox();
   const narrowSearch = await queueSearch.boundingBox();
-  const narrowMore = await queueMore.boundingBox();
+  const narrowEntry = await entry.boundingBox();
   const narrowRight = narrowQueue.x + narrowQueue.width;
   assert.equal(narrowStatus.x + narrowStatus.width, narrowRight);
-  assert.equal(narrowMore.x + narrowMore.width, narrowRight);
+  assert.equal(narrowEntry.x + narrowEntry.width, narrowRight);
   assert.equal(narrowSearch.x + narrowSearch.width, narrowRight);
-  assert.ok(narrowSearch.y >= narrowStatus.y + narrowStatus.height);
-  assert.ok(narrowSearch.x + narrowSearch.width <= 390);
+  assert.equal(narrowSearch.width, narrowQueue.width);
+  assert.ok(narrowStatus.y >= narrowSearch.y + narrowSearch.height);
+  assert.ok(narrowEntry.y >= narrowStatus.y + narrowStatus.height);
+  for (const divider of dividers)
+    assert.equal(await divider.isVisible(), false);
   await p.setViewportSize({ width: 1280, height: 760 });
   const nav = p.getByRole("navigation", { name: "管理导航" });
   const rail = await nav.boundingBox();
@@ -444,12 +500,9 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const toolbarBounds = await toolbar.boundingBox();
   assert.equal(right.x + right.width, toolbarBounds.x + toolbarBounds.width);
   for (const group of [sort, views]) {
-    assert.equal(
-      await group.evaluate(
-        (el) => getComputedStyle(el, "::before").borderInlineStartWidth,
-      ),
-      "1px",
-    );
+    const divider = await group.locator(".vx-divider").boundingBox();
+    assert.equal(divider.width, 1);
+    assert.equal(divider.height, 20);
   }
   const search = searchFilters.getByRole("searchbox");
   await search.focus();

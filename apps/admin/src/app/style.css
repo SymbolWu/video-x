@@ -63,6 +63,16 @@ button.primary:active:not(:disabled) {
   --admin-filter-control-height: 32px;
   justify-content: flex-end;
 }
+.admin-filter-divided {
+  position: relative;
+  padding-inline-start: 12px;
+}
+.admin-filter-divided > .vx-divider {
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: 0;
+  background: var(--glass-line);
+}
 .admin-filter-tools .select-trigger {
   min-height: var(--admin-filter-control-height);
   gap: 6px;

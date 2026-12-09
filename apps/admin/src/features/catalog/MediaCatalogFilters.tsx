@@ -1,4 +1,4 @@
-import { Select } from "@video-x/ui";
+import { Divider, Select } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import "./media-catalog-filters.css";
 
@@ -105,10 +105,11 @@ export function MediaCatalogSort({
 }) {
   return (
     <div
-      className="media-catalog-tool-group media-sort-fields"
+      className="admin-filter-divided media-sort-fields"
       role="group"
       aria-label="排序"
     >
+      <Divider orientation="vertical" decorative />
       <Select
         label="排序字段"
         value={sort}
