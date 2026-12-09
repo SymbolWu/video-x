@@ -443,7 +443,7 @@ small,
   color: var(--accent);
 }
 .select-content {
-  z-index: var(--z-overlay);
+  z-index: var(--z-select);
   width: min(var(--radix-select-trigger-width), 340px);
   min-width: min(180px, calc(100vw - 24px));
   max-width: min(360px, calc(100vw - 24px));
@@ -801,6 +801,7 @@ small,
   --z-save: 7;
   --z-toolbar: 8;
   --z-overlay: 40;
+  --z-select: 70;
 }
 
 .vx-btn {

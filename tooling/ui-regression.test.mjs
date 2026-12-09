@@ -1528,6 +1528,16 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   await mobileYear.click();
   const mobileYears = p.getByRole("listbox");
   await assertPanelMaterial(mobileYears);
+  assert.ok(
+    await mobileYears.evaluate((options) => {
+      const portal = options.closest("[data-radix-popper-content-wrapper]");
+      const sheet = document.querySelector(".viewer-filter-sheet");
+      return (
+        Number(getComputedStyle(portal).zIndex) >
+        Number(getComputedStyle(sheet).zIndex)
+      );
+    }),
+  );
   await mobileYears.getByRole("option", { name: "2026", exact: true }).click();
   assert.equal(await mobileYear.innerText(), "2026");
   await p.keyboard.press("Escape");
