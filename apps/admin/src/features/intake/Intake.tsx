@@ -252,7 +252,7 @@ export function Intake({
           </a>
         )}
       </header>
-      <div className="queue-toolbar">
+      <div className="queue-toolbar admin-filter-tools">
         <nav aria-label="录入队列状态">
           {(Object.keys(stageTabs) as (keyof typeof stageTabs)[]).map((k) => (
             <button

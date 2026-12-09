@@ -361,7 +361,7 @@ export function CatalogPage({
             )}
           </div>
           {kind === "media" && (
-            <SelectGroup className="media-catalog-tools">
+            <SelectGroup className="media-catalog-tools admin-filter-tools">
               <div
                 className="media-catalog-tool-group media-search-filters"
                 role="group"

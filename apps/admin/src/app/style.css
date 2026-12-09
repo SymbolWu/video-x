@@ -59,6 +59,17 @@ button.primary:hover:not(:disabled) {
 button.primary:active:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 92%, black);
 }
+.admin-filter-tools {
+  --admin-filter-control-height: 32px;
+  justify-content: flex-end;
+}
+.admin-filter-tools .select-trigger {
+  min-height: var(--admin-filter-control-height);
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 13px;
+}
 input,
 select,
 textarea {

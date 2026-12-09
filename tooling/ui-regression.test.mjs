@@ -354,6 +354,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   assert.ok(icon.width <= 24 && icon.height <= 24);
   const queueToolbar = p.locator(".queue-toolbar");
   const queueStatus = p.getByRole("navigation", { name: "录入队列状态" });
+  const queueMore = queueToolbar.getByRole("combobox", { name: "更多状态" });
   const queueSearch = queueToolbar.getByRole("search");
   const surface = await queueToolbar.evaluate((element) => {
     const style = getComputedStyle(element);
@@ -362,13 +363,44 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   assert.deepEqual(surface, ["rgba(0, 0, 0, 0)", "0px", "none"]);
   const queue = await queueToolbar.boundingBox();
   const statusBounds = await queueStatus.boundingBox();
+  const moreBounds = await queueMore.boundingBox();
   const searchBounds = await queueSearch.boundingBox();
-  assert.equal(statusBounds.x, queue.x);
+  assert.ok(statusBounds.x > queue.x);
+  assert.ok(moreBounds.x - (statusBounds.x + statusBounds.width) <= 12);
+  assert.ok(searchBounds.x - (moreBounds.x + moreBounds.width) <= 12);
   assert.equal(searchBounds.x + searchBounds.width, queue.x + queue.width);
+  assert.equal(moreBounds.height, 32);
+  assert.equal(searchBounds.height, moreBounds.height);
+  await queueMore.press("ArrowDown");
+  const queueOptions = p.getByRole("listbox");
+  await assertPanelMaterial(queueOptions);
+  await p.keyboard.press("Escape");
+  await queueOptions.waitFor({ state: "hidden" });
+  await p.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "更多状态",
+  );
+  await queueMore.click();
+  await Promise.all([
+    p.waitForRequest((request) => {
+      const query = new URL(request.url());
+      return (
+        query.pathname === "/api/imports" &&
+        query.searchParams.get("pageSize") === "20" &&
+        query.searchParams.get("status") === "missing"
+      );
+    }),
+    queueOptions.getByRole("option", { name: "缺少资料" }).click(),
+  ]);
+  assert.equal(await queueMore.textContent(), "缺少资料");
   await p.setViewportSize({ width: 390, height: 844 });
+  const narrowQueue = await queueToolbar.boundingBox();
   const narrowStatus = await queueStatus.boundingBox();
   const narrowSearch = await queueSearch.boundingBox();
-  assert.equal(narrowSearch.x, narrowStatus.x);
+  const narrowMore = await queueMore.boundingBox();
+  const narrowRight = narrowQueue.x + narrowQueue.width;
+  assert.equal(narrowStatus.x + narrowStatus.width, narrowRight);
+  assert.equal(narrowMore.x + narrowMore.width, narrowRight);
+  assert.equal(narrowSearch.x + narrowSearch.width, narrowRight);
   assert.ok(narrowSearch.y >= narrowStatus.y + narrowStatus.height);
   assert.ok(narrowSearch.x + narrowSearch.width <= 390);
   await p.setViewportSize({ width: 1280, height: 760 });
