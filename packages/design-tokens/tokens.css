@@ -448,11 +448,7 @@ small,
   min-width: min(180px, calc(100vw - 24px));
   max-width: min(360px, calc(100vw - 24px));
   max-height: min(360px, var(--radix-select-content-available-height));
-  border: 1px solid rgb(255 255 255 / 14%);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--panel) 84%, transparent);
-  backdrop-filter: blur(24px) saturate(130%);
-  box-shadow: 0 14px 40px rgb(0 0 0 / 50%);
   overflow: hidden;
   animation: select-appear 0.14s ease-out;
 }
@@ -579,15 +575,17 @@ small,
   -webkit-backdrop-filter: var(--glass-scrim-blur);
   backdrop-filter: var(--glass-scrim-blur);
 }
-.vx-modal-surface {
-  background: var(--modal-surface-bg, var(--glass-panel-bg));
-  -webkit-backdrop-filter: var(--modal-surface-blur, var(--glass-panel-blur));
-  backdrop-filter: var(--modal-surface-blur, var(--glass-panel-blur));
+.vx-modal-surface,
+.vx-glass-menu {
+  background: var(--glass-panel-bg);
+  -webkit-backdrop-filter: var(--glass-panel-blur);
+  backdrop-filter: var(--glass-panel-blur);
 }
 @supports not (
   (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
 ) {
-  .vx-modal-surface {
+  .vx-modal-surface,
+  .vx-glass-menu {
     background: var(--surface-2);
   }
 }
@@ -598,7 +596,8 @@ small,
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .vx-modal-surface {
+  .vx-modal-surface,
+  .vx-glass-menu {
     background: var(--surface-2);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -772,7 +771,6 @@ small,
 }
 
 @supports not (backdrop-filter: blur(1px)) {
-  .select-content,
   .vx-section-nav {
     background: var(--panel);
   }
@@ -1345,14 +1343,7 @@ small,
 /* Anchored glass surface shared by select, popover, date panel and toast. */
 .vx-glass-menu {
   border: 1px solid var(--glass-panel-line);
-  background: var(--glass-panel-bg);
-  backdrop-filter: var(--glass-panel-blur);
   box-shadow: var(--glass-panel-shadow);
-}
-@supports not (backdrop-filter: blur(1px)) {
-  .vx-glass-menu {
-    background: var(--panel);
-  }
 }
 
 /* Tooltip */
@@ -1622,27 +1613,19 @@ small,
   gap: 6px;
   align-items: center;
 }
-.vx-date-header input[type="number"] {
-  appearance: textfield;
-}
-.vx-date-header input::-webkit-inner-spin-button,
-.vx-date-header input::-webkit-outer-spin-button {
-  appearance: none;
-}
-.vx-date-header :is(input, select) {
+.vx-date-header .select-trigger {
+  width: 100%;
+  min-width: 0;
   height: 32px;
   min-height: 32px;
   padding: 3px 7px;
-  border: 1px solid var(--line);
+  gap: 4px;
   border-radius: var(--radius-xs);
-  background: color-mix(in srgb, var(--bg) 86%, black);
-  color: var(--text);
-  font-size: 12px;
 }
-.vx-date-panel button {
+.vx-date-panel button:not(.select-trigger) {
   padding: 0;
 }
-.vx-date-header button {
+.vx-date-header > button:not(.select-trigger) {
   display: grid;
   place-items: center;
   min-height: 32px;
@@ -1651,7 +1634,7 @@ small,
   background: transparent;
   color: var(--muted);
 }
-.vx-date-header button:hover:not(:disabled) {
+.vx-date-header > button:hover:not(.select-trigger, :disabled) {
   background: var(--raised);
   color: var(--text);
 }
@@ -1725,7 +1708,6 @@ small,
 .vx-btn:focus-visible,
 .vx-date-trigger:focus-visible,
 .vx-date-trigger[aria-expanded="true"],
-.vx-date-header :is(input, select):focus,
 .vx-date-panel button:focus-visible,
 .vx-date-grid button:focus-visible,
 .vx-tabs-trigger:focus-visible,
@@ -2557,7 +2539,6 @@ small,
   z-index: 60;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   border-radius: 13px;
   color: var(--text);
   animation: vx-pop-in var(--duration-fast) var(--ease-out);
@@ -2762,12 +2743,6 @@ small,
   [data-vx-density="compact"] .select-item {
     min-height: 44px;
   }
-}
-
-[data-vx-density="compact"] .vx-date-header :is(input, select) {
-  height: 32px;
-  min-height: 32px;
-  font-size: 12px;
 }
 
 [data-vx-density="compact"] .vx-search {

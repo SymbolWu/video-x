@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Icon } from "../icon/Icon";
+import { Select } from "../select/Select";
 import {
   earliestReleaseYear,
   latestReleaseYear,
@@ -30,10 +31,17 @@ const monthNames = [
   "十二月",
 ];
 const weekdays = ["一", "二", "三", "四", "五", "六", "日"];
-const years = Array.from(
+const yearOptions = Array.from(
   { length: latestReleaseYear - earliestReleaseYear + 1 },
-  (_, index) => earliestReleaseYear + index,
+  (_, index) => {
+    const year = String(earliestReleaseYear + index);
+    return { value: year, label: year };
+  },
 );
+const monthOptions = monthNames.map((label, index) => ({
+  value: String(index),
+  label,
+}));
 const start = Date.UTC(earliestReleaseYear, 0, 1);
 const end = Date.UTC(latestReleaseYear, 11, 31);
 
@@ -245,7 +253,7 @@ export function DatePicker({
       className="vx-date"
       ref={root}
       onKeyDown={(event) => {
-        if (open && event.key === "Escape") {
+        if (open && event.key === "Escape" && !event.defaultPrevented) {
           event.stopPropagation();
           event.preventDefault();
           close(true);
@@ -321,32 +329,26 @@ export function DatePicker({
               >
                 <Icon name="chevronLeft" size={16} />
               </button>
-              <select
-                aria-label="年份"
-                value={year}
-                onChange={(event) =>
-                  move(inMonth(cursor, Number(event.target.value), month))
+              <Select
+                label="年份"
+                size="sm"
+                options={yearOptions}
+                value={String(year)}
+                portalContainer={root.current ?? undefined}
+                onValueChange={(value) =>
+                  move(inMonth(cursor, Number(value), month))
                 }
-              >
-                {years.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="月份"
-                value={month}
-                onChange={(event) =>
-                  move(inMonth(cursor, year, Number(event.target.value)))
+              />
+              <Select
+                label="月份"
+                size="sm"
+                options={monthOptions}
+                value={String(month)}
+                portalContainer={root.current ?? undefined}
+                onValueChange={(value) =>
+                  move(inMonth(cursor, year, Number(value)))
                 }
-              >
-                {monthNames.map((name, index) => (
-                  <option key={name} value={index}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+              />
               <button
                 type="button"
                 aria-label="下个月"

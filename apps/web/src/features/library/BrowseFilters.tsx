@@ -1,4 +1,10 @@
-import { AnchoredPopover, Button, ChoiceChipGroup, Sheet } from "@video-x/ui";
+import {
+  AnchoredPopover,
+  Button,
+  ChoiceChipGroup,
+  Select,
+  Sheet,
+} from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
 import { defaultFilters, type Filters } from "./filterModel";
 
@@ -67,7 +73,7 @@ export function BrowseFilters({
       </Button>
     </>
   );
-  const content = (
+  const content = (portalContainer?: HTMLElement) => (
     <div className="vx-filter-content">
       {sorting ? (
         <div className="vx-sort-list">
@@ -125,18 +131,17 @@ export function BrowseFilters({
             </>
           )}
           <h3>发行年份</h3>
-          <select
-            aria-label="发行年份"
+          <Select
+            label="发行年份"
+            size="sm"
             value={draft.year}
-            onChange={(event) =>
-              setDraft({ ...draft, year: event.target.value })
-            }
-          >
-            <option value="全部">全部年份</option>
-            {releaseYears.map((year) => (
-              <option key={year}>{year}</option>
-            ))}
-          </select>
+            portalContainer={portalContainer}
+            options={[
+              { value: "全部", label: "全部年份" },
+              ...releaseYears.map((year) => ({ value: year, label: year })),
+            ]}
+            onValueChange={(year) => setDraft({ ...draft, year })}
+          />
           <h3>我的评分</h3>
           {picks("rating", "我的评分", [
             "全部",
@@ -176,7 +181,7 @@ export function BrowseFilters({
       onClose={onClose}
       footer={footer}
     >
-      {content}
+      {content()}
     </Sheet>
   );
 }

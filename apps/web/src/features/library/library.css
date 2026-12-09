@@ -91,13 +91,12 @@
   color: var(--text);
   font-weight: 400;
 }
-.viewer-filter-sheet .vx-filter-content select {
+.viewer-filter-sheet .vx-filter-content .select-trigger {
   width: auto;
   min-width: 102px;
   height: 43px;
-  padding: 11px 12px;
+  padding: 0 11px;
   border-radius: 8px;
-  background: #13151b;
   font-size: 14px;
 }
 .viewer-filter-sheet .vx-sheet-footer {
@@ -1101,7 +1100,11 @@
   gap: 8px;
 }
 .vx-filter-content .select-trigger {
-  width: 100%;
+  width: 132px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 12px;
 }
 .vx-filter-content .vx-segmented {
   width: 100%;
@@ -1188,13 +1191,7 @@
   width: 100%;
 }
 
-/* Match production filter surface and control scale. */
-.vx-anchored-popover.vx-filter-popover,
-.vx-anchored-popover.vx-sort-popover {
-  border-color: rgb(255 255 255 / 9.4%);
-  background: rgb(18 22 30 / 82%);
-  backdrop-filter: blur(26px);
-}
+/* Compact controls for the desktop filter. */
 .vx-anchored-popover.vx-filter-popover .vx-filter-content .vx-choice-chip {
   min-height: 26px;
   padding: 0 11px;
@@ -1256,21 +1253,6 @@
   font-size: 12px;
   font-weight: 400;
 }
-.vx-filter-content select {
-  width: 132px;
-  height: 28px;
-  padding: 0 26px 0 8px;
-  border: 1px solid rgb(255 255 255 / 12%);
-  border-radius: 5px;
-  background-color: rgb(255 255 255 / 3%);
-  color: var(--text);
-  font-size: 12px;
-  appearance: none;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'><path d='m3 4.5 3 3 3-3' stroke='%239096a3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-}
-
 .vx-empty {
   grid-column: 1 / -1;
   padding: 70px 10px;

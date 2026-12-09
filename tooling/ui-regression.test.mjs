@@ -257,6 +257,7 @@ test("组件库预览页可独立打开并展示基础原语", async (t) => {
   await overlays.getByRole("button", { name: "更多操作" }).click();
   const menu = p.getByRole("menu");
   await menu.waitFor();
+  await assertPanelMaterial(menu);
   assert.equal(await p.getByRole("menuitem").count(), 3);
   await p.getByRole("menuitem", { name: "编辑" }).click();
   await menu.waitFor({ state: "hidden" });
@@ -307,6 +308,7 @@ test("组件库预览页可独立打开并展示基础原语", async (t) => {
   assert.match(searchWrapperShadow, /0\.14\)/);
 
   await p.locator("#ds-fields .select-trigger").first().click();
+  await assertPanelMaterial(p.getByRole("listbox"));
   const selectedOption = p.locator(
     '.select-content .select-item[data-state="checked"]',
   );
@@ -329,6 +331,7 @@ test("组件库预览页可独立打开并展示基础原语", async (t) => {
   await p.getByRole("button", { name: "筛选", exact: true }).click();
   const popover = p.getByRole("dialog", { name: "筛选影片" });
   await popover.waitFor();
+  await assertPanelMaterial(popover);
   await p.keyboard.press("Escape");
   await popover.waitFor({ state: "hidden" });
 
@@ -338,7 +341,7 @@ test("组件库预览页可独立打开并展示基础原语", async (t) => {
 
   await p.getByLabel("发行日期（必填）").waitFor();
   await p.getByRole("button", { name: "选择发行日期" }).click();
-  await p.getByRole("dialog", { name: "选择发行日期" }).waitFor();
+  await assertPanelMaterial(p.getByRole("dialog", { name: "选择发行日期" }));
   await p.keyboard.press("Escape");
 });
 
@@ -1521,6 +1524,12 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   assert.equal(mobileFilterMetrics.chipHeight, 44);
   assert.equal(mobileFilterMetrics.primaryHeight, 46);
   await assertPanelMaterial(filters);
+  const mobileYear = filters.getByRole("combobox", { name: "发行年份" });
+  await mobileYear.click();
+  const mobileYears = p.getByRole("listbox");
+  await assertPanelMaterial(mobileYears);
+  await mobileYears.getByRole("option", { name: "2026", exact: true }).click();
+  assert.equal(await mobileYear.innerText(), "2026");
   await p.keyboard.press("Escape");
   await p
     .getByRole("button", { name: "查看" + film.title, exact: true })
@@ -1687,8 +1696,22 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
   const todayButton = calendar.getByRole("button", { name: "定位今天" });
   assert.ok(await todayButton.isVisible());
   await todayButton.click();
-  await calendar.getByLabel("年份").selectOption("1984");
-  await calendar.getByLabel("月份").selectOption("1");
+  await assertPanelMaterial(calendar);
+  const year = calendar.getByRole("combobox", { name: "年份" });
+  const month = calendar.getByRole("combobox", { name: "月份" });
+  const options = page.getByRole("listbox");
+  await year.click();
+  await assertPanelMaterial(options);
+  await page.keyboard.press("Escape");
+  await options.waitFor({ state: "hidden" });
+  assert.ok(
+    await year.evaluate((element) => document.activeElement === element),
+  );
+  await year.click();
+  await options.getByRole("option", { name: "1984", exact: true }).click();
+  await month.click();
+  await assertPanelMaterial(options);
+  await options.getByRole("option", { name: "二月", exact: true }).click();
   await calendar.getByRole("button", { name: "1984-02-28" }).focus();
   await page.keyboard.press("ArrowRight");
   const leapDay = calendar.getByRole("button", { name: "1984-02-29" });
@@ -2407,6 +2430,7 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   await filterButton.click();
   const filterPanel = p.getByRole("dialog", { name: "筛选影片" });
   await filterPanel.waitFor();
+  await assertPanelMaterial(filterPanel);
   const filterMetrics = await filterPanel.evaluate((dialog) => {
     const content = dialog.querySelector(".vx-filter-content");
     const chip = dialog.querySelector(".vx-choice-chip");
@@ -2422,7 +2446,6 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
       chipRadius: chipStyle.borderRadius,
       chipHeight: chipStyle.minHeight,
       panelWidth: dialog.getBoundingClientRect().width,
-      panelBackground: getComputedStyle(dialog).backgroundColor,
     };
   });
   assert.equal(filterMetrics.padding, "13px 14px 0px");
@@ -2432,7 +2455,6 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   assert.equal(filterMetrics.chipRadius, "999px");
   assert.equal(filterMetrics.chipHeight, "26px");
   assert.equal(Math.round(filterMetrics.panelWidth), 330);
-  assert.equal(filterMetrics.panelBackground, "rgba(18, 22, 30, 0.82)");
   const triggerMetrics = await filterButton.evaluate((trigger) => {
     const style = getComputedStyle(trigger);
     return {
@@ -2444,12 +2466,25 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   assert.equal(triggerMetrics.padding, "0px 9px");
   assert.equal(triggerMetrics.weight, "400");
   assert.equal(Math.round(triggerMetrics.width), 65);
+  const year = filterPanel.getByRole("combobox", { name: "发行年份" });
+  const years = p.getByRole("listbox");
+  await year.click();
+  await assertPanelMaterial(years);
+  await p.keyboard.press("Escape");
+  await years.waitFor({ state: "hidden" });
+  assert.ok(
+    await year.evaluate((element) => document.activeElement === element),
+  );
+  await year.click();
+  await years.getByRole("option", { name: "2026", exact: true }).click();
+  assert.equal(await year.innerText(), "2026");
   await p.keyboard.press("Escape");
   await filterPanel.waitFor({ state: "hidden" });
 
   const sort = p.getByRole("button", { name: /添加时间/ });
   await sort.click();
   const panel = p.getByRole("dialog", { name: "排序方式" });
+  await assertPanelMaterial(panel);
   assert.equal(
     await panel.getByRole("button", { name: "名称", exact: true }).count(),
     0,

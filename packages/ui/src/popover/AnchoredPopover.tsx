@@ -27,11 +27,12 @@ export function AnchoredPopover({
   align?: "start" | "end";
   className?: string;
   footer?: ReactNode;
-  children: ReactNode;
+  children:
+    | ReactNode
+    | ((portalContainer: HTMLDivElement | undefined) => ReactNode);
   onClose: () => void;
 }) {
-  const panel = useRef<HTMLDivElement>(null);
-  const restore = useRef<HTMLElement | null>(null);
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const [position, setPosition] = useState<Position | null>(null);
@@ -69,13 +70,16 @@ export function AnchoredPopover({
     };
   }, [align, anchor, open, width]);
   useEffect(() => {
-    if (!open) return;
-    restore.current = document.activeElement as HTMLElement | null;
+    if (!open || !panel) return;
+    const restore = document.activeElement as HTMLElement | null;
+    panel
+      .querySelector<HTMLElement>("button:not(:disabled),input,a[href]")
+      ?.focus();
     function onPointer(event: PointerEvent) {
-      if (!panel.current?.contains(event.target as Node)) closeRef.current();
+      if (!panel?.contains(event.target as Node)) closeRef.current();
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
       closeRef.current();
     }
@@ -84,21 +88,15 @@ export function AnchoredPopover({
     return () => {
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
-      restore.current?.focus();
+      restore?.focus();
     };
-  }, [open]);
-  useEffect(() => {
-    if (!open || !position) return;
-    panel.current
-      ?.querySelector<HTMLElement>("button:not(:disabled),input,a[href]")
-      ?.focus();
-  }, [open, position]);
+  }, [open, panel]);
   if (!open || !position) return null;
   return createPortal(
     <>
       <div className="vx-anchored-popover-backdrop" aria-hidden="true" />
       <div
-        ref={panel}
+        ref={setPanel}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -113,7 +111,11 @@ export function AnchoredPopover({
           maxHeight: position.maxHeight,
         }}
       >
-        <div className="vx-anchored-popover-body">{children}</div>
+        <div className="vx-anchored-popover-body">
+          {typeof children === "function"
+            ? children(panel ?? undefined)
+            : children}
+        </div>
         {footer && <div className="vx-anchored-popover-footer">{footer}</div>}
       </div>
     </>,
