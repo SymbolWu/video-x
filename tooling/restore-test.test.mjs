@@ -7,6 +7,12 @@ import {
   stateRoot,
   verifyVolumes,
 } from "./deployment-layout.mjs";
+import {
+  relocateRestoredConfig,
+  stageRestoredMediaJobs,
+} from "./deployment-data.mjs";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const runtime = "/project/.runtime/environments/test";
@@ -81,6 +87,67 @@ test("only the Worker can write to the isolated Download and Library directories
     () => verifyTestMounts({ worker: external }, ["worker"], runtime, snapshot),
     /test worker/,
   );
+});
+
+test("host-owned media jobs leave the test Worker with a read-only mount", () => {
+  const hostWorker = {
+    volumes: common,
+    environment: { VIDEO_X_MEDIA_JOB_OWNER: "host" },
+  };
+  verifyTestMounts(
+    { api, worker: hostWorker },
+    ["api", "worker"],
+    runtime,
+    snapshot,
+  );
+  assert.throws(
+    () =>
+      verifyTestMounts(
+        { worker: { ...hostWorker, volumes: worker.volumes } },
+        ["worker"],
+        runtime,
+        snapshot,
+      ),
+    /test worker/,
+  );
+});
+
+test("a recovery drill leaves the live media relay port alone", () => {
+  const config = {
+    networks: { default: {} },
+    volumes: { postgres: {}, artwork: {} },
+    services: {
+      api: { environment: {} },
+      "media-db-relay": { ports: [{ published: "15433" }] },
+      gateway: { ports: [{}] },
+    },
+  };
+  const restored = structuredClone(config);
+  relocateRestoredConfig(restored, "drill", "/drill/media", 18380, true);
+  relocateRestoredConfig(config, "production", "/live/media", 8380, false);
+  assert.equal(restored.services["media-db-relay"], undefined);
+  assert.equal(config.services["media-db-relay"].ports[0].published, "15433");
+});
+
+test("a restored host serves reads before the operator resumes media jobs", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "vx-restore-media-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const reader = join(directory, "playback-reader");
+  await mkdir(reader);
+  const active = join(reader, "active-host.json");
+  const readOnly = { port: 5276, roots: { "/legacy/disk": "/Volumes/disk" } };
+  const mediaJobs = { environment: "test", workspace: "/old/media" };
+  await writeFile(active, JSON.stringify({ ...readOnly, mediaJobs }));
+  assert.throws(() =>
+    stageRestoredMediaJobs(directory, "/new/media", "production"),
+  );
+  stageRestoredMediaJobs(directory, "/new/media", "test");
+  assert.deepEqual(JSON.parse(await readFile(active, "utf8")), readOnly);
+  const staged = join(reader, "active-host.with-media-jobs.json");
+  assert.deepEqual(JSON.parse(await readFile(staged, "utf8")), {
+    ...readOnly,
+    mediaJobs: { ...mediaJobs, workspace: "/new/media" },
+  });
 });
 
 test("installed test uses fixed external volumes and paths outside the checkout", () => {

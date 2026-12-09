@@ -2,6 +2,66 @@
 
 2026-11-18。实现采用 TypeScript 模块化服务端、React 双 Web 和原生 Kotlin/Compose。资料规则集中在服务端，三个客户端使用同一个 OpenAPI，数据库迁移以可审查 SQL 为准。
 
+## 当前媒体部署
+
+2026-12-09。8280 与 8380 分别运行自己的网关、API、资料 Worker、数据库和媒体盘服务。媒体盘服务在 macOS 上由 LaunchAgent 运行。两个数据库连接仅通过各自的本机回环端口进入 Docker。API 负责鉴权和确认入库，媒体盘服务执行目录浏览、容量检测、播放、FFprobe、扫描、复制校验、整理和任务清理。媒体任务及恢复状态记录在各自 PostgreSQL 的 pg-boss 队列和业务表中。
+
+```mermaid
+flowchart LR
+  subgraph dockerTest ["Docker Desktop · 测试"]
+    testGateway["网关 8280"]
+    testApi["测试 API"]
+    testWorker["资料 Worker"]
+    testDb[("测试 PostgreSQL · 任务队列")]
+    testRelay["数据库转发 127.0.0.1:15432"]
+    testArt[("测试图片卷")]
+    testGateway --> testApi
+    testApi --> testDb
+    testWorker --> testDb
+    testRelay --> testDb
+    testApi --> testArt
+    testWorker --> testArt
+  end
+  subgraph dockerProd ["Docker Desktop · 生产"]
+    prodGateway["网关 8380"]
+    prodApi["生产 API"]
+    prodWorker["资料 Worker"]
+    prodDb[("生产 PostgreSQL · 任务队列")]
+    prodRelay["数据库转发 127.0.0.1:15433"]
+    prodArt[("生产图片卷")]
+    prodGateway --> prodApi
+    prodApi --> prodDb
+    prodWorker --> prodDb
+    prodRelay --> prodDb
+    prodApi --> prodArt
+    prodWorker --> prodArt
+  end
+  subgraph mac ["macOS 宿主机"]
+    testMedia["测试媒体盘服务 · 5276"]
+    prodMedia["生产媒体盘服务 · 5376"]
+    lan["Android 局域网代理 · 8381"]
+  end
+  subgraph disk12 ["WD_12T_DISK"]
+    devDownload[("DevDownload")]
+    devTarget[("DevTarget")]
+    prod12[("生产登记目录")]
+  end
+  disk8[("WD_8T_DISK")]
+  testApi -->|"浏览、探测、播放"| testMedia
+  prodApi -->|"浏览、探测、播放"| prodMedia
+  testMedia -->|"取任务、回写进度"| testRelay
+  prodMedia -->|"取任务、回写进度"| prodRelay
+  testMedia -->|"读取样片"| devDownload
+  testMedia -->|"写入整理结果"| devTarget
+  testMedia -->|"已登记影片只读播放"| prod12
+  testMedia -->|"已登记影片只读播放"| disk8
+  prodMedia -->|"读取与整理"| prod12
+  prodMedia -->|"读取与整理"| disk8
+  lan -->|"观看端接口"| prodGateway
+```
+
+测试从 `/Volumes/WD_12T_DISK/DevDownload` 读取样片，仅向同一盘的 `DevTarget` 写入媒体文件。生产可浏览两块登记盘，通过已登记的整理目标写盘。外置下载源在整理后保留。部署与回退步骤见 [运维手册](deployment-runbook.md)。
+
 ## 目录和职责
 
 ```text

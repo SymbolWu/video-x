@@ -162,6 +162,9 @@ export function verifyTestMounts(
     ["/run/video-x/storage-status", [snapshot, true]],
   ]);
   for (const name of names) {
+    const containerOwnsMedia =
+      name === "worker" &&
+      services[name].environment?.VIDEO_X_MEDIA_JOB_OWNER !== "host";
     const binds = (services[name].volumes ?? []).filter(
       ({ type }) => type === "bind",
     );
@@ -178,7 +181,7 @@ export function verifyTestMounts(
       )
         throw Error(`test ${name} 未挂载专用图片卷`);
     }
-    if (name === "worker")
+    if (containerOwnsMedia)
       required.push("/media/library/Download", "/media/library/Library");
     if (
       required.some(
@@ -190,7 +193,7 @@ export function verifyTestMounts(
           name === "gateway" ||
           !expected ||
           (namedArtwork && target === "/var/lib/video-x/art") ||
-          (name !== "worker" && target.startsWith("/media/library/")) ||
+          (!containerOwnsMedia && target.startsWith("/media/library/")) ||
           source !== expected[0] ||
           Boolean(read_only) !== expected[1]
         );
@@ -754,6 +757,7 @@ async function main() {
   if (values.check) {
     const port = await verifyDiskMarkers();
     await verifyTestMedia();
+    if (independent) checkComposeMounts(scopes.all);
     await verifyReader(port);
     verifyPlaybackAccess();
     await verifyGateway();

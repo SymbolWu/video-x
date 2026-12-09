@@ -226,7 +226,10 @@ function inspectVolumes(compose, name, names) {
 
 function imageInfo(compose, config) {
   const images = {};
-  for (const service of serviceNames) {
+  const running = config.services["media-db-relay"]
+    ? [...serviceNames, "media-db-relay"]
+    : serviceNames;
+  for (const service of running) {
     const cid = compose(["ps", "-q", service], { capture: true });
     if (!cid) throw Error(`${service} 未运行`);
     const image = config.services[service].image;
@@ -401,9 +404,10 @@ function spawnImageId(image) {
   }
 }
 
-function relocateRestoredConfig(config, name, media, port, drill) {
+export function relocateRestoredConfig(config, name, media, port, drill) {
   config.name = name;
   config.networks.default.name = name + "_default";
+  if (drill) delete config.services["media-db-relay"];
   for (const key of ["postgres", "artwork"])
     config.volumes[key].name = name + "_" + key;
   for (const spec of Object.values(config.services)) {
@@ -448,6 +452,22 @@ function restoreHostService(directory, component, configDirectory = directory) {
   );
   writeJSON(launchFile, launch);
   startHostService(configDirectory);
+}
+
+export function stageRestoredMediaJobs(directory, media, environment) {
+  const reader = join(directory, "playback-reader");
+  const active = join(reader, "active-host.json");
+  const staged = join(reader, "active-host.with-media-jobs.json");
+  const { mediaJobs, ...readOnly } = readJSON(
+    existsSync(staged) ? staged : active,
+  );
+  if (mediaJobs?.environment !== environment)
+    throw Error("恢复的媒体任务配置与环境不符");
+  const full = { ...readOnly, mediaJobs: { ...mediaJobs, workspace: media } };
+  writeJSON(staged, full);
+  if (existsSync(join(reader, "host.json")))
+    writeJSON(join(reader, "host.json"), full);
+  writeJSON(active, readOnly);
 }
 
 async function restore(environment, archive, keyFile, drill) {
@@ -560,7 +580,12 @@ async function restore(environment, archive, keyFile, drill) {
     throw Error("恢复后的数据库清单与备份不一致");
   verifyArtwork(name + "_artwork", inventory.assets, true);
 
+  const hostOwned = Boolean(config.services["media-db-relay"]);
   if (!drill) {
+    if (hostOwned) {
+      stageRestoredMediaJobs(directory, join(workspace, "media"), environment);
+      compose([...up, "media-db-relay"]);
+    }
     if (environment === "test")
       restoreHostService(directory, "playback-reader");
     else {
@@ -592,6 +617,10 @@ async function restore(environment, archive, keyFile, drill) {
     `\n恢复通过 ${JSON.stringify(inventory.counts)} · http://127.0.0.1:${port} · ${directory}`,
   );
   console.log("Worker 暂未启动，检查待处理任务和文件后再启动。");
+  if (hostOwned)
+    console.log(
+      "恢复的媒体盘服务暂以只读模式运行。按部署手册核对待处理任务后启用写盘。",
+    );
 }
 
 async function main() {
