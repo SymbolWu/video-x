@@ -1,7 +1,5 @@
 .dialog-backdrop:has(.storage-picker) {
   z-index: 110;
-  background: #09090dcc;
-  backdrop-filter: blur(6px);
 }
 .dialog-backdrop:has(.storage-picker) .dialog {
   width: min(660px, calc(100vw - 32px));
@@ -9,8 +7,6 @@
   padding: 24px;
   border: 1px solid #49414a;
   border-radius: 14px;
-  background: var(--glass);
-  backdrop-filter: var(--glass-blur);
   color: #eeeaf0;
   max-height: 92dvh;
   overflow: auto;

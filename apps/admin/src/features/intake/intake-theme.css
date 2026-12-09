@@ -72,7 +72,6 @@
   width: min(900px, calc(100vw - 40px));
   max-width: 900px;
   border-radius: 13px;
-  background: #232126;
   border: 1px solid #4c434b;
   padding: 30px;
   max-height: 90dvh;
@@ -132,10 +131,6 @@
 }
 .ig-dialog-note {
   font-weight: 400;
-}
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list) {
-  background: rgb(4 5 8 / 62%);
-  backdrop-filter: blur(5px);
 }
 .dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
   .ig-publish-list {
@@ -732,7 +727,6 @@ body:has(.intake-layout) .select-content {
   padding: 18px 20px;
   border-radius: 7px;
   border: 1px solid #47464c;
-  background: var(--raised);
 }
 .dialog:has(.intake-form, .ig-review-list, .storage-picker, .cover-compare)
   > header
@@ -809,7 +803,6 @@ body:has(.ig-page)
   padding: 0 20px 16px;
   border: 1px solid var(--glass-line);
   border-radius: 7px;
-  background: var(--raised);
 }
 body:has(.ig-page) .dialog-backdrop .dialog > header {
   display: flex;
@@ -1072,8 +1065,6 @@ body:has(.ig-page)
   .dialog:has(.intake-form, .ig-review-list, .storage-picker, .cover-compare) {
   border-color: var(--glass-line);
   border-radius: 18px;
-  background: var(--admin-sheet);
-  backdrop-filter: var(--admin-chrome-blur);
 }
 @media (max-width: 620px) {
   .ig-page .queue-heading {

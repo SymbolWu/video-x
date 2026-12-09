@@ -1,29 +1,12 @@
-.dialog-backdrop:has(> .viewer-search-dialog) {
-  background: transparent;
-  backdrop-filter: none;
-}
-/* 在伪元素上模糊蒙层，面板可以独立取样下方的页面。 */
-.dialog-backdrop:has(> .viewer-search-dialog)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: rgb(4 5 8 / 26%);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
-}
 .dialog.viewer-search-dialog {
-  position: relative;
-  z-index: 1;
+  --modal-surface-bg: rgb(14 17 23 / 70%);
+  --modal-surface-blur: blur(64px) saturate(140%);
   width: min(680px, 100%);
   padding: 0;
   align-self: flex-start;
   margin-top: calc(12vh - 24px);
   border-color: rgb(255 255 255 / 18%);
   border-radius: 24px;
-  background: rgb(14 17 23 / 70%);
-  -webkit-backdrop-filter: blur(64px) saturate(140%);
-  backdrop-filter: blur(64px) saturate(140%);
   font-size: 14px;
 }
 .dialog.viewer-search-dialog > header {

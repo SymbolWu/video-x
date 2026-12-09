@@ -60,6 +60,18 @@ const browserOptions = process.env.VX_TEST_CHROME
   : existsSync(chromium.executablePath())
     ? {}
     : { channel: "chrome" };
+
+async function assertPanelMaterial(dialog) {
+  const material = await dialog.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.backgroundColor, style.backdropFilter];
+  });
+  assert.deepEqual(material, [
+    "rgba(20, 23, 30, 0.7)",
+    "blur(26px) saturate(1.3)",
+  ]);
+}
+
 before(async () => {
   browser = await chromium.launch(browserOptions);
 });
@@ -136,10 +148,12 @@ test("组件库预览页可独立打开并展示基础原语", async (t) => {
   });
   await p.getByRole("heading", { name: "一套原语，两个客户端。" }).waitFor();
   await p.getByRole("heading", { name: "按钮", exact: true }).waitFor();
+  await p.getByText("浮层、抽屉与弹窗", { exact: true }).waitFor();
   await p.getByRole("button", { name: "保存资料", exact: true }).waitFor();
   await p.getByRole("button", { name: "打开核对弹窗" }).click();
   const dialog = p.getByRole("dialog", { name: "核对当前资料" });
   await dialog.waitFor();
+  await assertPanelMaterial(dialog);
   await p.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await p.getByRole("tab", { name: "版本", exact: true }).click();
@@ -973,10 +987,7 @@ test("影片详情只有一条区块分割线，横竖剧照在毛玻璃弹窗�
   const firstStill = stills.getByRole("button", { name: "查看第 1 张剧照" });
   await firstStill.click();
   const preview = p.getByRole("dialog", { name: "剧照预览" });
-  assert.match(
-    await preview.evaluate((node) => getComputedStyle(node).backdropFilter),
-    /blur\(26px\)/,
-  );
+  await assertPanelMaterial(preview);
   async function checkImage(index, width, height) {
     const image = preview.getByRole("img", { name: `第 ${index} 张剧照` });
     const result = await image.evaluate(async (node) => {
@@ -1463,6 +1474,7 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   assert.equal(mobileFilterMetrics.padding, "4px 22px 18px");
   assert.equal(mobileFilterMetrics.chipHeight, 44);
   assert.equal(mobileFilterMetrics.primaryHeight, 46);
+  await assertPanelMaterial(filters);
   await p.keyboard.press("Escape");
   await p
     .getByRole("button", { name: "查看" + film.title, exact: true })
@@ -2154,17 +2166,18 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
   await p.getByRole("button", { name: "收藏夹", exact: true }).click();
   const picker = p.getByRole("dialog", { name: "加入收藏夹" });
   await picker.waitFor();
+  await assertPanelMaterial(picker);
   const metrics = await picker.evaluate((dialog) => {
     const header = dialog.querySelector(":scope > header");
     const footer = dialog.querySelector(".vx-collector-foot");
     const thumb = dialog.querySelector(".vx-collector-thumb");
     const search = dialog.querySelector(".vx-collector-tools .vx-search");
     const footerButton = footer?.querySelector("button");
-    const backdrop = dialog.closest(".dialog-backdrop");
+    const backdrop = getComputedStyle(dialog.parentElement);
+    const scrim = getComputedStyle(dialog.parentElement, "::before");
     return {
       width: Math.round(dialog.getBoundingClientRect().width),
       radius: getComputedStyle(dialog).borderRadius,
-      background: getComputedStyle(dialog).backgroundColor,
       maxHeight: getComputedStyle(dialog).maxHeight,
       gap: getComputedStyle(dialog).gap,
       listFlex: getComputedStyle(dialog.querySelector(".vx-collector-list"))
@@ -2183,15 +2196,15 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
         fontSize: getComputedStyle(footerButton).fontSize,
         radius: getComputedStyle(footerButton).borderRadius,
       },
-      backdrop: backdrop && {
-        background: getComputedStyle(backdrop).backgroundColor,
-        blur: getComputedStyle(backdrop).backdropFilter,
+      backdrop: {
+        filter: backdrop.backdropFilter,
+        background: scrim.backgroundColor,
+        blur: scrim.backdropFilter,
       },
     };
   });
   assert.equal(metrics.width, 760);
   assert.equal(metrics.radius, "24px");
-  assert.equal(metrics.background, "rgba(20, 23, 30, 0.58)");
   assert.equal(metrics.maxHeight, "730px");
   assert.equal(metrics.gap, "12px");
   assert.equal(metrics.listFlex, "1");
@@ -2205,8 +2218,9 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
     radius: "5px",
   });
   assert.deepEqual(metrics.backdrop, {
-    background: "rgba(9, 10, 16, 0.6)",
-    blur: "blur(14px) saturate(1.15)",
+    filter: "none",
+    background: "rgba(4, 5, 8, 0.26)",
+    blur: "blur(2px)",
   });
   await picker.getByRole("searchbox", { name: "搜索收藏夹" }).click();
   await picker
@@ -2229,6 +2243,7 @@ test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
   assert.match(searchFocus.wrapperShadow, /0\.14/);
   await picker.getByRole("button", { name: "新建收藏夹" }).click();
   const create = p.getByRole("dialog", { name: "新建收藏夹" });
+  await assertPanelMaterial(create);
   await create.waitFor();
   const createMetrics = await create.evaluate((dialog) => {
     const header = dialog.querySelector(":scope > header");
@@ -2414,6 +2429,7 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   const queue = p.getByRole("dialog", { name: "播放列表" });
   await queue.getByRole("button", { name: "移除 " + film.title }).click();
   await queue.getByText(/播放列表为空/).waitFor();
+  await assertPanelMaterial(queue);
   const queueMetrics = await queue.evaluate((dialog) => ({
     width: Math.round(dialog.getBoundingClientRect().width),
     height: Math.round(dialog.getBoundingClientRect().height),

@@ -53,7 +53,6 @@ import {
 import { StudioIcon } from "../../shared/StudioIcon";
 import glassChrome from "./assets/glass-chrome.webp";
 import glassPanel from "./assets/glass-panel.webp";
-import glassSheet from "./assets/glass-sheet.webp";
 
 const themes = [
   { id: "rose", label: "玫瑰", color: "#ff7096" },
@@ -90,18 +89,10 @@ const specimens = [
   {
     tier: "panel",
     image: glassPanel,
-    title: "浮层与检视面板",
+    title: "浮层、抽屉与弹窗",
     spec: "blur(26px) · 底色 70%",
     label: "panel",
-    note: "popover / inspector / drawer",
-  },
-  {
-    tier: "sheet",
-    image: glassSheet,
-    title: "底部面板与弹窗",
-    spec: "blur(40px) · 底色 88%",
-    label: "sheet",
-    note: "mobile sheet / dialog / cmdk",
+    note: "popover / drawer / bottom sheet / dialog",
   },
 ] as const;
 
@@ -384,11 +375,9 @@ export function Gallery() {
             </div>
             <div className="ds-material-block">
               <div className="ds-material-head">
-                <h3>
-                  材质 <span>三档，不多不少</span>
-                </h3>
+                <h3>材质</h3>
                 <i className="ds-material-line" />
-                <span>chrome / panel / sheet</span>
+                <span>chrome / panel</span>
               </div>
               <div className="ds-specimens">
                 {specimens.map((specimen) => (

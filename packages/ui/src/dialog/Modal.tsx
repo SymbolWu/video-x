@@ -29,7 +29,9 @@ export function Modal({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="dialog-backdrop">
           <DialogPrimitive.Content
-            className={"dialog" + (className ? " " + className : "")}
+            className={
+              "dialog vx-modal-surface" + (className ? " " + className : "")
+            }
             aria-describedby={undefined}
             onCloseAutoFocus={(event) => {
               event.preventDefault();

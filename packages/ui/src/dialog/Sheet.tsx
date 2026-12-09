@@ -29,7 +29,9 @@ export function Sheet({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="vx-sheet-backdrop" />
         <DialogPrimitive.Content
-          className={"vx-sheet" + (className ? " " + className : "")}
+          className={
+            "vx-sheet vx-modal-surface" + (className ? " " + className : "")
+          }
           data-side={side}
           aria-describedby={undefined}
         >

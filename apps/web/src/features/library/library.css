@@ -35,10 +35,6 @@
 }
 
 /* Mobile filter sheet: production uses large 44px flex chips and a full-width apply button. */
-.viewer-filter-sheet {
-  max-height: 92dvh;
-  background: rgb(16 18 24 / 84%);
-}
 .viewer-filter-sheet .vx-sheet-handle {
   width: 30px;
   height: 3px;
@@ -109,7 +105,6 @@
   gap: 14px;
   padding: 14px 22px 24px;
   border-top: 1px solid var(--line);
-  background: rgb(10 12 16 / 78%);
 }
 .viewer-filter-sheet .vx-sheet-footer .vx-btn:first-child {
   min-height: 46px;

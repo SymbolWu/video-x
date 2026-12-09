@@ -54,7 +54,7 @@ function StillPreview({
     <dialog
       ref={dialog}
       aria-label="剧照预览"
-      className="still-preview"
+      className="still-preview vx-modal-surface"
       onCancel={(e) => {
         e.preventDefault();
         close();

@@ -3,7 +3,6 @@
   --glass-overlay: #14171e;
   --glass-line: rgb(255 255 255 / 9.5%);
   --glass-blur: blur(26px);
-  --admin-sheet: #14171e;
   --admin-chrome-blur: blur(40px);
   --admin-input: rgb(0 0 0 / 30%);
   --admin-field-line: var(--line-2);
@@ -23,7 +22,6 @@
   :root {
     --glass: rgb(20 23 30 / 70%);
     --glass-overlay: rgb(16 18 24 / 82%);
-    --admin-sheet: rgb(15 17 22 / 88%);
   }
 }
 body {
@@ -88,16 +86,10 @@ textarea:focus {
 input[type="checkbox"] {
   accent-color: var(--accent);
 }
-.dialog-backdrop {
-  background: rgb(4 5 8 / 62%);
-  backdrop-filter: blur(5px);
-}
 .dialog {
   padding: 18px 20px;
   border-color: var(--glass-line);
   border-radius: 18px;
-  background: var(--admin-sheet);
-  backdrop-filter: var(--admin-chrome-blur);
   box-shadow: 0 16px 40px -28px rgb(0 0 0 / 85%);
 }
 .dialog > header {

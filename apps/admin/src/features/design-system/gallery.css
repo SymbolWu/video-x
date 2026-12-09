@@ -336,12 +336,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.ds-material-head h3 span {
-  margin-left: 6px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 400;
-}
 .ds-material-head > span:last-child {
   color: var(--muted);
   font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
@@ -355,7 +349,7 @@
 }
 .ds-specimens {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .ds-specimen {
@@ -389,11 +383,6 @@
     linear-gradient(160deg, rgb(142 166 255 / 42%), rgb(12 14 20 / 55%) 55%),
     var(--specimen-image);
 }
-.ds-specimen[data-tier="sheet"] .ds-specimen-image {
-  background-image:
-    linear-gradient(160deg, rgb(243 181 122 / 34%), rgb(12 14 20 / 55%) 55%),
-    var(--specimen-image);
-}
 .ds-specimen-glass {
   position: absolute;
   inset: 20px;
@@ -413,10 +402,6 @@
 .ds-specimen-glass[data-tier="panel"] {
   background: var(--glass-panel-bg);
   backdrop-filter: var(--glass-panel-blur);
-}
-.ds-specimen-glass[data-tier="sheet"] {
-  background: var(--glass-sheet-bg);
-  backdrop-filter: var(--glass-sheet-blur);
 }
 .ds-specimen-glass b {
   color: #fff;
