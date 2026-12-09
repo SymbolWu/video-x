@@ -58,17 +58,11 @@
   font-size: 12px;
   font-weight: 600;
 }
-.cover-use,
-.cover-ratio {
-  color: var(--editor-muted);
-  font-size: 11px;
-}
 .cover-use {
   grid-column: 1 / -1;
   margin: 0;
-}
-.cover-ratio {
-  white-space: nowrap;
+  color: var(--editor-muted);
+  font-size: 11px;
 }
 .cover-actions {
   display: flex;

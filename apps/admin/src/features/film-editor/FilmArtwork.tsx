@@ -266,7 +266,7 @@ export function FilmArtwork({
                 <section className="cover-asset" key={key} aria-label={title}>
                   <header className="cover-meta">
                     <h3 className="cover-title">{title}</h3>
-                    <span className="cover-ratio">{ratio} 预览</span>
+                    <Badge>{ratio} 预览</Badge>
                     <p className="cover-use">{use}</p>
                   </header>
                   <div

@@ -310,7 +310,9 @@ function Editor({
     { label: "演员", value: d.actorIds.length + " 位" },
     { label: "资料版本", value: "r" + base.revision },
   ];
+  const kindLabel = group ? "分集容器" : m.kind === "episode" ? "单集" : null;
   const metaDetail = [
+    variant === "v2" ? kindLabel : null,
     d.releaseDate ?? base.releaseYear,
     group ? episodeCount + " 集" : editionCount + " 个版本",
   ]
@@ -332,7 +334,7 @@ function Editor({
       back={() => {
         if (canLeave()) back();
       }}
-      meta={group ? "分集容器" : m.kind === "episode" ? "单集" : "已发布影片"}
+      meta={kindLabel ?? "已发布影片"}
       published
       aside={
         <EditorAside

@@ -261,13 +261,6 @@ export function Frame({
             metaDetail={metaDetail}
           />
           <div className="v2-command-actions">
-            <Badge
-              className="editor-kind"
-              tone={published ? "success" : "neutral"}
-              dot={published}
-            >
-              {meta}
-            </Badge>
             {!status.idle && (
               <span
                 className="v2-command-status"

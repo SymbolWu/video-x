@@ -5,7 +5,7 @@
   padding-bottom: 12px;
 }
 
-/* 页头：左侧身份，右侧状态与动作排在同一行，尺寸取 Ultra 的 page-head。 */
+/* 页头：左侧影片身份，右侧保存反馈和操作。 */
 .film-editor-v2 .v2-command {
   display: flex;
   align-items: center;
@@ -56,14 +56,6 @@
 .film-editor-v2 .editor-meta-sep {
   color: var(--text-4);
   font-size: 10.5px;
-}
-
-.film-editor-v2 .editor-kind {
-  flex: none;
-  min-height: 20px;
-  padding: 1px 7px;
-  border-radius: 6px;
-  font-size: 11px;
 }
 
 .film-editor-v2 .v2-command-actions {

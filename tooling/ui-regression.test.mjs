@@ -1625,6 +1625,19 @@ test("影片资料库复用 v2 列表进入聚焦详情页", async (t) => {
   await page.getByRole("heading", { name: film.title, level: 1 }).waitFor();
   assert.ok(page.url().endsWith("#media/" + film.id));
   assert.ok(await page.getByText("观看端预览").isVisible());
+  assert.equal(
+    await page
+      .locator(".v2-command-actions")
+      .getByText("已发布影片", { exact: true })
+      .count(),
+    0,
+  );
+  assert.ok(
+    await page
+      .locator(".v2-preview-card")
+      .getByText("已发布", { exact: true })
+      .isVisible(),
+  );
   assert.ok(await page.getByRole("tab", { name: "基本资料" }).isVisible());
   assert.ok(await page.getByText("必填 2").isVisible());
   const reset = page.getByRole("button", { name: "重置" });
@@ -1688,6 +1701,14 @@ test("影片封面的说明与操作对齐，缺图时各自只有一个上传�
   const portrait = page.getByRole("region", { name: "竖版海报" });
   const landscape = page.getByRole("region", { name: "横版封面" });
   await landscape.getByText("未设置横图，暂用竖版海报").waitFor();
+  assert.equal(
+    await portrait.locator('.vx-badge[data-tone="neutral"]').innerText(),
+    "2∶3 预览",
+  );
+  assert.equal(
+    await landscape.locator('.vx-badge[data-tone="neutral"]').innerText(),
+    "16∶9 预览",
+  );
   const coverMetrics = await page
     .locator(".cover-asset")
     .evaluateAll((covers) =>
@@ -1875,6 +1896,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   }
   let current = {
     ...film,
+    kind: "episode",
     releaseDate: "2024-10-18",
     revision: 4,
     stillIds: stills,
@@ -1908,9 +1930,14 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
     });
   });
   const p = await openPage(t, "/manage/#media/" + groupId, { fixtures });
+  await p
+    .locator(".editor-identity")
+    .getByText(/分集容器/)
+    .waitFor();
   await p.getByRole("tab", { name: "分集", exact: true }).click();
   const episode = p.getByRole("link", { name: film.title });
   await episode.click();
+  await p.locator(".editor-identity").getByText(/单集/).waitFor();
   await p.getByRole("button", { name: "← 返回分集列表" }).click();
   await episode.waitFor();
   await p.waitForFunction(
