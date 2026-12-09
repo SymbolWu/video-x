@@ -1,10 +1,11 @@
 import { Suspense, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Button, ErrorNotice, Field, Input, Modal } from "@video-x/ui";
+import { Button, ErrorNotice, Field, Input } from "@video-x/ui";
 import { DirectoryTree, useStorage } from "../storage/StoragePicker";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { EditionComparison } from "./EditionComparison";
+import { FilmEditorModal } from "./EditorParts";
 
 export function ReplaceEdition({
   mediaId,
@@ -141,7 +142,7 @@ export function ReplaceEdition({
       ? name.data?.error || (name.error as Error | null)?.message
       : "";
   return (
-    <Modal title="替换播放文件" close={() => !busy && close()}>
+    <FilmEditorModal title="替换播放文件" close={() => !busy && close()}>
       {picking && inbox && volumeId ? (
         <fieldset
           className="storage-picker edition-download-picker"
@@ -271,6 +272,6 @@ export function ReplaceEdition({
           </footer>
         </form>
       )}
-    </Modal>
+    </FilmEditorModal>
   );
 }

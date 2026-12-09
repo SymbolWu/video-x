@@ -7,11 +7,11 @@ import {
   Icon,
   IconButton,
   Input,
-  Modal,
   useSortable,
 } from "@video-x/ui";
 import { uploadArtwork } from "../../shared/Artwork";
 import { StudioIcon } from "../../shared/StudioIcon";
+import { FilmEditorModal } from "./EditorParts";
 import { moveItem } from "./moveItem";
 import type { Fields } from "./FilmWorkspace";
 import "./film-artwork.css";
@@ -85,7 +85,7 @@ function PositionDialog({
   const valid =
     Number.isInteger(next) && next > 0 && next <= total && next !== current + 1;
   return (
-    <Modal title="调整剧照位置" close={close}>
+    <FilmEditorModal title="调整剧照位置" close={close}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -117,7 +117,7 @@ function PositionDialog({
           </Button>
         </div>
       </form>
-    </Modal>
+    </FilmEditorModal>
   );
 }
 
@@ -390,7 +390,7 @@ export function FilmArtwork({
         </>
       )}
       {pendingRemoval && (
-        <Modal
+        <FilmEditorModal
           className="cover-remove-dialog"
           title={"移除" + pendingRemoval.title + "？"}
           close={() => setRemoveCover(undefined)}
@@ -418,10 +418,10 @@ export function FilmArtwork({
               确认移除
             </Button>
           </div>
-        </Modal>
+        </FilmEditorModal>
       )}
       {currentImage && (
-        <Modal title={title} close={() => setPreview(undefined)}>
+        <FilmEditorModal title={title} close={() => setPreview(undefined)}>
           <div
             className="film-image-preview"
             data-portrait={currentCover?.key === "posterId" || undefined}
@@ -446,7 +446,7 @@ export function FilmArtwork({
               </Button>
             </div>
           )}
-        </Modal>
+        </FilmEditorModal>
       )}
       {position !== undefined && (
         <PositionDialog

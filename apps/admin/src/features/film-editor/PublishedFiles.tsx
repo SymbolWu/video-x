@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, ErrorNotice, Modal, SectionHeader } from "@video-x/ui";
+import { Badge, Button, ErrorNotice, SectionHeader } from "@video-x/ui";
 import { VideoFacts } from "./EditionComparison";
+import { FilmEditorModal } from "./EditorParts";
 import { StudioIcon } from "../../shared/StudioIcon";
 
 type Edition = Schemas["EditionInfo"];
@@ -185,7 +186,7 @@ export function PublishedFiles({
         <p className="editor-list-empty">尚未绑定播放文件</p>
       )}
       {restoring?.replacedEdition && (
-        <Modal
+        <FilmEditorModal
           title="恢复原播放文件"
           close={() => !activity && setRestoring(undefined)}
         >
@@ -219,7 +220,7 @@ export function PublishedFiles({
               </Button>
             </footer>
           </div>
-        </Modal>
+        </FilmEditorModal>
       )}
     </div>
   );

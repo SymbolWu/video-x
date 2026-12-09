@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Button, Modal } from "@video-x/ui";
+import { Button } from "@video-x/ui";
 import { BindForm, SourceReview, fetching } from "../intake/SourceReview";
 import {
   Frame,
@@ -16,6 +16,7 @@ import {
 } from "./FilmWorkspace";
 import { CommonFields } from "./CommonFields";
 import { EditorAside } from "./EditorAside";
+import { FilmEditorModal } from "./EditorParts";
 type Row = Schemas["ImportRow"];
 const tabs: Tab[] = [...commonTabs, "版本与文件", "来源核对"];
 export function DraftWorkspace({
@@ -264,7 +265,10 @@ export function DraftWorkspace({
         <SourceReview row={baseline} changed={adopt} locked={dirty || busy} />
       </Section>
       {review && (
-        <Modal title="核对当前草稿" close={() => !busy && askReview(false)}>
+        <FilmEditorModal
+          title="核对当前草稿"
+          close={() => !busy && askReview(false)}
+        >
           <div className="ig-review-list">
             <article>
               <div>
@@ -292,7 +296,7 @@ export function DraftWorkspace({
               确认这份资料
             </Button>
           </div>
-        </Modal>
+        </FilmEditorModal>
       )}
     </Frame>
   );

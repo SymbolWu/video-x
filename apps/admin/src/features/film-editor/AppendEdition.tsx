@@ -7,11 +7,11 @@ import {
   ErrorNotice,
   Field,
   Input,
-  Modal,
   Pager,
   RadioCard,
   SearchField,
 } from "@video-x/ui";
+import { FilmEditorModal } from "./EditorParts";
 type Media = Schemas["MediaDetail"];
 type Row = Schemas["ImportRow"];
 
@@ -84,7 +84,7 @@ export function AppendEdition({
     list.data?.items.filter((row) => !row.publishedMediaId) ?? [];
   const empty = !list.isPending && !list.isError && candidates.length === 0;
   return (
-    <Modal title="追加播放版本" close={() => !busy && close()}>
+    <FilmEditorModal title="追加播放版本" close={() => !busy && close()}>
       <div className="relation-picker">
         <SearchField
           label="查找已核对文件"
@@ -196,6 +196,6 @@ export function AppendEdition({
           </Button>
         </footer>
       </div>
-    </Modal>
+    </FilmEditorModal>
   );
 }

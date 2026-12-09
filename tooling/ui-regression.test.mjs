@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 
 const base = "http://video-x.test";
+const filmEditorDialogTint = "rgba(20, 23, 30, 0.64)";
 const film = {
   id: "11111111-1111-4111-8111-111111111111",
   title: "双版本测试片",
@@ -61,15 +62,15 @@ const browserOptions = process.env.VX_TEST_CHROME
     ? {}
     : { channel: "chrome" };
 
-async function assertPanelMaterial(dialog) {
+async function assertPanelMaterial(
+  dialog,
+  background = "rgba(20, 23, 30, 0.7)",
+) {
   const material = await dialog.evaluate((element) => {
     const style = getComputedStyle(element);
     return [style.backgroundColor, style.backdropFilter];
   });
-  assert.deepEqual(material, [
-    "rgba(20, 23, 30, 0.7)",
-    "blur(26px) saturate(1.3)",
-  ]);
+  assert.deepEqual(material, [background, "blur(26px) saturate(1.3)"]);
 }
 
 before(async () => {
@@ -1108,6 +1109,7 @@ test("片库只允许把可发布的已核对文件追加到当前影片", async
   await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
   await p.getByRole("button", { name: "追加版本" }).click();
   const picker = p.getByRole("dialog", { name: "追加播放版本" });
+  await assertPanelMaterial(picker, filmEditorDialogTint);
   const publish = picker.getByRole("button", { name: "确认追加并发布" });
   assert.ok(
     await picker.getByRole("radio", { name: /缺少整理目标/ }).isDisabled(),
@@ -1758,6 +1760,7 @@ test("影片封面操作靠右，确认后才移除，缺图时只显示上传�
 
   await portrait.getByRole("button", { name: "预览竖版海报" }).click();
   const preview = page.getByRole("dialog", { name: "竖版海报" });
+  await assertPanelMaterial(preview, filmEditorDialogTint);
   await preview.getByRole("img", { name: "竖版海报" }).waitFor();
   await page.keyboard.press("Escape");
   await preview.waitFor({ state: "hidden" });
@@ -1771,6 +1774,7 @@ test("影片封面操作靠右，确认后才移除，缺图时只显示上传�
   assert.equal(await remove.getAttribute("data-variant"), "danger");
   await remove.click();
   const confirmation = page.getByRole("dialog", { name: "移除竖版海报？" });
+  await assertPanelMaterial(confirmation, filmEditorDialogTint);
   const cancel = confirmation.getByRole("button", { name: "取消" });
   await cancel.and(page.locator(":focus")).waitFor();
   await page.keyboard.press("Enter");
@@ -1929,6 +1933,8 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
 test("影片剧照可直接重排，演员选择跨页保留，分集和录入可返回原分区", async (t) => {
   const groupId = "22222222-2222-4222-8222-222222222222";
   const fixtures = new Map(responses);
+  const category = { id: "drama", name: "剧情" };
+  fixtures.set("/api/categories", [category]);
   const stills = ["photo-1", "photo-2", "photo-3"];
   for (const id of stills) {
     fixtures.set("/api/art/" + id, (route) =>
@@ -1941,6 +1947,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   let current = {
     ...film,
     kind: "episode",
+    categoryId: category.id,
     releaseDate: "2024-10-18",
     revision: 4,
     stillIds: stills,
@@ -1959,9 +1966,14 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
     episodes: [{ ...film, title: film.title, episodeNumber: 1 }],
   });
   fixtures.set("/api/people", (route) => {
-    const page = Number(
-      new URL(route.request().url()).searchParams.get("page") || 1,
-    );
+    const params = new URL(route.request().url()).searchParams;
+    const page = Number(params.get("page") || 1);
+    if (params.get("categoryId") === category.id) {
+      assert.equal(page, 1);
+      return route.fulfill({
+        json: pageOf([{ id: "person-3", fullName: "周三" }]),
+      });
+    }
     return route.fulfill({
       json: {
         items: [
@@ -2015,6 +2027,10 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   await sort.click();
   await stillBody.getByRole("button", { name: "完成整理" }).waitFor();
   await p.getByRole("button", { name: "调整第 3 张剧照的位置" }).click();
+  await assertPanelMaterial(
+    p.getByRole("dialog", { name: "调整剧照位置" }),
+    filmEditorDialogTint,
+  );
   await p.getByRole("spinbutton", { name: /移动到第几位/ }).fill("1");
   await p.getByRole("button", { name: "移动", exact: true }).click();
   assert.match(
@@ -2028,11 +2044,26 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   const add = p.getByRole("button", { name: "添加演员" });
   await add.click();
   const picker = p.getByRole("dialog", { name: "添加演员" });
+  await assertPanelMaterial(picker, filmEditorDialogTint);
+  const actorCategories = picker.getByRole("group", { name: "演员分类" });
+  const allActors = actorCategories.getByRole("button", { name: "全部分类" });
+  assert.equal(await allActors.getAttribute("aria-pressed"), "true");
   await picker.getByRole("checkbox", { name: /徐一/ }).check();
   await picker.getByRole("button", { name: "下一页" }).click();
   await picker.getByRole("checkbox", { name: /陈二/ }).check();
   assert.ok(
     await picker.getByRole("button", { name: "取消选择 徐一" }).isVisible(),
+  );
+  const dramaActors = actorCategories.getByRole("button", { name: "剧情" });
+  await dramaActors.press("Space");
+  assert.equal(await dramaActors.getAttribute("aria-pressed"), "true");
+  await picker.getByRole("checkbox", { name: /周三/ }).waitFor();
+  await picker.getByText("已选 2 项", { exact: true }).waitFor();
+  assert.equal(
+    await picker
+      .locator(".picker-footer")
+      .evaluate((footer) => getComputedStyle(footer).backgroundColor),
+    "rgba(0, 0, 0, 0)",
   );
   await picker.getByRole("button", { name: "添加所选" }).click();
   await p.waitForFunction(
@@ -2041,10 +2072,24 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   const credits = p.getByRole("region", { name: "演职员", exact: true });
   assert.equal(await credits.getByText("拖动排序", { exact: true }).count(), 0);
   await credits.getByRole("button", { name: "调整陈二顺序" }).press("ArrowUp");
+  await credits.getByRole("button", { name: "添加导演" }).click();
+  const directors = p.getByRole("dialog", { name: "添加导演" });
+  await assertPanelMaterial(directors, filmEditorDialogTint);
+  const directorCategories = directors.getByRole("group", { name: "导演分类" });
+  assert.equal(
+    await directorCategories
+      .getByRole("button", { name: "全部分类" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await directorCategories.getByRole("button", { name: "剧情" }).click();
+  await directors.getByRole("checkbox", { name: /周三/ }).check();
+  await directors.getByRole("button", { name: "添加所选" }).click();
   const save = p.getByRole("button", { name: "保存资料", exact: true });
   await save.click();
   await p.getByText("已保存", { exact: true }).waitFor();
   assert.deepEqual(current.actorIds, ["actor-2", "actor-1"]);
+  assert.deepEqual(current.directorIds, ["person-3"]);
   assert.deepEqual(current.stillIds, ["photo-3", "photo-1", "photo-2"]);
   await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
   await p.getByRole("button", { name: "追加版本" }).click();
@@ -2145,6 +2190,7 @@ test("影片系列和标签带入未保存主分类，分组筛选时保留所�
   });
   await seriesTrigger.click();
   const series = p.getByRole("dialog", { name: "添加系列" });
+  await assertPanelMaterial(series, filmEditorDialogTint);
   const seriesCategory = series.getByRole("group", { name: "系列分类" });
   assert.equal(
     await seriesCategory
@@ -2164,6 +2210,7 @@ test("影片系列和标签带入未保存主分类，分组筛选时保留所�
 
   await p.getByRole("button", { name: "添加标签", exact: true }).click();
   const tags = p.getByRole("dialog", { name: "添加标签" });
+  await assertPanelMaterial(tags, filmEditorDialogTint);
   const tagCategory = tags.getByRole("group", { name: "标签分类" });
   const theme = tags.getByRole("region", { name: "主题", exact: true });
   const place = tags.getByRole("region", { name: "地点", exact: true });
@@ -2225,6 +2272,7 @@ test("替换直接从下载盘选文件，入库位置固定且文件名出错�
     availability: "present",
     revision: 4,
     partCount: 1,
+    replacedEdition: { name: "历史版本", filename: "历史版本.mp4" },
   };
   fixtures.set("/api/media/" + film.id, { ...film, editions: [old] });
   const volumeId = "test-disk-a";
@@ -2297,8 +2345,13 @@ test("替换直接从下载盘选文件，入库位置固定且文件名出错�
   });
   await page.getByRole("tab", { name: "版本与文件", exact: true }).click();
   await page.getByRole("button", { name: "原版文件详情" }).click();
+  await page.getByRole("button", { name: "恢复原文件" }).click();
+  const restore = page.getByRole("dialog", { name: "恢复原播放文件" });
+  await assertPanelMaterial(restore, filmEditorDialogTint);
+  await restore.getByRole("button", { name: "取消", exact: true }).click();
   await page.getByRole("button", { name: "替换文件", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "替换播放文件" });
+  await assertPanelMaterial(dialog, filmEditorDialogTint);
   await dialog.getByRole("button", { name: "选择文件", exact: true }).click();
   await dialog.getByText("random(2).mp4", { exact: true }).click();
   await dialog.getByRole("button", { name: "选用文件" }).click();

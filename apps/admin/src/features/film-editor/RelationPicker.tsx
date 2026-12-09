@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Modal, Select, ErrorNotice, Pager } from "@video-x/ui";
+import { ErrorNotice, Pager } from "@video-x/ui";
 import { useDictionary } from "../dictionaries/useDictionary";
 import { StudioIcon } from "../../shared/StudioIcon";
+import { FilmEditorModal } from "./EditorParts";
 import {
   pagedChoices,
   relationLabels,
@@ -85,7 +86,7 @@ export function RelationPicker({
   add: (items: RelationItem[]) => void;
 }) {
   const tags = kind === "tags";
-  const scoped = tags || kind === "series";
+  const initialCategory = tags || kind === "series" ? categoryId : "";
   const label = relationLabels[kind];
   const categoryOptions = [
     { value: "", label: "全部分类" },
@@ -93,7 +94,7 @@ export function RelationPicker({
   ];
   const [q, setQ] = useState("");
   const [term, search] = useState("");
-  const [category, setCategory] = useState(scoped ? categoryId : "");
+  const [category, setCategory] = useState(initialCategory);
   const [page, setPage] = useState(1);
   const [selected, pick] = useState<Map<string, RelationItem>>(new Map());
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -164,33 +165,23 @@ export function RelationPicker({
   }
 
   return (
-    <Modal title={"添加" + label} close={dismiss}>
+    <FilmEditorModal title={"添加" + label} close={dismiss}>
       <div className="relation-picker catalog-relation-picker" data-kind={kind}>
         <div className="picker-toolbar">
-          <div className="picker-search">
-            <div className="picker-search-field">
-              <StudioIcon name="search" />
-              <input
-                ref={searchRef}
-                type="search"
-                autoFocus
-                aria-label={"搜索" + label}
-                placeholder={"搜索" + label + "名称"}
-                value={q}
-                maxLength={200}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </div>
-            {!scoped && kind !== "studios" && (
-              <Select
-                label={label + "分类"}
-                value={category}
-                onValueChange={chooseCategory}
-                options={categoryOptions}
-              />
-            )}
+          <div className="picker-search-field">
+            <StudioIcon name="search" />
+            <input
+              ref={searchRef}
+              type="search"
+              autoFocus
+              aria-label={"搜索" + label}
+              placeholder={"搜索" + label + "名称"}
+              value={q}
+              maxLength={200}
+              onChange={(e) => setQ(e.target.value)}
+            />
           </div>
-          {scoped && (
+          {kind !== "studios" && (
             <div className="picker-category-row">
               <span aria-hidden="true">分类</span>
               <div
@@ -315,6 +306,6 @@ export function RelationPicker({
           </div>
         </footer>
       </div>
-    </Modal>
+    </FilmEditorModal>
   );
 }

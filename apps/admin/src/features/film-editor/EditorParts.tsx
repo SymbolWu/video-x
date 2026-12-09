@@ -1,6 +1,18 @@
-import type { ReactNode } from "react";
-import { Card, SectionHeader, type IconName } from "@video-x/ui";
+import type { ComponentProps, ReactNode } from "react";
+import { Card, Modal, SectionHeader, type IconName } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
+
+export function FilmEditorModal({
+  className,
+  ...props
+}: ComponentProps<typeof Modal>) {
+  return (
+    <Modal
+      {...props}
+      className={["film-editor-dialog", className].filter(Boolean).join(" ")}
+    />
+  );
+}
 
 /**
  * 影片编辑页共用的小块结构：标题身份区、分区卡片和右栏卡片。
