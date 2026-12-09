@@ -102,7 +102,7 @@ async function checkCapacity(
     const key = p.target_mount + "/" + folder;
     if (dirs.has(key) || !t.limit) continue;
     dirs.add(key);
-    const mount = filesystem.root(p.target_mount, "write");
+    const mount = filesystem.root(p.target_mount, "read");
     const disk = (await maybeStat(path.join(mount, folder)))
       ? (await listDirectory(mount, folder))
           .filter((e) => !e.folder)

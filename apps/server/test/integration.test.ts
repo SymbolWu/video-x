@@ -1737,6 +1737,31 @@ test("host media jobs publish a verified copy between mapped volumes and preserv
   assert.throws(() =>
     configureHostMediaJobs({ ...options, environment: "test" }, roots),
   );
+  const isolated = configureHostMediaJobs(
+    {
+      ...options,
+      environment: "test",
+      storageLayout: {
+        readRoots: [target],
+        fixedInbox: { root: target, dir: "DevDownload" },
+        pickerOnly: true,
+        targets: [
+          { key: "dev", label: "样片整理", root: target, dir: "DevTarget" },
+        ],
+      },
+    },
+    roots,
+  );
+  assert.equal(
+    isolated.filesystem.root(target, "write", "DevTarget/sample.mp4"),
+    targetMount,
+  );
+  for (const relative of [
+    "DevDownload/sample.mp4",
+    "DevTarget-other/sample.mp4",
+    "DevTarget/../sample.mp4",
+  ])
+    assert.throws(() => isolated.filesystem.root(target, "write", relative));
   const jobs = configureHostMediaJobs(
     { ...options, environment: "production" },
     roots,

@@ -11,6 +11,7 @@ await build({
     "seed",
     "openapi",
     "playback-reader",
+    "media-db-relay",
   ].map((x) => "apps/server/src/entrypoints/" + x + ".ts"),
   outdir: "apps/server/dist/entrypoints",
   bundle: true,

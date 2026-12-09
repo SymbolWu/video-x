@@ -24,6 +24,7 @@ export function layout(
   targets: Target[];
   readRoots: string[];
   pickerOnly: boolean;
+  fixedInbox?: { root: string; dir: string };
 } | null {
   if (!raw) return null;
   const cfg = JSON.parse(raw);
@@ -46,13 +47,27 @@ export function layout(
     )
   )
     throw problem("整理目录配置无效。");
+  const readRoots: string[] = (cfg.readRoots ?? []).filter(
+    (s: unknown) => typeof s === "string" && path.isAbsolute(s),
+  );
+  const fixedInbox = cfg.fixedInbox as
+    | { root: string; dir: string }
+    | undefined;
+  if (
+    fixedInbox !== undefined &&
+    (!readRoots.includes(fixedInbox?.root) ||
+      typeof fixedInbox.dir !== "string")
+  )
+    throw problem("指定的下载目录未登记在存储配置中。");
   return {
     inbox: cfg.inbox ? relative(cfg.inbox) : null,
     targets,
-    readRoots: (cfg.readRoots ?? []).filter(
-      (s: unknown) => typeof s === "string" && path.isAbsolute(s),
-    ),
+    readRoots,
     pickerOnly: cfg.pickerOnly === true,
+    fixedInbox: fixedInbox && {
+      root: fixedInbox.root,
+      dir: relative(fixedInbox.dir),
+    },
   };
 }
 export function allowedRoot(primary: string, candidate: string) {
@@ -69,11 +84,14 @@ export function targetFor(root: string, key: string) {
 }
 export function checkTarget(root: string, t: Target, sub: string) {
   const dest = path.join(t.dir, relative(sub, true));
-  const inbox = layout(root)!.inbox;
+  const cfg = layout(root)!;
+  const inbox = cfg.fixedInbox?.dir ?? cfg.inbox;
   if (
     inbox &&
-    t.root === root &&
-    (dest === inbox || dest.startsWith(inbox + "/"))
+    t.root === (cfg.fixedInbox?.root ?? root) &&
+    (dest === inbox ||
+      dest.startsWith(inbox + "/") ||
+      (!!cfg.fixedInbox && (!dest || inbox.startsWith(dest + "/"))))
   )
     throw problem("下载箱不能作为整理目标。");
   return dest === "." ? "" : dest;
@@ -89,7 +107,11 @@ type DownloadRoot = {
 };
 
 async function downloadRoots(db: Reader, root: string, cfg = layout(root)) {
-  const paths = cfg?.readRoots.length ? cfg.readRoots : [root];
+  const paths = cfg?.fixedInbox
+    ? [cfg.fixedInbox.root]
+    : cfg?.readRoots.length
+      ? cfg.readRoots
+      : [root];
   const rows = await db.query<DownloadRoot>(sql`
     SELECT id,name,status,mount_path,download_directory,expected_marker
     FROM video_x.storage_roots
@@ -103,11 +125,13 @@ export async function activeInbox(db: Reader, root: string) {
   const cfg = layout(root);
   if (!cfg) return null;
   const volumes = await downloadRoots(db, root, cfg);
-  const saved = volumes.find((v) => v.download_directory);
+  const saved = cfg.fixedInbox
+    ? volumes[0]
+    : volumes.find((v) => v.download_directory);
   if (saved)
     return {
       mount: saved.mount_path,
-      dir: saved.download_directory!,
+      dir: cfg.fixedInbox?.dir ?? saved.download_directory!,
       volume: saved.name,
       id: saved.id,
     };
@@ -142,6 +166,11 @@ export async function selectInbox(
     if ((!chosen && cfg.readRoots.length) || (volumeId && !chosen))
       throw problem("请从已登记的媒体盘中选择下载目录。");
     const mount = chosen?.mount_path ?? root;
+    if (
+      cfg.fixedInbox &&
+      (mount !== cfg.fixedInbox.root || dir !== cfg.fixedInbox.dir)
+    )
+      throw problem("此环境使用指定的下载目录。");
     const marker = await reader.read("marker", mount);
     if (chosen && chosen.expected_marker !== marker)
       throw problem("已挂载磁盘与登记卷标识不符。");
@@ -246,17 +275,24 @@ export async function browse(
   );
   if (registered && registered.expected_marker !== marker)
     throw problem("已挂载磁盘与登记卷标识不符。");
-  if (q.area === "volume")
+  if (q.area === "volume") {
+    const fixed = cfg.fixedInbox?.dir;
+    if (fixed && sub && sub !== fixed && !sub.startsWith(fixed + "/"))
+      throw problem("此环境使用指定的下载目录。");
+    const entries = (await reader.read("entries", mount, sub, marker)).filter(
+      (e) =>
+        e.folder &&
+        (!fixed || !!sub || e.name === fixed || fixed.startsWith(e.name + "/")),
+    );
     return {
       volume: selected?.name ?? path.basename(mount),
       inbox,
       targets,
-      entries: (await reader.read("entries", mount, sub, marker)).filter(
-        (e) => e.folder,
-      ),
+      entries,
       used: 0,
       limit: 0,
     };
+  }
   const folder = t ? checkTarget(root, t, sub) : path.join(inbox!, sub);
   if (t && q.summaryOnly) {
     const counts = await reader.read("summary", mount, folder, marker);

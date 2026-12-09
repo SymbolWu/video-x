@@ -96,7 +96,9 @@ macOS 只读程序独立于 API 镜像更新。涉及读取协议的发布先更
 
 现有播放读取入口支持可选的 `mediaJobs` 配置。启用后，同一 macOS 进程处理原有只读请求并消费该环境的 `media.scan` 和 `media.move`。盘别名、数据库中的相对路径、整理任务与恢复记录沿用现有格式。状态页优先通过宿主服务取外置盘容量，采集快照用于兼容和回退。容器 Worker 设置 `VIDEO_X_MEDIA_JOB_OWNER=host` 后只处理资料等非媒体任务。省略 `mediaJobs` 和 `VIDEO_X_MEDIA_JOB_OWNER` 时沿用当前任务分工。
 
-在相应环境的宿主配置中，`mediaJobs` 包含环境 `environment`、本机回环地址或 Unix socket 的 `databaseUrl`、逻辑工作区 `primaryRoot`、实际内置盘路径 `workspace`、允许写入的别名 `writableRoots` 和与 API 一致的 `storageLayout`。外置盘别名对应现有的 `roots`。测试环境只能写自己的工作区别名，生产只开放已登记的目标盘和目录。宿主配置与数据库连接凭据按现有私有配置权限保管。
+在相应环境的宿主配置中，`mediaJobs` 包含环境 `environment`、本机回环地址或 Unix socket 的 `databaseUrl`、逻辑工作区 `primaryRoot`、实际内置盘路径 `workspace`、允许写入的别名 `writableRoots` 和与 API 一致的 `storageLayout`。外置盘别名对应现有的 `roots`。测试可启用外置样片区，下载来源固定为 `WD_12T_DISK/DevDownload`，写入范围限于同一盘的 `DevTarget`，保留下载源。生产只开放已登记的目标盘和目录。宿主配置与数据库连接凭据按现有私有配置权限保管。
+
+使用独立的容器转发进程连接环境各自的 PostgreSQL 时，只向 Mac 回环地址发布端口。测试使用 15432，生产使用 15433，两者均转发到各自 Compose 网络的 `db:5432`。保留 PostgreSQL 认证和环境独立的数据库卷。转发进程使用同一后端镜像的 `dist/entrypoints/media-db-relay.js`。
 
 切换任务执行者属于单独的变更。先在独立样片和测试数据库核对同盘与跨盘整理、源文件保留、同名冲突、掉盘与重试，再核对目标环境的数据库连接归属。切换时暂停提交新媒体任务，确认扫描、整理、替换及源清理队列已排空，停掉原媒体消费者后再启用新的消费者。测试和生产分别验证。只更新读取程序的发布不切换任务执行者。
 

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { layout } from "./layout.js";
 import type { MediaFilesystem } from "./media-reader.js";
-import { problem } from "./storage-paths.js";
+import { problem, relative } from "./storage-paths.js";
 
 function absolutePath(value: unknown): value is string {
   return (
@@ -65,8 +65,7 @@ export function configureHostMediaJobs(
     writableRoots.some(
       (alias) =>
         typeof alias !== "string" ||
-        (alias !== primaryRoot &&
-          (environment === "test" || !Object.hasOwn(readerRoots, alias))),
+        (alias !== primaryRoot && !Object.hasOwn(readerRoots, alias)),
     ) ||
     typeof storageLayout !== "object" ||
     storageLayout === null
@@ -76,16 +75,6 @@ export function configureHostMediaJobs(
   const roots = new Map(Object.entries(readerRoots));
   roots.set(primaryRoot, workspace);
   const writable = new Set<string>(writableRoots);
-  const filesystem: MediaFilesystem = {
-    ffprobe,
-    root(alias, mode) {
-      const mount = roots.get(alias);
-      if (!mount || (mode === "write" && !writable.has(alias)))
-        throw problem("此环境未登记该媒体盘，或没有对应的写入权限。");
-      return mount;
-    },
-  };
-
   const layoutJson = JSON.stringify(storageLayout);
   const config = layout(primaryRoot, layoutJson);
   if (
@@ -96,5 +85,40 @@ export function configureHostMediaJobs(
     throw Error(
       "Host media jobs require all configured roots and writable targets",
     );
+
+  const isolatedDisk =
+    environment === "test" &&
+    [...writable].some((alias) => alias !== primaryRoot);
+  if (
+    isolatedDisk &&
+    (!config.pickerOnly ||
+      writable.size !== 1 ||
+      config.readRoots.length !== 1 ||
+      config.fixedInbox?.root !== config.readRoots[0] ||
+      config.fixedInbox?.dir !== "DevDownload" ||
+      config.targets.some(
+        (target) =>
+          target.root !== config.fixedInbox?.root || target.dir !== "DevTarget",
+      ))
+  )
+    throw Error(
+      "External test media jobs require a single DevDownload and DevTarget sandbox",
+    );
+  const filesystem: MediaFilesystem = {
+    ffprobe,
+    root(alias, mode, file) {
+      const mount = roots.get(alias);
+      if (!mount || (mode === "write" && !writable.has(alias)))
+        throw problem("此环境未登记该媒体盘，或没有对应的写入权限。");
+      if (
+        mode === "write" &&
+        isolatedDisk &&
+        (!file || !relative(file).startsWith("DevTarget/"))
+      )
+        throw problem("测试环境只允许写入 DevTarget 目录。");
+      return mount;
+    },
+  };
+
   return { databaseUrl, primaryRoot, filesystem, layoutJson };
 }

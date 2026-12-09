@@ -87,7 +87,7 @@ async function targetDirectory(
   const sub = path.relative(t.dir || ".", parent || ".");
   if (t.root !== p.target_mount || checkTarget(primary, t, sub) !== parent)
     throw problem("目标配置或卷标识已变更。");
-  const mount = filesystem.root(t.root, "write");
+  const mount = filesystem.root(t.root, "write", p.target_path);
   if ((await rootMarker(mount)) !== p.target_marker)
     throw problem("目标配置或卷标识已变更。");
   if (p.create_dir && !(await maybeStat(path.join(mount, parent)))) {
@@ -304,7 +304,9 @@ export async function cleanSource(
   if (p.cleaned) return;
   const { mount, dir } = await targetDirectory(primary, p, filesystem);
   const sourceMount =
-    p.source_mount === primary ? filesystem.root(primary, "write") : null;
+    p.source_mount === primary
+      ? filesystem.root(primary, "write", p.source_path)
+      : null;
   if (
     !p.verified ||
     (sourceMount && (await rootMarker(sourceMount)) !== p.source_marker)
