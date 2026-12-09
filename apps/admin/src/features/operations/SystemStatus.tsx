@@ -6,6 +6,7 @@ import { StudioIcon } from "../../shared/StudioIcon";
 import "./system-status.css";
 import { StoragePicker, useStorage } from "../storage/StoragePicker";
 import { formatBytes as bytes } from "../../shared/formatBytes";
+import { JavdbConnection } from "./JavdbConnection";
 type Tone = "ok" | "warn" | "info";
 function Line({
   title,
@@ -270,6 +271,7 @@ export function SystemStatus() {
               tag={s.sources.length ? "已注册" : "未配置"}
               tone={s.sources.length ? "info" : "warn"}
             />
+            {s.sources.includes("JavDB") && <JavdbConnection />}
           </Card>
           <Card name="发布与运行" icon="activity">
             <Line

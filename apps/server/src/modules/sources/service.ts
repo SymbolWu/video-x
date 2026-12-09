@@ -80,7 +80,7 @@ export async function runLookup(
   try {
     const provider = registry.get(task.provider);
     if (!provider) throw Error("来源插件暂不可用。");
-    const result = await provider.lookup(task.query);
+    const result = await provider.lookup(task.query, db);
     if ("choices" in result) {
       choices = result.choices;
       state = "choices";

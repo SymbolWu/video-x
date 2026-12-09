@@ -1,5 +1,5 @@
 import { load } from "cheerio/slim";
-import type { MetadataProvider, Choice, LookupResult } from "./providers.js";
+import type { Choice, LookupResult } from "./providers.js";
 
 const canonical = (s: string) =>
   s
@@ -13,6 +13,22 @@ const names = (values: string[], max = 300) =>
     100,
   );
 const detailPath = /^\/v\/[a-z\d]+\/?$/i;
+const loginPath = /^\/login\/?$/;
+
+export const javdbSessionMessages = {
+  authenticated: "JavDB 已确认当前 Cookie 对应登录会话。",
+  login_required: "JavDB 登录已失效，请在系统状态更新 Cookie。",
+  blocked: "JavDB 拒绝请求或要求网站验证，请检查来源连接。",
+  rate_limited: "JavDB 请求过于频繁，请稍后重试。",
+  unavailable: "无法连接 JavDB，请检查后台网络后再试。",
+  unrecognized: "JavDB 返回的页面无法确认登录状态，请稍后再试。",
+} as const;
+export type JavdbCheckState = keyof typeof javdbSessionMessages;
+export class JavdbAccessError extends Error {
+  constructor(readonly state: Exclude<JavdbCheckState, "authenticated">) {
+    super(javdbSessionMessages[state]);
+  }
+}
 
 function checkPage(html: string) {
   if (
@@ -20,7 +36,31 @@ function checkPage(html: string) {
       html,
     )
   )
-    throw Error("JavDB 要求网站验证，未取得资料。");
+    throw new JavdbAccessError("blocked");
+}
+function hasPageAction(
+  $: ReturnType<typeof load>,
+  base: URL,
+  selector: string,
+  attribute: "href" | "action",
+  path: RegExp,
+) {
+  return $(selector)
+    .toArray()
+    .some((element) => {
+      const target = $(element).attr(attribute);
+      const url = target && URL.parse(target, base);
+      return url && url.origin === base.origin && path.test(url.pathname);
+    });
+}
+function hasLoginForm($: ReturnType<typeof load>, base: URL) {
+  return hasPageAction(
+    $,
+    base,
+    "form:has(input[type=password])",
+    "action",
+    loginPath,
+  );
 }
 export function parseSearch(html: string, base: URL): Choice[] {
   checkPage(html);
@@ -28,8 +68,10 @@ export function parseSearch(html: string, base: URL): Choice[] {
   if (
     !$(".movie-list").length &&
     !$(".empty-message,.no-result,.no-results").length
-  )
+  ) {
+    if (hasLoginForm($, base)) throw new JavdbAccessError("login_required");
     throw Error("JavDB 搜索结构无法识别，可能需要登录或页面已变更。");
+  }
   const found = new Map<string, Choice>();
   $(".movie-list a[href]").each((_, el) => {
     const a = $(el),
@@ -52,8 +94,10 @@ export function parseDetail(html: string, url: URL) {
   checkPage(html);
   const $ = load(html);
   const rows = $(".movie-panel-info .panel-block");
-  if (!rows.length)
+  if (!rows.length) {
+    if (hasLoginForm($, url)) throw new JavdbAccessError("login_required");
     throw Error("JavDB 未返回详情资料面板，请检查页面或登录状态。");
+  }
   const values = new Map<string, string>(),
     links = new Map<string, string[]>();
   const references: NonNullable<
@@ -173,12 +217,13 @@ async function readURL(
   headers: Record<string, string>,
   limit: number,
   redirects = 0,
-): Promise<Buffer> {
+  signal = AbortSignal.timeout(18000),
+): Promise<{ body: Buffer; url: URL }> {
   if (!allow(url) || redirects > 3) throw Error("资料源返回了未配置的地址。");
   const r = await fetch(url, {
     headers,
     redirect: "manual",
-    signal: AbortSignal.timeout(18000),
+    signal,
   });
   if (r.status >= 300 && r.status < 400 && r.headers.has("location")) {
     await r.body?.cancel();
@@ -188,10 +233,14 @@ async function readURL(
       headers,
       limit,
       redirects + 1,
+      signal,
     );
   }
   if (!r.ok || !r.body) {
     await r.body?.cancel();
+    if (r.status === 401) throw new JavdbAccessError("login_required");
+    if (r.status === 403) throw new JavdbAccessError("blocked");
+    if (r.status === 429) throw new JavdbAccessError("rate_limited");
     throw Error("JavDB 请求失败（HTTP " + r.status + "）。");
   }
   const reader = r.body.getReader(),
@@ -207,12 +256,12 @@ async function readURL(
     }
     chunks.push(value);
   }
-  return Buffer.concat(chunks);
+  return { body: Buffer.concat(chunks), url };
 }
 
 export function javdbProvider(
   base = new URL(process.env.VIDEO_X_JAVDB_BASE_URL || "https://javdb.com"),
-): MetadataProvider {
+) {
   const allowed = (url: URL) =>
     url.protocol === "https:" &&
     url.origin === base.origin &&
@@ -230,21 +279,40 @@ export function javdbProvider(
         .map((h) => h.trim())
         .filter(Boolean)
         .includes(url.hostname));
-  const page = async (url: URL) => {
+  const page = async (url: URL, cookie: string | undefined) => {
     const headers: Record<string, string> = {
       accept: "text/html",
       "accept-language": "zh-TW,zh;q=0.8",
     };
-    if (process.env.VIDEO_X_JAVDB_COOKIE)
-      headers.cookie = process.env.VIDEO_X_JAVDB_COOKIE;
-    return (await readURL(url, allowed, headers, 3 * 1024 * 1024)).toString(
-      "utf8",
-    );
+    if (cookie) headers.cookie = cookie;
+    const result = await readURL(url, allowed, headers, 3 * 1024 * 1024);
+    const html = result.body.toString("utf8");
+    checkPage(html);
+    if (loginPath.test(result.url.pathname))
+      throw new JavdbAccessError("login_required");
+    return html;
   };
   return {
     code: "javdb",
     name: "JavDB",
-    async lookup(query): Promise<LookupResult> {
+    origin: base.origin,
+    loginUrl: new URL("/login", base.origin).href,
+    async checkSession(cookie: string): Promise<JavdbCheckState> {
+      try {
+        const $ = load(await page(new URL("/", base), cookie));
+        if (hasPageAction($, base, "a[href]", "href", /^\/logout\/?$/))
+          return "authenticated";
+        if (
+          hasLoginForm($, base) ||
+          hasPageAction($, base, "a[href]", "href", loginPath)
+        )
+          return "login_required";
+        return "unrecognized";
+      } catch (error) {
+        return error instanceof JavdbAccessError ? error.state : "unavailable";
+      }
+    },
+    async lookup(query: string, cookie?: string): Promise<LookupResult> {
       const input = query.trim();
       let url: URL, selected: Choice | undefined;
       if (/^https?:/i.test(input)) {
@@ -257,7 +325,7 @@ export function javdbProvider(
         url = new URL("/search", base);
         url.searchParams.set("q", input);
         url.searchParams.set("f", "all");
-        const choices = parseSearch(await page(url), base);
+        const choices = parseSearch(await page(url, cookie), base);
         const exact = choices.filter(
           (o) => canonical(o.identifier) === canonical(input),
         );
@@ -268,7 +336,7 @@ export function javdbProvider(
         selected = exact[0];
         url = new URL(selected!.url);
       }
-      const { candidate, coverUrl } = parseDetail(await page(url), url);
+      const { candidate, coverUrl } = parseDetail(await page(url, cookie), url);
       if (
         selected &&
         canonical(selected.identifier) !== canonical(candidate.identifier)
@@ -278,12 +346,14 @@ export function javdbProvider(
       try {
         return {
           candidate,
-          cover: await readURL(
-            new URL(coverUrl),
-            imageAllowed,
-            { accept: "image/jpeg,image/png" },
-            6 * 1024 * 1024,
-          ),
+          cover: (
+            await readURL(
+              new URL(coverUrl),
+              imageAllowed,
+              { accept: "image/jpeg,image/png" },
+              6 * 1024 * 1024,
+            )
+          ).body,
         };
       } catch {
         return { candidate, warning: "封面读取失败，其余返回字段可核对。" };

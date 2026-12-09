@@ -12,6 +12,9 @@ x-runtime: &runtime
     VIDEO_X_STORAGE_LAYOUT: ${VIDEO_X_STORAGE_LAYOUT:-}
     VIDEO_X_ART_ROOT: /var/lib/video-x/art
     VIDEO_X_MEDIA_ROOT: /media/library
+    VIDEO_X_JAVDB_BASE_URL: ${VIDEO_X_JAVDB_BASE_URL:-https://javdb.com}
+    VIDEO_X_JAVDB_COOKIE: ${VIDEO_X_JAVDB_COOKIE:-}
+    VIDEO_X_SOURCE_SECRET_KEY: ${VIDEO_X_SOURCE_SECRET_KEY:-}
     HOST: 0.0.0.0
     PORT: 5120
     DATABASE_URL: postgresql://video_x:${VIDEO_X_DB_PASSWORD:?Set VIDEO_X_DB_PASSWORD in .env.compose}@db:5432/video_x
@@ -62,8 +65,6 @@ services:
     <<: *runtime
     environment:
       <<: *environment
-      VIDEO_X_JAVDB_BASE_URL: ${VIDEO_X_JAVDB_BASE_URL:-https://javdb.com}
-      VIDEO_X_JAVDB_COOKIE: ${VIDEO_X_JAVDB_COOKIE:-}
       VIDEO_X_JAVDB_IMAGE_HOSTS: ${VIDEO_X_JAVDB_IMAGE_HOSTS:-}
     command: [node, dist/entrypoints/worker.js]
     depends_on:

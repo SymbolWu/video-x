@@ -54,6 +54,12 @@ curl -fsS http://127.0.0.1:8380/api/health/ready
 - `com.video-x.storage-status` 独立采集两块盘的容量。脚本在 `$state/macos-storage-snapshot.mjs`，盘 UUID 登记在 `$state/storage-status/volume-identities.json`，`storage.json` 是可重新生成的输出。此采集器的启动项与登记文件随宿主机配置单独保管。
 - 系统状态会列出当前环境通过 macOS 媒体服务登记的影片盘。「可读取」表示 API 能读到正确的磁盘标识。测试中的 WD 8T 盘仅供已登记影片播放读取。
 
+## JavDB 登录凭据
+
+为各环境的 API 和 Worker 配置同一个 `VIDEO_X_SOURCE_SECRET_KEY`，测试与生产分别用 `openssl rand -hex 32` 生成独立值。密钥放在各自的部署环境文件，随受限的部署配置单独保管。接口和 Worker 需要已执行 `0011_javdb_session` 迁移，且指向同一个 JavDB 站点。数据库备份只包含密文，恢复到另一个环境时需重新验证并保存该环境的 Cookie。
+
+配置后从「系统状态 → 服务与恢复 → JavDB 登录」打开站点登录并保存 Cookie。已有 `VIDEO_X_JAVDB_COOKIE` 在尚未保存 Cookie 的环境中仍然可用。更新 Cookie 后可直接在录入工作台重试原抓取任务。
+
 ## 发布测试
 
 前端开发先用 `pnpm dev` 启动本地观看端和管理端，默认将请求代理到 8280。发布前在本地核对改动，发布后从 8280 的实际入口验收。 [本地启动](../../README.md#本地启动)

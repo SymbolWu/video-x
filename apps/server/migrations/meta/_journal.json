@@ -78,6 +78,13 @@
       "when": 1795564800000,
       "tag": "0010_legacy_play_count",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795564801000,
+      "tag": "0011_javdb_session",
+      "breakpoints": true
     }
   ]
 }

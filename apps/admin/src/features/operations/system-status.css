@@ -90,6 +90,25 @@
   background: #322b22;
   border-color: #50422e;
 }
+.sys-source {
+  flex-wrap: wrap;
+}
+.sys-source-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sys-source-form {
+  display: grid;
+  gap: 12px;
+}
+.sys-source-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .sys-space {
   margin-top: 18px;
 }

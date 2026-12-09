@@ -30,7 +30,11 @@ import { configureHostMediaJobs } from "../src/modules/imports/host-media-jobs.j
 import { MediaReader } from "../src/modules/imports/media-reader.js";
 import { runScan, startScan } from "../src/modules/imports/scan.js";
 import { runLookup } from "../src/modules/sources/service.js";
-import { parseSearch, parseDetail } from "../src/modules/sources/javdb.js";
+import {
+  javdb,
+  parseSearch,
+  parseDetail,
+} from "../src/modules/sources/javdb.js";
 import type { MetadataProvider } from "../src/modules/sources/providers.js";
 let db: Database,
   app: Awaited<ReturnType<typeof createApp>>,
@@ -193,7 +197,7 @@ test("only enabled business tables are applied and each entity category is a sin
   const [count] = await db.query(
     sql`SELECT count(*)::int n FROM information_schema.tables WHERE table_schema='video_x' AND table_type='BASE TABLE'`,
   );
-  assert.equal(count!.n, 36);
+  assert.equal(count!.n, 37);
   const r = await request("POST", "/api/people", {
     fullName: "演员",
     categoryId: randomUUID(),
@@ -1142,6 +1146,126 @@ test("JavDB reads exact identifiers, same-site source references and clearly mis
   assert.equal(candidate.summary, null);
   assert.equal(candidate.supportsChinese, null);
   assert.throws(() => parseDetail("<html></html>", page));
+});
+
+test("JavDB verifies cookies before persisting, uses them in the worker, and keeps secrets out of responses", async (t) => {
+  const endpoint = "/api/sources/javdb/session";
+  const valid = "_javdb_session=local-test-only";
+  const legacy = "_javdb_session=configured-test-only";
+  const originalKey = process.env.VIDEO_X_SOURCE_SECRET_KEY;
+  const originalCookie = process.env.VIDEO_X_JAVDB_COOKIE;
+  t.after(async () => {
+    if (originalKey === undefined) delete process.env.VIDEO_X_SOURCE_SECRET_KEY;
+    else process.env.VIDEO_X_SOURCE_SECRET_KEY = originalKey;
+    if (originalCookie === undefined) delete process.env.VIDEO_X_JAVDB_COOKIE;
+    else process.env.VIDEO_X_JAVDB_COOKIE = originalCookie;
+    await db.query(
+      sql`DELETE FROM video_x.javdb_sessions WHERE origin=${javdb.origin}`,
+    );
+  });
+  delete process.env.VIDEO_X_SOURCE_SECRET_KEY;
+  delete process.env.VIDEO_X_JAVDB_COOKIE;
+  let expired = false;
+  let challenge = false;
+  let unknownPage = false;
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: URL, init?: RequestInit) => {
+      assert.equal(url.origin, javdb.origin);
+      const cookie = new Headers(init?.headers).get("cookie");
+      if (challenge)
+        return new Response("<title>Just a moment</title>", { status: 403 });
+      if (unknownPage) return new Response("<main>Unexpected markup</main>");
+      if (url.pathname === "/v/Fixture" && cookie === valid && !expired)
+        return new Response(
+          '<h2 class="current-title">示例资料</h2><div class="movie-panel-info"><div class="panel-block"><strong>番號:</strong><span class="value">VX-101</span></div></div>',
+        );
+      if (url.pathname === "/v/Fixture")
+        return new Response(null, {
+          status: 302,
+          headers: { location: "/login" },
+        });
+      if (cookie === legacy || (cookie === valid && !expired))
+        return new Response('<a href="/logout">登出</a>');
+      return new Response('<a href="/login">登入</a>');
+    },
+  );
+  assert.equal((await app.inject(endpoint)).statusCode, 401);
+  assert.equal((await request("GET", endpoint)).json().state, "unconfigured");
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal(
+    (await request("PUT", endpoint, { cookie: valid })).json().code,
+    "SOURCE_SECRET_KEY_MISSING",
+  );
+  process.env.VIDEO_X_SOURCE_SECRET_KEY = randomBytes(32).toString("hex");
+  process.env.VIDEO_X_JAVDB_COOKIE = legacy;
+  assert.equal(
+    (await request("GET", endpoint)).json().credential,
+    "environment",
+  );
+  assert.equal(
+    (await request("POST", endpoint + "/check")).json().state,
+    "authenticated",
+  );
+  assert.equal(
+    (await request("PUT", endpoint, { cookie: "sid=bad\r\nOther: value" }))
+      .statusCode,
+    400,
+  );
+  const saved = await request("PUT", endpoint, { cookie: "Cookie: " + valid });
+  assert.equal(saved.statusCode, 200, saved.body);
+  assert.equal(saved.json().state, "authenticated");
+  assert.equal(saved.json().credential, "saved");
+  assert.doesNotMatch(saved.body, /local-test-only|configured-test-only/);
+  const [row] = await db.query(
+    sql`SELECT sealed FROM video_x.javdb_sessions WHERE origin=${javdb.origin}`,
+  );
+  assert.ok(row?.sealed);
+  assert.doesNotMatch(row.sealed, /local-test-only/);
+  const rejected = await request("PUT", endpoint, { cookie: "sid=invalid" });
+  assert.equal(rejected.statusCode, 409);
+  assert.equal(rejected.json().code, "JAVDB_COOKIE_UNVERIFIED");
+  assert.deepEqual((await request("GET", endpoint)).json(), saved.json());
+
+  const draft = (
+    await request("POST", "/api/imports/drafts", {
+      title: "鉴权样片",
+      releaseDate: "2024-02-29",
+    })
+  ).json();
+  const draftPath = "/api/imports/" + draft.id;
+  async function lookup() {
+    const { revision } = (await request("GET", draftPath)).json();
+    const job = await request("POST", draftPath + "/lookup", {
+      provider: "javdb",
+      query: javdb.origin + "/v/Fixture",
+      expectedRevision: revision,
+    });
+    assert.equal(job.statusCode, 200, job.body);
+    await runLookup(db, job.json().id);
+    return (await request("GET", draftPath)).json().lookup;
+  }
+  assert.equal((await lookup()).candidate.identifier, "VX-101");
+  expired = true;
+  assert.match((await lookup()).message, /系统状态更新 Cookie/);
+  assert.equal((await request("GET", endpoint)).json().state, "login_required");
+  challenge = true;
+  assert.equal(
+    (await request("POST", endpoint + "/check")).json().state,
+    "blocked",
+  );
+  challenge = false;
+  unknownPage = true;
+  assert.equal(
+    (await request("POST", endpoint + "/check")).json().state,
+    "unrecognized",
+  );
+  process.env.VIDEO_X_SOURCE_SECRET_KEY = randomBytes(32).toString("hex");
+  assert.equal(
+    (await request("GET", endpoint)).json().state,
+    "credential_unavailable",
+  );
 });
 
 test("fileless drafts, source proposals, late binding and manual publication share one draft", async () => {

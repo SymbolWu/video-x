@@ -19,6 +19,8 @@ import com.wuxinbo.videox.api.models.ImportQueue
 import com.wuxinbo.videox.api.models.ImportRow
 import com.wuxinbo.videox.api.models.InspectAppendEdition
 import com.wuxinbo.videox.api.models.InspectReplacement
+import com.wuxinbo.videox.api.models.JavdbCookie
+import com.wuxinbo.videox.api.models.JavdbSessionStatus
 import com.wuxinbo.videox.api.models.ManualFile
 import com.wuxinbo.videox.api.models.NewDraft
 import com.wuxinbo.videox.api.models.PlanCount
@@ -115,6 +117,27 @@ interface ImportsApi {
      */
     @GET("api/storage/browse")
     suspend fun browseStorageDirectory(@Query("summaryOnly") summaryOnly: kotlin.Boolean? = null, @Query("volumeId") volumeId: java.util.UUID? = null, @Query("area") area: AreaBrowseStorageDirectory? = null, @Query("target") target: kotlin.String? = null, @Query("dir") dir: kotlin.String? = null): Response<DirectoryView>
+
+    /**
+     * POST api/sources/javdb/session/check
+     * 检测 JavDB 登录
+     * 从服务端验证当前 Cookie 并返回新的登录状态。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @return [JavdbSessionStatus]
+     */
+    @POST("api/sources/javdb/session/check")
+    suspend fun checkJavdbSession(): Response<JavdbSessionStatus>
 
     /**
      * POST api/media/{id}/editions/{editionId}/replacement/name
@@ -466,6 +489,27 @@ interface ImportsApi {
     suspend fun publishImportAsEdition(@Path("id") id: java.util.UUID, @Body publishEdition: PublishEdition? = null): Response<ImportRow>
 
     /**
+     * GET api/sources/javdb/session
+     * 读取 JavDB 登录状态
+     * 返回当前环境已有的状态与凭据来源，不返回 Cookie。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @return [JavdbSessionStatus]
+     */
+    @GET("api/sources/javdb/session")
+    suspend fun readJavdbSession(): Response<JavdbSessionStatus>
+
+    /**
      * POST api/imports/{id}/review
      * 
      * 
@@ -487,6 +531,28 @@ interface ImportsApi {
      */
     @POST("api/imports/{id}/review")
     suspend fun reviewImport(@Path("id") id: java.util.UUID, @Body revisionInput: RevisionInput? = null): Response<ImportRow>
+
+    /**
+     * PUT api/sources/javdb/session
+     * 验证并保存 JavDB Cookie
+     * 只有确认登录后才替换当前环境的已保存凭据。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param javdbCookie  (optional)
+     * @return [JavdbSessionStatus]
+     */
+    @PUT("api/sources/javdb/session")
+    suspend fun saveJavdbSession(@Body javdbCookie: JavdbCookie? = null): Response<JavdbSessionStatus>
 
     /**
      * POST api/imports/scan

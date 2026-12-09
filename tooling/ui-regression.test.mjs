@@ -1738,6 +1738,77 @@ test("系统状态分开显示录入工作区、图片仓库与已登记的影�
   assert.equal(await page.getByText(/126 TB/).count(), 0);
 });
 
+test("系统状态检测 JavDB 登录并在验证后保存新 Cookie", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/system/status", {
+    checkedAt: "2026-11-25T10:00:00Z",
+    media: { path: "/media/library", state: "online" },
+    mediaRoots: [],
+    art: { path: "/art", bytes: 0, state: "writable" },
+    postgres: "16",
+    pending: 0,
+    worker: null,
+    version: "test",
+    origins: [],
+    sources: ["JavDB"],
+  });
+  const endpoint = "/api/sources/javdb/session";
+  const status = {
+    state: "unchecked",
+    credential: "environment",
+    checkedAt: null,
+    loginUrl: "https://example.test/login",
+    canSave: true,
+  };
+  const attempts = [];
+  fixtures.set(endpoint, (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: status });
+    const { cookie } = route.request().postDataJSON();
+    attempts.push(cookie);
+    if (attempts.length === 1)
+      return route.fulfill({
+        status: 409,
+        json: { code: "JAVDB_COOKIE_UNVERIFIED", message: "JavDB 登录已失效" },
+      });
+    return route.fulfill({
+      json: {
+        ...status,
+        state: "authenticated",
+        credential: "saved",
+        checkedAt: "2026-11-25T10:00:00Z",
+      },
+    });
+  });
+  fixtures.set(endpoint + "/check", {
+    ...status,
+    state: "login_required",
+    checkedAt: "2026-11-25T10:00:00Z",
+  });
+  const page = await openPage(t, "/manage/#settings", { fixtures });
+  await page.getByRole("button", { name: "检测登录" }).click();
+  await page.getByText("需要重新登录", { exact: true }).waitFor();
+  const update = page.getByRole("button", { name: "更新 Cookie" });
+  await update.click();
+  const dialog = page.getByRole("dialog", { name: "配置 JavDB Cookie" });
+  await assertPanelMaterial(dialog);
+  const field = dialog.getByLabel("JavDB Cookie", { exact: true });
+  const save = dialog.getByRole("button", { name: "验证并保存" });
+  assert.equal(await field.getAttribute("type"), "password");
+  assert.ok(await save.isDisabled());
+  await field.fill("test_session=expired");
+  await save.click();
+  await dialog.getByRole("alert").getByText("JavDB 登录已失效").waitFor();
+  assert.equal(await field.inputValue(), "test_session=expired");
+  await field.fill("test_session=new");
+  await save.click();
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByText("已登录", { exact: true }).waitFor();
+  assert.deepEqual(attempts, ["test_session=expired", "test_session=new"]);
+  await update.click();
+  assert.equal(await field.inputValue(), "");
+});
+
 test("影片资料库复用 v2 列表进入聚焦详情页", async (t) => {
   const fixtures = new Map(responses);
   fixtures.set("/api/manage/media", pageOf([film]));

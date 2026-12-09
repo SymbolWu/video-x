@@ -545,6 +545,30 @@ export const SourceProvider = obj("SourceProvider", {
   code: T.String(),
   name: T.String(),
 });
+export const JavdbSessionStatus = obj("JavdbSessionStatus", {
+  state: T.Union([
+    T.Literal("unconfigured"),
+    T.Literal("unchecked"),
+    T.Literal("credential_unavailable"),
+    T.Literal("authenticated"),
+    T.Literal("login_required"),
+    T.Literal("blocked"),
+    T.Literal("rate_limited"),
+    T.Literal("unavailable"),
+    T.Literal("unrecognized"),
+  ]),
+  credential: T.Union([
+    T.Literal("none"),
+    T.Literal("environment"),
+    T.Literal("saved"),
+  ]),
+  checkedAt: nullable(T.String({ format: "date-time" })),
+  loginUrl: T.String({ format: "uri" }),
+  canSave: T.Boolean(),
+});
+export const JavdbCookie = obj("JavdbCookie", {
+  cookie: T.String({ minLength: 1, maxLength: 8192, writeOnly: true }),
+});
 export const NewDraft = obj("NewDraft", {
   releaseDate: T.String({ format: "date" }),
   title: T.String({ minLength: 1, maxLength: 1000 }),
@@ -898,6 +922,8 @@ export const schemas = [
   LookupChoice,
   SourceLookup,
   SourceProvider,
+  JavdbSessionStatus,
+  JavdbCookie,
   NewDraft,
   RunLookup,
   ApplyLookup,

@@ -17,6 +17,7 @@ import { Catalog } from "./modules/catalog/service.js";
 import { Replacements } from "./modules/imports/replacements.js";
 import { Imports } from "./modules/imports/service.js";
 import { providers } from "./modules/sources/providers.js";
+import { JavdbSession } from "./modules/sources/javdb-session.js";
 import { acceptLookup, enqueueLookup } from "./modules/sources/service.js";
 import { startScan, manualFile } from "./modules/imports/scan.js";
 import { selectInbox, browse, setTargets } from "./modules/imports/layout.js";
@@ -42,6 +43,7 @@ export async function createApp(
           redact: [
             "req.headers.authorization",
             "req.headers.cookie",
+            "req.body.cookie",
             'res.headers["set-cookie"]',
             "password",
             "token",
@@ -686,6 +688,47 @@ export async function createApp(
     },
     async () =>
       [...providers.values()].map(({ code, name }) => ({ code, name })),
+  );
+  const javdbSession = new JavdbSession(db);
+  app.get(
+    "/api/sources/javdb/session",
+    {
+      schema: {
+        ...operation("readJavdbSession"),
+        summary: "读取 JavDB 登录状态",
+        description: "返回当前环境已有的状态与凭据来源，不返回 Cookie。",
+        response: response(C.JavdbSessionStatus),
+      },
+    },
+    () => javdbSession.status(),
+  );
+  const javdbProbeLimit = { rateLimit: { max: 10, timeWindow: "1 minute" } };
+  app.post(
+    "/api/sources/javdb/session/check",
+    {
+      config: javdbProbeLimit,
+      schema: {
+        ...operation("checkJavdbSession"),
+        summary: "检测 JavDB 登录",
+        description: "从服务端验证当前 Cookie 并返回新的登录状态。",
+        response: response(C.JavdbSessionStatus),
+      },
+    },
+    () => javdbSession.check(),
+  );
+  app.put<{ Body: Static<typeof C.JavdbCookie> }>(
+    "/api/sources/javdb/session",
+    {
+      config: javdbProbeLimit,
+      schema: {
+        ...operation("saveJavdbSession"),
+        summary: "验证并保存 JavDB Cookie",
+        description: "只有确认登录后才替换当前环境的已保存凭据。",
+        body: C.T.Ref(C.JavdbCookie),
+        response: response(C.JavdbSessionStatus),
+      },
+    },
+    (request) => javdbSession.save(request.body?.cookie ?? ""),
   );
   app.post<{ Body: Static<typeof C.NewDraft> }>(
     "/api/imports/drafts",

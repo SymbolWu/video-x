@@ -50,6 +50,8 @@ src/main/kotlin/com/wuxinbo/videox/api/models/ImportQueue.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportRow.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/InspectAppendEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/InspectReplacement.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/JavdbCookie.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/JavdbSessionStatus.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Login.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/LoginResult.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/LookupChoice.kt
