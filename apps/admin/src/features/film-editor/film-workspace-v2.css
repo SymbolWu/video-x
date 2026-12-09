@@ -255,10 +255,6 @@
   gap: 12px;
 }
 
-.film-editor-v2 .cover-studio {
-  gap: 18px;
-}
-
 /* 右栏检视卡片 */
 .film-editor-v2 .v2-preview {
   position: sticky;

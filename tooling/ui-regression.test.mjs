@@ -1662,6 +1662,99 @@ test("影片资料库复用 v2 列表进入聚焦详情页", async (t) => {
   );
 });
 
+test("影片封面的说明与操作对齐，缺图时各自只有一个上传入口", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/media/" + film.id, { ...film, posterId: "poster" });
+  for (const [id, width, height] of [
+    ["poster", 200, 300],
+    ["landscape", 320, 180],
+  ]) {
+    fixtures.set("/api/art/" + id, (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="tan"/></svg>`,
+      }),
+    );
+  }
+  fixtures.set("/api/art", (route) => {
+    assert.equal(route.request().method(), "POST");
+    return route.fulfill({ json: { id: "landscape" } });
+  });
+  const page = await openPage(t, "/manage/#media/" + film.id, {
+    viewport: { width: 1440, height: 900 },
+    fixtures,
+  });
+  await page.getByRole("tab", { name: "封面", exact: true }).click();
+  const portrait = page.getByRole("region", { name: "竖版海报" });
+  const landscape = page.getByRole("region", { name: "横版封面" });
+  await landscape.getByText("未设置横图，暂用竖版海报").waitFor();
+  const coverMetrics = await page
+    .locator(".cover-asset")
+    .evaluateAll((covers) =>
+      covers.map((cover) => {
+        const heading = cover.querySelector("header").getBoundingClientRect();
+        const preview = cover
+          .querySelector(".cover-media")
+          .getBoundingClientRect();
+        const actions = cover.querySelector("footer").getBoundingClientRect();
+        return {
+          headingBottom: heading.bottom,
+          previewTop: preview.top,
+          previewBottom: preview.bottom,
+          actionsTop: actions.top,
+        };
+      }),
+    );
+  for (const metrics of coverMetrics) {
+    assert.ok(metrics.headingBottom <= metrics.previewTop);
+    assert.ok(metrics.previewBottom <= metrics.actionsTop);
+  }
+  assert.ok(
+    Math.abs(coverMetrics[0].actionsTop - coverMetrics[1].actionsTop) <= 1,
+  );
+  assert.equal(await landscape.getByRole("button").count(), 1);
+
+  await portrait.getByRole("button", { name: "预览竖版海报" }).click();
+  const preview = page.getByRole("dialog", { name: "竖版海报" });
+  await preview.getByRole("img", { name: "竖版海报" }).waitFor();
+  await page.keyboard.press("Escape");
+  await preview.waitFor({ state: "hidden" });
+
+  await page.setViewportSize({ width: 560, height: 900 });
+  assert.ok(
+    (await portrait.boundingBox()).y < (await landscape.boundingBox()).y,
+  );
+  await portrait.getByRole("button", { name: "移除竖版海报" }).click();
+  assert.equal(await portrait.getByRole("button").count(), 1);
+  await landscape.getByText("未设置", { exact: true }).waitFor();
+  const emptyPreviews = await page
+    .locator(".cover-media")
+    .evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().height),
+    );
+  assert.ok(emptyPreviews.every((height) => height <= 160));
+  const choose = landscape.getByRole("button", { name: "选择横版封面" });
+  assert.equal(await choose.count(), 1);
+  const [fileChooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    choose.click(),
+  ]);
+  await fileChooser.setFiles({
+    name: "sample.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await landscape.getByRole("img", { name: "横版封面" }).waitFor();
+  await landscape.getByRole("button", { name: "替换横版封面" }).waitFor();
+  assert.equal(
+    await portrait.getByRole("button", { name: "选择竖版海报" }).count(),
+    1,
+  );
+});
+
 test("旧的影片资料库 v2 链接重定向到影片资料库", async (t) => {
   const page = await openPage(t, "/manage/#media-v2/" + film.id, {
     fixtures: new Map(responses),

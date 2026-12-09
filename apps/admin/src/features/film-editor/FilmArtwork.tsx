@@ -21,9 +21,19 @@ import "./film-artwork.css";
 
 type CoverKey = "posterId" | "backdropId";
 type Target = CoverKey | "stillIds";
-const coverTypes: { key: CoverKey; title: string; use: string }[] = [
-  { key: "posterId", title: "竖版海报", use: "2∶3 预览 · 海报卡片" },
-  { key: "backdropId", title: "横版封面", use: "16∶9 预览 · 横图与影片详情" },
+const coverTypes: {
+  key: CoverKey;
+  title: string;
+  ratio: string;
+  use: string;
+}[] = [
+  { key: "posterId", title: "竖版海报", ratio: "2∶3", use: "用于海报卡片" },
+  {
+    key: "backdropId",
+    title: "横版封面",
+    ratio: "16∶9",
+    use: "用于横图卡片和影片详情",
+  },
 ];
 const stillLimit = 100;
 
@@ -243,77 +253,79 @@ export function FilmArtwork({
       <ErrorNotice error={error} />
       {mode === "封面" ? (
         <div className="cover-studio">
-          {coverTypes.map(({ key, title, use }) => {
-            const fallback = key === "backdropId" ? d.posterId : null;
-            const image = d[key] ?? fallback;
-            const isFallback = !d[key] && !!fallback;
-            const upload = (
-              <Button
-                size="sm"
-                variant="secondary"
-                aria-label={(d[key] ? "替换" : "选择") + title}
-                onClick={() => choose(key)}
-              >
-                {d[key] ? "替换" : "选择图片"}
-              </Button>
-            );
-            return (
-              <section className="cover-asset" key={key}>
-                <div
-                  className="cover-media"
-                  data-portrait={key === "posterId" || undefined}
-                >
-                  {image ? (
-                    <>
-                      <CoverImage key={image} id={image} label={title} />
-                      {isFallback && (
-                        <span className="cover-badge">回退：竖版海报</span>
-                      )}
-                    </>
-                  ) : (
-                    emptyImage(
+          <div
+            className="cover-grid"
+            data-empty={(!d.posterId && !d.backdropId) || undefined}
+          >
+            {coverTypes.map(({ key, title, ratio, use }) => {
+              const artwork = d[key];
+              const poster = key === "posterId";
+              const image = artwork ?? (poster ? null : d.posterId);
+              const isFallback = !artwork && !!image;
+              return (
+                <section className="cover-asset" key={key} aria-label={title}>
+                  <header className="cover-meta">
+                    <h3 className="cover-title">{title}</h3>
+                    <span className="cover-ratio">{ratio} 预览</span>
+                    <p className="cover-use">{use}</p>
+                  </header>
+                  <div
+                    className="cover-media"
+                    data-portrait={poster || undefined}
+                    data-empty={!image || undefined}
+                  >
+                    {image ? (
                       <>
-                        <span>未设置</span>
-                        {upload}
-                      </>,
-                    )
-                  )}
-                </div>
-                <div className="cover-meta">
-                  <span className="cover-title">{title}</span>
-                  <span className="cover-use">{use}</span>
-                </div>
-                <div className="cover-actions">
-                  {upload}
-                  {image && !isFallback && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label={"预览" + title}
-                        onClick={() => setPreview(key)}
-                      >
-                        预览
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label={"移除" + title}
-                        onClick={() => patch({ [key]: null })}
-                      >
-                        移除
-                      </Button>
-                    </>
-                  )}
-                </div>
-                {isFallback && (
-                  <p className="cover-note">
-                    未设置横图，观看端会先用竖版海报。
-                  </p>
-                )}
-              </section>
-            );
-          })}
+                        <CoverImage
+                          key={image}
+                          id={image}
+                          label={isFallback ? "暂用的竖版海报" : title}
+                        />
+                        {isFallback && (
+                          <span className="cover-badge">
+                            未设置横图，暂用竖版海报
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      emptyImage("未设置")
+                    )}
+                  </div>
+                  <footer className="cover-actions">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={(artwork ? "替换" : "选择") + title}
+                      onClick={() => choose(key)}
+                    >
+                      {artwork ? "替换" : "选择图片"}
+                    </Button>
+                    {artwork && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={"预览" + title}
+                          onClick={() => setPreview(key)}
+                        >
+                          预览
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="cover-remove"
+                          aria-label={"移除" + title}
+                          onClick={() => patch({ [key]: null })}
+                        >
+                          移除
+                        </Button>
+                      </>
+                    )}
+                  </footer>
+                </section>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <>

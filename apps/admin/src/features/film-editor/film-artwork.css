@@ -1,12 +1,14 @@
 .cover-studio {
+  container: film-covers / inline-size;
+}
+.cover-grid {
   display: grid;
-  grid-template-columns: minmax(140px, 27%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
   align-items: start;
-  gap: 24px;
+  gap: 16px;
 }
 .cover-asset {
   display: grid;
-  align-content: start;
   gap: 8px;
   min-width: 0;
 }
@@ -22,6 +24,9 @@
 }
 .cover-media[data-portrait] {
   aspect-ratio: 2 / 3;
+}
+.cover-grid[data-empty] .cover-media {
+  aspect-ratio: auto;
 }
 .cover-media img {
   position: absolute;
@@ -42,34 +47,44 @@
   transform: scale(1.1);
 }
 .cover-meta {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 4px 8px;
 }
 .cover-title {
+  margin: 0;
   color: var(--text);
   font-size: 12px;
   font-weight: 600;
 }
-.cover-use {
+.cover-use,
+.cover-ratio {
   color: var(--editor-muted);
   font-size: 11px;
+}
+.cover-use {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.cover-ratio {
+  white-space: nowrap;
 }
 .cover-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--editor-line);
 }
 .film-editor .cover-actions button {
-  min-height: 30px;
+  min-height: 32px;
   padding: 4px 10px;
   font-size: 12px;
 }
-.cover-note {
-  margin: 0;
-  color: var(--editor-muted);
-  font-size: 10.5px;
+.cover-remove {
+  margin-inline-start: auto;
 }
 .cover-badge {
   position: absolute;
@@ -191,13 +206,19 @@
 .editor-preview-actions {
   justify-content: flex-end;
 }
-@media (max-width: 600px) {
-  .cover-studio {
+@container film-covers (max-width: 576px) {
+  .cover-grid {
     grid-template-columns: 1fr;
+    gap: 20px;
   }
-  .cover-asset:has(.cover-media[data-portrait]) {
-    width: min(208px, 100%);
+  .cover-asset:has(.cover-media[data-portrait]:not([data-empty])) {
+    max-width: 208px;
   }
+  .cover-media[data-empty] {
+    aspect-ratio: auto;
+  }
+}
+@media (max-width: 600px) {
   .editor-still-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
