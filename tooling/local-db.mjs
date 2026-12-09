@@ -8,9 +8,19 @@ import {
 } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { parseEnv } from "node:util";
 const root = fileURLToPath(new URL("..", import.meta.url)),
-  runtime = join(root, ".runtime"),
+  envPath = join(root, ".env"),
+  localConfig = existsSync(envPath)
+    ? parseEnv(readFileSync(envPath, "utf8"))
+    : {},
+  runtime = resolve(
+    root,
+    process.env.VIDEO_X_LOCAL_STATE_DIR ||
+      localConfig.VIDEO_X_LOCAL_STATE_DIR ||
+      ".runtime",
+  ),
   data = join(runtime, "postgres"),
   socket = join(runtime, "pgsocket"),
   pwfile = join(runtime, "pg-password");
@@ -29,13 +39,13 @@ if (process.argv[2] === "stop") {
     run("pg_ctl", ["-D", data, "stop", "-m", "fast"]);
   process.exit(0);
 }
+if (!existsSync(data) && existsSync(envPath))
+  throw Error(
+    "An .env already exists; configure/start its database explicitly. Refusing to replace configuration.",
+  );
 mkdirSync(runtime, { recursive: true, mode: 0o700 });
 mkdirSync(socket, { recursive: true, mode: 0o700 });
 if (!existsSync(data)) {
-  if (existsSync(join(root, ".env")))
-    throw Error(
-      "An .env already exists; configure/start its database explicitly. Refusing to replace configuration.",
-    );
   writeFileSync(pwfile, randomBytes(24).toString("hex"), { mode: 0o600 });
   run("initdb", [
     "-D",
@@ -49,9 +59,7 @@ if (!existsSync(data)) {
   ]);
 }
 if (!existsSync(pwfile))
-  throw Error(
-    "Missing project database credentials; restore .runtime/pg-password.",
-  );
+  throw Error(`Missing project database credentials; restore ${pwfile}.`);
 const password = readFileSync(pwfile, "utf8").trim();
 if (
   spawnSync(tool("pg_ctl"), ["-D", data, "status"], { stdio: "ignore" })
@@ -63,7 +71,7 @@ if (
     "-l",
     join(runtime, "postgres.log"),
     "-o",
-    `-p 54339 -h 127.0.0.1 -k ${socket}`,
+    `-p 54339 -h 127.0.0.1 -k '${socket.replaceAll("'", "'\\''")}'`,
     "-w",
     "start",
   ]);
@@ -91,9 +99,9 @@ for (const name of ["video_x_dev", "video_x_test"]) {
       env,
     });
 }
-if (!existsSync(join(root, ".env")))
+if (!existsSync(envPath))
   writeFileSync(
-    join(root, ".env"),
+    envPath,
     `NODE_ENV=development\nDATABASE_URL=postgresql://video_x:${password}@127.0.0.1:54339/video_x_dev\nTEST_DATABASE_URL=postgresql://video_x:${password}@127.0.0.1:54339/video_x_test\nHOST=127.0.0.1\nPORT=5120\nCOOKIE_SECURE=false\n`,
     { mode: 0o600 },
   );
