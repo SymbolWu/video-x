@@ -1128,10 +1128,11 @@ a.editor-row-name:hover,
 .meta-value {
   min-width: 0;
 }
-.meta-category .select-trigger {
-  width: min(100%, 240px);
-  height: 32px;
-  min-height: 32px;
+.meta-category .vx-choice-chip {
+  max-width: 100%;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .chip-list {
   display: flex;

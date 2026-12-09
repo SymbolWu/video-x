@@ -2116,16 +2116,31 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   assert.ok(await append.evaluate((node) => document.activeElement === node));
 });
 
-test("影片系列和标签带入未保存主分类，分组筛选时保留所选", async (t) => {
+test("影片主分类可直接单选、保存和重置，系列及标签带入当前分类", async (t) => {
   const fixtures = new Map(responses);
   const drama = { id: "drama", name: "剧情" };
   const animation = { id: "animation", name: "动画" };
-  fixtures.set("/api/categories", [drama, animation]);
-  fixtures.set("/api/media/" + film.id, {
+  const longCategory = "适合周末一起看的超长分类名".repeat(8);
+  fixtures.set("/api/categories", [
+    drama,
+    animation,
+    { id: "uncategorized", name: "未分类" },
+    { id: "long-category", name: longCategory },
+  ]);
+  let current = {
     ...film,
     categoryId: drama.id,
     revision: 3,
     releaseDate: "2024-10-18",
+  };
+  const writes = [];
+  fixtures.set("/api/media/" + film.id, (route) => {
+    if (route.request().method() === "PATCH") {
+      const changes = route.request().postDataJSON();
+      writes.push(changes);
+      current = { ...current, ...changes, revision: 4 };
+    }
+    return route.fulfill({ json: current });
   });
   fixtures.set("/api/dictionary", [
     {
@@ -2193,8 +2208,25 @@ test("影片系列和标签带入未保存主分类，分组筛选时保留所�
     viewport: { width: 390, height: 760 },
   });
   await p.getByRole("tab", { name: "归类与关联", exact: true }).click();
-  await p.getByRole("combobox", { name: "主分类", exact: true }).click();
-  await p.getByRole("option", { name: "动画", exact: true }).click();
+  const mainCategory = p.getByRole("group", { name: "主分类", exact: true });
+  const dramaChip = mainCategory.getByRole("button", {
+    name: "剧情",
+    exact: true,
+  });
+  const animationChip = mainCategory.getByRole("button", {
+    name: "动画",
+    exact: true,
+  });
+  assert.equal(await dramaChip.getAttribute("aria-pressed"), "true");
+  await animationChip.click();
+  assert.equal(await dramaChip.getAttribute("aria-pressed"), "false");
+  assert.equal(await animationChip.getAttribute("aria-pressed"), "true");
+  assert.equal(writes.length, 0);
+  assert.ok(
+    await mainCategory
+      .getByRole("button", { name: longCategory, exact: true })
+      .evaluate((chip) => chip.scrollWidth <= chip.clientWidth),
+  );
 
   const seriesTrigger = p.getByRole("button", {
     name: "添加系列",
@@ -2263,6 +2295,25 @@ test("影片系列和标签带入未保存主分类，分组筛选时保留所�
   await tags.getByRole("button", { name: "添加所选" }).click();
   await tags.waitFor({ state: "hidden" });
   assert.ok(await p.getByRole("button", { name: "移除 海岸" }).isVisible());
+  await p.getByRole("button", { name: "保存资料", exact: true }).click();
+  await p.getByText("已保存", { exact: true }).waitFor({ state: "attached" });
+  assert.deepEqual(writes, [
+    {
+      expectedRevision: 3,
+      releaseDate: "2024-10-18",
+      categoryId: animation.id,
+      tagIds: ["theme-coast"],
+    },
+  ]);
+  await dramaChip.press("Space");
+  assert.equal(await dramaChip.getAttribute("aria-pressed"), "true");
+  assert.equal(await animationChip.getAttribute("aria-pressed"), "false");
+  p.once("dialog", (dialog) => dialog.accept());
+  await p.getByRole("button", { name: "重置", exact: true }).click();
+  await mainCategory
+    .getByRole("button", { name: "动画", pressed: true })
+    .waitFor();
+  assert.equal(writes.length, 1);
   assert.ok(
     await p.evaluate(
       () =>

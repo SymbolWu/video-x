@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Badge,
+  ChoiceChipGroup,
   DatePicker,
   Field,
   Input,
@@ -221,17 +222,16 @@ export function CommonFields({
         <div className="meta-properties">
           <div className="meta-property">
             <span className="meta-label">主分类</span>
-            <div className="meta-value meta-category">
-              <Select
-                label="主分类"
-                value={d.categoryId}
-                options={categories.map((category) => ({
-                  value: category.id,
-                  label: category.name,
-                }))}
-                onValueChange={(categoryId) => patch({ categoryId })}
-              />
-            </div>
+            <ChoiceChipGroup
+              className="meta-value meta-category"
+              label="主分类"
+              value={d.categoryId}
+              items={categories.map((category) => ({
+                value: category.id,
+                label: category.name,
+              }))}
+              onValueChange={(categoryId) => patch({ categoryId })}
+            />
           </div>
           {relation("series")}
           {relation("tags")}
