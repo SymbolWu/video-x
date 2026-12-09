@@ -2545,21 +2545,6 @@ small,
 .dialog.viewer-overlay h2 {
   font-size: 15px;
 }
-.dialog.viewer-search-dialog {
-  width: min(680px, 100%);
-  padding: 0;
-  align-self: flex-start;
-  margin-top: calc(12vh - 24px);
-  border-color: rgb(255 255 255 / 18%);
-  border-radius: 24px;
-  background: rgb(14 17 23 / 70%);
-  backdrop-filter: blur(26px) saturate(140%);
-  font-size: 14px;
-}
-.dialog.viewer-search-dialog > header {
-  display: none;
-}
-
 .dialog.viewer-overlay {
   display: flex;
   flex-direction: column;

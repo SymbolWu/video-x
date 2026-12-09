@@ -1,3 +1,35 @@
+.dialog-backdrop:has(> .viewer-search-dialog) {
+  background: transparent;
+  backdrop-filter: none;
+}
+/* 在伪元素上模糊蒙层，面板可以独立取样下方的页面。 */
+.dialog-backdrop:has(> .viewer-search-dialog)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(4 5 8 / 26%);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.dialog.viewer-search-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(680px, 100%);
+  padding: 0;
+  align-self: flex-start;
+  margin-top: calc(12vh - 24px);
+  border-color: rgb(255 255 255 / 18%);
+  border-radius: 24px;
+  background: rgb(14 17 23 / 70%);
+  -webkit-backdrop-filter: blur(64px) saturate(140%);
+  backdrop-filter: blur(64px) saturate(140%);
+  font-size: 14px;
+}
+.dialog.viewer-search-dialog > header {
+  display: none;
+}
+
 .viewer-search-input {
   display: flex;
   align-items: center;
@@ -166,11 +198,6 @@
     animation: none;
   }
 }
-
-/* 让海报颜色真正透上来 */
-
-/* 父层 backdrop-filter 会让子面板的 blur 失效：把遮罩模糊放到伪元素，
-   面板作为兄弟节点自己模糊页面 */
 
 .viewer-search-results section button > svg {
   width: 12px;

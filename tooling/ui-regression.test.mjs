@@ -2425,13 +2425,32 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   await p.getByRole("button", { name: "搜索片库", exact: true }).click();
   const search = p.getByRole("dialog", { name: "搜索片库" });
   await search.waitFor();
-  const searchMetrics = await search.evaluate((dialog) => ({
-    width: Math.round(dialog.getBoundingClientRect().width),
-    radius: getComputedStyle(dialog).borderRadius,
-    closeText: dialog.querySelector(".viewer-search-esc")?.textContent?.trim(),
-  }));
+  const searchMetrics = await search.evaluate((dialog) => {
+    const panel = getComputedStyle(dialog);
+    const backdrop = getComputedStyle(dialog.parentElement);
+    const scrim = getComputedStyle(dialog.parentElement, "::before");
+    return {
+      width: Math.round(dialog.getBoundingClientRect().width),
+      radius: panel.borderRadius,
+      panelBackground: panel.backgroundColor,
+      panelFilter: panel.backdropFilter,
+      backdropBackground: backdrop.backgroundColor,
+      backdropFilter: backdrop.backdropFilter,
+      scrimBackground: scrim.backgroundColor,
+      scrimFilter: scrim.backdropFilter,
+      closeText: dialog
+        .querySelector(".viewer-search-esc")
+        ?.textContent?.trim(),
+    };
+  });
   assert.equal(searchMetrics.width, 680);
   assert.equal(searchMetrics.radius, "24px");
+  assert.equal(searchMetrics.panelBackground, "rgba(14, 17, 23, 0.7)");
+  assert.equal(searchMetrics.panelFilter, "blur(64px) saturate(1.4)");
+  assert.equal(searchMetrics.backdropBackground, "rgba(0, 0, 0, 0)");
+  assert.equal(searchMetrics.backdropFilter, "none");
+  assert.equal(searchMetrics.scrimBackground, "rgba(4, 5, 8, 0.26)");
+  assert.equal(searchMetrics.scrimFilter, "blur(2px)");
   assert.equal(searchMetrics.closeText, "Esc");
   await search.getByText(/⌘K 关闭/).waitFor();
   await search.getByRole("button", { name: "关闭搜索" }).click();
