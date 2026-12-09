@@ -364,15 +364,18 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const searchFilters = toolbar.getByRole("group", { name: "搜索与筛选" });
   const sort = toolbar.getByRole("group", { name: "排序", exact: true });
   const views = toolbar.getByRole("group", { name: "影片展示方式" });
+  const selects = await toolbar.getByRole("combobox").all();
+  assert.equal(selects.length, 5);
   const aligned = [
     searchFilters.getByRole("search"),
-    searchFilters.getByRole("combobox", { name: "分类", exact: true }),
-    sort.getByRole("combobox", { name: "排序字段", exact: true }),
+    ...selects,
+    toolbar.getByRole("button", { name: "清除筛选" }),
     views,
   ];
   const bottoms = await Promise.all(
     aligned.map(async (control) => {
       const { y, height } = await control.boundingBox();
+      assert.equal(height, 32);
       return y + height;
     }),
   );

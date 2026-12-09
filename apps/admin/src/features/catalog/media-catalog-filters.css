@@ -1,4 +1,5 @@
 .media-catalog-tools {
+  --media-catalog-control-height: 32px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -30,7 +31,21 @@
 .media-catalog-tools .catalog-search {
   flex: 0 1 auto;
   width: clamp(200px, 17vw, 250px);
-  height: 34px;
+  height: var(--media-catalog-control-height);
+}
+
+.media-catalog-tools .catalog-search :is(input, button) {
+  height: 100%;
+  padding-block: 0;
+}
+
+.media-catalog-tools .catalog-view-switch {
+  height: var(--media-catalog-control-height);
+}
+
+.media-catalog-tools .catalog-view-switch button {
+  min-height: 0;
+  padding-block: 0;
 }
 
 .media-filter-fields,
@@ -52,16 +67,16 @@
 .media-catalog-tools .select-trigger {
   min-width: 0;
   width: 100%;
-  min-height: 34px;
+  min-height: var(--media-catalog-control-height);
   gap: 6px;
-  padding: 6px 8px;
+  padding: 4px 8px;
   border-radius: 7px;
   font-size: 13px;
 }
 
 .media-filter-reset {
-  min-height: 34px;
-  padding-inline: 6px;
+  min-height: var(--media-catalog-control-height);
+  padding: 4px 6px;
   border: 0;
   background: transparent;
   color: var(--muted);
