@@ -2035,10 +2035,13 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   await p.waitForFunction(
     () => document.activeElement?.textContent === "添加演员",
   );
+  const credits = p.getByRole("region", { name: "演职员", exact: true });
+  assert.equal(await credits.getByText("拖动排序", { exact: true }).count(), 0);
+  await credits.getByRole("button", { name: "调整陈二顺序" }).press("ArrowUp");
   const save = p.getByRole("button", { name: "保存资料", exact: true });
   await save.click();
   await p.getByText("已保存", { exact: true }).waitFor();
-  assert.deepEqual(current.actorIds, ["actor-1", "actor-2"]);
+  assert.deepEqual(current.actorIds, ["actor-2", "actor-1"]);
   assert.deepEqual(current.stillIds, ["photo-3", "photo-1", "photo-2"]);
   await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
   await p.getByRole("button", { name: "追加版本" }).click();
