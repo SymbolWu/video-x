@@ -1,13 +1,14 @@
 import "./profile.css";
-import { Avatar, Button, ChoiceChipGroup, SectionHeader } from "@video-x/ui";
-import { viewerThemes, type ViewerTheme } from "../../app/ViewerTheme";
-import type { CSSProperties } from "react";
+import { Avatar, Button, SectionHeader } from "@video-x/ui";
+import {
+  ViewerAppearanceControls,
+  type ViewerAppearanceProps,
+} from "../../app/ViewerAppearanceControls";
 import { Icon } from "../../shared/Icon";
 export function ProfilePage({
   name,
   facts,
-  theme,
-  chooseTheme,
+  appearanceSettings,
   likes,
   folders,
   watched,
@@ -15,8 +16,7 @@ export function ProfilePage({
 }: {
   name: string;
   facts?: { films: number; favorites: number; watched: number };
-  theme: ViewerTheme;
-  chooseTheme: (theme: ViewerTheme) => void;
+  appearanceSettings: ViewerAppearanceProps;
   likes: () => void;
   folders: () => void;
   watched: () => void;
@@ -65,26 +65,7 @@ export function ProfilePage({
         </a>
       </div>
       <SectionHeader title="外观" />
-      <ChoiceChipGroup
-        className="vx-profile-themes"
-        label="主题配色"
-        value={theme.id}
-        onValueChange={(id) => {
-          const option = viewerThemes.find((item) => item.id === id);
-          if (option) chooseTheme(option);
-        }}
-        items={viewerThemes.map((option) => ({
-          value: option.id,
-          label: option.label,
-          icon: (
-            <i
-              className="vx-theme-dot"
-              aria-hidden="true"
-              style={{ "--swatch": option.color } as CSSProperties}
-            />
-          ),
-        }))}
-      />
+      <ViewerAppearanceControls {...appearanceSettings} />
       <div className="vx-profile-actions">
         <Button
           variant="ghost"

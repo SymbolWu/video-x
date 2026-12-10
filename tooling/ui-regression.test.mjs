@@ -2837,6 +2837,56 @@ test("桌面我的下悬面板切换主题并链接到同环境管理端", async
       .getAttribute("aria-pressed"),
     "true",
   );
+  const settings = desktop.getByRole("region", { name: "我的设置" });
+  const background = settings.getByRole("group", { name: "背景" });
+  const palette = settings.getByRole("group", { name: "主题配色" });
+  await background.getByRole("button", { name: "浅色" }).click();
+  assert.equal(
+    await desktop.locator("html").getAttribute("data-vx-appearance"),
+    "light",
+  );
+  assert.equal(
+    await palette
+      .getByRole("button", { name: "翡翠", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.equal(
+    await settings.evaluate((element) => getComputedStyle(element).colorScheme),
+    "light",
+  );
+  const contrast = await desktop.evaluate(() => {
+    const luminance = (channels) =>
+      channels.reduce((sum, value, index) => {
+        const srgb = value / 255;
+        const linear =
+          srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+        return sum + linear * [0.2126, 0.7152, 0.0722][index];
+      }, 0);
+    const channels = (hex) =>
+      [1, 3, 5].map((index) =>
+        Number.parseInt(hex.slice(index, index + 2), 16),
+      );
+    const background = channels(
+      getComputedStyle(document.documentElement).getPropertyValue("--bg"),
+    );
+    const buttons = document.querySelectorAll(".vh-panel .vx-theme-dot");
+    return Array.from(buttons, (button) => {
+      const accent = channels(button.style.getPropertyValue("--swatch"));
+      const ratio = (surface) =>
+        (luminance(surface) + 0.05) / (luminance(accent) + 0.05);
+      const selectedSurface = background.map(
+        (value, index) => value * 0.88 + accent[index] * 0.12,
+      );
+      return Math.min(ratio(selectedSurface), ratio([255, 255, 255]));
+    });
+  });
+  assert.equal(contrast.length, 6);
+  assert.ok(
+    contrast.every((ratio) => ratio >= 4.5),
+    contrast.join(", "),
+  );
+  await palette.getByRole("button", { name: "天青", exact: true }).click();
   const shortcut = desktop.getByRole("link", { name: "管理端", exact: true });
   await shortcut.waitFor();
   assert.equal(await shortcut.getAttribute("href"), "/manage/");
@@ -2846,6 +2896,32 @@ test("桌面我的下悬面板切换主题并链接到同环境管理端", async
       .evaluate((node) => node.scrollWidth <= node.clientWidth),
   );
 
+  await desktop.reload();
+  await desktop.getByRole("button", { name: "我的", exact: true }).click();
+  assert.equal(
+    await background
+      .getByRole("button", { name: "浅色" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.equal(
+    await palette
+      .getByRole("button", { name: "天青", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await background.getByRole("button", { name: "深色" }).click();
+  assert.equal(
+    await desktop.locator("html").getAttribute("data-vx-appearance"),
+    "dark",
+  );
+  assert.equal(
+    await palette
+      .getByRole("button", { name: "天青", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+
   const mobile = await openPage(t, "/", {
     viewport: { width: 390, height: 844 },
   });
@@ -2853,6 +2929,17 @@ test("桌面我的下悬面板切换主题并链接到同环境管理端", async
     .getByRole("navigation", { name: "主导航" })
     .getByRole("button", { name: "我的", exact: true })
     .click();
+  const mobileAppearance = mobile.getByRole("group", { name: "背景" });
+  await mobileAppearance.getByRole("button", { name: "浅色" }).click();
+  assert.equal(
+    await mobile.locator("html").getAttribute("data-vx-appearance"),
+    "light",
+  );
+  assert.ok(
+    await mobile
+      .getByRole("group", { name: "主题配色" })
+      .evaluate((element) => element.scrollWidth <= element.clientWidth),
+  );
   const link = mobile.getByRole("link", { name: "进入管理端", exact: true });
   await link.waitFor();
   assert.equal(await link.getAttribute("href"), "/manage/");

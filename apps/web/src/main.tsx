@@ -4,6 +4,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthGate } from "@video-x/ui";
 import "./app/base.css";
 import { Experience } from "./app/Experience";
+import {
+  applyViewerPreferences,
+  loadViewerPreferences,
+} from "./app/ViewerTheme";
+
+applyViewerPreferences(loadViewerPreferences());
+
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 10000 } },
 });

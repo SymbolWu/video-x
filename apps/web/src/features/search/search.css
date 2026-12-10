@@ -84,17 +84,17 @@
   min-height: 0;
   padding: 14px 16px;
   gap: 10px;
-  border-bottom: 1px solid #ffffff12;
+  border-bottom: 1px solid light-dark(#23293812, #ffffff12);
 }
 .viewer-search-input > svg {
   width: 17px;
   height: 17px;
-  color: #9096a3;
+  color: light-dark(var(--text-3), #9096a3);
 }
 .viewer-search-input input {
   padding: 0;
   font-size: 15px;
-  color: #f4f5f8;
+  color: light-dark(var(--text), #f4f5f8);
 }
 .viewer-search-input > button {
   min-height: 0;
@@ -106,10 +106,10 @@
   min-width: 30px;
   height: 20px;
   padding: 0 6px;
-  border: 1px solid #ffffff14;
+  border: 1px solid light-dark(#23293814, #ffffff14);
   border-radius: 5px;
-  background: #ffffff0a;
-  color: #9096a3;
+  background: light-dark(#2329380a, #ffffff0a);
+  color: light-dark(var(--text-3), #9096a3);
   font-size: 10px;
 }
 .viewer-search-results {
@@ -120,7 +120,7 @@
 .viewer-search-results h3 {
   margin: 0;
   padding: 8px 8px 4px;
-  color: #9096a3;
+  color: light-dark(var(--text-3), #9096a3);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -145,26 +145,26 @@
   display: block;
   font-size: 12px;
   font-weight: 550;
-  color: #f4f5f8;
+  color: light-dark(var(--text), #f4f5f8);
 }
 .viewer-search-results section button small {
   margin-top: 1px;
-  color: #9096a3;
+  color: light-dark(var(--text-3), #9096a3);
   font-size: 10px;
 }
 .viewer-search-results button:is(:hover, [data-current="true"]) {
-  background: rgba(255, 255, 255, 0.07);
+  background: light-dark(rgba(35, 41, 56, 0.07), rgba(255, 255, 255, 0.07));
 }
 .viewer-search-results button > svg {
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
   width: 12px;
 }
 .viewer-search-help {
   display: flex;
   gap: 12px;
   padding: 8px 14px;
-  border-top: 1px solid #ffffff12;
-  color: #7b8494;
+  border-top: 1px solid light-dark(#23293812, #ffffff12);
+  color: light-dark(var(--text-4), #7b8494);
   font-size: 10px;
 }
 .viewer-search-help .spacer {
@@ -205,13 +205,13 @@
 .viewer-search .vx-search {
   height: 52px;
   border: 0;
-  border-bottom: 1px solid #ffffff12;
+  border-bottom: 1px solid light-dark(#23293812, #ffffff12);
   border-radius: 0;
   background: transparent;
   padding: 14px 16px;
 }
 .viewer-search .vx-search:focus-within {
-  border-color: #ffffff12;
+  border-color: light-dark(#23293812, #ffffff12);
   box-shadow: none;
 }
 .viewer-search .vx-search-icon {

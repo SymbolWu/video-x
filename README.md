@@ -43,6 +43,8 @@ pnpm dev:worker
 
 `db:local` 只管理本项目 `.runtime` 下的 PostgreSQL，端口 54339，生成权限受限的 `.env`；不会访问旧库。`account:create` 从标准输入设置单账号；`demo:seed` 仅用于开发，明确插入虚构资料，没有视频文件。已有配置不会被覆盖。
 
+要将 PostgreSQL 状态放在仓库外，在本机 `.env` 设置 `VIDEO_X_LOCAL_STATE_DIR`，`db:local` 和 `db:stop` 都会使用该目录。移动已有目录前，先用 `pnpm db:stop` 停库，再一起迁移 `postgres` 与 `pg-password`。
+
 源码 API 默认监听 `127.0.0.1:5120`。结束时 `pnpm db:stop` 仅停止本项目数据库。
 
 ## M2 录入和播放试用

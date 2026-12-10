@@ -445,3 +445,13 @@
   border-radius: 9px;
   font-size: 13px;
 }
+
+:root[data-vx-appearance="light"] .screening-room {
+  color-scheme: dark;
+  --text: #f4f5f8;
+  --muted: #bcc2ce;
+  --glass-line: rgb(255 255 255 / 9.5%);
+  --glass-overlay: #101218d9;
+  --accent: var(--accent-on-dark);
+  --accent-ink: #2a0b14;
+}

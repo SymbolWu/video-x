@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { viewerThemes, type ViewerTheme } from "./ViewerTheme";
+import {
+  ViewerAppearanceControls,
+  type ViewerAppearanceProps,
+} from "./ViewerAppearanceControls";
 import { Icon } from "../shared/Icon";
 import {
   Avatar,
@@ -20,8 +23,7 @@ export function WatchHeader({
   name,
   searchOpen,
   queueCount,
-  theme,
-  chooseTheme,
+  appearanceSettings,
   openQueue,
   openNav,
   changeSearch,
@@ -36,8 +38,7 @@ export function WatchHeader({
   name: string;
   searchOpen: boolean;
   queueCount: number;
-  theme: ViewerTheme;
-  chooseTheme: (theme: ViewerTheme) => void;
+  appearanceSettings: ViewerAppearanceProps;
   openQueue: () => void;
   openNav: (name: string) => void;
   changeSearch: (value: string) => void;
@@ -114,22 +115,7 @@ export function WatchHeader({
           <Avatar name={name} size={32} />
           <strong>我的设置</strong>
         </div>
-        <div className="vh-themes">
-          <p>主题配色</p>
-          <div role="group" aria-label="主题配色">
-            {viewerThemes.map((option) => (
-              <button
-                key={option.id}
-                onClick={() => chooseTheme(option)}
-                aria-pressed={theme.id === option.id}
-                style={{ "--c": option.color } as CSSProperties}
-              >
-                <i aria-hidden="true" />
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ViewerAppearanceControls {...appearanceSettings} />
         <button
           className="vh-panel-row"
           onClick={() => {
