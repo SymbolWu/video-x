@@ -18,7 +18,7 @@ import { CommonFields } from "./CommonFields";
 import { EditorAside } from "./EditorAside";
 import { FilmEditorModal } from "./EditorParts";
 type Row = Schemas["ImportRow"];
-const tabs: Tab[] = [...commonTabs, "版本与文件", "来源核对"];
+const tabs: Tab[] = [...commonTabs, "versions", "source"];
 export function DraftWorkspace({
   row,
   categories,
@@ -31,7 +31,7 @@ export function DraftWorkspace({
   const cache = useQueryClient();
   const [baseline, setBaseline] = useState(row),
     [d, set] = useState<Fields>(row.fields),
-    [section, tab] = useState<Tab>("基本资料"),
+    [section, tab] = useState<Tab>("basic"),
     [busy, working] = useState(false),
     [uploading, setUploading] = useState(false),
     [saved, didSave] = useState(false),
@@ -64,7 +64,7 @@ export function DraftWorkspace({
   function validate() {
     const invalid = checkFields(d);
     if (invalid) {
-      tab("基本资料");
+      tab("basic");
       setIssue(invalid);
       return false;
     }
@@ -231,7 +231,7 @@ export function DraftWorkspace({
           !baseline.fields.releaseDate ? baseline.fields.releaseYear : null
         }
       />
-      <Section tab="版本与文件">
+      <Section tab="versions">
         {row.availability === "unbound" ? (
           <>
             <p className="wb-help">
@@ -261,7 +261,7 @@ export function DraftWorkspace({
           </div>
         )}
       </Section>
-      <Section tab="来源核对">
+      <Section tab="source">
         <SourceReview row={baseline} changed={adopt} locked={dirty || busy} />
       </Section>
       {review && (

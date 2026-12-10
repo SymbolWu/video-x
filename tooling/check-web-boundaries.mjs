@@ -11,10 +11,11 @@ const roots = [
   "packages/ui/src",
   "packages/design-tokens",
 ];
-const publicPackages = new Set([
+const publicEntrypoints = new Set([
   "@video-x/ui",
   "@video-x/design-tokens",
   "@video-x/contracts",
+  "@video-x/contracts/category",
   "@video-x/sdk-ts",
 ]);
 const sources = roots
@@ -36,7 +37,7 @@ function inspect(from, spec, kind) {
       reason = "相对依赖超出本模块目录，请使用共享包的公开入口";
     else if (inside(from, dir + "/shared") && !inside(target, dir + "/shared"))
       reason = "shared 依赖了上层页面";
-  } else if (spec.startsWith("@video-x/") && !publicPackages.has(spec))
+  } else if (spec.startsWith("@video-x/") && !publicEntrypoints.has(spec))
     reason = "请引用共享包的公开入口";
   else if (spec.startsWith("/") && kind !== "url-token")
     reason = "模块请使用相对路径或工作区包名";

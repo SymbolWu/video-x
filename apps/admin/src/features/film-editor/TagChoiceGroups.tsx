@@ -12,15 +12,29 @@ const groups = new Map([
   ["tricks", "玩法"],
   ["category", "类别"],
   ["place", "地点"],
+  ["other", "其他"],
 ]);
-const groupOrder = [...groups.values()];
+const groupOrder = [...groups.keys()].filter((group) => group !== "other");
+// Older tag records can contain the original group name instead of a code.
+const legacyGroupCodes = new Map([
+  ["年份", "years"],
+  ["主题", "theme"],
+  ["角色", "role"],
+  ["行为", "behavior"],
+  ["体型", "physique"],
+  ["服装", "clothing"],
+  ["玩法", "tricks"],
+  ["类别", "category"],
+  ["地点", "place"],
+  ["其他", "other"],
+]);
 
-function groupLabel(detail?: string | null) {
-  const name = detail?.trim();
-  return name && name !== "other" ? (groups.get(name) ?? name) : "其他";
+function groupCode(detail?: string | null) {
+  const value = detail?.trim() || "other";
+  return legacyGroupCodes.get(value) ?? value;
 }
 
-type TagChoice = RelationItem & { category: string };
+type TagChoice = RelationItem & { category: string; group: string };
 type DictionaryEntry = Schemas["DictionaryEntry"];
 
 export function tagChoices(
@@ -42,20 +56,22 @@ export function tagChoices(
     .map((item) => {
       const categoryName =
         (item.categoryId && names.get(item.categoryId)) || "";
-      const group = groupLabel(item.detail);
+      const group = groupCode(item.detail);
+      const label = groups.get(group) ?? group;
       return {
         id: item.id,
         name: item.name,
         category: categoryName,
-        detail: group,
-        context: [categoryName, group].filter(Boolean).join(" · "),
+        group,
+        detail: label,
+        context: [categoryName, label].filter(Boolean).join(" · "),
       };
     });
 }
 
-function groupRank(name: string) {
-  if (name === "其他") return groupOrder.length + 1;
-  const index = groupOrder.indexOf(name);
+function groupRank(group: string) {
+  if (group === "other") return groupOrder.length + 1;
+  const index = groupOrder.indexOf(group);
   return index < 0 ? groupOrder.length : index;
 }
 
@@ -74,7 +90,7 @@ export function TagChoiceGroups({
 }) {
   const byGroup = new Map<string, TagChoice[]>();
   for (const item of items) {
-    const group = item.detail ?? "其他";
+    const group = item.group;
     const members = byGroup.get(group);
     if (members) members.push(item);
     else byGroup.set(group, [item]);
@@ -85,9 +101,13 @@ export function TagChoiceGroups({
   return (
     <div className="picker-tag-groups">
       {orderedGroups.map(([group, members]) => (
-        <section aria-label={group} className="picker-tag-group" key={group}>
+        <section
+          aria-label={groups.get(group) ?? group}
+          className="picker-tag-group"
+          key={group}
+        >
           <h3>
-            {group} <small>{members.length}</small>
+            {groups.get(group) ?? group} <small>{members.length}</small>
           </h3>
           <div className="picker-tag-cloud">
             {members.map((item) => {

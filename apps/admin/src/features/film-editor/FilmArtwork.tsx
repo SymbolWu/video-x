@@ -127,7 +127,7 @@ export function FilmArtwork({
   patch,
   onUploading,
 }: {
-  mode: "封面" | "剧照";
+  mode: "cover" | "stills";
   d: Fields;
   patch: (p: Partial<Fields>) => void;
   onUploading: (uploading: boolean) => void;
@@ -245,7 +245,7 @@ export function FilmArtwork({
     <>
       {selectFile}
       <ErrorNotice error={error} />
-      {mode === "封面" ? (
+      {mode === "cover" ? (
         <div className="cover-studio">
           <div
             className="cover-grid"

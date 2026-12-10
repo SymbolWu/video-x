@@ -1,4 +1,5 @@
 import path from "node:path";
+import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
 import { Database, AppError, sql } from "../../platform/db.js";
 import { rootMarker, type probeVideo, videoPaths } from "./files.js";
 import { localMediaFilesystem, MediaReader } from "./media-reader.js";
@@ -270,7 +271,7 @@ async function catalogFile(
       summary: null,
       notes: null,
       releaseYear: null,
-      categoryId: "20000000-0000-4000-8000-000000000001",
+      categoryId: UNSORTED_CATEGORY_ID,
       supportsChinese: null,
       actorIds: [],
       franchiseIds: [],

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.ui.components.CinemaPalette
@@ -46,10 +47,10 @@ import com.wuxinbo.videox.ui.components.cinemaPanel
 internal fun LazyListScope.profileContent(vm: LibraryViewModel, openServer: () -> Unit) {
     item(key = "profile-summary") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProfileStat("影片", vm.facts?.films, Modifier.weight(1f)) { vm.navigate("片库") }
+            ProfileStat("影片", vm.facts?.films, Modifier.weight(1f)) { vm.navigate(LibraryDestination.LIBRARY) }
             ProfileStat("已喜欢", vm.facts?.favorites, Modifier.weight(1f), vm::showLikedFilms)
             ProfileStat("已看", vm.facts?.watched, Modifier.weight(1f)) {
-                vm.navigate("片库")
+                vm.navigate(LibraryDestination.LIBRARY)
                 vm.rules(null, FilmConditions(watched = true), "createdAt", false)
             }
         }
@@ -57,9 +58,9 @@ internal fun LazyListScope.profileContent(vm: LibraryViewModel, openServer: () -
     item(key = "profile-watching") {
         ProfileSection("观看与收藏") {
             Column(Modifier.fillMaxWidth().cinemaPanel(Color.Transparent)) {
-                ProfileLine(R.drawable.vx_play, "继续观看", "${vm.resumableCount} 部") { vm.navigate("发现") }
+                ProfileLine(R.drawable.vx_play, "继续观看", "${vm.resumableCount} 部") { vm.navigate(LibraryDestination.DISCOVER) }
                 HorizontalDivider(color = GlassLine)
-                ProfileLine(R.drawable.vx_folder, "收藏夹", "${vm.collections.size} 个") { vm.navigate("收藏") }
+                ProfileLine(R.drawable.vx_folder, "收藏夹", "${vm.collections.size} 个") { vm.navigate(LibraryDestination.COLLECTIONS) }
             }
         }
     }

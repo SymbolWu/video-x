@@ -2,6 +2,7 @@ import { StoragePicker, useStorage } from "../storage/StoragePicker";
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
 import { Button, ErrorNotice, Field, Input, Modal, Select } from "@video-x/ui";
 type Row = Schemas["ImportRow"];
 type Lookup = Schemas["SourceLookup"];
@@ -218,7 +219,9 @@ export function DraftCoverage({ row }: { row: Row }) {
       proposed.push(labels[k]);
     if (!present(draft) && !present(offer)) missing.push(labels[k]);
   }
-  (row.categoryName === "未分类" ? missing : saved).push("分类");
+  (row.fields.categoryId === UNSORTED_CATEGORY_ID ? missing : saved).push(
+    "分类",
+  );
   return (
     <dl className="field-coverage">
       <div>

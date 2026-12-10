@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.Section
 import com.wuxinbo.videox.ui.account.LoginView
@@ -38,9 +39,9 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
     var search by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf("") }
     var newFolder by rememberSaveable { mutableStateOf(false) }
-    val discover = vm.nav == "发现"
-    val libraryHome = vm.nav == "片库" && vm.scope == null
-    val folderGrid = vm.nav == "收藏" && vm.scope == null && vm.section == Section.COLLECTIONS
+    val discover = vm.nav == LibraryDestination.DISCOVER
+    val libraryHome = vm.nav == LibraryDestination.LIBRARY && vm.scope == null
+    val folderGrid = vm.nav == LibraryDestination.COLLECTIONS && vm.scope == null && vm.section == Section.COLLECTIONS
     val signedIn = vm.profile != null
     val showBottomNavigation = signedIn && vm.scope == null && vm.detail == null
     val contentLayer = if (signedIn && Build.VERSION.SDK_INT >= 31) rememberGraphicsLayer() else null
@@ -75,11 +76,11 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
             vm.back()
         }
     }
-    BackHandler(enabled = vm.playback == null && (vm.detail != null || vm.scope != null || search || vm.nav != "片库")) {
+    BackHandler(enabled = vm.playback == null && (vm.detail != null || vm.scope != null || search || vm.nav != LibraryDestination.LIBRARY)) {
         when {
             vm.detail != null || vm.scope != null -> backFromDetail()
             search -> search = false
-            else -> vm.navigate("片库")
+            else -> vm.navigate(LibraryDestination.LIBRARY)
         }
     }
 
@@ -93,7 +94,8 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                 }
             }
             else -> {
-                val listKey = "${vm.nav}/${vm.section}/${vm.scope}/${vm.page}"
+                val scope = vm.scope
+                val listKey = "${vm.nav}/${vm.section}/${scope?.actor}/${scope?.series}/${scope?.collection}/${vm.page}"
                 var headerHeightPx by remember(vm.nav, vm.section, vm.scope) { mutableIntStateOf(0) }
                 val headerHeight = if (headerHeightPx == 0) statusPadding + 48.dp
                     else with(LocalDensity.current) { headerHeightPx.toDp() }
@@ -127,7 +129,7 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                         }
                         when {
                             discover -> discoverContent(vm)
-                            vm.nav == "我的" -> profileContent(vm) { sheet = "server" }
+                            vm.nav == LibraryDestination.PROFILE -> profileContent(vm) { sheet = "server" }
                             vm.section == Section.COLLECTIONS -> collectionFolders(vm)
                             else -> libraryResults(vm)
                         }
@@ -140,10 +142,10 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                     when {
                         vm.scope != null -> ScopedHeader(vm, backFromDetail)
                         libraryHome -> LibrarySearchTabs(vm, search) { search = it }
-                        vm.nav == "收藏" -> CollectionHeader(vm) { newFolder = true }
-                        else -> BrowseTitle(vm.nav)
+                        vm.nav == LibraryDestination.COLLECTIONS -> CollectionHeader(vm) { newFolder = true }
+                        else -> BrowseTitle(vm.nav.label)
                     }
-                    if (vm.nav == "片库" || (vm.nav == "收藏" && vm.section == Section.MEDIA)) {
+                    if (vm.nav == LibraryDestination.LIBRARY || (vm.nav == LibraryDestination.COLLECTIONS && vm.section == Section.MEDIA)) {
                         LibraryBrowseControls(vm) { sheet = it }
                     }
                 }
@@ -154,9 +156,9 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
         }
         if (showBottomNavigation) LibraryBottomNavigation(
             selected = vm.nav,
-            onSelect = { name ->
+            onSelect = { destination ->
                 search = false
-                vm.navigate(name)
+                vm.navigate(destination)
             },
             contentLayer = contentLayer,
             bottomMargin = navigationBottomMargin,

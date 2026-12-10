@@ -126,10 +126,10 @@ function Editor({
   const [d, set] = useState(() => fields(m));
   const [section, tab] = useState<Tab>(
     navigation.restoredEpisode && m.kind === "group"
-      ? "分集"
+      ? "episodes"
       : navigation.restoreVersions && m.kind !== "group"
-        ? "版本与文件"
-        : "基本资料",
+        ? "versions"
+        : "basic",
   );
   const [saving, busy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -139,7 +139,7 @@ function Editor({
   const [filePicker, setFilePicker] = useState<true | Schemas["EditionInfo"]>();
   const [episodeIds, reorder] = useState((m.episodes ?? []).map((e) => e.id));
   const group = m.kind === "group";
-  const tabs: Tab[] = [...commonTabs, group ? "分集" : "版本与文件"];
+  const tabs: Tab[] = [...commonTabs, group ? "episodes" : "versions"];
   const episodeChanges =
     episodeIds.join(",") !== (base.episodes ?? []).map((e) => e.id).join(",");
   const original = fields(base);
@@ -162,7 +162,7 @@ function Editor({
     if (
       navigation.restoreVersions &&
       !restored.current &&
-      section === "版本与文件"
+      section === "versions"
     ) {
       document
         .querySelector<HTMLButtonElement>(
@@ -176,7 +176,7 @@ function Editor({
   useEffect(() => {
     if (navigation.restoreVersions && !group) {
       document
-        .getElementById(sectionId("版本与文件"))
+        .getElementById(sectionId("versions"))
         ?.scrollIntoView({ block: "start" });
     }
   }, [navigation.restoreVersions, group]);
@@ -214,7 +214,7 @@ function Editor({
     );
   }
   function goToDate() {
-    tab("基本资料");
+    tab("basic");
     setIssue({ field: "releaseDate", message: "请填写完整有效的发行日期。" });
   }
   function reset() {
@@ -230,7 +230,7 @@ function Editor({
     if (locked || !dirty) return;
     const invalid = checkFields(d);
     if (invalid) {
-      tab("基本资料");
+      tab("basic");
       setIssue(invalid);
       return;
     }
@@ -310,7 +310,7 @@ function Editor({
             : "不支持",
     },
     {
-      label: group ? "分集" : "播放版本",
+      label: group ? "episodes" : "播放版本",
       value: group ? episodeCount + " 集" : editionCount + " 个",
     },
     { label: "演员", value: d.actorIds.length + " 位" },
@@ -396,7 +396,7 @@ function Editor({
         onUploading={setUploading}
       />
       {group && (
-        <Section variant={variant} tab="分集">
+        <Section variant={variant} tab="episodes">
           <EpisodeList
             episodes={base.episodes ?? []}
             ids={episodeIds}
@@ -413,7 +413,7 @@ function Editor({
         </Section>
       )}
       {!group && (
-        <Section variant={variant} tab="版本与文件">
+        <Section variant={variant} tab="versions">
           {publication?.state === "running" && (
             <div className="editor-notice" role="status">
               {publication.replacement

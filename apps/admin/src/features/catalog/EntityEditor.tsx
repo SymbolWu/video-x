@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
 import { Select, ErrorNotice, Modal } from "@video-x/ui";
 import { Artwork } from "../../shared/Artwork";
 import type { Kind } from "../../app/AdminShell";
@@ -151,7 +152,7 @@ export function EntityEditor({
               name="categoryId"
               defaultValue={
                 selected?.categoryId ??
-                categories.find((c) => c.name === "未分类")?.id ??
+                categories.find((c) => c.id === UNSORTED_CATEGORY_ID)?.id ??
                 categories[0]?.id
               }
               required

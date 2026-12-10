@@ -106,7 +106,7 @@ export async function runLookup(
     message =
       e instanceof Error && e.name === "TimeoutError"
         ? "JavDB 连接超时，请重试。"
-        : e instanceof Error && e.message !== "fetch failed"
+        : e instanceof Error
           ? e.message.slice(0, 240)
           : "资料源连接失败，请检查后台网络。";
   }

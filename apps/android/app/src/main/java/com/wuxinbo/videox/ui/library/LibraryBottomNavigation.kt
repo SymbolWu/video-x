@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.R
+import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.ui.components.Glyph
 import com.wuxinbo.videox.ui.components.Pink
 import com.wuxinbo.videox.ui.components.TextColor
@@ -35,16 +36,16 @@ private val NavigationBorder = Color.White.copy(alpha = .12f)
 private val NavigationInactive = Color(0xFFBCC2CE)
 
 private val destinations = listOf(
-    "发现" to R.drawable.vx_nav_discover,
-    "片库" to R.drawable.vx_nav_library,
-    "收藏" to R.drawable.vx_nav_collections,
-    "我的" to R.drawable.vx_nav_profile,
+    LibraryDestination.DISCOVER to R.drawable.vx_nav_discover,
+    LibraryDestination.LIBRARY to R.drawable.vx_nav_library,
+    LibraryDestination.COLLECTIONS to R.drawable.vx_nav_collections,
+    LibraryDestination.PROFILE to R.drawable.vx_nav_profile,
 )
 
 @Composable
 internal fun LibraryBottomNavigation(
-    selected: String,
-    onSelect: (String) -> Unit,
+    selected: LibraryDestination,
+    onSelect: (LibraryDestination) -> Unit,
     contentLayer: GraphicsLayer?,
     bottomMargin: Dp,
     modifier: Modifier = Modifier,
@@ -64,11 +65,11 @@ internal fun LibraryBottomNavigation(
             .selectableGroup(),
     ) {
         val accent = Pink
-        destinations.forEach { (label, icon) ->
-            val active = label == selected
+        destinations.forEach { (destination, icon) ->
+            val active = destination == selected
             Box(
                 Modifier.weight(1f).fillMaxHeight()
-                    .selectable(active, role = Role.Tab) { onSelect(label) },
+                    .selectable(active, role = Role.Tab) { onSelect(destination) },
                 contentAlignment = Alignment.Center,
             ) {
                 if (active) {
@@ -97,7 +98,7 @@ internal fun LibraryBottomNavigation(
                         Glyph(icon, size = 18, color = if (active) accent else NavigationInactive)
                     }
                     Text(
-                        label, color = if (active) TextColor else NavigationInactive,
+                        destination.label, color = if (active) TextColor else NavigationInactive,
                         fontSize = 9.5.sp, lineHeight = 15.2.sp, letterSpacing = .095.sp,
                     )
                 }

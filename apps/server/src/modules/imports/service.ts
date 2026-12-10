@@ -1,6 +1,7 @@
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Static } from "@sinclair/typebox";
+import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
 import type {
   NewDraft,
   GroupInput,
@@ -60,7 +61,7 @@ export class Imports {
       lookupFailed: sql`l.state='failed'`,
       retrieved: sql`l.state='succeeded'`,
       pending: sql`i.reviewed_revision IS NULL AND i.stage<>'published'`,
-      missing: sql`(i.draft->>'posterId' IS NULL OR nullif(btrim(i.draft->>'summary'),'') IS NULL OR i.draft->>'releaseDate' IS NULL OR (jsonb_array_length(i.draft->'actorIds')=0 AND coalesce(jsonb_array_length(i.draft->'sourceNames'->'actors'),0)=0) OR i.draft->>'categoryId'='20000000-0000-4000-8000-000000000001')`,
+      missing: sql`(i.draft->>'posterId' IS NULL OR nullif(btrim(i.draft->>'summary'),'') IS NULL OR i.draft->>'releaseDate' IS NULL OR (jsonb_array_length(i.draft->'actorIds')=0 AND coalesce(jsonb_array_length(i.draft->'sourceNames'->'actors'),0)=0) OR i.draft->>'categoryId'=${UNSORTED_CATEGORY_ID})`,
       reviewed: sql`i.reviewed_revision IS NOT NULL AND i.stage<>'published'`,
       failed: sql`f.probe_status='failed'`,
       blocked: sql`(${blocked} OR mr.error IS NOT NULL OR (b.requires_move AND mp.item_id IS NULL AND i.published_media_id IS NULL) OR (${download ? sql`i.published_media_id IS NULL AND mp.item_id IS NULL AND r.mount_path=${download.mount} AND starts_with(f.relative_path,${download.dir + "/"})` : sql`false`}))`,
@@ -97,7 +98,7 @@ export class Imports {
       const fields: Fields = {
         title,
         identifier: input.identifier?.trim() || null,
-        categoryId: "20000000-0000-4000-8000-000000000001",
+        categoryId: UNSORTED_CATEGORY_ID,
         releaseYear: Number(input.releaseDate.slice(0, 4)),
         releaseDate: input.releaseDate,
         supportsChinese: null,

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.Scope
@@ -64,7 +65,7 @@ internal fun LazyListScope.discoverContent(vm: LibraryViewModel) {
         Column(Modifier.padding(start = PageInset, end = PageInset, top = 24.dp)) {
             DiscoverHeading(
                 "最近添加", count = (vm.facts?.films ?: vm.recentFilms.size).let { "$it 部" },
-                link = "片库", onLink = { vm.navigate("片库") },
+                link = "片库", onLink = { vm.navigate(LibraryDestination.LIBRARY) },
             )
             if (vm.recentFilms.isEmpty()) {
                 DiscoverMessage(if (vm.busy) "正在读取影片…" else "片库里还没有影片")
@@ -85,7 +86,7 @@ internal fun LazyListScope.discoverContent(vm: LibraryViewModel) {
             ),
         ) {
             DiscoverHeading("沿着系列看", link = "全部系列", onLink = {
-                vm.navigate("片库")
+                vm.navigate(LibraryDestination.LIBRARY)
                 vm.select(Section.SERIES)
             })
             val recent = vm.recentFranchise
@@ -100,7 +101,7 @@ internal fun LazyListScope.discoverContent(vm: LibraryViewModel) {
         Column(Modifier.padding(top = 24.dp)) {
             Box(Modifier.padding(horizontal = PageInset)) {
                 DiscoverHeading("最近收藏的演员", link = "全部", onLink = {
-                    vm.navigate("片库")
+                    vm.navigate(LibraryDestination.LIBRARY)
                     vm.select(Section.PEOPLE)
                 })
             }

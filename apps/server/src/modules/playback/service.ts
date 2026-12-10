@@ -92,7 +92,11 @@ export class Playback {
       sql`SELECT part_id,position_ms,completed_at FROM video_x.playback_progress WHERE profile_id=${profile} AND edition_id=${r.edition}`,
     );
     if (progress && progress.part_id !== r.part && input.intent !== "restart")
-      throw invalid("原断点对应的文件已更换，请明确选择从头播放。");
+      throw new AppError(
+        409,
+        "PLAYBACK_RESTART_REQUIRED",
+        "原断点对应的文件已更换，请明确选择从头播放。",
+      );
     const resumable =
       progress && !progress.completed_at && Number(progress.position_ms) > 0;
     if (input.intent === "resume" && !resumable)

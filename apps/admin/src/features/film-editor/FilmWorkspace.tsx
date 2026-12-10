@@ -28,44 +28,29 @@ import "./film-workspace.css";
 import "./film-workspace-v2.css";
 
 export type Fields = Schemas["ImportFields"];
-export type Tab =
-  | "基本资料"
-  | "封面"
-  | "剧照"
-  | "演职员"
-  | "归类与关联"
-  | "分集"
-  | "版本与文件"
-  | "来源核对";
+const editorSections = {
+  basic: { label: "基本资料", icon: "edit" },
+  cover: { label: "封面", icon: "landscape" },
+  stills: { label: "剧照", icon: "filmGrid" },
+  credits: { label: "演职员", icon: "users" },
+  taxonomy: { label: "归类与关联", icon: "tag" },
+  episodes: { label: "分集", icon: "list" },
+  versions: { label: "版本与文件", icon: "layers" },
+  source: { label: "来源核对", icon: "refresh" },
+} as const satisfies Record<
+  string,
+  { label: string; icon: Parameters<typeof StudioIcon>[0]["name"] }
+>;
+export type Tab = keyof typeof editorSections;
 export const commonTabs: Tab[] = [
-  "基本资料",
-  "封面",
-  "剧照",
-  "演职员",
-  "归类与关联",
+  "basic",
+  "cover",
+  "stills",
+  "credits",
+  "taxonomy",
 ];
-const sectionIcons = {
-  基本资料: "edit",
-  封面: "landscape",
-  剧照: "filmGrid",
-  演职员: "users",
-  归类与关联: "tag",
-  分集: "list",
-  版本与文件: "layers",
-  来源核对: "refresh",
-} as const satisfies Record<Tab, Parameters<typeof StudioIcon>[0]["name"]>;
-const sectionIds: Record<Tab, string> = {
-  基本资料: "film-section-basic",
-  封面: "film-section-cover",
-  剧照: "film-section-stills",
-  演职员: "film-section-credits",
-  归类与关联: "film-section-taxonomy",
-  分集: "film-section-episodes",
-  版本与文件: "film-section-versions",
-  来源核对: "film-section-source",
-};
 export function sectionId(tab: Tab) {
-  return sectionIds[tab];
+  return "film-section-" + tab;
 }
 
 const EditorFocusContext = createContext<Tab | null>(null);
@@ -91,12 +76,12 @@ export function Section({
     <Card
       className="editor-section"
       id={sectionId(tab)}
-      ariaLabel={tab}
+      ariaLabel={editorSections[tab].label}
       actions={badge}
       title={
         <>
-          <StudioIcon name={sectionIcons[tab]} />
-          <span>{tab}</span>
+          <StudioIcon name={editorSections[tab].icon} />
+          <span>{editorSections[tab].label}</span>
         </>
       }
     >
@@ -118,8 +103,8 @@ function V2Section({
   return (
     <EditorSection
       id={sectionId(tab)}
-      label={tab}
-      icon={sectionIcons[tab]}
+      label={editorSections[tab].label}
+      icon={editorSections[tab].icon}
       active={focused === tab}
       badge={badge}
     >
@@ -193,7 +178,7 @@ export function Frame({
   const panel = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<Tab>(tab);
   useLayoutEffect(() => {
-    if (tab === "基本资料" && issue && active === tab) {
+    if (tab === "basic" && issue && active === tab) {
       panel.current
         ?.querySelector<HTMLInputElement>(
           '[data-editor-field="' + issue.field + '"]',
@@ -230,8 +215,8 @@ export function Frame({
   }
   const navItems = tabs.map((t) => ({
     id: sectionId(t),
-    label: t,
-    icon: <StudioIcon name={sectionIcons[t]} />,
+    label: editorSections[t].label,
+    icon: <StudioIcon name={editorSections[t].icon} />,
   }));
   if (variant === "v2") {
     return (
@@ -313,8 +298,8 @@ export function Frame({
             <TabsList label="影片编辑分区">
               {tabs.map((t) => (
                 <TabsTrigger key={t} value={sectionId(t)}>
-                  <StudioIcon name={sectionIcons[t]} />
-                  <span>{t}</span>
+                  <StudioIcon name={editorSections[t].icon} />
+                  <span>{editorSections[t].label}</span>
                 </TabsTrigger>
               ))}
             </TabsList>

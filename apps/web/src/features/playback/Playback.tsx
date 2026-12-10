@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { playTimeLong } from "../../shared/mediaText";
 import { Icon } from "../../shared/Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import { ApiError, api, unwrap, type Schemas } from "@video-x/sdk-ts";
 
 import { flush, queue } from "./playbackQueue";
 import type { QueueActions } from "./QueueList";
@@ -36,7 +36,11 @@ export function Playback({
     [session, setSession] = useState<Session>(),
     [ready, setReady] = useState(false),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
+    [notice, setNotice] = useState<{ message: string; code?: string }>({
+      message: "",
+    });
+  const { message, code } = notice;
+  const setMessage = (message: string) => setNotice({ message });
   const lastPosition = useRef(0);
   const ref = useRef<HTMLVideoElement>(null),
     active = useRef<Session | undefined>(undefined),
@@ -116,13 +120,20 @@ export function Playback({
       })
       .catch(() => {
         if (mounted.current)
-          setMessage((current) => current || "观看进度待同步");
+          setNotice((current) =>
+            current.message ? current : { message: "观看进度待同步" },
+          );
       });
   }
   useEffect(() => {
     mounted.current = true;
-    void refresh().catch((e) => {
-      if (mounted.current) setMessage(e.message);
+    void refresh().catch((error: unknown) => {
+      if (mounted.current)
+        setNotice({
+          message:
+            error instanceof Error ? error.message : "播放信息读取失败。",
+          code: error instanceof ApiError ? error.code : undefined,
+        });
     });
     const background = () => {
       if (document.hidden && active.current) ref.current?.pause();
@@ -176,9 +187,13 @@ export function Playback({
       setReady(false);
       active.current = s;
       setSession(s);
-    } catch (e) {
-      const message = (e as Error).message;
-      if (mounted.current) setMessage(message);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "播放失败。";
+      if (mounted.current)
+        setNotice({
+          message,
+          code: error instanceof ApiError ? error.code : undefined,
+        });
       onError?.(message);
     } finally {
       opening.current = false;
@@ -334,7 +349,7 @@ export function Playback({
       {message && !session && (
         <div className="vx-toast playback-notice">
           <span role="status">{message}</span>
-          {plan?.mode !== "resume" && message.includes("从头播放") && (
+          {plan?.mode !== "resume" && code === "PLAYBACK_RESTART_REQUIRED" && (
             <button
               type="button"
               disabled={busy}

@@ -18,7 +18,14 @@ import {
   lookupLabel,
   fetching,
 } from "./SourceReview";
-import { issue, issueHint, poster, type Row, type Perform } from "./queueModel";
+import {
+  issue,
+  issueHint,
+  issueLabels,
+  poster,
+  type Row,
+  type Perform,
+} from "./queueModel";
 
 const columns: readonly {
   label: string;
@@ -361,7 +368,9 @@ export function QueueTable({
                                 {stage}
                               </Badge>
                               {problem && !r.needsTarget && !published && (
-                                <small className="queue-issue">{problem}</small>
+                                <small className="queue-issue">
+                                  {issueLabels[problem]}
+                                </small>
                               )}
                             </div>
                             <div className="queue-row-actions">
@@ -561,7 +570,9 @@ export function QueueTable({
                                 </p>
                                 {r.fields.notes && <p>{r.fields.notes}</p>}
                                 {problem && (
-                                  <p className="ig-error">{problem}</p>
+                                  <p className="ig-error">
+                                    {issueLabels[problem]}
+                                  </p>
                                 )}
                               </div>
                               <Button variant="ghost" size="sm" onClick={edit}>

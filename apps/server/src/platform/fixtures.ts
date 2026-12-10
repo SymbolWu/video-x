@@ -1,7 +1,8 @@
+import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
 import { Database, sql } from "./db.js";
 export const ids = {
   library: "10000000-0000-4000-8000-000000000001",
-  unsorted: "20000000-0000-4000-8000-000000000001",
+  unsorted: UNSORTED_CATEGORY_ID,
   cinema: "20000000-0000-4000-8000-000000000002",
   independent: "20000000-0000-4000-8000-000000000003",
   actor: "30000000-0000-4000-8000-000000000001",

@@ -178,9 +178,16 @@ function ToastDemo() {
 }
 
 const versionRows = [
-  { id: "one", name: "原版", resolution: "1080p", status: "在线" },
-  { id: "two", name: "4K UHD", resolution: "2160p", status: "待检查" },
+  { id: "one", name: "原版", resolution: "1080p", status: "online" as const },
+  {
+    id: "two",
+    name: "4K UHD",
+    resolution: "2160p",
+    status: "pending" as const,
+  },
 ];
+const versionStatusLabels = { online: "在线", pending: "待检查" };
+const chipLabels = { uhd: "4K UHD", hdr: "HDR10", checked: "已校对" };
 
 function move<T>(items: T[], from: number, to: number) {
   const next = [...items];
@@ -263,7 +270,11 @@ export function Gallery() {
   const [version, setVersion] = useState("standard");
   const [option, setOption] = useState("poster");
   const [nav, setNav] = useState("overview");
-  const [chips, setChips] = useState(["4K UHD", "HDR10", "已校对"]);
+  const [chips, setChips] = useState<(keyof typeof chipLabels)[]>([
+    "uhd",
+    "hdr",
+    "checked",
+  ]);
   const [sortableItems, setSortableItems] = useState([
     "镜头 01",
     "镜头 02",
@@ -794,22 +805,22 @@ export function Gallery() {
                   {chips.map((chip) => (
                     <Chip
                       key={chip}
-                      tone={chip === "已校对" ? "neutral" : "accent"}
-                      removeLabel={"移除 " + chip}
+                      tone={chip === "checked" ? "neutral" : "accent"}
+                      removeLabel={"移除 " + chipLabels[chip]}
                       onRemove={() =>
                         setChips((current) =>
                           current.filter((item) => item !== chip),
                         )
                       }
                     >
-                      {chip}
+                      {chipLabels[chip]}
                     </Chip>
                   ))}
-                  {!chips.includes("已校对") && (
+                  {!chips.includes("checked") && (
                     <ChipAdd
                       label="添加标签"
                       onClick={() =>
-                        setChips((current) => [...current, "已校对"])
+                        setChips((current) => [...current, "checked"])
                       }
                     >
                       标签
@@ -865,10 +876,10 @@ export function Gallery() {
                       fixed: "right",
                       cell: (row) => (
                         <Badge
-                          tone={row.status === "在线" ? "success" : "warning"}
+                          tone={row.status === "online" ? "success" : "warning"}
                           dot
                         >
-                          {row.status}
+                          {versionStatusLabels[row.status]}
                         </Badge>
                       ),
                     },

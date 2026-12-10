@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.Section
@@ -55,7 +56,7 @@ internal fun LibraryBrowseControls(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val noun = when {
-            vm.nav == "片库" && vm.scope == null -> "个结果"
+            vm.nav == LibraryDestination.LIBRARY && vm.scope == null -> "个结果"
             vm.section == Section.MEDIA -> "部影片"
             vm.section == Section.PEOPLE -> "位演员"
             else -> "个系列"

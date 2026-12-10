@@ -27,6 +27,13 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.UUID
 
+enum class LibraryDestination(val label: String) {
+    DISCOVER("发现"),
+    LIBRARY("片库"),
+    COLLECTIONS("收藏"),
+    PROFILE("我的"),
+}
+
 enum class Section(val label: String) { MEDIA("影片"), PEOPLE("演员"), SERIES("系列"), COLLECTIONS("收藏夹") }
 data class Scope(val name: String, val actor: UUID? = null, val series: UUID? = null, val collection: UUID? = null)
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
@@ -94,7 +101,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         detail = null
         playPlan = null
         chosenEdition = null
-        nav = "片库"
+        nav = LibraryDestination.LIBRARY
         section = Section.MEDIA
         page = 1
         scope = null
@@ -122,7 +129,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     var error by mutableStateOf<String?>(null); private set
     var section by mutableStateOf(Section.MEDIA); private set
     var categories by mutableStateOf<List<Category>>(emptyList()); private set
-    var nav by mutableStateOf("片库"); private set
+    var nav by mutableStateOf(LibraryDestination.LIBRARY); private set
     var extra by mutableStateOf(FilmConditions()); private set
     var facts by mutableStateOf<BrowseFacts?>(null); private set
     var resumableCount by mutableIntStateOf(0); private set
@@ -140,7 +147,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         val message: String?,
     )
     private data class BrowsePosition(
-        val nav: String,
+        val nav: LibraryDestination,
         val section: Section,
         val category: UUID?,
         val filters: FilmConditions,
@@ -166,10 +173,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         favoriteActors = emptyList()
         recentFranchise = null
     }
-    fun navigate(to:String){
+    fun navigate(to: LibraryDestination) {
         if(saving)return
         history.clear();detail=null;nav=to;extra=FilmConditions();category=null;ascending=false
-        select(if (to == "收藏") Section.COLLECTIONS else Section.MEDIA)
+        select(if (to == LibraryDestination.COLLECTIONS) Section.COLLECTIONS else Section.MEDIA)
     }
     fun rules(categoryId:UUID?,filters:FilmConditions,order:String,asc:Boolean) {extra=filters;applyFilters(categoryId,order,asc)}
     suspend fun preview(categoryId: UUID?, filters: FilmConditions): Int = when (section) {
@@ -179,7 +186,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         ).value().total
         else -> client.catalog.listMedia(
             q = query, categoryId = categoryId, episodesOnly = filters.episodesOnly.takeIf { it },
-            favorite = if (nav == "收藏" && scope == null) true else filters.favorite,
+            favorite = if (nav == LibraryDestination.COLLECTIONS && scope == null) true else filters.favorite,
             watched = filters.watched, year = filters.year, ratingMin = filters.rating?.takeIf { it > 0 },
             unrated = true.takeIf { filters.rating == 0 }, actorId = scope?.actor,
             franchiseId = scope?.series, collectionId = scope?.collection, pageSize = 1,
@@ -251,7 +258,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             libraryQueries.clear()
         }
     }
-    fun select(next: Section) { if (saving) return; section = next; scope = null; extra=FilmConditions.forSection(next);page = 1; sort = if(next==Section.PEOPLE || next==Section.SERIES) "count" else "createdAt"; ascending = false; query = if (nav == "片库" && scope == null) libraryQueries[next].orEmpty() else ""; refresh() }
+    fun select(next: Section) { if (saving) return; section = next; scope = null; extra=FilmConditions.forSection(next);page = 1; sort = if(next==Section.PEOPLE || next==Section.SERIES) "count" else "createdAt"; ascending = false; query = if (nav == LibraryDestination.LIBRARY && scope == null) libraryQueries[next].orEmpty() else ""; refresh() }
     fun applyFilters(nextCategory: UUID?, nextSort: String, nextAscending: Boolean) {
         if (saving) return
         require(librarySortOptions(section).any { it.first == nextSort })
@@ -263,12 +270,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     }
     fun search(text: String) {
         query = text
-        if (nav == "片库" && scope == null) libraryQueries[section] = text
+        if (nav == LibraryDestination.LIBRARY && scope == null) libraryQueries[section] = text
         page = 1
         refresh()
     }
     fun showLikedFilms() {
-        navigate("收藏")
+        navigate(LibraryDestination.COLLECTIONS)
         select(Section.MEDIA)
     }
     fun move(delta: Int) { page = (page + delta).coerceAtLeast(1); refresh() }
@@ -281,7 +288,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         if (saving) return
         pushPosition()
         Snapshot.withMutableSnapshot {
-            nav = if (next.collection != null) "收藏" else "片库"
+            nav = if (next.collection != null) LibraryDestination.COLLECTIONS else LibraryDestination.LIBRARY
             detail = null
             scope = next
             section = Section.MEDIA
@@ -306,7 +313,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                if (activeClient == client && profileId == profile?.id && nav == "发现") failure(e)
+                if (activeClient == client && profileId == profile?.id && nav == LibraryDestination.DISCOVER) failure(e)
             }
         }
     }
@@ -316,7 +323,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     }
     fun back() {
         if (saving) return
-        val old = history.removeLastOrNull() ?: return navigate("片库")
+        val old = history.removeLastOrNull() ?: return navigate(LibraryDestination.LIBRARY)
         val film = old.film
         Snapshot.withMutableSnapshot {
             nav = old.nav
@@ -360,8 +367,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     fun refresh() { if (!saving) runRequest { load() } }
     private suspend fun load() {
         actorProfile = scope?.actor?.let { client.catalog.getPersonProfile(it).value().record }
-        if (nav == "我的") resumableCount = client.catalog.listMedia(resumable = true, pageSize = 1).value().total
-        if (nav == "发现") {
+        if (nav == LibraryDestination.PROFILE) resumableCount = client.catalog.listMedia(resumable = true, pageSize = 1).value().total
+        if (nav == LibraryDestination.DISCOVER) {
             coroutineScope {
                 val resumable = async { client.catalog.listMedia(resumable = true, sort = CatalogApi.SortListMedia.LAST_PLAYED, pageSize = 6).value() }
                 val added = async {
@@ -378,7 +385,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
         when (section) {
             Section.MEDIA -> {
-                val result = client.catalog.listMedia(q = query, categoryId = category,episodesOnly=extra.episodesOnly.takeIf{it}, favorite=if(nav=="收藏"&&scope==null)true else extra.favorite, watched=extra.watched,year=extra.year,ratingMin=extra.rating?.takeIf{it>0},unrated=if(extra.rating==0)true else null,
+                val result = client.catalog.listMedia(q = query, categoryId = category,episodesOnly=extra.episodesOnly.takeIf{it}, favorite=if (nav == LibraryDestination.COLLECTIONS && scope == null) true else extra.favorite, watched=extra.watched,year=extra.year,ratingMin=extra.rating?.takeIf{it>0},unrated=if(extra.rating==0)true else null,
                     sort = CatalogApi.SortListMedia.entries.first { it.value == sort },
                     direction = if(ascending) CatalogApi.DirectionListMedia.ASC else CatalogApi.DirectionListMedia.DESC,
                     page = page, pageSize = 24, actorId = scope?.actor, franchiseId = scope?.series, collectionId = scope?.collection).value()

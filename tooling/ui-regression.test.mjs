@@ -2045,6 +2045,10 @@ test("管理片库按视图取图，缺图和图片请求失败可回退", async
 test("管理菜单按任务分组，新增演员按钮在静止与悬浮时都能读清", async (t) => {
   const fixtures = new Map(responses);
   fixtures.set("/api/people", pageOf([]));
+  fixtures.set("/api/categories", [
+    { id: "another-category", name: "未分类" },
+    { id: "20000000-0000-4000-8000-000000000001", name: "待归类" },
+  ]);
   const page = await openPage(t, "/manage/#actors", { fixtures });
   const nav = page.getByRole("navigation", { name: "管理导航" });
   await nav.waitFor();
@@ -2095,6 +2099,12 @@ test("管理菜单按任务分组，新增演员按钮在静止与悬浮时都�
   await assertReadable("默认");
   await button.hover();
   await assertReadable("悬浮");
+  await button.click();
+  const dialog = page.getByRole("dialog", { name: "新增演员" });
+  assert.equal(
+    await dialog.getByRole("combobox", { name: "所属分类" }).textContent(),
+    "待归类",
+  );
 });
 
 test("窄屏无封面影片可选版本，关闭收藏夹回到影片，退出回到列表", async (t) => {
@@ -2305,13 +2315,13 @@ test("影片详情用封面补齐横幅，播放失败提示浮在操作区之�
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="tan"/></svg>',
     }),
   );
-  const message = "视频离线或文件已变更，请在录入工作台核对。";
-  let playbackUnavailable = false;
+  const message = "视频离线，即使从头播放也需要重新挂载。";
+  let playbackFailure;
   fixtures.set("/api/playback/plans", (route) =>
-    playbackUnavailable
+    playbackFailure
       ? route.fulfill({
           status: 409,
-          json: { code: "FILE_UNAVAILABLE", message },
+          json: playbackFailure,
         })
       : route.fulfill({ json: { mode: "fresh", positionMs: 0 } }),
   );
@@ -2346,7 +2356,7 @@ test("影片详情用封面补齐横幅，播放失败提示浮在操作区之�
   const play = actions.getByRole("button", { name: "播放", exact: true });
   await play.scrollIntoViewIfNeeded();
   const initial = await actions.boundingBox();
-  playbackUnavailable = true;
+  playbackFailure = { code: "FILE_UNAVAILABLE", message };
   await play.click();
   const notice = p.getByRole("status").filter({ hasText: message });
   await notice.waitFor();
@@ -2355,8 +2365,25 @@ test("影片详情用封面补齐横幅，播放失败提示浮在操作区之�
     "fixed",
   );
   assert.deepEqual(await actions.boundingBox(), initial);
+  const restart = p.getByRole("button", { name: "从头播放", exact: true });
+  assert.equal(await restart.count(), 0);
   await p.getByRole("button", { name: "关闭播放提示" }).click();
   await notice.waitFor({ state: "hidden" });
+
+  playbackFailure = {
+    code: "PLAYBACK_RESTART_REQUIRED",
+    message: "原有播放记录已失效。",
+  };
+  await play.click();
+  await restart.waitFor();
+  await Promise.all([
+    p.waitForRequest(
+      (request) =>
+        new URL(request.url()).pathname === "/api/playback/plans" &&
+        request.postDataJSON()?.intent === "restart",
+    ),
+    restart.click(),
+  ]);
 });
 
 test("影片详情只有一条区块分割线，横竖剧照在毛玻璃弹窗内完整显示", async (t) => {
@@ -3633,6 +3660,14 @@ test("影片主分类可直接单选、保存和重置，系列及标签带入�
       categoryId: animation.id,
     },
     {
+      id: "legacy-theme-lighthouse",
+      kind: "tag",
+      name: "灯塔",
+      detail: "主题",
+      isVisible: true,
+      categoryId: animation.id,
+    },
+    {
       id: "place-coast",
       kind: "tag",
       name: "海岸",
@@ -3739,6 +3774,10 @@ test("影片主分类可直接单选、保存和重置，系列及标签带入�
   const tagCategory = tags.getByRole("group", { name: "标签分类" });
   const theme = tags.getByRole("region", { name: "主题", exact: true });
   const place = tags.getByRole("region", { name: "地点", exact: true });
+  assert.equal(await theme.count(), 1);
+  assert.ok(
+    await theme.getByRole("button", { name: "灯塔", exact: true }).isVisible(),
+  );
   assert.equal(
     await tagCategory
       .getByRole("button", { name: "动画" })

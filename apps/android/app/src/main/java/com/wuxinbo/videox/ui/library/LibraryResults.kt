@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.Scope
@@ -72,7 +73,7 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel) {
                 Text(
                     when {
                         filtered -> "没有符合条件的资料"
-                        vm.nav == "收藏" && vm.scope == null -> "还没有喜欢的影片"
+                        vm.nav == LibraryDestination.COLLECTIONS && vm.scope == null -> "还没有喜欢的影片"
                         vm.scope?.collection != null -> "这个收藏夹还没有影片"
                         else -> "暂无" + vm.section.label
                     },
@@ -83,11 +84,11 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel) {
                     if (vm.query.isNotBlank()) vm.search("")
                 }) { Text("清除搜索与筛选") }
                 else if (vm.scope?.collection != null) {
-                    TextButton(onClick = { vm.navigate("片库") }) { Text("浏览片库") }
+                    TextButton(onClick = { vm.navigate(LibraryDestination.LIBRARY) }) { Text("浏览片库") }
                 }
             }
         }
-    if (vm.total > 24 && vm.nav != "发现")
+    if (vm.total > 24 && vm.nav != LibraryDestination.DISCOVER)
         item {
             Row(Modifier.fillMaxWidth().cinemaPanel(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { vm.move(-1) }, enabled = vm.page > 1) { Text("上一页") }

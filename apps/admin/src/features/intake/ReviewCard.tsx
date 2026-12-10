@@ -3,7 +3,7 @@ import { Button, Modal } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { MoveStatus } from "../storage/StoragePicker";
 import { DraftCoverage } from "./SourceReview";
-import { issue, type Row } from "./queueModel";
+import { issue, issueLabels, type Row } from "./queueModel";
 export function IntakeCover({ row }: { row: Row }) {
   const [open, setOpen] = useState(false);
   const draft = row.fields.posterId,
@@ -64,6 +64,7 @@ export function ReviewCard({
   edit: () => void;
   compare?: () => void;
 }) {
+  const problem = issue(r);
   return (
     <article>
       <IntakeCover row={r} />
@@ -90,7 +91,7 @@ export function ReviewCard({
           </Button>
         )}
         <div className="ig-gaps">
-          {issue(r) && <span className="ig-error">{issue(r)}</span>}
+          {problem && <span className="ig-error">{issueLabels[problem]}</span>}
         </div>
       </div>
       <a

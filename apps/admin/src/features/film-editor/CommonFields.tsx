@@ -95,7 +95,7 @@ export function CommonFields({
     <>
       <Section
         variant={variant}
-        tab="基本资料"
+        tab="basic"
         badge={variant === "v2" ? <Badge>必填 2</Badge> : undefined}
       >
         <div className="editor-form editor-form-grid">
@@ -189,9 +189,9 @@ export function CommonFields({
         </div>
       </Section>
 
-      <Section variant={variant} tab="封面">
+      <Section variant={variant} tab="cover">
         <FilmArtwork
-          mode="封面"
+          mode="cover"
           d={d}
           patch={patch}
           onUploading={onUploading}
@@ -200,25 +200,25 @@ export function CommonFields({
 
       <Section
         variant={variant}
-        tab="剧照"
+        tab="stills"
         badge={<Badge>{d.stillIds?.length ?? 0} 张</Badge>}
       >
         <FilmArtwork
-          mode="剧照"
+          mode="stills"
           d={d}
           patch={patch}
           onUploading={onUploading}
         />
       </Section>
 
-      <Section variant={variant} tab="演职员">
+      <Section variant={variant} tab="credits">
         <div className="editor-relations">
           {relation("actors")}
           {relation("directors")}
         </div>
       </Section>
 
-      <Section variant={variant} tab="归类与关联">
+      <Section variant={variant} tab="taxonomy">
         <div className="meta-properties">
           <div className="meta-property">
             <span className="meta-label">主分类</span>

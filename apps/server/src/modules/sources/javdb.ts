@@ -123,11 +123,8 @@ export function parseDetail(html: string, url: URL) {
       ),
       v = $(n).children("span.value,span").first();
     values.set(name, text(v.text()));
-    const a =
-      name === "演員" || name === "演员"
-        ? v.find('a[href*="/actors/"]')
-        : v.find("a");
     const kind = kinds[name];
+    const a = kind === "actors" ? v.find('a[href*="/actors/"]') : v.find("a");
     if (kind)
       a.each((_, el) => {
         const href = $(el).attr("href"),
@@ -224,6 +221,9 @@ async function readURL(
     headers,
     redirect: "manual",
     signal,
+  }).catch((error: unknown) => {
+    if (error instanceof Error && error.name === "TimeoutError") throw error;
+    throw new JavdbAccessError("unavailable");
   });
   if (r.status >= 300 && r.status < 400 && r.headers.has("location")) {
     await r.body?.cancel();
