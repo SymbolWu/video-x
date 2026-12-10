@@ -1,1 +1,21 @@
 @import "@video-x/design-tokens" layer(base);
+
+:root[data-vx-appearance] {
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+  --focus-border: color-mix(in srgb, var(--accent) 52%, transparent);
+  --focus-halo: color-mix(in srgb, var(--accent) 14%, transparent);
+  --focus-ring: 0 0 0 3px var(--focus-halo);
+  --vx-line: var(--line);
+  --vx-muted: var(--text-3);
+  --vx-subtle: var(--text-4);
+}
+
+:root[data-vx-appearance="light"] {
+  --accent-ink: #fff;
+  --accent-hi: color-mix(in srgb, var(--accent) 90%, black);
+  --accent-lo: color-mix(in srgb, var(--accent) 79%, black);
+  --admin-button: var(--surface-2);
+  --admin-hover: var(--surface-2);
+  --admin-button-hover: var(--surface-3);
+}

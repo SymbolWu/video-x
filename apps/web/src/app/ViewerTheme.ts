@@ -1,63 +1,96 @@
+const themeKey = "video-x-viewer-theme";
+const appearanceKey = "video-x-viewer-appearance";
+
 export const viewerThemes = [
   {
     id: "rose",
     label: "玫瑰",
-    color: "#ff7096",
-    bg: "#08090c",
-    rgb: "255 112 150",
-    glow: ["255 112 150", "142 166 255", "243 181 122"],
+    dark: "#ff7096",
+    light: "#a82451",
+    glow: ["142 166 255", "243 181 122"],
   },
   {
     id: "amber",
     label: "琥珀",
-    color: "#f0b072",
-    bg: "#08090c",
-    rgb: "240 176 114",
-    glow: ["240 176 114", "255 126 96", "170 150 255"],
+    dark: "#f0b072",
+    light: "#895016",
+    glow: ["255 126 96", "170 150 255"],
   },
   {
     id: "coral",
     label: "珊瑚",
-    color: "#ff8f6b",
-    bg: "#08090c",
-    rgb: "255 143 107",
-    glow: ["255 143 107", "255 110 150", "140 160 255"],
+    dark: "#ff8f6b",
+    light: "#ac3a28",
+    glow: ["255 110 150", "140 160 255"],
   },
   {
     id: "jade",
     label: "翡翠",
-    color: "#5fd3a8",
-    bg: "#08090c",
-    rgb: "95 211 168",
-    glow: ["95 211 168", "90 180 255", "240 200 120"],
+    dark: "#5fd3a8",
+    light: "#126951",
+    glow: ["90 180 255", "240 200 120"],
   },
   {
     id: "azure",
     label: "天青",
-    color: "#6fa8ff",
-    bg: "#08090c",
-    rgb: "111 168 255",
-    glow: ["111 168 255", "160 120 255", "90 210 200"],
+    dark: "#6fa8ff",
+    light: "#255aa7",
+    glow: ["160 120 255", "90 210 200"],
   },
   {
     id: "violet",
     label: "紫罗兰",
-    color: "#a98bfa",
-    bg: "#08090c",
-    rgb: "169 139 250",
-    glow: ["169 139 250", "255 120 180", "110 180 255"],
+    dark: "#a98bfa",
+    light: "#6343a6",
+    glow: ["255 120 180", "110 180 255"],
   },
 ] as const;
 
 export type ViewerTheme = (typeof viewerThemes)[number];
+type Appearance = "dark" | "light";
+export type ViewerPreferences = { appearance: Appearance; theme: ViewerTheme };
 
-export function loadViewerTheme() {
+export function loadViewerPreferences(): ViewerPreferences {
   try {
-    const saved = localStorage.getItem("video-x-viewer-theme");
+    const saved = localStorage.getItem(themeKey);
     const id =
       saved === "blue" ? "azure" : saved === "orchid" ? "violet" : saved;
-    return viewerThemes.find((theme) => theme.id === id) ?? viewerThemes[0];
+    return {
+      appearance:
+        localStorage.getItem(appearanceKey) === "light" ? "light" : "dark",
+      theme: viewerThemes.find((theme) => theme.id === id) ?? viewerThemes[0],
+    };
   } catch {
-    return viewerThemes[0];
+    return { appearance: "dark", theme: viewerThemes[0] };
+  }
+}
+
+export function applyViewerPreferences({
+  appearance,
+  theme,
+}: ViewerPreferences) {
+  const root = document.documentElement;
+  const accent = theme[appearance];
+  const rgb = [1, 3, 5]
+    .map((offset) => Number.parseInt(accent.slice(offset, offset + 2), 16))
+    .join(" ");
+  root.dataset.vxAppearance = appearance;
+  root.style.setProperty("--accent", accent);
+  root.style.setProperty("--accent-on-dark", theme.dark);
+  root.style.setProperty("--accent-rgb", rgb);
+  root.style.setProperty("--glow-b-rgb", theme.glow[0]);
+  root.style.setProperty("--glow-c-rgb", theme.glow[1]);
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", appearance === "light" ? "#f5f6fa" : "#101115");
+}
+
+export function saveViewerPreferences(preferences: ViewerPreferences) {
+  applyViewerPreferences(preferences);
+  try {
+    localStorage.setItem(themeKey, preferences.theme.id);
+    localStorage.setItem(appearanceKey, preferences.appearance);
+  } catch {
+    // The current page still applies the preference when storage is unavailable.
   }
 }

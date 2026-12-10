@@ -80,7 +80,7 @@
   flex: 0 0 clamp(126px, 12vw, 185px);
   aspect-ratio: 2/3;
   overflow: hidden;
-  border: 1px solid #ffffff26;
+  border: 1px solid light-dark(#23293826, #ffffff26);
   border-radius: 8px;
   box-shadow: 0 4px 24px #0004;
 }
@@ -103,7 +103,7 @@
 }
 .detail-intro .detail-meta {
   margin-top: 10px;
-  color: #c6c5cc;
+  color: light-dark(var(--muted), #c6c5cc);
   font-size: 13px;
 }
 .detail-synopsis p {
@@ -111,7 +111,7 @@
   white-space: pre-line;
   font-size: 14px;
   line-height: 1.7;
-  color: #d2d1d6;
+  color: light-dark(var(--muted), #d2d1d6);
   overflow-wrap: anywhere;
 }
 .detail-playback {
@@ -143,13 +143,16 @@
   font-weight: 650;
 }
 .detail-playback .actions .primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 85%, white);
+  background: light-dark(
+    var(--accent-hi),
+    color-mix(in srgb, var(--accent) 85%, white)
+  );
 }
 .detail-availability {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #cebdab;
+  color: light-dark(var(--warning), #cebdab);
   font-size: 13px;
 }
 .detail-availability::before {
@@ -184,7 +187,7 @@
 .detail-rating {
   gap: 1px;
   font-size: 12px;
-  color: #b9b9c1;
+  color: light-dark(var(--muted), #b9b9c1);
 }
 .detail-rating > span {
   margin-right: 5px;
@@ -194,10 +197,10 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  color: #aba8ae;
+  color: light-dark(var(--muted), #aba8ae);
 }
 .detail-rating button.rated {
-  color: #ecc387;
+  color: light-dark(var(--warning), #ecc387);
 }
 .detail-rating button.rated svg {
   fill: currentColor;
@@ -315,7 +318,7 @@
     color: var(--vx-text);
   }
   .detail-rating button:hover {
-    color: #ecc387;
+    color: light-dark(var(--warning), #ecc387);
     background: var(--vx-panel);
   }
 }
@@ -354,7 +357,7 @@
 .detail-art-column .detail-tools button,
 .detail-play-controls .detail-tools button {
   border: 0;
-  background: #ffffff10;
+  background: light-dark(#23293810, #ffffff10);
 }
 .detail-art-column .detail-tools button[aria-pressed="true"] svg {
   fill: currentColor;
@@ -383,7 +386,7 @@
 }
 .detail-editions h3 {
   margin: 0 0 9px;
-  color: #8f94a1;
+  color: light-dark(var(--text-3), #8f94a1);
   font-size: 11px;
   font-weight: 700;
   line-height: 16.5px;
@@ -393,7 +396,7 @@
   min-height: 57px;
 }
 .detail-editions .vx-radio-card-dot {
-  border-color: rgb(255 255 255 / 20%);
+  border-color: light-dark(rgb(35 41 56 / 20%), rgb(255 255 255 / 20%));
   background: transparent;
 }
 .detail-editions .vx-radio-card[data-selected] .vx-radio-card-dot {
@@ -474,7 +477,7 @@
 .detail-play-tags > span,
 .detail-folder-tags > :is(span, button) {
   border: 1px solid var(--glass-line);
-  background: #ffffff09;
+  background: light-dark(#23293809, #ffffff09);
   padding: 3px 7px;
   border-radius: 6px;
   font-size: 11px;
@@ -659,13 +662,13 @@
   gap: 8px;
   background: none;
   backdrop-filter: none;
-  color: #9aa0ad;
+  color: light-dark(var(--text-3), #9aa0ad);
   font-size: 11px;
 }
 .vx-design .film-detail .detail-breadcrumb button {
   min-height: 24px;
   gap: 5px;
-  color: #b9bdc8;
+  color: light-dark(var(--muted), #b9bdc8);
   font-size: 11px;
 }
 .vx-design .film-detail .detail-art-column {
@@ -675,7 +678,7 @@
 .vx-design .film-detail .detail-poster {
   flex: none;
   border-radius: 12px;
-  border: 1px solid #ffffff26;
+  border: 1px solid light-dark(#23293826, #ffffff26);
   box-shadow: 0 24px 60px -28px #000;
 }
 .vx-design .film-detail .detail-intro {
@@ -694,21 +697,21 @@
   align-items: center;
   gap: 7px;
   margin-top: 9px;
-  color: #b9bdc8;
+  color: light-dark(var(--muted), #b9bdc8);
   font-size: 11.5px;
 }
 .vx-design .film-detail .detail-meta i {
-  color: #5f6675;
+  color: light-dark(var(--text-4), #5f6675);
   font-style: normal;
 }
 .vx-design .film-detail .detail-meta-rating {
-  color: #f3b57a;
+  color: light-dark(var(--warning), #f3b57a);
 }
 .vx-design .film-detail .detail-synopsis,
 .vx-design .film-detail .detail-intro .detail-synopsis {
   margin: 12px 0;
   max-width: 62ch;
-  color: #c3c7d1;
+  color: light-dark(var(--muted), #c3c7d1);
   font-size: 12.5px;
   line-height: 1.7;
 }
@@ -732,25 +735,25 @@
 }
 .vx-design .film-detail .detail-play-tags > span {
   border: 0;
-  background: #ffffff0f;
+  background: light-dark(#2329380f, #ffffff0f);
   border-radius: 5px;
   padding: 3px 8px;
-  color: #b9bdc8;
+  color: light-dark(var(--muted), #b9bdc8);
   font-size: 10.5px;
 }
 .vx-design .film-detail .detail-editions {
   width: 328px;
   padding: 13px;
   border-radius: 13px;
-  border: 1px solid #ffffff1a;
-  background: #ffffff08;
+  border: 1px solid light-dark(#2329381a, #ffffff1a);
+  background: light-dark(#23293808, #ffffff08);
   backdrop-filter: blur(26px);
 }
 .vx-design .film-detail .detail-editions h3 {
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #8f94a1;
+  color: light-dark(var(--text-3), #8f94a1);
 }
 .vx-design .film-detail .detail-edition-rows button {
   padding: 9px 10px;
@@ -762,22 +765,22 @@
 }
 .vx-design .film-detail .detail-edition-rows small {
   font-size: 10px;
-  color: #7f8492;
+  color: light-dark(var(--text-4), #7f8492);
 }
 .vx-design .film-detail .detail-editions code {
   font-size: 10.5px;
-  color: #9298a5;
+  color: light-dark(var(--text-3), #9298a5);
 }
 .vx-design .film-detail .detail-personal-bar {
   margin: 18px 0 0;
   padding: 12px 0;
-  border-top: 1px solid #ffffff0f;
-  border-bottom: 1px solid #ffffff0f;
+  border-top: 1px solid light-dark(#2329380f, #ffffff0f);
+  border-bottom: 1px solid light-dark(#2329380f, #ffffff0f);
   gap: 18px;
 }
 .vx-design .film-detail .detail-rating span {
   font-size: 10.5px;
-  color: #8f94a1;
+  color: light-dark(var(--text-3), #8f94a1);
 }
 .vx-design .film-detail .detail-lower {
   grid-template-columns: minmax(0, 1fr) 328px;
@@ -789,13 +792,13 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-  color: #c9cdd6;
+  color: light-dark(var(--text), #c9cdd6);
   font-size: 12px;
   font-weight: 600;
 }
 .vx-design .film-detail .detail-people-count {
   margin-left: auto;
-  color: #7f8492;
+  color: light-dark(var(--text-4), #7f8492);
   font-size: 10px;
   font-weight: 400;
 }
@@ -819,7 +822,7 @@
 .vx-design .film-detail .detail-person-copy small {
   display: block;
   margin-top: 2px;
-  color: #7f8492;
+  color: light-dark(var(--text-4), #7f8492);
   font-size: 9.5px;
 }
 .vx-design .film-detail .detail-series-card {
@@ -829,13 +832,13 @@
   width: 100%;
   padding: 7px;
   border-radius: 10px;
-  border: 1px solid #ffffff14;
-  background: #ffffff06;
+  border: 1px solid light-dark(#23293814, #ffffff14);
+  background: light-dark(#23293806, #ffffff06);
   text-align: left;
 }
 .vx-design .film-detail .detail-series-card:hover {
-  background: #ffffff0c;
-  border-color: #ffffff2b;
+  background: light-dark(#2329380c, #ffffff0c);
+  border-color: light-dark(#2329382b, #ffffff2b);
 }
 .vx-design .film-detail .detail-series-cover {
   width: 40px;
@@ -857,12 +860,12 @@
 .vx-design .film-detail .detail-series-card small {
   display: block;
   margin-top: 2px;
-  color: #7f8492;
+  color: light-dark(var(--text-4), #7f8492);
   font-size: 9.5px;
 }
 .vx-design .film-detail .detail-series-card > svg {
   margin-left: auto;
-  color: #7f8492;
+  color: light-dark(var(--text-4), #7f8492);
 }
 .vx-design .film-detail .detail-lower dl div {
   font-size: 10.5px;
@@ -904,23 +907,23 @@
 
 /* 版本面板与评分行 */
 .vx-design .film-detail .detail-editions {
-  background: rgba(14, 17, 23, 0.84);
-  border-color: #ffffff17;
+  background: light-dark(var(--glass-panel-bg), rgba(14, 17, 23, 0.84));
+  border-color: light-dark(#23293817, #ffffff17);
   box-shadow: 0 18px 40px -26px #000;
 }
 .vx-design .film-detail .detail-editions h3 {
-  color: #8f94a1;
+  color: light-dark(var(--text-3), #8f94a1);
 }
 .vx-design .film-detail .detail-edition-rows button[aria-pressed="true"] {
   background: rgb(var(--accent-rgb, 255 112 150) / 0.14);
   border-color: rgb(var(--accent-rgb, 255 112 150) / 0.4);
 }
 .vx-design .film-detail .detail-edition-rows button strong {
-  color: #eceef3;
+  color: light-dark(var(--text), #eceef3);
 }
 .vx-design .film-detail .detail-editions code {
-  color: #8f94a1;
-  border-top-color: #ffffff14;
+  color: light-dark(var(--text-3), #8f94a1);
+  border-top-color: light-dark(#23293814, #ffffff14);
 }
 .vx-design .film-detail .detail-personal-bar {
   display: flex;
@@ -941,28 +944,28 @@
   height: 24px;
   display: grid;
   place-items: center;
-  color: #4b5160;
+  color: light-dark(var(--text-4), #4b5160);
 }
 .vx-design .film-detail .detail-rating button.rated,
 .vx-design .film-detail .detail-rating button[aria-pressed="true"] {
-  color: #f3b57a;
+  color: light-dark(var(--warning), #f3b57a);
 }
 .vx-design .film-detail .detail-lower h3 {
   font-size: 12px;
-  color: #c9cdd6;
+  color: light-dark(var(--text), #c9cdd6);
 }
 .vx-design .film-detail .detail-breadcrumb span {
-  color: #8f94a1;
+  color: light-dark(var(--text-3), #8f94a1);
 }
 .vx-design .film-detail .detail-breadcrumb span:last-child {
-  color: #c9cdd6;
+  color: light-dark(var(--text), #c9cdd6);
 }
 
 .vx-design .film-detail .detail-lower .detail-content h3,
 .vx-design .film-detail .detail-lower .detail-sidebar h3 {
   font-size: 12px;
   font-weight: 600;
-  color: #c9cdd6;
+  color: light-dark(var(--text), #c9cdd6);
   margin-bottom: 11px;
 }
 .vx-design
@@ -970,7 +973,7 @@
   .detail-edition-rows
   button[aria-pressed="true"]
   strong {
-  color: #fff;
+  color: light-dark(var(--text), #fff);
 }
 
 /* ===== 详情页按原型：196 / 1fr / 320 三栏 ===== */
@@ -1078,8 +1081,8 @@
   align-items: center;
   border: 0;
   border-radius: 5px;
-  background: #ffffff0f;
-  color: #c9cdd6;
+  background: light-dark(#2329380f, #ffffff0f);
+  color: light-dark(var(--text), #c9cdd6);
   font-size: 10.5px;
 }
 .vx-design .film-detail .detail-personal-bar {
@@ -1101,11 +1104,11 @@
 }
 .vx-design .film-detail .detail-more {
   margin-left: auto;
-  color: #9aa2b1;
+  color: light-dark(var(--text-3), #9aa2b1);
   font-size: 11px;
 }
 .vx-design .film-detail .detail-more:hover {
-  color: #f4f5f8;
+  color: light-dark(var(--text), #f4f5f8);
 }
 .vx-design .film-detail .detail-related-grid {
   display: grid;
@@ -1122,7 +1125,7 @@
   aspect-ratio: 3 / 2;
   border-radius: 9px;
   overflow: hidden;
-  background: #17181b;
+  background: light-dark(var(--surface-2), #17181b);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 .vx-design .film-detail .detail-related-art img {
@@ -1142,7 +1145,7 @@
 .vx-design .film-detail .detail-related-card small {
   display: block;
   margin-top: 3px;
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
   font-size: 10px;
 }
 @media (max-width: 1100px) {
@@ -1174,8 +1177,8 @@
 
 .vx-design .film-detail .detail-play-controls .actions button {
   border: 0;
-  background: #ffffff0a;
-  color: #e8eaf0;
+  background: light-dark(#2329380a, #ffffff0a);
+  color: light-dark(var(--text), #e8eaf0);
 }
 .vx-design .film-detail .detail-play-controls .actions .primary {
   background: var(--accent);
@@ -1183,10 +1186,13 @@
   font-weight: 600;
 }
 .vx-design .film-detail .detail-play-controls .actions .primary:hover {
-  background: color-mix(in srgb, var(--accent) 88%, white);
+  background: light-dark(
+    var(--accent-hi),
+    color-mix(in srgb, var(--accent) 88%, white)
+  );
 }
 .vx-design .film-detail .detail-play-controls .detail-tools button {
-  background: #ffffff0a;
+  background: light-dark(#2329380a, #ffffff0a);
   border: 0;
 }
 
@@ -1216,10 +1222,10 @@
   height: 22px;
   padding: 0 8px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06);
+  background: light-dark(rgba(35, 41, 56, 0.06), rgba(255, 255, 255, 0.06));
 }
 .vx-design .film-detail .detail-play-tags > span.ice {
-  color: #a9c7ff;
+  color: light-dark(var(--blue), #a9c7ff);
   background: rgba(111, 168, 255, 0.16);
   box-shadow: inset 0 0 0 1px rgba(111, 168, 255, 0.3);
 }
@@ -1282,13 +1288,17 @@
   background:
     linear-gradient(
       180deg,
-      #08090c 0,
-      #08090c 16px,
-      rgba(8, 9, 12, 0.42) 54px,
-      rgba(8, 9, 12, 0.1) 120px,
+      var(--vx-bg) 0,
+      var(--vx-bg) 16px,
+      color-mix(in srgb, var(--vx-bg) 42%, transparent) 54px,
+      color-mix(in srgb, var(--vx-bg) 10%, transparent) 120px,
       var(--vx-bg) 97%
     ),
-    linear-gradient(90deg, rgba(8, 9, 12, 0.74), transparent 64%);
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--vx-bg) 74%, transparent),
+      transparent 64%
+    );
 }
 .vx-design .film-detail .detail-scenery > img {
   object-position: center 28%;
@@ -1297,8 +1307,9 @@
 
 /* 播放版本面板：原型 mat-panel 的 48% 底色 + 26px 毛玻璃 */
 .vx-design .film-detail .detail-editions {
-  background: rgba(17, 21, 29, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: light-dark(var(--glass-panel-bg), rgba(17, 21, 29, 0.48));
+  border: 1px solid
+    light-dark(rgba(35, 41, 56, 0.14), rgba(255, 255, 255, 0.14));
   -webkit-backdrop-filter: blur(26px);
   backdrop-filter: blur(26px);
   box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.85);
@@ -1463,20 +1474,20 @@
   line-height: 19px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
 }
 .vx-design .film-detail .detail-meta {
   margin: 12px 0;
   line-height: 19px;
   font-size: 12px;
-  color: #bcc2ce;
+  color: light-dark(var(--muted), #bcc2ce);
 }
 .vx-design .film-detail .detail-synopsis,
 .vx-design .film-detail .detail-info .detail-synopsis {
   margin: 0;
   font-size: 13px;
   line-height: 1.75;
-  color: #bcc2ce;
+  color: light-dark(var(--muted), #bcc2ce);
 }
 .vx-design .film-detail .detail-play-controls {
   margin-top: 18px;
@@ -1491,8 +1502,8 @@
   padding: 0 14px;
   border: 0;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.07);
-  color: #f4f5f8;
+  background: light-dark(rgba(35, 41, 56, 0.07), rgba(255, 255, 255, 0.07));
+  color: light-dark(var(--text), #f4f5f8);
   font-size: 13px;
 }
 .vx-design .film-detail .detail-play-controls .actions .primary {
@@ -1522,4 +1533,8 @@
 .vx-design .film-detail .detail-scenery-from-cover > img {
   object-position: center 36%;
   filter: saturate(1.05) blur(3px) brightness(0.78);
+}
+
+:root[data-vx-appearance="light"] .film-detail .detail-scenery > img {
+  opacity: 0.22;
 }

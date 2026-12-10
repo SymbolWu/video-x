@@ -93,43 +93,9 @@
   text-align: center;
   color: var(--vx-muted);
 }
-.vx-profile-themes {
-  margin: 0 0 12px;
-  padding: 8px;
+.vx-profile .vx-appearance-controls {
+  padding: 12px;
+  border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);
-  border: 0;
-}
-.vx-profile-themes button {
-  justify-content: center;
-}
-
-.vx-theme-dot {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--swatch);
-}
-.vx-profile-themes {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-}
-.vx-profile-themes .vx-choice-chip {
-  justify-content: flex-start;
-  min-height: 28px;
-  padding: 3px 5px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--vx-muted);
-  font-size: 11px;
-  gap: 5px;
-}
-.vx-profile-themes .vx-choice-chip[aria-pressed="true"] {
-  background: var(--accent-soft);
-  color: var(--text);
-  font-weight: 500;
 }

@@ -25,7 +25,7 @@
   align-items: center;
 }
 .vx-toolbar .vx-btn {
-  color: #b0b0ba;
+  color: light-dark(var(--muted), #b0b0ba);
 }
 .vx-toolbar .vx-sort-trigger {
   min-width: 103px;
@@ -37,13 +37,13 @@
 /* Mobile filter sheet: production uses large 44px flex chips and a full-width apply button. */
 .viewer-filter-sheet {
   max-height: 92dvh;
-  background: rgb(16 18 24 / 84%);
+  background: light-dark(var(--glass-overlay), rgb(16 18 24 / 84%));
 }
 .viewer-filter-sheet .vx-sheet-handle {
   width: 30px;
   height: 3px;
   margin: 10px auto 1px;
-  background: #585963;
+  background: light-dark(var(--surface-4), #585963);
 }
 .viewer-filter-sheet .vx-sheet-head {
   padding: 5px 16px 7px 22px;
@@ -68,7 +68,7 @@
 .viewer-filter-sheet .vx-filter-content h3,
 .viewer-filter-sheet .vx-filter-content h3:first-child {
   margin: 18px 0 10px;
-  color: #c2c3cb;
+  color: light-dark(var(--muted), #c2c3cb);
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
@@ -84,8 +84,8 @@
   padding: 0 13px;
   border-color: transparent;
   border-radius: 8px;
-  background: #25272f;
-  color: #b8bac5;
+  background: light-dark(var(--surface-3), #25272f);
+  color: light-dark(var(--muted), #b8bac5);
   font-size: 12px;
   font-weight: 400;
 }
@@ -101,7 +101,7 @@
   height: 43px;
   padding: 11px 12px;
   border-radius: 8px;
-  background: #13151b;
+  background: light-dark(var(--surface-2), #13151b);
   font-size: 14px;
 }
 .viewer-filter-sheet .vx-sheet-footer {
@@ -109,7 +109,7 @@
   gap: 14px;
   padding: 14px 22px 24px;
   border-top: 1px solid var(--line);
-  background: rgb(10 12 16 / 78%);
+  background: light-dark(var(--glass-overlay), rgb(10 12 16 / 78%));
 }
 .viewer-filter-sheet .vx-sheet-footer .vx-btn:first-child {
   min-height: 46px;
@@ -128,7 +128,7 @@
 .vx-toolbar .vx-btn.is-active,
 .vx-toolbar .vx-btn[aria-expanded="true"] {
   background: var(--accent-soft);
-  color: #b0b0ba;
+  color: light-dark(var(--muted), #b0b0ba);
 }
 .vx-film-grid {
   display: grid;
@@ -143,7 +143,7 @@
   display: block;
   width: 100%;
   aspect-ratio: 1.48;
-  background: #24262a;
+  background: light-dark(var(--surface-3), #24262a);
   border-radius: 9px;
   overflow: hidden;
   position: relative;
@@ -157,7 +157,10 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 55%, #0004);
+  background: linear-gradient(
+    transparent 55%,
+    light-dark(rgb(35 41 56 / 9%), #0004)
+  );
 }
 .vx-runtime {
   position: absolute;
@@ -182,6 +185,7 @@
   z-index: 1;
   font-size: 9px;
   background: #131415aa;
+  color: #f4f5f8;
   padding: 1px 5px;
   border-radius: 4px;
 }
@@ -223,13 +227,13 @@
   justify-content: space-between;
   align-items: center;
   font-size: 10px;
-  color: #868892;
+  color: light-dark(var(--text-4), #868892);
   margin-top: 4px;
   min-height: 16px;
   gap: 4px;
 }
 .vx-score {
-  color: #c9af85;
+  color: light-dark(var(--warning), #c9af85);
   font-size: 10px;
   white-space: nowrap;
 }
@@ -298,7 +302,7 @@
 }
 .vx-series span {
   font-size: 10px;
-  color: #d5d5da;
+  color: light-dark(var(--muted), #d5d5da);
 }
 .vx-series h3 {
   font-weight: 550;
@@ -307,7 +311,7 @@
 }
 .vx-series p {
   font-size: 11px;
-  color: #babac5;
+  color: light-dark(var(--muted), #babac5);
 }
 .vx-series > svg {
   position: absolute;
@@ -371,7 +375,7 @@
   border-top: 1px solid var(--vx-line);
   margin-top: 39px;
   padding-top: 23px;
-  color: #626975;
+  color: light-dark(var(--text-4), #626975);
   display: flex;
   justify-content: space-between;
   font-size: 10px;
@@ -418,7 +422,7 @@
 }
 .vx-design[data-covers="poster"] .vx-cover img {
   object-fit: contain;
-  background: #17181b;
+  background: light-dark(var(--surface-2), #17181b);
 }
 .vx-desktop[data-covers="poster"] .vx-film-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 164px), 1fr));
@@ -724,7 +728,7 @@
   background: #08090c99;
 }
 .vx-love.chosen {
-  color: var(--accent) !important;
+  color: var(--accent-on-dark) !important;
 }
 .vx-love.chosen svg {
   fill: none;
@@ -739,11 +743,11 @@
   font-size: 12.5px !important;
   line-height: 1.35 !important;
   margin-top: 9px;
-  color: #f4f5f8;
+  color: light-dark(var(--text), #f4f5f8);
 }
 .vx-design .vx-desktop .vx-film-meta {
   font-size: 10.5px;
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
   margin-top: 3px;
 }
 .vx-design .vx-desktop .vx-runtime {
@@ -768,7 +772,7 @@
 }
 .vx-design.vx-desktop .vx-film-meta {
   font-size: 10.5px;
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
   margin-top: 3px;
 }
 .vx-design.vx-desktop .vx-runtime {
@@ -794,7 +798,7 @@
 }
 .vx-design.vx-desktop .vx-cover {
   border-radius: 13px;
-  box-shadow: 0 12px 24px -18px #000;
+  box-shadow: 0 12px 24px -18px light-dark(rgb(35 41 56 / 35%), #000);
   transition:
     transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 200ms;
@@ -810,7 +814,7 @@
 }
 .vx-design.vx-desktop .vx-cover img {
   object-fit: cover;
-  background: #17181b;
+  background: light-dark(var(--surface-2), #17181b);
 }
 .vx-design .vx-love {
   inset: auto auto 7px 7px;
@@ -867,7 +871,7 @@
 .vx-design .vx-cover {
   border: 0;
   border-radius: 13px;
-  background: #17181b;
+  background: light-dark(var(--surface-2), #17181b);
 }
 .vx-design .vx-cover::before {
   content: "";
@@ -880,7 +884,7 @@
 }
 .vx-design[data-covers="poster"] .vx-cover img {
   object-fit: cover;
-  background: #17181b;
+  background: light-dark(var(--surface-2), #17181b);
 }
 
 /* ===== 系列卡片对齐 Ultra：叠放封面 ===== */
@@ -908,7 +912,7 @@
   width: 82.666%;
   height: 100%;
   border-radius: 13px;
-  background: #17181b;
+  background: light-dark(var(--surface-2), #17181b);
   overflow: hidden;
   box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.7);
   transform-origin: left center;
@@ -920,7 +924,8 @@
   inset: 0;
   z-index: 2;
   border-radius: inherit;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid
+    light-dark(rgba(35, 41, 56, 0.12), rgba(255, 255, 255, 0.12));
   pointer-events: none;
 }
 .vx-design .vx-series-layer > :is(img, .vx-art-empty) {
@@ -959,7 +964,7 @@
 .vx-design .vx-series > span {
   display: block;
   margin-top: 3px;
-  color: #9096a3;
+  color: light-dark(var(--text-3), #9096a3);
   font-size: 11px;
   font-family: var(--font-num, ui-monospace), monospace;
 }
@@ -984,8 +989,8 @@
   gap: 12px;
   margin-top: 40px;
   padding-top: 20px;
-  border-top: 1px solid #ffffff12;
-  color: #7b8494;
+  border-top: 1px solid light-dark(#23293812, #ffffff12);
+  color: light-dark(var(--text-4), #7b8494);
   font-size: 11px;
 }
 .vx-design .vx-page-summary {
@@ -1000,10 +1005,10 @@
   min-width: 30px;
   height: 30px;
   padding: 0 9px;
-  border: 1px solid #ffffff14;
+  border: 1px solid light-dark(#23293814, #ffffff14);
   border-radius: 7px;
-  background: #ffffff06;
-  color: #b9bdc8;
+  background: light-dark(#23293806, #ffffff06);
+  color: light-dark(var(--muted), #b9bdc8);
   font-size: 12px;
   font-family: var(--font-num, ui-monospace), monospace;
   transition:
@@ -1012,14 +1017,14 @@
     color 120ms;
 }
 .vx-design .vx-page-controls button:hover:not(:disabled) {
-  background: #ffffff0f;
-  border-color: #ffffff26;
-  color: #f4f5f8;
+  background: light-dark(#2329380f, #ffffff0f);
+  border-color: light-dark(#23293826, #ffffff26);
+  color: light-dark(var(--text), #f4f5f8);
 }
 .vx-design .vx-page-controls button[aria-current="page"] {
   border-color: rgb(var(--accent-rgb) / 0.45);
   background: var(--accent-soft);
-  color: #f4f5f8;
+  color: light-dark(var(--text), #f4f5f8);
 }
 .vx-design .vx-page-controls button:disabled {
   opacity: 0.35;
@@ -1031,7 +1036,7 @@
 .vx-design .vx-page-gap {
   min-width: 22px;
   text-align: center;
-  color: #5f6675;
+  color: light-dark(var(--text-4), #5f6675);
 }
 
 /* 卡片 hover 操作：播放 / 收藏夹 / 详情 */
@@ -1135,7 +1140,7 @@
   gap: normal;
 }
 .vx-category-bar .vx-choice-chip:hover:not(:disabled) {
-  background: rgb(255 255 255 / 5%);
+  background: light-dark(rgb(35 41 56 / 5%), rgb(255 255 255 / 5%));
   color: var(--text);
 }
 .vx-category-bar .vx-choice-chip[aria-pressed="true"] {
@@ -1161,7 +1166,7 @@
 }
 .vx-anchored-popover .vx-filter-content h3 {
   margin: 13px 0 6px;
-  color: #c9cdd6;
+  color: light-dark(var(--text), #c9cdd6);
   font-size: 12px;
   font-weight: 550;
   line-height: 18px;
@@ -1196,8 +1201,8 @@
 /* Match production filter surface and control scale. */
 .vx-anchored-popover.vx-filter-popover,
 .vx-anchored-popover.vx-sort-popover {
-  border-color: rgb(255 255 255 / 9.4%);
-  background: rgb(18 22 30 / 82%);
+  border-color: light-dark(rgb(35 41 56 / 9.4%), rgb(255 255 255 / 9.4%));
+  background: light-dark(var(--glass-panel-bg), rgb(18 22 30 / 82%));
   backdrop-filter: blur(26px);
 }
 .vx-anchored-popover.vx-filter-popover .vx-filter-content .vx-choice-chip {
@@ -1239,7 +1244,7 @@
 .vx-anchored-popover.vx-sort-popover .vx-sort-divider {
   height: 1px;
   margin: 6px 0;
-  background: rgb(255 255 255 / 8%);
+  background: light-dark(rgb(35 41 56 / 8%), rgb(255 255 255 / 8%));
 }
 .vx-anchored-popover.vx-sort-popover .vx-anchored-popover-footer {
   margin-top: 4px;
@@ -1265,9 +1270,9 @@
   width: 132px;
   height: 28px;
   padding: 0 26px 0 8px;
-  border: 1px solid rgb(255 255 255 / 12%);
+  border: 1px solid light-dark(rgb(35 41 56 / 12%), rgb(255 255 255 / 12%));
   border-radius: 5px;
-  background-color: rgb(255 255 255 / 3%);
+  background-color: light-dark(rgb(35 41 56 / 3%), rgb(255 255 255 / 3%));
   color: var(--text);
   font-size: 12px;
   appearance: none;
@@ -1297,7 +1302,7 @@
   margin-top: 20px;
   padding: 10px 15px;
   border-radius: 8px;
-  background: #262832;
+  background: light-dark(var(--surface-3), #262832);
 }
 .vx-design .vx-empty {
   margin: 12px 0;

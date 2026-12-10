@@ -59,13 +59,13 @@
   padding: 9px 10px 9px 9px;
   border: 1px solid var(--vx-line);
   border-radius: 13px;
-  background: #ffffff05;
+  background: light-dark(#23293805, #ffffff05);
   text-align: left;
   min-width: 0;
 }
 .vx-design .resume-grid .vx-continue:hover {
-  background: #ffffff0a;
-  border-color: #ffffff2b;
+  background: light-dark(#2329380a, #ffffff0a);
+  border-color: light-dark(#2329382b, #ffffff2b);
 }
 .vx-design .resume-art {
   display: block;
@@ -103,11 +103,11 @@
   appearance: none;
   border: 0;
   border-radius: 2px;
-  background: #ffffff1f;
+  background: light-dark(#2329381f, #ffffff1f);
   overflow: hidden;
 }
 .vx-design .resume-copy progress::-webkit-progress-bar {
-  background: #ffffff1f;
+  background: light-dark(#2329381f, #ffffff1f);
 }
 .vx-design .resume-copy progress::-webkit-progress-value {
   background: var(--accent);
@@ -156,6 +156,7 @@
   border-radius: 15px;
   overflow: hidden;
   text-align: left;
+  color: #f4f5f8;
   isolation: isolate;
 }
 .vx-design .discover-feature::after {
@@ -168,7 +169,7 @@
     linear-gradient(90deg, #07080cc4, transparent 68%);
 }
 .vx-design .discover-feature:hover {
-  border-color: #ffffff30;
+  border-color: light-dark(#23293830, #ffffff30);
 }
 .vx-design .discover-feature-art {
   position: absolute;
@@ -267,14 +268,14 @@
   padding: 13px;
   border: 1px solid var(--vx-line);
   border-radius: 13px;
-  background: #ffffff05;
+  background: light-dark(#23293805, #ffffff05);
 }
 .vx-design .discover-side-card h2 {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 0 0 10px;
-  color: #c7c9d2;
+  color: light-dark(var(--muted), #c7c9d2);
   font-size: 11.5px;
   font-weight: 600;
 }
@@ -378,13 +379,13 @@
   border: 1px solid #f3b57a2e;
   border-radius: 8px;
   background: #f3b57a14;
-  color: #ddbb96;
+  color: light-dark(var(--warning), #ddbb96);
   font-size: 10px;
   line-height: 1.55;
 }
 .vx-design .discover-hint svg {
   margin-top: 1px;
-  color: #f3b57a;
+  color: light-dark(var(--warning), #f3b57a);
   flex: none;
 }
 
@@ -430,13 +431,13 @@
   scroll-snap-type: x proximity;
   padding: 2px 0 8px;
   scrollbar-width: thin;
-  scrollbar-color: #ffffff1f transparent;
+  scrollbar-color: light-dark(#2329381f, #ffffff1f) transparent;
 }
 .vx-design .resume-grid::-webkit-scrollbar {
   height: 6px;
 }
 .vx-design .resume-grid::-webkit-scrollbar-thumb {
-  background: #ffffff1f;
+  background: light-dark(#2329381f, #ffffff1f);
   border-radius: 3px;
 }
 .vx-design .resume-grid .vx-continue {
@@ -446,16 +447,16 @@
   gap: 12px;
   padding: 10px;
   border-radius: 13px;
-  border-color: #ffffff12;
-  background: rgba(255, 255, 255, 0.028);
+  border-color: light-dark(#23293812, #ffffff12);
+  background: light-dark(rgba(35, 41, 56, 0.028), rgba(255, 255, 255, 0.028));
   transition:
     background 200ms,
     border-color 200ms,
     transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .vx-design .resume-grid .vx-continue:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: #ffffff1f;
+  background: light-dark(rgba(35, 41, 56, 0.06), rgba(255, 255, 255, 0.06));
+  border-color: light-dark(#2329381f, #ffffff1f);
   transform: translateY(-2px);
 }
 .vx-design .resume-art {
@@ -469,7 +470,7 @@
 }
 .vx-design .resume-copy small {
   font-size: 11px;
-  color: #9096a3;
+  color: light-dark(var(--text-3), #9096a3);
 }
 .vx-design .resume-copy progress {
   margin-top: 9px;
@@ -477,11 +478,11 @@
 }
 .vx-design .resume-times {
   font-size: 10px;
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
   font-family: var(--font-num, ui-monospace), monospace;
 }
 .vx-design .resume-times span:last-child {
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
 }
 
 /* 片库精选 */
@@ -493,7 +494,8 @@
   min-height: 208px;
   padding: 18px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid
+    light-dark(rgba(35, 41, 56, 0.07), rgba(255, 255, 255, 0.07));
 }
 .vx-design .discover-feature::after {
   background:
@@ -566,7 +568,7 @@
 }
 .vx-design .discover-main .vx-cover {
   border-radius: 13px;
-  box-shadow: 0 12px 24px -18px #000;
+  box-shadow: 0 12px 24px -18px light-dark(rgb(35 41 56 / 35%), #000);
   transition:
     transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 200ms;
@@ -582,7 +584,8 @@
 }
 .vx-design .discover-main .vx-film:hover .vx-cover {
   transform: translateY(-4px);
-  box-shadow: 0 24px 40px -24px rgba(0, 0, 0, 0.95);
+  box-shadow: 0 24px 40px -24px
+    light-dark(rgb(35 41 56 / 38%), rgba(0, 0, 0, 0.95));
 }
 .vx-design .discover-main .vx-poster-rating {
   height: 19px;
@@ -646,7 +649,7 @@
 }
 
 /* ===== 原型同款背景：app-bg + aurora ===== */
-.vx-design.vx-design {
+:root[data-vx-appearance="dark"] .vx-design {
   background:
     radial-gradient(1200px 800px at 8% -12%, #1a1220 0%, transparent 58%),
     radial-gradient(1000px 700px at 92% -6%, #101a2b 0%, transparent 55%),
@@ -676,7 +679,7 @@
   top: 2%;
   background: radial-gradient(
     circle,
-    rgb(var(--glow-a-rgb) / 0.26),
+    rgb(var(--accent-rgb) / 0.26),
     transparent 62%
   );
   animation: vx-drift-a 34s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;

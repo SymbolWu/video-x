@@ -25,7 +25,7 @@
 }
 .work-identity small,
 .work-identity p {
-  color: #afaeb8;
+  color: light-dark(var(--muted), #afaeb8);
   font-size: 13px;
 }
 
@@ -177,7 +177,7 @@
   padding: 2px 7px;
   border: 1px solid rgb(137 158 255 / 0.35);
   border-radius: 6px;
-  color: #b9c7ff;
+  color: light-dark(var(--blue), #b9c7ff);
   background: rgb(137 158 255 / 0.12);
   font-size: 11px;
   white-space: nowrap;
@@ -303,14 +303,14 @@
   line-height: 1.18;
 }
 .work-profile[data-kind="系列"] small {
-  color: #b2bac8;
+  color: light-dark(var(--muted), #b2bac8);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
 .work-profile[data-kind="系列"] p {
   margin-top: 7px;
-  color: #b2bac8;
+  color: light-dark(var(--muted), #b2bac8);
   font-size: 12px;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -338,5 +338,5 @@
 .vx-archive-badge {
   border-color: rgb(116 139 228 / 42%) !important;
   background: rgb(116 139 228 / 12%) !important;
-  color: #aab8ff !important;
+  color: light-dark(var(--blue), #aab8ff) !important;
 }

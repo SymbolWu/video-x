@@ -8,7 +8,7 @@ import {
 } from "../features/library/WorkProfile";
 import { DiscoverPage } from "../features/discover/DiscoverPage";
 import { ProfilePage } from "../features/account/ProfilePage";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,7 +16,11 @@ import { Icon } from "../shared/Icon";
 import { Sheet, type IconName } from "@video-x/ui";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
 import { Playback } from "../features/playback/Playback";
-import { loadViewerTheme } from "./ViewerTheme";
+import {
+  loadViewerPreferences,
+  saveViewerPreferences,
+  type ViewerPreferences,
+} from "./ViewerTheme";
 import { ViewerSearch } from "../features/search/ViewerSearch";
 import { WatchHeader } from "./WatchHeader";
 import {
@@ -44,39 +48,12 @@ export function Experience({
   profile: Schemas["Profile"];
   logout: () => Promise<void>;
 }) {
-  const [theme, setTheme] = useState(loadViewerTheme);
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty("--accent", theme.color);
-    root.style.setProperty(
-      "--accent-soft",
-      `color-mix(in srgb, ${theme.color} 12%, transparent)`,
-    );
-    root.style.setProperty(
-      "--accent-border",
-      `color-mix(in srgb, ${theme.color} 35%, transparent)`,
-    );
-    root.style.setProperty(
-      "--focus-border",
-      `color-mix(in srgb, ${theme.color} 52%, transparent)`,
-    );
-    root.style.setProperty(
-      "--focus-halo",
-      `color-mix(in srgb, ${theme.color} 14%, transparent)`,
-    );
-    root.style.setProperty(
-      "--focus-ring",
-      `0 0 0 3px color-mix(in srgb, ${theme.color} 14%, transparent)`,
-    );
-  }, [theme]);
-  function updateTheme(next: typeof theme) {
-    setTheme(next);
-    try {
-      localStorage.setItem("video-x-viewer-theme", next.id);
-    } catch {
-      // The theme also applies when storage is unavailable.
-    }
+  const [preferences, setPreferences] = useState(loadViewerPreferences);
+  function updateAppearance(next: ViewerPreferences) {
+    saveViewerPreferences(next);
+    setPreferences(next);
   }
+  const appearanceSettings = { preferences, onChange: updateAppearance };
   const [desktop, setDesktop] = useState(() => window.innerWidth >= 740);
   useEffect(() => {
     const m = matchMedia("(min-width:740px)");
@@ -552,16 +529,6 @@ export function Experience({
       className={`vx-design ${desktop ? "vx-desktop" : "vx-mobile"}`}
       data-covers={coverView}
       data-series-covers={seriesView}
-      style={
-        {
-          "--accent": theme.color,
-          "--accent-rgb": theme.rgb,
-          "--glow-a-rgb": theme.glow[0],
-          "--glow-b-rgb": theme.glow[1],
-          "--glow-c-rgb": theme.glow[2],
-          "--bg": theme.bg,
-        } as CSSProperties
-      }
     >
       <div className="vx-aurora" aria-hidden="true">
         <i />
@@ -577,8 +544,7 @@ export function Experience({
           query={query}
           name={profile.displayName}
           searchOpen={searchOpen}
-          theme={theme}
-          chooseTheme={updateTheme}
+          appearanceSettings={appearanceSettings}
           queueCount={viewingQueue.length}
           openQueue={() => setPanel("viewing-queue")}
           openNav={openNav}
@@ -640,8 +606,7 @@ export function Experience({
             <ProfilePage
               name={profile.displayName}
               facts={facts.data}
-              theme={theme}
-              chooseTheme={updateTheme}
+              appearanceSettings={appearanceSettings}
               likes={() => {
                 openNav("收藏");
                 setCollectionTab("likes");
