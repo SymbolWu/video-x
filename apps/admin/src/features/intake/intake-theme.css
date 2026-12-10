@@ -644,7 +644,11 @@ body:has(.ig-page)
 }
 body:has(.ig-page)
   .dialog-backdrop
-  .dialog:not(.episode-group-dialog, .intake-action-dialog)
+  .dialog:not(
+    .episode-group-dialog,
+    .intake-action-dialog,
+    .organize-target-dialog
+  )
   > header {
   display: flex;
   align-items: center;
@@ -660,7 +664,11 @@ body:has(.ig-page)
 }
 body:has(.ig-page)
   .dialog-backdrop
-  .dialog:not(.episode-group-dialog, .intake-action-dialog)
+  .dialog:not(
+    .episode-group-dialog,
+    .intake-action-dialog,
+    .organize-target-dialog
+  )
   > header
   h2 {
   margin: 0;

@@ -788,6 +788,7 @@ small,
   --radius-md: 9px;
   --radius-lg: 13px;
   --radius-xl: 18px;
+  --vx-button-height: 34px;
   --radius-sheet: 24px;
   --duration-fast: 120ms;
   --duration-base: 180ms;
@@ -810,7 +811,7 @@ small,
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 34px;
+  min-height: var(--vx-button-height);
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -1923,6 +1924,104 @@ table :is(th, td)[data-fixed-edge="right"] {
   align-self: stretch;
   inline-size: 1px;
   block-size: auto;
+}
+
+/* TreeView */
+.vx-tree-treenode {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--vx-button-height);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-xs);
+  color: var(--text);
+  font-size: 13px;
+}
+.vx-tree-treenode:hover {
+  background: var(--surface-2);
+}
+.vx-tree-treenode-selected,
+.vx-tree-treenode-selected:hover {
+  background: var(--accent-soft);
+}
+.vx-tree-treenode-active {
+  outline: var(--focus-outline-width) solid var(--focus-border);
+  outline-offset: calc(-1 * var(--focus-outline-width));
+}
+.vx-tree-treenode-disabled {
+  opacity: 0.6;
+}
+.vx-tree-indent {
+  display: inline-flex;
+  flex: none;
+}
+.vx-tree-indent-unit {
+  inline-size: var(--space-4);
+}
+.vx-tree-switcher {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  inline-size: 24px;
+  flex: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.vx-tree-switcher_open svg {
+  transform: rotate(90deg);
+}
+.vx-tree-switcher-noop {
+  visibility: hidden;
+}
+.vx-tree-node-content-wrapper {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.vx-tree-label {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--vx-button-height);
+  gap: var(--space-2);
+  padding: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.vx-tree-label > svg {
+  flex: none;
+  color: var(--muted);
+}
+.vx-tree-detail {
+  margin-inline-start: auto;
+  color: var(--muted);
+  text-align: end;
+  font-size: 12px;
+}
+.vx-tree-checkbox {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-inline-end: var(--space-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.vx-tree-checkbox-checked {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.vx-tree-checkbox-checked::after {
+  content: "✓";
+  font-size: 11px;
+  font-weight: 700;
+}
+.vx-tree-checkbox-disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.vx-tree-treenode[aria-expanded] > .vx-tree-checkbox-disabled {
+  display: none;
 }
 
 /* SearchField */

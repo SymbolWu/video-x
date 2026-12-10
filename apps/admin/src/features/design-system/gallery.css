@@ -670,3 +670,11 @@
 .ds-anchored-demo p {
   margin: 0 0 10px;
 }
+
+.ds-tree-example {
+  inline-size: min(100%, 440px);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}

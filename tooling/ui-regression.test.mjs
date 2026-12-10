@@ -146,6 +146,233 @@ test("空录入队列提供下一步，隐藏无可操作的表格与批量按�
   await p.getByRole("heading", { name: "还没有录入记录" }).waitFor();
 });
 
+test("整理目标使用共享目录树，展开与选中独立并仅保存草稿计划", async (t) => {
+  const fixtures = new Map(responses);
+  const draft = {
+    id: "organize-sample",
+    revision: 3,
+    fields: { title: "灯塔样片" },
+    relativePath: "DevDownload/lighthouse.mp4",
+    sizeBytes: "104857600",
+    availability: "present",
+    probeStatus: "succeeded",
+    actors: [],
+    series: [],
+    needsTarget: true,
+  };
+  fixtures.set("/api/imports", { ...pageOf([draft]), groups: [] });
+  const storage = {
+    volume: "测试盘",
+    inbox: "DevDownload",
+    targets: [
+      { key: "dev", label: "测试盘 · DevTarget" },
+      { key: "archive", label: "资料盘 · 历史资料" },
+    ],
+    entries: [],
+    used: 0,
+    limit: 50,
+  };
+  let readFailed = false;
+  fixtures.set("/api/storage/browse", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    if (!query.has("target")) return route.fulfill({ json: storage });
+    if (query.get("summaryOnly") === "true") {
+      const totalVideoCount = query.get("target") === "dev" ? 11 : 0;
+      return route.fulfill({ json: { ...storage, totalVideoCount } });
+    }
+    const dir = query.get("dir");
+    if (dir === "往期资料" && !readFailed) {
+      readFailed = true;
+      return route.fulfill({
+        status: 400,
+        json: { message: "目录暂时不可读" },
+      });
+    }
+    const devRoot = query.get("target") === "dev" && !dir;
+    return route.fulfill({
+      json: {
+        ...storage,
+        availableBytes: "3298534883328",
+        used: devRoot ? 11 : 0,
+        entries: devRoot
+          ? [
+              { name: "待整理样片", folder: true, videoCount: 0 },
+              { name: "往期资料", folder: true },
+            ]
+          : dir === "待整理样片"
+            ? [{ name: "自然档案", folder: true, videoCount: 0 }]
+            : [],
+      },
+    });
+  });
+  const saves = [];
+  fixtures.set("/api/imports/targets", (route) => {
+    saves.push(route.request().postDataJSON());
+    return saves.length === 1
+      ? route.fulfill({ status: 409, json: { message: "目标已有同名文件" } })
+      : route.fulfill({ json: { count: 1 } });
+  });
+  const page = await openPage(t, "/manage/#ingest", {
+    viewport: { width: 1440, height: 900 },
+    fixtures,
+  });
+  await page.getByRole("button", { name: "外观", exact: true }).click();
+  const appearance = page.getByRole("dialog", { name: "外观", exact: true });
+  await appearance.getByRole("button", { name: "浅色", exact: true }).click();
+  await page.keyboard.press("Escape");
+
+  const trigger = page.getByRole("button", { name: "设整理目标", exact: true });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "设置整理目标" });
+  const save = dialog.getByRole("button", { name: "保存整理目标" });
+  const path = dialog.locator(".organize-target-path strong");
+  const tree = dialog.getByRole("tree", { name: "整理目标目录树" });
+  const root = tree.getByRole("treeitem", { name: "测试盘 · DevTarget" });
+  const sampleChild = tree.getByRole("treeitem", {
+    name: "待整理样片 0 个视频",
+  });
+  const unknownChild = tree.getByRole("treeitem", {
+    name: "往期资料 数量未读取",
+  });
+  await sampleChild.waitFor();
+  await assertGlassMaterial(dialog, lightGlassTint);
+  assert.equal(
+    await dialog
+      .locator(":scope > header")
+      .evaluate((header) => getComputedStyle(header).backgroundColor),
+    "rgba(0, 0, 0, 0)",
+  );
+  const location = dialog.getByRole("combobox", { name: "整理位置" });
+  await location.click();
+  const listbox = page.getByRole("listbox");
+  await assertGlassMaterial(listbox, lightGlassTint);
+  await listbox
+    .getByRole("option", { name: "资料盘 · 历史资料 · 0 个视频（含子目录）" })
+    .click();
+  await tree
+    .getByRole("treeitem", { name: "资料盘 · 历史资料", selected: true })
+    .waitFor();
+  assert.equal(await path.innerText(), "资料盘 · 历史资料");
+  await location.click();
+  await listbox
+    .getByRole("option", { name: "测试盘 · DevTarget · 11 个视频（含子目录）" })
+    .click();
+  await sampleChild.waitFor();
+  assert.equal(await path.innerText(), "测试盘 · DevTarget");
+  const switcher = sampleChild.locator(".vx-tree-switcher");
+  await switcher.click();
+  const nested = tree.getByRole("treeitem", { name: "自然档案 0 个视频" });
+  await nested.waitFor();
+  assert.equal(await nested.getAttribute("aria-level"), "3");
+  assert.equal(await root.getAttribute("aria-selected"), "true");
+  assert.equal(await path.innerText(), "测试盘 · DevTarget");
+  await captureUi(dialog, "organize-target-tree-light");
+  await switcher.click();
+  await nested.waitFor({ state: "hidden" });
+
+  await unknownChild.click();
+  await dialog
+    .getByText("目录暂时不可读", { exact: true })
+    .waitFor({ timeout: 12000 });
+  assert.ok(await save.isDisabled());
+  await dialog.getByRole("button", { name: "重新读取" }).click();
+  await dialog
+    .getByText("目录暂时不可读", { exact: true })
+    .waitFor({ state: "hidden" });
+  await root.click();
+  await sampleChild.waitFor();
+  await dialog.getByRole("button", { name: "新建子目录" }).click();
+  const folder = dialog.getByRole("textbox", { name: "子目录名称" });
+  assert.ok(await save.isDisabled());
+  await folder.fill("待整理样片");
+  await dialog
+    .getByText("这个子目录已存在，请在列表中选择或换个名称。")
+    .waitFor();
+  assert.ok(await save.isDisabled());
+  await dialog.getByRole("button", { name: "取消新建" }).click();
+  await sampleChild.click();
+  assert.equal(await sampleChild.getAttribute("aria-selected"), "true");
+  await dialog.getByRole("button", { name: "新建子目录" }).click();
+  await folder.fill("新一批");
+  assert.equal(
+    await path.innerText(),
+    "测试盘 · DevTarget / 待整理样片 / 新一批",
+  );
+  await dialog.getByText("本次整理 1 个文件", { exact: true }).click();
+  await dialog.getByText("lighthouse.mp4", { exact: true }).waitFor();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(
+    await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  );
+  await captureUi(dialog, "organize-target-tree-narrow");
+  await save.click();
+  await dialog.getByText("目标已有同名文件", { exact: true }).waitFor();
+  assert.equal(await folder.inputValue(), "新一批");
+  assert.ok(await save.isEnabled());
+  await save.click();
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByText("已设置整理目标，人工核对后可移动并发布。").waitFor();
+  assert.deepEqual(
+    saves,
+    Array(2).fill({
+      target: "dev",
+      dir: "待整理样片",
+      newFolder: "新一批",
+      members: [{ id: draft.id, revision: draft.revision }],
+    }),
+  );
+  await page.waitForFunction(
+    () => document.activeElement?.textContent === "设整理目标",
+  );
+
+  storage.targets = storage.targets.slice(0, 1);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload();
+  await page.getByRole("button", { name: "外观", exact: true }).click();
+  await appearance.getByRole("button", { name: "深色", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await trigger.click();
+  await sampleChild.waitFor();
+  await assertGlassMaterial(dialog);
+  assert.equal(await location.count(), 0);
+  assert.equal(await path.innerText(), "测试盘 · DevTarget");
+  await captureUi(dialog, "organize-target-tree-dark");
+  await dialog.getByRole("button", { name: "取消", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(saves.length, 2);
+});
+
+test("组件库目录树示例支持键盘展开和选择目录", async (t) => {
+  const page = await openPage(t, "/manage/gallery.html");
+  const example = page.locator(".ds-tree-example");
+  const tree = example.getByRole("tree", { name: "影片资料目录示例" });
+  const documentary = tree.getByRole("treeitem", {
+    name: "纪录片",
+    exact: true,
+  });
+  await tree
+    .getByRole("treeitem", { name: "自然 8 部", selected: true })
+    .waitFor();
+  const control = example.locator("input");
+  await control.focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await documentary.getAttribute("aria-expanded"), "false");
+  assert.equal(
+    await tree.getByRole("treeitem", { name: "自然 8 部" }).count(),
+    0,
+  );
+  await page.keyboard.press("ArrowRight");
+  await tree.getByRole("treeitem", { name: "历史 0 部" }).waitFor();
+  await page.keyboard.press("Enter");
+  await tree
+    .getByRole("treeitem", { name: "纪录片", selected: true })
+    .waitFor();
+  await captureUi(example, "gallery-tree-view");
+});
+
 test("录入批量操作复用按钮，并在鼠标和键盘操作时说明禁用原因", async (t) => {
   const fixtures = new Map(responses);
   const draft = {

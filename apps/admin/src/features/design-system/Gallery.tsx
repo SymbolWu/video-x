@@ -58,6 +58,7 @@ import {
   useToast,
 } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
+import { TreeViewExample } from "./TreeViewExample";
 import glassChrome from "./assets/glass-chrome.webp";
 import glassPanel from "./assets/glass-panel.webp";
 
@@ -885,6 +886,9 @@ export function Gallery() {
                     },
                   ]}
                 />
+              </Demo>
+              <Demo label="TreeView · 目录树" wide>
+                <TreeViewExample />
               </Demo>
               <Demo label="DescriptionList" wide>
                 <DescriptionList

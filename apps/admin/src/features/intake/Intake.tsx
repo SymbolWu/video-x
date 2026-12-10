@@ -4,6 +4,7 @@ import {
   moveActive,
   useStorage,
 } from "../storage/StoragePicker";
+import { OrganizeTargetDialog } from "../storage/OrganizeTargetDialog";
 import { openDraft, returnFromDraft } from "../../app/AdminRoute";
 import { DraftWorkspace } from "../film-editor/DraftWorkspace";
 import { StudioIcon } from "../../shared/StudioIcon";
@@ -547,21 +548,29 @@ export function Intake({
           <LookupForm rows={batchLookup} finish={() => setBatchLookup(null)} />
         </Modal>
       )}
-      {picker && (
+      {picker === "inbox" && (
         <StoragePicker
-          rows={picker === "inbox" ? undefined : picker}
           close={() => setPicker(null)}
           finished={(message) => {
             setPicker(null);
             setNotice(message);
             setError("");
-            if (picker === "inbox") {
-              filter("all");
-              setStage("all");
-              setQ("");
-              setSearchInput("");
-              setPage(1);
-            }
+            filter("all");
+            setStage("all");
+            setQ("");
+            setSearchInput("");
+            setPage(1);
+          }}
+        />
+      )}
+      {picker && picker !== "inbox" && (
+        <OrganizeTargetDialog
+          rows={picker}
+          close={() => setPicker(null)}
+          finished={(message) => {
+            setPicker(null);
+            setNotice(message);
+            setError("");
           }}
         />
       )}

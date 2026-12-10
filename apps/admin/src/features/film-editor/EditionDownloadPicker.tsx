@@ -42,16 +42,17 @@ export function EditionDownloadPicker({
       </div>
       <Suspense fallback={<p role="status">读取下载目录…</p>}>
         <DirectoryTree
-          area="inbox"
+          location={{ area: "inbox", volumeId, inbox }}
           title={inbox.split("/").at(-1) ?? inbox}
-          volumeId={volumeId}
-          inbox={inbox}
           dir={dir}
           onDir={onDir}
-          files={selected ? [selected] : []}
-          onFile={onFile}
-          single
-          close={back}
+          disabled={busy}
+          fileSelection={{
+            files: selected ? [selected] : [],
+            toggle: onFile,
+            allowExisting: true,
+            close: back,
+          }}
         />
       </Suspense>
       <ErrorNotice error={error} />

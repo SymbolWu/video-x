@@ -32,6 +32,7 @@ export { Tooltip } from "./tooltip/Tooltip";
 export { Popover } from "./popover/Popover";
 export { AnchoredPopover } from "./popover/AnchoredPopover";
 export { DataTable, type DataTableColumn } from "./table/DataTable";
+export { TreeView, type TreeViewNode } from "./tree/TreeView";
 export { useFixedColumns, type FixedColumnSide } from "./table/useFixedColumns";
 export {
   ToastProvider,

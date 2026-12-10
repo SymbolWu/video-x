@@ -14,7 +14,6 @@
     "@video-x/design-tokens": "workspace:*",
     "@video-x/sdk-ts": "workspace:*",
     "@video-x/ui": "workspace:*",
-    "rc-tree": "5.13.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

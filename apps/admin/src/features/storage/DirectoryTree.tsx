@@ -1,208 +1,227 @@
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
-import Tree from "rc-tree";
-import type { DataNode } from "rc-tree/es/interface";
 import { api, unwrap } from "@video-x/sdk-ts";
+import { Button, ErrorNotice, TreeView, type TreeViewNode } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
-import { formatBytes } from "../../shared/formatBytes";
-type Area = "volume" | "inbox" | "target";
-interface Node extends DataNode {
-  key: string;
-  name: string;
-  folder: boolean;
-  draftId?: string;
-  children?: Node[];
-}
-type Props = {
-  area: Area;
-  title: string;
+
+type Location = {
+  area: "volume" | "inbox" | "target";
   target?: string;
   volumeId?: string;
-  inbox: string | null;
-  dir: string;
-  onDir: (s: string) => void;
-  files: string[];
-  onFile: (s: string) => void;
-  single: boolean;
-  close: () => void;
+  inbox?: string | null;
 };
+
+export function directoryQuery(
+  { area, target, volumeId, inbox }: Location,
+  dir: string,
+) {
+  return {
+    queryKey: ["storage", "tree", area, target, volumeId, inbox, dir],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/storage/browse", {
+          params: { query: { area, dir, target, volumeId } },
+        }),
+      ),
+    staleTime: 5000,
+    retry: false,
+  };
+}
+
+type Props = {
+  location: Location;
+  title: string;
+  dir: string;
+  onDir: (dir: string) => void;
+  disabled?: boolean;
+  fileSelection?: {
+    files: string[];
+    toggle: (path: string) => void;
+    allowExisting: boolean;
+    close: () => void;
+  };
+};
+
 export function DirectoryTree({
-  area,
+  location,
   title,
-  target,
-  volumeId,
-  inbox,
   dir,
   onDir,
-  files,
-  onFile,
-  single,
-  close,
+  disabled,
+  fileSelection,
 }: Props) {
-  const dirsOnly = area !== "inbox";
-  const [expanded, expand] = useState<string[]>(() => [
-      "/",
-      ...dir
-        .split("/")
-        .filter(Boolean)
-        .map((_, i) =>
-          dir
-            .split("/")
-            .slice(0, i + 1)
-            .join("/"),
-        ),
-    ]),
-    [filter, setFilter] = useState("");
-  const paths = [...new Set(["", ...expanded.filter((p) => p !== "/"), dir])];
-  const queries = useQueries({
-    queries: paths.map((p) => ({
-      queryKey: ["storage", "tree", area, target || "", volumeId, inbox, p],
-      queryFn: () =>
-        unwrap(
-          api.GET("/api/storage/browse", {
-            params: { query: { area, dir: p, target, volumeId } },
-          }),
-        ),
-      staleTime: 5000,
-      retry: false,
-    })),
+  const isTarget = location.area === "target";
+  const [expanded, setExpanded] = useState<string[]>(() => {
+    const parents = ["/"];
+    for (const part of dir.split("/").filter(Boolean)) {
+      const parent = parents.at(-1);
+      parents.push(parent === "/" ? part : parent + "/" + part);
+    }
+    return parents;
   });
-  const current = queries[paths.indexOf(dir)],
-    view = current?.data;
+  const [filter, setFilter] = useState("");
+  const open = new Set(expanded);
+  const paths = [
+    ...new Set(["", ...expanded.filter((key) => key !== "/"), dir]),
+  ];
+  const queries = useQueries({
+    queries: paths.map((path) => directoryQuery(location, path)),
+  });
+  const byPath = new Map(paths.map((path, index) => [path, queries[index]]));
+  const current = byPath.get(dir);
+  const files = new Map<string, boolean>();
   const term = filter.trim().toLocaleLowerCase();
-  function children(parent: string): Node[] {
-    const res = queries[paths.indexOf(parent)]?.data;
-    return (res?.entries ?? []).flatMap((e) => {
-      const key = parent ? parent + "/" + e.name : e.name;
+
+  function children(parent: string): TreeViewNode[] {
+    return (byPath.get(parent)?.data?.entries ?? []).flatMap((entry) => {
+      const key = parent ? parent + "/" + entry.name : entry.name;
       const descendants =
-        e.folder && expanded.includes(key) ? children(key) : undefined;
+        entry.folder && open.has(key) ? children(key) : undefined;
       if (
         term &&
-        !e.name.toLocaleLowerCase().includes(term) &&
+        !entry.name.toLocaleLowerCase().includes(term) &&
         !descendants?.length
       )
         return [];
+
+      const fileDisabled = !!entry.draftId && !fileSelection?.allowExisting;
+      if (!entry.folder) files.set(key, fileDisabled);
+      const contents = byPath.get(key)?.data;
+      const existingDraft = entry.draftId;
+      let detail;
+      if (isTarget) {
+        detail =
+          entry.videoCount == null
+            ? "数量未读取"
+            : `${entry.videoCount} 个视频`;
+      } else if (existingDraft && fileDisabled) {
+        detail = (
+          <a
+            className="vx-existing-file"
+            href={"#draft/" + existingDraft}
+            onClick={(event) => {
+              event.stopPropagation();
+              fileSelection?.close();
+            }}
+          >
+            查看已有草稿 ↗
+          </a>
+        );
+      }
       return [
         {
           key,
-          title: e.name,
-          name: e.name,
-          folder: e.folder,
-          draftId: e.draftId,
-          isLeaf: !e.folder,
-          disableCheckbox: e.folder || (!single && !!e.draftId),
+          label: entry.name,
+          icon: <StudioIcon name={entry.folder ? "folder" : "film"} />,
+          detail,
+          isLeaf: !entry.folder || contents?.entries.length === 0,
+          disableCheckbox: entry.folder || fileDisabled,
           children: descendants,
         },
       ];
     });
   }
-  const tree: Node[] = [
-    {
-      key: "/",
-      title,
-      name: title,
-      folder: true,
-      disableCheckbox: true,
-      isLeaf: false,
-      children: children(""),
-    },
-  ];
-  const error = queries.find((q) => q.isError);
-  function choose(n: Node) {
-    if (!n.folder) {
-      if (!n.draftId || single) onFile(n.key);
+
+  function toggleFile(key: string) {
+    if (files.get(key) === false) fileSelection?.toggle(key);
+  }
+
+  function choose(key: string) {
+    if (files.has(key)) {
+      toggleFile(key);
       return;
     }
-    onDir(n.key === "/" ? "" : n.key);
-    expand((old) => (old.includes(n.key) ? old : [...old, n.key]));
+    onDir(key === "/" ? "" : key);
+    if (!isTarget)
+      setExpanded((old) => (old.includes(key) ? old : [...old, key]));
   }
+
+  const rootChildren = children("");
+  const failed = current?.isError
+    ? current
+    : queries.find((query) => query.isError);
+  const loading = queries.some((query) => query.isFetching);
   return (
-    <div className="vx-directory">
-      <div className="vx-tree-search">
-        <StudioIcon name="search" />
-        <input
-          aria-label="筛选已展开的目录和文件"
-          placeholder={dirsOnly ? "筛选已展开的目录" : "筛选文件或已展开的目录"}
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-        {filter && (
-          <button
-            type="button"
-            aria-label="清空筛选"
-            onClick={() => setFilter("")}
-          >
-            ×
-          </button>
-        )}
-      </div>
-      <div className="vx-tree-scroll">
-        <Tree<Node>
-          prefixCls="vx-tree"
-          aria-label={dirsOnly ? "目录树" : "下载文件树"}
-          treeData={tree}
-          showIcon={false}
-          virtual={false}
-          selectable
-          expandedKeys={expanded}
-          onExpand={(keys) => expand(keys.map(String))}
-          selectedKeys={[dir || "/"]}
-          checkable={!dirsOnly}
-          checkStrictly
-          checkedKeys={files}
-          onCheck={(_, info) => {
-            if (!info.node.folder) onFile(info.node.key);
-          }}
-          onSelect={(_, info) => choose(info.node)}
-          switcherIcon={(props) => (
-            <span aria-hidden="true">
-              {props.isLeaf ? "" : props.expanded ? "⌄" : "›"}
-            </span>
-          )}
-          titleRender={(n) => (
-            <span className="vx-node">
-              <StudioIcon name={n.folder ? "folder" : "film"} />
-              <span>{n.name}</span>
-              {n.draftId && !single && (
-                <a
-                  className="vx-existing-file"
-                  href={"#draft/" + n.draftId}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    close();
-                  }}
-                >
-                  查看已有草稿 ↗
-                </a>
-              )}
-            </span>
-          )}
-        />
-        {queries.some((q) => q.isFetching) && <p role="status">读取目录中…</p>}
-        {error && (
-          <p role="alert">
-            {(error.error as Error).message}{" "}
-            <button type="button" onClick={() => void error.refetch()}>
-              重试
+    <div
+      className={
+        isTarget ? "vx-directory vx-directory-compact" : "vx-directory"
+      }
+    >
+      {!isTarget && (
+        <div className="vx-tree-search">
+          <StudioIcon name="search" />
+          <input
+            aria-label="筛选已展开的目录和文件"
+            placeholder={
+              fileSelection ? "筛选文件或已展开的目录" : "筛选已展开的目录"
+            }
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          />
+          {filter && (
+            <button
+              type="button"
+              aria-label="清空筛选"
+              onClick={() => setFilter("")}
+            >
+              ×
             </button>
-          </p>
-        )}
-        {!error && !!view && !tree[0]?.children?.length && (
-          <p>{filter ? "已展开的目录中没有匹配项" : "当前目录没有可选项目"}</p>
-        )}
+          )}
+        </div>
+      )}
+      <div className="vx-tree-scroll">
+        <TreeView
+          label={
+            fileSelection
+              ? "下载文件树"
+              : isTarget
+                ? "整理目标目录树"
+                : "目录树"
+          }
+          nodes={[
+            {
+              key: "/",
+              label: title,
+              icon: <StudioIcon name="folder" />,
+              disableCheckbox: true,
+              isLeaf: byPath.get("")?.data?.entries.length === 0,
+              children: rootChildren,
+            },
+          ]}
+          expandedKeys={expanded}
+          onExpandedChange={setExpanded}
+          selectedKey={dir || "/"}
+          onSelect={choose}
+          checkedKeys={fileSelection?.files}
+          onCheck={fileSelection ? toggleFile : undefined}
+          disabled={disabled}
+        />
       </div>
-      <div className="vx-tree-foot">
-        <span>{[title, dir].filter(Boolean).join(" / ")}</span>
-        {area === "target" && view && (
-          <small>
-            已有 {view.used} 部 · 待移入 {view.pending ?? 0} 部
-            {view.limit ? " · 上限 " + view.limit + " 部" : ""}
-            {view.availableBytes
-              ? " · 可用 " + formatBytes(Number(view.availableBytes))
-              : ""}
-          </small>
-        )}
-      </div>
+      {failed ? (
+        <div className="vx-directory-feedback">
+          <ErrorNotice error={failed.error} />
+          <Button
+            size="sm"
+            loading={failed.isFetching}
+            onClick={() => void failed.refetch()}
+          >
+            重新读取
+          </Button>
+        </div>
+      ) : loading ? (
+        <p className="vx-directory-feedback" role="status">
+          读取目录中…
+        </p>
+      ) : !isTarget && !!current?.data && !rootChildren.length ? (
+        <p className="vx-directory-feedback">
+          {filter ? "已展开的目录中没有匹配项" : "当前目录没有可选项目"}
+        </p>
+      ) : null}
+      {!isTarget && (
+        <div className="vx-tree-foot">
+          {[title, dir].filter(Boolean).join(" / ")}
+        </div>
+      )}
     </div>
   );
 }
