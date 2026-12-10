@@ -13,7 +13,7 @@ export function CollectionShelf({
   setTab,
 }: {
   folders: Schemas["Collection"][];
-  open: (name: string, id: string) => void;
+  open: (name: string, id: string, trigger: HTMLButtonElement) => void;
   create: () => void;
   favorites?: number;
   selected: "folders" | "likes";
@@ -55,7 +55,10 @@ export function CollectionShelf({
               <button
                 key={folder.id}
                 className="vx-collection"
-                onClick={() => open(folder.name, folder.id)}
+                data-library-origin={`collection:${folder.id}`}
+                onClick={(event) =>
+                  open(folder.name, folder.id, event.currentTarget)
+                }
               >
                 <CollectionCover folder={folder} />
                 <span className="vx-collection-copy">

@@ -2,13 +2,6 @@
   padding: 18px 0 22px;
   border-bottom: 1px solid var(--vx-line);
 }
-.work-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--vx-muted);
-  font-size: 13px;
-}
 .work-identity {
   display: flex;
   align-items: center;
@@ -75,13 +68,6 @@
     linear-gradient(115deg, var(--accent-soft), transparent 56%),
     var(--surface-2);
 }
-.work-back {
-  min-height: 36px;
-  padding: 0 8px !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 7px;
-  background: var(--panel) !important;
-}
 .work-identity {
   align-items: start;
   margin-top: 14px;
@@ -99,21 +85,45 @@
   color: var(--accent);
 }
 
-.work-profile[data-kind="收藏夹"] {
+.work-profile[data-kind="collection"] {
   margin: 0;
   padding: 0 0 12px;
   border: 0;
   background: transparent;
 }
-.work-profile[data-kind="收藏夹"] .vx-folder-art {
+.work-profile[data-kind="collection"] .vx-breadcrumb ol {
+  flex-wrap: nowrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.work-profile[data-kind="collection"] .vx-breadcrumb li {
+  gap: 8px;
+}
+.work-profile[data-kind="collection"] .vx-breadcrumb li:first-child {
+  flex: none;
+}
+.work-profile[data-kind="collection"] .vx-breadcrumb button {
+  min-height: 28px;
+}
+.work-profile[data-kind="collection"] .vx-breadcrumb [aria-current="page"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 739px) {
+  .work-profile[data-kind="collection"] .vx-breadcrumb button {
+    min-height: 44px;
+  }
+}
+.work-profile[data-kind="collection"] .vx-folder-art {
   width: min(36%, 280px);
   flex: none;
 }
-.work-profile[data-kind="收藏夹"] .work-identity {
+.work-profile[data-kind="collection"] .work-identity {
   align-items: center;
 }
 
-.work-profile[data-kind="演员"] {
+.work-profile[data-kind="actor"] {
   margin: 0;
   padding: 0 0 24px;
   border: 0;
@@ -132,33 +142,33 @@
 .vx-design :is(.work-text-back, .actor-directory):hover {
   color: var(--text);
 }
-.work-profile[data-kind="演员"] .work-identity {
+.work-profile[data-kind="actor"] .work-identity {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: end;
   gap: 16px;
   margin-top: 12px;
 }
-.work-profile[data-kind="演员"] .work-profile-art {
+.work-profile[data-kind="actor"] .work-profile-art {
   width: 96px;
   align-self: start;
   box-shadow: 0 20px 40px -20px #000;
 }
-.work-profile[data-kind="演员"] .work-profile-copy {
+.work-profile[data-kind="actor"] .work-profile-copy {
   display: grid;
   gap: 4px;
 }
-.work-profile[data-kind="演员"] h1 {
+.work-profile[data-kind="actor"] h1 {
   font-size: 28px;
   line-height: 1.25;
 }
-.work-profile[data-kind="演员"] small {
+.work-profile[data-kind="actor"] small {
   color: var(--vx-muted);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
-.work-profile[data-kind="演员"] p {
+.work-profile[data-kind="actor"] p {
   margin-top: 0;
   color: var(--vx-muted);
   font-size: 12px;
@@ -200,11 +210,11 @@
 .actor-favorite[aria-pressed="true"] svg {
   fill: currentColor;
 }
-.vx-design .vx-main[data-profile="演员"] .vx-list-controls {
+.vx-design .vx-main[data-profile="actor"] .vx-list-controls {
   align-items: center;
   padding: 12px 0 20px;
 }
-.vx-main[data-profile="演员"] .work-heading {
+.vx-main[data-profile="actor"] .work-heading {
   margin: 0;
   font-size: 15px;
 }
@@ -217,29 +227,29 @@
   padding-inline-end: 0;
 }
 .vx-design.vx-desktop[data-covers="poster"]
-  .vx-main[data-profile="演员"]
+  .vx-main[data-profile="actor"]
   .vx-film-grid {
   grid-template-columns: repeat(var(--actor-poster-columns, 6), minmax(0, 1fr));
 }
 @media (max-width: 1180px) {
-  .vx-main[data-profile="演员"] {
+  .vx-main[data-profile="actor"] {
     --actor-poster-columns: 5;
   }
 }
 @media (max-width: 820px) {
-  .vx-main[data-profile="演员"] {
+  .vx-main[data-profile="actor"] {
     --actor-poster-columns: 3;
   }
 }
 @media (max-width: 739px) {
-  .work-profile[data-kind="演员"] .work-identity {
+  .work-profile[data-kind="actor"] .work-identity {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 10px 14px;
   }
-  .work-profile[data-kind="演员"] .work-profile-art {
+  .work-profile[data-kind="actor"] .work-profile-art {
     width: 64px;
   }
-  .work-profile[data-kind="演员"] h1 {
+  .work-profile[data-kind="actor"] h1 {
     font-size: 24px;
   }
   .actor-profile-actions {
@@ -251,7 +261,7 @@
   }
 }
 
-.work-profile[data-kind="系列"] {
+.work-profile[data-kind="series"] {
   position: relative;
   isolation: isolate;
   margin-top: 0;
@@ -278,56 +288,56 @@
 .series-profile-band > .vx-art-empty {
   display: none;
 }
-.work-profile[data-kind="系列"] .work-identity {
+.work-profile[data-kind="series"] .work-identity {
   align-items: center;
   gap: 24px;
   margin-top: 16px;
 }
-.work-profile[data-kind="系列"] .work-profile-art {
+.work-profile[data-kind="series"] .work-profile-art {
   width: clamp(115px, 16vw, 196px);
   aspect-ratio: auto;
   border-radius: 18px;
   background: var(--panel);
   box-shadow: 0 20px 40px -26px #000;
 }
-.work-profile[data-kind="系列"] .work-profile-art > img {
+.work-profile[data-kind="series"] .work-profile-art > img {
   height: auto;
   max-height: 294px;
   object-fit: contain;
 }
-.work-profile[data-kind="系列"] .work-profile-art > .vx-art-empty {
+.work-profile[data-kind="series"] .work-profile-art > .vx-art-empty {
   aspect-ratio: 2 / 3;
 }
-.work-profile[data-kind="系列"] h1 {
+.work-profile[data-kind="series"] h1 {
   margin: 4px 0 10px;
   font-size: clamp(24px, 3vw, 36px);
   line-height: 1.18;
 }
-.work-profile[data-kind="系列"] small {
+.work-profile[data-kind="series"] small {
   color: light-dark(var(--muted), #b2bac8);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
-.work-profile[data-kind="系列"] p {
+.work-profile[data-kind="series"] p {
   margin-top: 7px;
   color: light-dark(var(--muted), #b2bac8);
   font-size: 12px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.work-profile[data-kind="系列"] .series-profile-meta {
+.work-profile[data-kind="series"] .series-profile-meta {
   color: var(--vx-text);
 }
 @media (max-width: 739px) {
-  .work-profile[data-kind="系列"] {
+  .work-profile[data-kind="series"] {
     padding: 4px 0 16px;
   }
-  .work-profile[data-kind="系列"] .work-identity {
+  .work-profile[data-kind="series"] .work-identity {
     gap: 14px;
     margin-top: 8px;
   }
-  .work-profile[data-kind="系列"] .work-profile-art {
+  .work-profile[data-kind="series"] .work-profile-art {
     width: min(106px, 28vw);
     border-radius: 10px;
   }

@@ -12,6 +12,7 @@ import {
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import { playTimeLong } from "../../shared/mediaText";
+import type { OpenLibraryScope } from "../library/libraryModel";
 import type { QueueActions } from "../playback/QueueList";
 import { EditionPlayback } from "../playback/EditionPlayback";
 import { FilmPeople } from "./FilmPeople";
@@ -53,7 +54,7 @@ export function FilmDetail({
   personal: (film: Film, patch: Partial<Schemas["MediaStatePatch"]>) => void;
   collections: () => void;
   folders: Schemas["Collection"][];
-  explore: (name: string, kind: "演员" | "系列", id: string) => void;
+  explore: OpenLibraryScope;
   openRelated: (film: Film) => void;
   openLibrary: () => void;
 }) {
@@ -117,7 +118,6 @@ export function FilmDetail({
     .filter((film) => film.id !== movie.id)
     .slice(0, 6);
 
-  const person = (p: Schemas["Person"]) => explore(p.fullName, "演员", p.id);
   const detailItems = [
     ...(info?.directors?.length
       ? [
@@ -347,7 +347,9 @@ export function FilmDetail({
             <FilmPeople
               title="演员"
               people={info?.actors ?? []}
-              open={person}
+              open={(person, trigger) =>
+                explore(person.fullName, "actor", person.id, trigger)
+              }
             />
             <FilmStills key={movie.id} ids={info?.stillIds ?? []} />
             {relatedItems.length > 0 && (
@@ -406,11 +408,13 @@ export function FilmDetail({
                       className="detail-more"
                       variant="ghost"
                       size="sm"
-                      onClick={() =>
+                      data-library-origin="first-series"
+                      onClick={(event) =>
                         explore(
                           info.franchises[0]!.name,
-                          "系列",
+                          "series",
                           info.franchises[0]!.id,
+                          event.currentTarget,
                         )
                       }
                     >
@@ -423,7 +427,10 @@ export function FilmDetail({
                     <button
                       key={f.id}
                       className="detail-series-card"
-                      onClick={() => explore(f.name, "系列", f.id)}
+                      data-library-origin={`series:${f.id}`}
+                      onClick={(event) =>
+                        explore(f.name, "series", f.id, event.currentTarget)
+                      }
                     >
                       <span className="detail-series-cover">
                         <Art id={f.coverId ?? f.coverIds?.[0]} alt="" />

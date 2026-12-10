@@ -599,7 +599,7 @@
   color: var(--vx-muted);
 }
 .vx-desktop[data-covers="poster"]
-  .vx-main:is([data-view="片库"], [data-view="收藏"])
+  .vx-main:is([data-view="library"], [data-view="collections"])
   .vx-film-grid,
 .vx-desktop .vx-people-grid {
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -660,7 +660,7 @@
 }
 @media (max-width: 1180px) {
   .vx-desktop[data-covers="poster"]
-    .vx-main:is([data-view="片库"], [data-view="收藏"])
+    .vx-main:is([data-view="library"], [data-view="collections"])
     .vx-film-grid,
   .vx-desktop .vx-people-grid {
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -671,7 +671,7 @@
 }
 @media (max-width: 820px) {
   .vx-desktop[data-covers="poster"]
-    .vx-main:is([data-view="片库"], [data-view="收藏"])
+    .vx-main:is([data-view="library"], [data-view="collections"])
     .vx-film-grid,
   .vx-desktop .vx-people-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));

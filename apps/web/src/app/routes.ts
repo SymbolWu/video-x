@@ -1,20 +1,17 @@
-import type { LibraryScope } from "../features/library/WorkProfile";
+import type { LibraryScope } from "../features/library/libraryModel";
 
-export type ViewerNav = "发现" | "片库" | "收藏" | "我的";
-
-const navPaths: Record<ViewerNav, string> = {
-  发现: "discover",
-  片库: "library",
-  收藏: "collections",
-  我的: "me",
-};
-
-const pathNavs: Record<string, ViewerNav> = {
+export const viewerNavLabels = {
   discover: "发现",
   library: "片库",
   collections: "收藏",
   me: "我的",
-};
+} as const;
+
+export type ViewerNav = keyof typeof viewerNavLabels;
+
+export function isViewerNav(value: string): value is ViewerNav {
+  return Object.hasOwn(viewerNavLabels, value);
+}
 
 export type ViewerRoute = {
   nav: ViewerNav;
@@ -26,16 +23,17 @@ export function routeFromHash(hash: string): ViewerRoute {
   const clean = hash.replace(/^#\/?/, "");
   const [pathPart, queryPart = ""] = clean.split("?");
   const parts = (pathPart ?? "").split("/").filter(Boolean);
-  if (parts[0] === "film" && parts[1]) return { nav: "片库", filmId: parts[1] };
-  const nav = pathNavs[parts[0] ?? ""] ?? "发现";
+  const [section = "", subpath, id] = parts;
+  if (section === "film" && subpath) return { nav: "library", filmId: subpath };
+  const nav = isViewerNav(section) ? section : "discover";
   const name = new URLSearchParams(queryPart).get("name") ?? "";
-  if (nav === "片库" && parts[2]) {
+  if (nav === "library" && id) {
     const kind =
-      parts[1] === "person" ? "演员" : parts[1] === "series" ? "系列" : null;
-    if (kind) return { nav, scope: { kind, id: parts[2], name } };
+      subpath === "person" ? "actor" : subpath === "series" ? "series" : null;
+    if (kind) return { nav, scope: { kind, id, name } };
   }
-  if (nav === "收藏" && parts[1]) {
-    return { nav, scope: { kind: "收藏夹", id: parts[1], name } };
+  if (nav === "collections" && subpath) {
+    return { nav, scope: { kind: "collection", id: subpath, name } };
   }
   return { nav };
 }
@@ -46,12 +44,12 @@ export function hashForRoute(
   filmId?: string | null,
 ) {
   if (filmId) return "#/film/" + filmId;
-  if (!scope) return "#/" + navPaths[nav];
+  if (!scope) return "#/" + nav;
   const name = scope.name ? "?name=" + encodeURIComponent(scope.name) : "";
-  if (scope.kind === "收藏夹") return "#/collections/" + scope.id + name;
+  if (scope.kind === "collection") return "#/collections/" + scope.id + name;
   return (
     "#/library/" +
-    (scope.kind === "演员" ? "person" : "series") +
+    (scope.kind === "actor" ? "person" : "series") +
     "/" +
     scope.id +
     name

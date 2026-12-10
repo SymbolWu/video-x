@@ -4,6 +4,7 @@ import { Button, SectionHeader } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import { playTime } from "../../shared/mediaText";
+import type { OpenLibraryScope } from "../library/libraryModel";
 import "./discover.css";
 
 type Film = Schemas["Media"];
@@ -46,7 +47,7 @@ export function DiscoverPage({
   recentFranchise: DataFeed<Schemas["RecentFranchise"]>;
   favoriteActors: DataFeed<Schemas["PersonPage"]>;
   facts: DataFeed<Schemas["BrowseFacts"]>;
-  explore: (name: string, kind: "演员" | "系列", id: string) => void;
+  explore: OpenLibraryScope;
   resume: (film: Film) => void;
   open: (film: Film) => void;
   openLibrary: () => void;
@@ -209,7 +210,10 @@ export function DiscoverPage({
           {series ? (
             <button
               className="discover-series"
-              onClick={() => explore(series.name, "系列", series.id)}
+              data-library-origin={`series:${series.id}`}
+              onClick={(event) =>
+                explore(series.name, "series", series.id, event.currentTarget)
+              }
             >
               <span className="discover-series-cover">
                 <Art id={series.coverId ?? series.coverIds?.[0]} alt="" />
@@ -247,7 +251,15 @@ export function DiscoverPage({
               {actors.slice(0, 5).map((actor) => (
                 <button
                   key={actor.id}
-                  onClick={() => explore(actor.fullName, "演员", actor.id)}
+                  data-library-origin={`actor:${actor.id}`}
+                  onClick={(event) =>
+                    explore(
+                      actor.fullName,
+                      "actor",
+                      actor.id,
+                      event.currentTarget,
+                    )
+                  }
                 >
                   <span className="discover-actor-art">
                     <Art id={actor.portraitId} alt="" fallback="user" />

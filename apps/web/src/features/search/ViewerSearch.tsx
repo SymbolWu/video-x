@@ -4,6 +4,11 @@ import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { Modal, SearchField } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
+import {
+  libraryEntityLabels,
+  type LibraryEntity,
+  type OpenLibraryScope,
+} from "../library/libraryModel";
 import "./search.css";
 
 type Result = {
@@ -21,7 +26,7 @@ export function ViewerSearch({
 }: {
   close: () => void;
   film: (value: Schemas["Media"]) => void;
-  related: (name: string, kind: "演员" | "系列", id: string) => void;
+  related: OpenLibraryScope;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
@@ -64,9 +69,9 @@ export function ViewerSearch({
       },
     ] as const,
   });
-  const groups: [string, Result[]][] = [
+  const groups: [LibraryEntity, Result[]][] = [
     [
-      "影片",
+      "film",
       (results[0].data?.items ?? []).map((item) => ({
         id: item.id,
         title: item.title,
@@ -78,23 +83,23 @@ export function ViewerSearch({
       })),
     ],
     [
-      "演员",
+      "actor",
       (results[1].data?.items ?? []).map((item) => ({
         id: item.id,
         title: item.fullName,
         secondary: item.workCount + " 部作品",
         art: item.portraitId,
-        pick: () => related(item.fullName, "演员", item.id),
+        pick: () => related(item.fullName, "actor", item.id),
       })),
     ],
     [
-      "系列",
+      "series",
       (results[2].data?.items ?? []).map((item) => ({
         id: item.id,
         title: item.name,
         secondary: item.workCount + " 部作品",
         art: item.coverId ?? item.coverIds?.[0],
-        pick: () => related(item.name, "系列", item.id),
+        pick: () => related(item.name, "series", item.id),
       })),
     ],
   ];
@@ -150,10 +155,10 @@ export function ViewerSearch({
         </div>
         <div className="viewer-search-results">
           {groups.map(
-            ([name, items]) =>
+            ([kind, items]) =>
               items.length > 0 && (
-                <section key={name}>
-                  <h3>{name}</h3>
+                <section key={kind}>
+                  <h3>{libraryEntityLabels[kind]}</h3>
                   {items.map((item) => (
                     <button
                       key={item.id}
@@ -165,7 +170,7 @@ export function ViewerSearch({
                       <Art
                         id={item.art}
                         alt=""
-                        fallback={name === "演员" ? "user" : "film"}
+                        fallback={kind === "actor" ? "user" : "film"}
                       />
                       <span>
                         <strong>{item.title}</strong>

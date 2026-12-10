@@ -1,7 +1,14 @@
 import { Button, ChoiceChipGroup, Chip, SectionHeader } from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
-import { defaultFilters, type Filters } from "./filterModel";
-import type { LibraryScope } from "./WorkProfile";
+import {
+  defaultFilters,
+  favoriteLabels,
+  ratingLabel,
+  seenLabels,
+  sortLabels,
+  type Filters,
+} from "./filterModel";
+import type { LibraryEntity, LibraryScope } from "./libraryModel";
 
 export function LibraryToolbar({
   scope,
@@ -19,7 +26,7 @@ export function LibraryToolbar({
   browseActors,
 }: {
   scope: LibraryScope | null;
-  entity: string;
+  entity: LibraryEntity;
   filters: Filters;
   setFilters: (value: Filters) => void;
   categories: string[];
@@ -32,19 +39,19 @@ export function LibraryToolbar({
   panel: string | null;
   browseActors: () => void;
 }) {
-  const actorWorks = scope?.kind === "演员";
+  const actorWorks = scope?.kind === "actor";
   const countLabel =
-    entity === "影片"
+    entity === "film"
       ? `${total ?? 0} 部影片`
-      : entity === "演员"
+      : entity === "actor"
         ? `${total ?? 0} 位演员`
         : `${total ?? 0} 个系列`;
   const hasFilters =
-    filters.shape !== "全部" ||
-    filters.year !== "全部" ||
-    filters.seen !== "全部" ||
-    filters.favorite !== "全部" ||
-    filters.rating !== "全部";
+    filters.shape !== "all" ||
+    filters.year !== "all" ||
+    filters.seen !== "all" ||
+    filters.favorite !== "all" ||
+    filters.rating !== "all";
   return (
     <>
       <div className="vx-list-controls">
@@ -57,7 +64,7 @@ export function LibraryToolbar({
         ) : scope ? (
           <SectionHeader
             className="vx-work-header"
-            title={scope.kind === "系列" ? "系列作品" : "收藏影片"}
+            title={scope.kind === "series" ? "系列作品" : "收藏影片"}
           />
         ) : (
           <ChoiceChipGroup
@@ -83,12 +90,12 @@ export function LibraryToolbar({
               icon={<Icon name="sort" size={16} />}
               onClick={(event) => openFilters("sort", event.currentTarget)}
             >
-              {filters.sort}
+              {sortLabels[filters.sort]}
               <span className="vx-sort-direction">
                 {filters.direction === "desc" ? "↓" : "↑"}
               </span>
             </Button>
-            {!scope && entity !== "系列" && (
+            {!scope && entity !== "series" && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -101,7 +108,7 @@ export function LibraryToolbar({
                 筛选{active ? ` ${active}` : ""}
               </Button>
             )}
-            {entity !== "演员" ? (
+            {entity !== "actor" ? (
               <Button
                 variant="ghost"
                 size="sm"
@@ -136,20 +143,22 @@ export function LibraryToolbar({
       </div>
       {hasFilters && (
         <div className="vx-active-filters">
-          {filters.shape !== "全部" && (
-            <Chip tone="accent">{filters.shape}</Chip>
+          {filters.shape === "episodes" && <Chip tone="accent">仅分集</Chip>}
+          {filters.year !== "all" && <Chip tone="accent">{filters.year}</Chip>}
+          {filters.seen !== "all" && (
+            <Chip tone="accent">{seenLabels[filters.seen]}</Chip>
           )}
-          {filters.year !== "全部" && <Chip tone="accent">{filters.year}</Chip>}
-          {filters.seen !== "全部" && <Chip tone="accent">{filters.seen}</Chip>}
-          {filters.favorite !== "全部" && (
-            <Chip tone="accent">{filters.favorite}</Chip>
-          )}
-          {filters.rating !== "全部" && (
+          {filters.favorite !== "all" && (
             <Chip tone="accent">
-              {filters.rating === "未评分"
-                ? "未评分"
-                : `${filters.rating} 星及以上`}
+              {
+                favoriteLabels[entity === "actor" ? "actor" : "film"][
+                  filters.favorite
+                ]
+              }
             </Chip>
+          )}
+          {filters.rating !== "all" && (
+            <Chip tone="accent">{ratingLabel(filters.rating)}</Chip>
           )}
           <Button
             variant="ghost"

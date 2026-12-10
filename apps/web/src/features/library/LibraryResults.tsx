@@ -4,6 +4,11 @@ import type { Schemas } from "@video-x/sdk-ts";
 
 import { Icon } from "../../shared/Icon";
 import { Art } from "../../shared/Art";
+import {
+  libraryEntityLabels,
+  type LibraryEntity,
+  type OpenLibraryScope,
+} from "./libraryModel";
 function pageWindow(page: number, pages: number): (number | "…")[] {
   if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
   const values = new Set(
@@ -24,14 +29,14 @@ function Pagination({
   total,
   setPage,
 }: {
-  entity: string;
+  entity: LibraryEntity;
   page: number;
   total: number;
   setPage: (n: number) => void;
 }) {
   const pages = Math.max(1, Math.ceil(total / 48));
   const unit =
-    entity === "影片" ? "部影片" : entity === "演员" ? "位演员" : "个系列";
+    entity === "film" ? "部影片" : entity === "actor" ? "位演员" : "个系列";
   const go = (n: number) => {
     if (n < 1 || n > pages || n === page) return;
     setPage(n);
@@ -96,12 +101,12 @@ export function LibraryResults({
   error,
   retry,
 }: {
-  entity: string;
+  entity: LibraryEntity;
   films: Schemas["Media"][];
   visiblePeople: Schemas["Person"][];
   visibleSeries: Schemas["Franchise"][];
   renderFilm: (film: Schemas["Media"]) => ReactNode;
-  explore: (name: string, kind: "演员" | "系列", id: string) => void;
+  explore: OpenLibraryScope;
   resetFilters: () => void;
   page: number;
   total?: number;
@@ -112,24 +117,25 @@ export function LibraryResults({
   error: Error | null;
   retry: () => void;
 }) {
+  const label = libraryEntityLabels[entity];
   if (pending)
     return (
       <div className="vx-empty" role="status">
-        正在读取{entity}…
+        正在读取{label}…
       </div>
     );
   if (error)
     return (
       <div className="vx-empty" role="alert">
-        <h3>{entity}加载失败</h3>
+        <h3>{label}加载失败</h3>
         <p>{error.message}</p>
         <button onClick={retry}>重新加载</button>
       </div>
     );
   const empty =
-    entity === "影片"
+    entity === "film"
       ? !films.length
-      : entity === "演员"
+      : entity === "actor"
         ? !visiblePeople.length
         : !visibleSeries.length;
   if (empty)
@@ -137,24 +143,25 @@ export function LibraryResults({
       <div className="vx-empty">
         <Icon name={filtered ? "search" : "grid"} size={28} />
         <h3>
-          {filtered
-            ? "没有符合条件的" + entity
-            : (emptyTitle ?? "暂无" + entity)}
+          {filtered ? "没有符合条件的" + label : (emptyTitle ?? "暂无" + label)}
         </h3>
         {filtered && <button onClick={resetFilters}>清除搜索与筛选</button>}
       </div>
     );
   return (
     <>
-      {entity === "影片" ? (
+      {entity === "film" ? (
         <div className="vx-film-grid">{films.map(renderFilm)}</div>
-      ) : entity === "演员" ? (
+      ) : entity === "actor" ? (
         <div className="vx-people-grid">
           {visiblePeople.map((p) => (
             <button
               className="vx-person"
               key={p.id}
-              onClick={() => explore(p.fullName, "演员", p.id)}
+              data-library-origin={`actor:${p.id}`}
+              onClick={(event) =>
+                explore(p.fullName, "actor", p.id, event.currentTarget)
+              }
             >
               <div className="vx-person-portrait">
                 <Art id={p.portraitId} alt="" fallback="user" />
@@ -175,7 +182,10 @@ export function LibraryResults({
                 className="vx-series"
                 key={s.id}
                 title={s.name}
-                onClick={() => explore(s.name, "系列", s.id)}
+                data-library-origin={`series:${s.id}`}
+                onClick={(event) =>
+                  explore(s.name, "series", s.id, event.currentTarget)
+                }
               >
                 <div className="vx-series-art" data-layers={ids.length || 1}>
                   {(ids.length ? ids : [null]).map((id) => (

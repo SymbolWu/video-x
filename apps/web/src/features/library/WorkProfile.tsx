@@ -1,16 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Button, ErrorNotice } from "@video-x/ui";
+import { Badge, Breadcrumb, Button, ErrorNotice } from "@video-x/ui";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
 import { CollectionCover } from "../collections/CollectionShelf";
 import { Icon } from "../../shared/Icon";
+import { libraryScopeLabels, type LibraryScope } from "./libraryModel";
 import "./work-profile.css";
 
-export type LibraryScope = {
-  kind: "演员" | "系列" | "收藏夹";
-  id: string;
-  name: string;
-};
 export function WorkProfile({
   scope,
   folder,
@@ -25,14 +21,14 @@ export function WorkProfile({
   busy: boolean;
 }) {
   const { kind, id, name } = scope;
-  const isActor = kind === "演员";
-  const isSeries = kind === "系列";
+  const isActor = kind === "actor";
+  const isSeries = kind === "series";
   const details = useQuery({
     queryKey: ["work-profile", kind, id],
-    enabled: kind !== "收藏夹",
+    enabled: kind !== "collection",
     queryFn: async () => {
       const params = { path: { id } };
-      if (kind === "演员") {
+      if (isActor) {
         const { record, firstYear, lastYear, cast } = await unwrap(
           api.GET("/api/people/{id}", { params }),
         );
@@ -66,6 +62,8 @@ export function WorkProfile({
     },
   });
   const profile = details.data;
+  const label = libraryScopeLabels[kind];
+  const title = folder?.name || profile?.name || name || label;
   const years = [
     ...new Set([profile?.firstYear, profile?.lastYear].filter(Boolean)),
   ].join("–");
@@ -76,33 +74,37 @@ export function WorkProfile({
           <Art id={profile.art} alt="" />
         </div>
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        className={isActor || isSeries ? "work-text-back" : "work-back"}
-        icon={<Icon name="arrow" size={15} />}
-        onClick={back}
-      >
-        返回上一页
-      </Button>
+      {kind === "collection" ? (
+        <Breadcrumb
+          label="收藏位置"
+          separator="›"
+          items={[{ label: "收藏", onClick: back }, { label: title }]}
+        />
+      ) : (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="work-text-back"
+          icon={<Icon name="arrow" size={15} />}
+          onClick={back}
+        >
+          返回上一页
+        </Button>
+      )}
       <div className="work-identity">
         {folder && <CollectionCover folder={folder} />}
-        {kind !== "收藏夹" && (
-          <span
-            className={
-              "work-profile-art " + (kind === "演员" ? "portrait" : "")
-            }
-          >
+        {kind !== "collection" && (
+          <span className={"work-profile-art " + (isActor ? "portrait" : "")}>
             <Art
               id={profile?.art}
               alt=""
-              fallback={kind === "演员" ? "user" : "film"}
+              fallback={isActor ? "user" : "film"}
             />
           </span>
         )}
         <div className="work-profile-copy">
-          {kind !== "收藏夹" && <small>{kind}</small>}
-          <h1>{profile?.name || name || kind}</h1>
+          {kind !== "collection" && <small>{label}</small>}
+          <h1>{title}</h1>
           {folder?.description && <p>{folder.description}</p>}
           {folder && <p>{folder.mediaIds.length} 部影片</p>}
           {profile?.description && <p>{profile.description}</p>}
@@ -120,8 +122,7 @@ export function WorkProfile({
           )}
           {Boolean(profile?.cast.length) && (
             <p>
-              {kind === "演员" ? "合作演员" : "参演演员"} ·{" "}
-              {profile?.cast.join("、")}
+              {isActor ? "合作演员" : "参演演员"} · {profile?.cast.join("、")}
             </p>
           )}
           {details.isError && (

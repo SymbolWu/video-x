@@ -6,7 +6,16 @@ import {
   Sheet,
 } from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
-import { defaultFilters, type Filters } from "./filterModel";
+import {
+  defaultFilters,
+  favoriteLabels,
+  genderLabels,
+  ratingLabel,
+  seenLabels,
+  sortLabels,
+  type Filters,
+} from "./filterModel";
+import { libraryEntityLabels, type LibraryEntity } from "./libraryModel";
 
 export function BrowseFilters({
   panel,
@@ -22,7 +31,7 @@ export function BrowseFilters({
 }: {
   panel: string;
   favoritesOnly: boolean;
-  entity: string;
+  entity: LibraryEntity;
   draft: Filters;
   setDraft: (f: Filters) => void;
   anchor?: DOMRect;
@@ -32,17 +41,22 @@ export function BrowseFilters({
   onClose: () => void;
 }) {
   const sorting = panel === "sort";
-  const picks = (key: keyof Filters, label: string, values: string[]) => (
+  const picks = <K extends "favorite" | "gender" | "seen" | "rating">(
+    key: K,
+    label: string,
+    values: readonly Filters[K][],
+    format: (value: Filters[K]) => string,
+  ) => (
     <ChoiceChipGroup
       label={label}
-      value={String(draft[key])}
-      onValueChange={(value) => setDraft({ ...draft, [key]: value })}
+      value={draft[key]}
+      onValueChange={(value) => {
+        const option = values.find((option) => option === value);
+        if (option) setDraft({ ...draft, [key]: option });
+      }}
       items={values.map((value) => ({
         value,
-        label:
-          key === "rating" && /^[1-5]$/.test(value)
-            ? `${value} 星及以上`
-            : value,
+        label: format(value),
       }))}
     />
   );
@@ -67,7 +81,7 @@ export function BrowseFilters({
       <Button size="sm" variant="primary" onClick={apply}>
         {sorting
           ? "确认"
-          : entity === "影片"
+          : entity === "film"
             ? `查看 ${total ?? "…"} 部影片`
             : "应用条件"}
       </Button>
@@ -77,9 +91,9 @@ export function BrowseFilters({
     <div className="vx-filter-content">
       {sorting ? (
         <div className="vx-sort-list">
-          {(entity === "影片"
-            ? ["添加时间", "发行年份", "我的评分"]
-            : ["作品数量", "名称"]
+          {(entity === "film"
+            ? (["createdAt", "year", "rating"] as const)
+            : (["count", "name"] as const)
           ).map((option) => (
             <button
               key={option}
@@ -88,7 +102,7 @@ export function BrowseFilters({
               aria-pressed={draft.sort === option}
               onClick={() => setDraft({ ...draft, sort: option })}
             >
-              <span>{option}</span>
+              <span>{sortLabels[option]}</span>
               {draft.sort === option && <Icon name="check" size={16} />}
             </button>
           ))}
@@ -104,30 +118,48 @@ export function BrowseFilters({
               type="button"
               className="vx-sort-row"
               aria-pressed={draft.direction === value}
-              onClick={() =>
-                setDraft({ ...draft, direction: value as "asc" | "desc" })
-              }
+              onClick={() => setDraft({ ...draft, direction: value })}
             >
               <span>{label}</span>
               {draft.direction === value && <Icon name="check" size={16} />}
             </button>
           ))}
         </div>
-      ) : entity === "演员" ? (
+      ) : entity === "actor" ? (
         <>
           <h3>收藏状态</h3>
-          {picks("favorite", "收藏状态", ["已收藏", "未收藏", "全部"])}
+          {picks(
+            "favorite",
+            "收藏状态",
+            ["favorite", "notFavorite", "all"],
+            (value) => favoriteLabels.actor[value],
+          )}
           <h3>演员性别</h3>
-          {picks("gender", "演员性别", ["女演员", "男演员", "全部"])}
+          {picks(
+            "gender",
+            "演员性别",
+            ["female", "male", "all"],
+            (value) => genderLabels[value],
+          )}
         </>
       ) : (
         <>
           <h3>观看状态</h3>
-          {picks("seen", "观看状态", ["全部", "未看", "已看"])}
+          {picks(
+            "seen",
+            "观看状态",
+            ["all", "unwatched", "watched"],
+            (value) => seenLabels[value],
+          )}
           {!favoritesOnly && (
             <>
               <h3>喜欢状态</h3>
-              {picks("favorite", "喜欢状态", ["全部", "已喜欢", "未喜欢"])}
+              {picks(
+                "favorite",
+                "喜欢状态",
+                ["all", "favorite", "notFavorite"],
+                (value) => favoriteLabels.film[value],
+              )}
             </>
           )}
           <h3>发行年份</h3>
@@ -137,26 +169,23 @@ export function BrowseFilters({
             value={draft.year}
             portalContainer={portalContainer}
             options={[
-              { value: "全部", label: "全部年份" },
+              { value: "all", label: "全部年份" },
               ...releaseYears.map((year) => ({ value: year, label: year })),
             ]}
             onValueChange={(year) => setDraft({ ...draft, year })}
           />
           <h3>我的评分</h3>
-          {picks("rating", "我的评分", [
-            "全部",
-            "未评分",
-            "1",
-            "2",
-            "3",
-            "4",
-            "5",
-          ])}
+          {picks(
+            "rating",
+            "我的评分",
+            ["all", "unrated", "1", "2", "3", "4", "5"],
+            ratingLabel,
+          )}
         </>
       )}
     </div>
   );
-  const title = sorting ? "排序方式" : `筛选${entity}`;
+  const title = sorting ? "排序方式" : `筛选${libraryEntityLabels[entity]}`;
   if (anchor) {
     return (
       <AnchoredPopover

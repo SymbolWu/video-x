@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import type { Filters } from "./filterModel";
+import type { LibraryEntity, LibraryScope } from "./libraryModel";
+import type { ViewerNav } from "../../app/routes";
 export function useLibraryData({
   nav,
   entity,
@@ -12,11 +14,11 @@ export function useLibraryData({
   panel,
   detail,
 }: {
-  nav: string;
-  entity: string;
+  nav: ViewerNav;
+  entity: LibraryEntity;
   page: number;
   query: string;
-  scope: { id: string; kind: string } | null;
+  scope: LibraryScope | null;
   filters: Filters;
   draft: Filters;
   panel: string | null;
@@ -31,43 +33,36 @@ export function useLibraryData({
     queryFn: () => unwrap(api.GET("/api/categories")),
   });
   const catRows = (cats.data ?? []).filter((c) => c.isVisible),
-    categories = ["全部", ...catRows.map((c) => c.id)],
-    catName = (id: string) => catRows.find((c) => c.id === id)?.name ?? id;
+    categories = ["all", ...catRows.map((c) => c.id)],
+    catName = (id: string) =>
+      id === "all" ? "全部" : (catRows.find((c) => c.id === id)?.name ?? id);
   const releaseYears = (facts.data?.years ?? []).map(String);
-  const sortMedia = (f: Filters) =>
-    f.sort === "发行年份"
-      ? ("year" as const)
-      : f.sort === "我的评分"
-        ? ("rating" as const)
-        : f.sort === "名称"
-          ? ("name" as const)
-          : ("createdAt" as const);
   function params(f: Filters) {
     return {
       q: query || undefined,
-      categoryId: f.category === "全部" ? undefined : f.category,
-      episodesOnly: f.shape === "仅分集" || undefined,
-      year: f.year === "全部" ? undefined : Number(f.year),
-      watched: f.seen === "全部" ? undefined : f.seen === "已看",
+      categoryId: f.category === "all" ? undefined : f.category,
+      episodesOnly: f.shape === "episodes" || undefined,
+      year: f.year === "all" ? undefined : Number(f.year),
+      watched: f.seen === "all" ? undefined : f.seen === "watched",
       favorite:
-        nav === "收藏" && !scope
+        nav === "collections" && !scope
           ? true
-          : f.favorite === "全部"
+          : f.favorite === "all"
             ? undefined
-            : f.favorite === "已喜欢",
+            : f.favorite === "favorite",
       ratingMin: /^[1-5]$/.test(f.rating) ? Number(f.rating) : undefined,
-      unrated: f.rating === "未评分" || undefined,
-      sort: sortMedia(f),
+      unrated: f.rating === "unrated" || undefined,
+      sort: f.sort === "count" ? ("createdAt" as const) : f.sort,
       direction: f.direction,
-      actorId: scope?.kind === "演员" ? scope.id : undefined,
-      franchiseId: scope?.kind === "系列" ? scope.id : undefined,
-      collectionId: scope?.kind === "收藏夹" ? scope.id : undefined,
+      actorId: scope?.kind === "actor" ? scope.id : undefined,
+      franchiseId: scope?.kind === "series" ? scope.id : undefined,
+      collectionId: scope?.kind === "collection" ? scope.id : undefined,
     };
   }
   const mediaQuery = params(filters);
   const movies = useQuery({
     queryKey: ["browse-media", mediaQuery, page],
-    enabled: entity === "影片",
+    enabled: entity === "film",
     queryFn: () =>
       unwrap(
         api.GET("/api/media", {
@@ -77,7 +72,7 @@ export function useLibraryData({
   });
   const preview = useQuery({
     queryKey: ["draft-count", params(draft)],
-    enabled: entity === "影片" && panel === "filters",
+    enabled: entity === "film" && panel === "filters",
     queryFn: () =>
       unwrap(
         api.GET("/api/media", {
@@ -91,33 +86,26 @@ export function useLibraryData({
     pageSize: 48,
     categoryId: mediaQuery.categoryId,
     sort:
-      filters.sort === "作品数量"
-        ? ("count" as const)
-        : filters.sort === "名称"
-          ? ("name" as const)
-          : ("createdAt" as const),
+      filters.sort === "count" || filters.sort === "name"
+        ? filters.sort
+        : ("createdAt" as const),
     direction: filters.direction,
   };
   const peopleParams = {
     ...rel,
     favorite:
-      filters.favorite === "全部" ? undefined : filters.favorite === "已收藏",
-    gender:
-      filters.gender === "女演员"
-        ? ("female" as const)
-        : filters.gender === "男演员"
-          ? ("male" as const)
-          : undefined,
+      filters.favorite === "all" ? undefined : filters.favorite === "favorite",
+    gender: filters.gender === "all" ? undefined : filters.gender,
   };
   const actorList = useQuery({
     queryKey: ["people", peopleParams],
-    enabled: entity === "演员",
+    enabled: entity === "actor",
     queryFn: () =>
       unwrap(api.GET("/api/people", { params: { query: peopleParams } })),
   });
   const seriesList = useQuery({
     queryKey: ["series", rel],
-    enabled: entity === "系列",
+    enabled: entity === "series",
     queryFn: () =>
       unwrap(api.GET("/api/franchises", { params: { query: rel } })),
   });
@@ -135,7 +123,7 @@ export function useLibraryData({
   });
   const continuing = useQuery({
     queryKey: ["continuing"],
-    enabled: nav === "发现",
+    enabled: nav === "discover",
     queryFn: () =>
       unwrap(
         api.GET("/api/media", {
@@ -147,12 +135,12 @@ export function useLibraryData({
   });
   const recentFranchise = useQuery({
     queryKey: ["recent-franchise"],
-    enabled: nav === "发现",
+    enabled: nav === "discover",
     queryFn: () => unwrap(api.GET("/api/discover/recent-franchise")),
   });
   const favoriteActors = useQuery({
     queryKey: ["favorite-actors"],
-    enabled: nav === "发现",
+    enabled: nav === "discover",
     queryFn: () =>
       unwrap(
         api.GET("/api/people", {
@@ -169,9 +157,9 @@ export function useLibraryData({
   });
   const films = movies.data?.items ?? [],
     total =
-      entity === "影片"
+      entity === "film"
         ? movies.data?.total
-        : entity === "演员"
+        : entity === "actor"
           ? actorList.data?.total
           : seriesList.data?.total;
   const visiblePeople = actorList.data?.items ?? [],
@@ -184,7 +172,7 @@ export function useLibraryData({
     filters.favorite,
     filters.shape,
     filters.rating,
-  ].filter((v) => v !== "全部").length;
+  ].filter((v) => v !== "all").length;
   return {
     facts,
     cats,

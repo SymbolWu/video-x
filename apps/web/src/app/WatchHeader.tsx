@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../shared/Icon";
 import {
+  libraryEntityLabels,
+  type LibraryEntity,
+  type LibraryScope,
+} from "../features/library/libraryModel";
+import { isViewerNav, viewerNavLabels, type ViewerNav } from "./routes";
+import {
   AppearanceControls,
   type AppearanceControlsProps,
   Avatar,
@@ -30,16 +36,16 @@ export function WatchHeader({
   cancelSearch,
 }: {
   desktop: boolean;
-  scope: { name: string; kind: string } | null;
-  nav: string;
-  entity: string;
+  scope: LibraryScope | null;
+  nav: ViewerNav;
+  entity: LibraryEntity;
   query: string;
   name: string;
   searchOpen: boolean;
   queueCount: number;
   appearanceSettings: AppearanceControlsProps;
   openQueue: () => void;
-  openNav: (name: string) => void;
+  openNav: (nav: ViewerNav) => void;
   changeSearch: (value: string) => void;
   toggleSearch: () => void;
   cancelSearch: () => void;
@@ -49,7 +55,7 @@ export function WatchHeader({
   const settingsButton = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelPos, setPanelPos] = useState({ top: 0, right: 12 });
-  const tabs = ["发现", "片库", "收藏"];
+  const tabs = ["discover", "library", "collections"] as const;
   useEffect(() => {
     if (!settingsOpen) return;
     const outside = (event: PointerEvent) => {
@@ -119,7 +125,7 @@ export function WatchHeader({
           className="vh-panel-row"
           onClick={() => {
             setSettingsOpen(false);
-            openNav("我的");
+            openNav("me");
           }}
         >
           <Icon name="user" size={15} /> 我的资料
@@ -138,7 +144,7 @@ export function WatchHeader({
             <button
               className="vh-logo"
               aria-label="video-x 首页"
-              onClick={() => openNav("发现")}
+              onClick={() => openNav("discover")}
             >
               <span className="vh-mark" aria-hidden="true" />
               <span className="vh-word">
@@ -147,15 +153,17 @@ export function WatchHeader({
             </button>
             <nav className="vh-nav" aria-label="观看导航">
               <Tabs
-                value={scope?.kind === "收藏夹" ? "收藏" : nav}
-                onValueChange={openNav}
+                value={scope?.kind === "collection" ? "collections" : nav}
+                onValueChange={(value) => {
+                  if (isViewerNav(value)) openNav(value);
+                }}
                 variant="underline"
                 className="vh-tabs"
               >
                 <TabsList label="观看导航">
                   {tabs.map((item) => (
                     <TabsTrigger key={item} value={item}>
-                      {item}
+                      {viewerNavLabels[item]}
                     </TabsTrigger>
                   ))}
                 </TabsList>
@@ -214,9 +222,15 @@ export function WatchHeader({
             v<span>×</span>
           </span>
           {scope ? (
-            <span>{scope.kind === "收藏夹" ? "收藏" : "片库"}</span>
+            <span>
+              {
+                viewerNavLabels[
+                  scope.kind === "collection" ? "collections" : "library"
+                ]
+              }
+            </span>
           ) : (
-            <h1>{nav}</h1>
+            <h1>{viewerNavLabels[nav]}</h1>
           )}
         </div>
         <div className="vx-top-actions">
@@ -243,7 +257,7 @@ export function WatchHeader({
             className="vx-avatar-button"
             label="我的资料"
             icon={<Avatar name={name} size={24} />}
-            onClick={() => openNav("我的")}
+            onClick={() => openNav("me")}
           />
         </div>
       </header>
@@ -256,7 +270,7 @@ export function WatchHeader({
             placeholder={
               scope
                 ? "搜索当前作品"
-                : `搜索${entity === "影片" ? "影片或演员" : entity}`
+                : `搜索${entity === "film" ? "影片或演员" : libraryEntityLabels[entity]}`
             }
           />
           <Button variant="ghost" size="sm" onClick={cancelSearch}>

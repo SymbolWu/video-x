@@ -2231,6 +2231,65 @@ test("影片列表默认横图，切换海报只影响当前列表", async (t) =
   await checkCover(cover, "landscape", true);
 });
 
+test("收藏夹面包屑显示当前位置并返回收藏夹列表", async (t) => {
+  const fixtures = new Map(responses);
+  const name = "收藏夹长名称".repeat(12);
+  fixtures.set("/api/collections", [
+    ...Array.from({ length: 36 }, (_, index) => ({
+      id: `folder-${index}`,
+      name: `片单 ${index + 1}`,
+      mediaIds: [],
+    })),
+    { id: "folder", name, mediaIds: [] },
+  ]);
+  const p = await openPage(t, "/#/collections", {
+    viewport: { width: 390, height: 844 },
+    fixtures,
+  });
+  const main = p.getByRole("main");
+  const folder = main.getByRole("button", { name: new RegExp(name) });
+  const breadcrumb = main.getByRole("navigation", { name: "收藏位置" });
+  const parent = breadcrumb.getByRole("button", { name: "收藏", exact: true });
+  await folder.scrollIntoViewIfNeeded();
+  const scrollTop = await main.evaluate((element) => element.scrollTop);
+  assert.ok(scrollTop > 0);
+  await folder.focus();
+  await p.keyboard.press("Enter");
+  await main.getByRole("heading", { name, exact: true }).waitFor();
+  const current = breadcrumb.getByText(name, { exact: true });
+  assert.equal(await current.getAttribute("aria-current"), "page");
+  assert.ok(
+    await current.evaluate(
+      (element) => element.scrollWidth > element.clientWidth,
+    ),
+  );
+  assert.ok(
+    await main.evaluate(
+      (element) => element.scrollWidth === element.clientWidth,
+    ),
+  );
+  await parent.focus();
+  await p.keyboard.press("Enter");
+  await folder.and(p.locator(":focus")).waitFor();
+  assert.equal(await main.evaluate((element) => element.scrollTop), scrollTop);
+
+  await folder.evaluate((element) => {
+    element.blur();
+    element.click();
+  });
+  await parent.click();
+  await folder.and(p.locator(":focus")).waitFor();
+
+  await main.getByRole("button", { name: /喜欢的影片/ }).click();
+  await p.evaluate(() => {
+    location.hash = "#/collections/folder?name=" + encodeURIComponent("旧名称");
+  });
+  await breadcrumb.getByText(name, { exact: true }).waitFor();
+  await parent.click();
+  await folder.waitFor();
+  assert.equal(new URL(p.url()).hash, "#/collections");
+});
+
 test("影片详情用封面补齐横幅，播放失败提示浮在操作区之外", async (t) => {
   const fixtures = new Map(responses);
   const withCover = {
@@ -2614,7 +2673,7 @@ test("演员详情采用开放式头部，在窄屏保留收藏和作品入口",
     fixtures,
     viewport: { width: 1440, height: 900 },
   });
-  const profile = p.locator('.work-profile[data-kind="演员"]');
+  const profile = p.locator('.work-profile[data-kind="actor"]');
   await profile.getByRole("heading", { name: actor.fullName }).waitFor();
   await profile.getByText(actor.detailedName, { exact: true }).waitFor();
   await profile.getByText("馆藏作品年份 2003–2026").waitFor();
@@ -2686,7 +2745,7 @@ test("系列详情头部适配横图，展示已有资料和作品", async (t) =
     fixtures,
     viewport: { width: 1440, height: 900 },
   });
-  const header = p.locator('.work-profile[data-kind="系列"]');
+  const header = p.locator('.work-profile[data-kind="series"]');
   await header.getByRole("heading", { name: series.name }).waitFor();
   await header.getByText("1 部馆藏 · 犯罪 · 馆藏年份 2003–2022").waitFor();
   await header.getByText("参演演员 · 示例演员").waitFor();
@@ -2770,9 +2829,17 @@ test("演员、系列键盘切换并打开各自的资料和作品，返回时�
     const entry = p.getByRole("button", { name: new RegExp(name) });
     await Promise.all([
       p.waitForRequest((r) => new URL(r.url()).searchParams.get(param) === id),
-      entry.click(),
+      entry.evaluate((element) => {
+        element.setAttribute("aria-label", "改过的入口文案");
+        element.focus();
+        element.click();
+      }),
     ]);
     await p.getByRole("heading", { name, exact: true }).waitFor();
+    const segment = param === "actorId" ? "person" : "series";
+    await p.waitForURL((url) =>
+      url.hash.startsWith(`#/library/${segment}/${id}`),
+    );
     await p.getByText(/同片演员/).waitFor();
     await p.getByRole("heading", { name: label }).waitFor();
     await p
@@ -2784,11 +2851,7 @@ test("演员、系列键盘切换并打开各自的资料和作品，返回时�
     );
     assert.equal(await p.locator(".vx-category-bar").count(), 0);
     await p.getByRole("button", { name: "返回上一页" }).click();
-    await entry.waitFor();
-    await p.waitForFunction(
-      (n) => document.activeElement?.textContent.includes(n),
-      name,
-    );
+    await entry.and(p.locator(":focus")).waitFor();
   }
 });
 
@@ -2870,7 +2933,18 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
       );
     }),
   );
-  await mobileYears.getByRole("option", { name: "2026", exact: true }).click();
+  await Promise.all([
+    p.waitForRequest((request) => {
+      const { pathname, searchParams } = new URL(request.url());
+      return (
+        pathname === "/api/media" &&
+        searchParams.get("year") === "2026" &&
+        searchParams.get("favorite") === "true" &&
+        searchParams.get("pageSize") === "1"
+      );
+    }),
+    mobileYears.getByRole("option", { name: "2026", exact: true }).click(),
+  ]);
   assert.equal(await mobileYear.innerText(), "2026");
   await p.keyboard.press("Escape");
   await p

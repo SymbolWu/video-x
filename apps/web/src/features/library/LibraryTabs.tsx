@@ -1,6 +1,7 @@
 import { PageHeader, Tabs, TabsList, TabsTrigger } from "@video-x/ui";
+import { libraryEntityLabels, type LibraryEntity } from "./libraryModel";
 
-const tabs = ["影片", "演员", "系列"];
+const tabs = ["film", "actor", "series"] as const;
 
 export function LibraryTabs({
   desktop,
@@ -9,9 +10,9 @@ export function LibraryTabs({
   setTab,
 }: {
   desktop: boolean;
-  entity: string;
+  entity: LibraryEntity;
   facts?: { films: number; actors: number; series: number };
-  setTab: (name: string) => void;
+  setTab: (entity: LibraryEntity) => void;
 }) {
   return (
     <>
@@ -28,14 +29,17 @@ export function LibraryTabs({
       )}
       <Tabs
         value={entity}
-        onValueChange={setTab}
+        onValueChange={(value) => {
+          const tab = tabs.find((tab) => tab === value);
+          if (tab) setTab(tab);
+        }}
         variant="underline"
         className="vx-entity-tabs"
       >
         <TabsList label="片库视图">
           {tabs.map((tab) => (
             <TabsTrigger key={tab} value={tab}>
-              {tab}
+              {libraryEntityLabels[tab]}
             </TabsTrigger>
           ))}
         </TabsList>
