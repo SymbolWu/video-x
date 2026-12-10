@@ -105,7 +105,7 @@ export function WatchHeader({
       <div
         ref={panelRef}
         id="vx-header-settings-panel"
-        className="vh-panel"
+        className="vh-panel vx-glass-menu"
         role="region"
         aria-label="我的设置"
         style={{ top: panelPos.top, right: panelPos.right }}

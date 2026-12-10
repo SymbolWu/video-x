@@ -1,7 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import type { Schemas } from "@video-x/sdk-ts";
-import { ErrorNotice, Pager } from "@video-x/ui";
+import {
+  Button,
+  Checkbox,
+  ChoiceChipGroup,
+  ErrorNotice,
+  Pager,
+  SearchField,
+} from "@video-x/ui";
 import { useDictionary } from "../dictionaries/useDictionary";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { FilmEditorModal } from "./EditorParts";
@@ -36,34 +43,37 @@ function ChoiceRows({
       {items.map((item) => {
         const linked = ids.has(item.id);
         return (
-          <label key={item.id}>
-            <input
-              type="checkbox"
-              disabled={linked}
-              checked={linked || selected.has(item.id)}
-              onChange={() => toggle(item)}
-            />
-            {kind !== "studios" && (
-              <span className="picker-avatar" aria-hidden="true">
-                <StudioIcon name={kind === "series" ? "film" : "user"} />
-                {item.art && (
-                  <img
-                    src={"/api/art/" + item.art}
-                    alt=""
-                    loading="lazy"
-                    onError={(event) => {
-                      event.currentTarget.hidden = true;
-                    }}
-                  />
+          <Checkbox
+            key={item.id}
+            className="picker-choice"
+            disabled={linked}
+            checked={linked || selected.has(item.id)}
+            onChange={() => toggle(item)}
+            label={
+              <span className="picker-choice-content">
+                {kind !== "studios" && (
+                  <span className="picker-avatar" aria-hidden="true">
+                    <StudioIcon name={kind === "series" ? "film" : "user"} />
+                    {item.art && (
+                      <img
+                        src={"/api/art/" + item.art}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.hidden = true;
+                        }}
+                      />
+                    )}
+                  </span>
                 )}
+                <span className="picker-choice-copy">
+                  <strong>{item.name}</strong>
+                  {item.detail && <small>{item.detail}</small>}
+                  {linked && <small>已关联</small>}
+                </span>
               </span>
-            )}
-            <span>
-              <strong>{item.name}</strong>
-              {item.detail && <small>{item.detail}</small>}
-              {linked && <small className="picker-linked">已关联</small>}
-            </span>
-          </label>
+            }
+          />
         );
       })}
     </div>
@@ -158,48 +168,40 @@ export function RelationPicker({
     });
   }
   function clearSearch() {
-    setQ("");
     search("");
     setPage(1);
     searchRef.current?.focus();
   }
 
   return (
-    <FilmEditorModal title={"添加" + label} close={dismiss}>
+    <FilmEditorModal
+      title={"添加" + label}
+      close={dismiss}
+      className="catalog-relation-dialog"
+    >
       <div className="relation-picker catalog-relation-picker" data-kind={kind}>
         <div className="picker-toolbar">
-          <div className="picker-search-field">
-            <StudioIcon name="search" />
-            <input
-              ref={searchRef}
-              type="search"
-              autoFocus
-              aria-label={"搜索" + label}
-              placeholder={"搜索" + label + "名称"}
-              value={q}
-              maxLength={200}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
+          <SearchField
+            inputRef={searchRef}
+            autoFocus
+            label={"搜索" + label}
+            placeholder={"搜索" + label + "名称"}
+            value={q}
+            maxLength={200}
+            onValueChange={setQ}
+            onClear={clearSearch}
+          />
           {kind !== "studios" && (
             <div className="picker-category-row">
               <span aria-hidden="true">分类</span>
-              <div
+              <ChoiceChipGroup
                 className="picker-categories"
-                role="group"
-                aria-label={label + "分类"}
-              >
-                {categoryOptions.map((item) => (
-                  <button
-                    type="button"
-                    key={item.value}
-                    aria-pressed={item.value === category}
-                    onClick={() => chooseCategory(item.value)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+                label={label + "分类"}
+                shape="rounded"
+                items={categoryOptions}
+                value={category}
+                onValueChange={chooseCategory}
+              />
             </div>
           )}
         </div>
@@ -213,25 +215,18 @@ export function RelationPicker({
           ) : result.isError ? (
             <div className="picker-empty">
               <ErrorNotice error={result.error} />
-              <button type="button" onClick={() => void result.refetch()}>
+              <Button size="sm" onClick={() => void result.refetch()}>
                 重试
-              </button>
+              </Button>
             </div>
           ) : empty ? (
             <div className="picker-empty">
               <p>没有匹配的{label}</p>
-              <div className="picker-empty-actions">
-                {q && (
-                  <button type="button" onClick={clearSearch}>
-                    清除搜索
-                  </button>
-                )}
-                {category && (
-                  <button type="button" onClick={() => chooseCategory("")}>
-                    查看全部分类
-                  </button>
-                )}
-              </div>
+              {category && (
+                <Button size="sm" onClick={() => chooseCategory("")}>
+                  查看全部分类
+                </Button>
+              )}
             </div>
           ) : tags ? (
             <TagChoiceGroups
@@ -269,15 +264,16 @@ export function RelationPicker({
                   >
                     <span>{item.name}</span>
                     {context && <small>{context}</small>}
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       aria-label={["取消选择 " + item.name, context]
                         .filter(Boolean)
                         .join("，")}
                       onClick={() => toggle(item)}
                     >
                       ×
-                    </button>
+                    </Button>
                   </li>
                 );
               })}
@@ -292,17 +288,17 @@ export function RelationPicker({
                 </span>
               )}
             </div>
-            <button type="button" onClick={dismiss}>
+            <Button size="sm" onClick={dismiss}>
               取消
-            </button>
-            <button
-              className="editor-primary"
-              type="button"
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
               disabled={!selected.size}
               onClick={() => add(selectedItems)}
             >
               添加所选
-            </button>
+            </Button>
           </div>
         </footer>
       </div>

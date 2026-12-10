@@ -1,7 +1,16 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { api, unwrap } from "@video-x/sdk-ts";
-import { Select, Modal, ErrorNotice } from "@video-x/ui";
+import {
+  Button,
+  Card,
+  ErrorNotice,
+  Field,
+  Input,
+  Modal,
+  Select,
+} from "@video-x/ui";
 import { poster, type Row, type Perform } from "./queueModel";
+
 export function EpisodeGroupDialog({
   initial,
   busy,
@@ -31,14 +40,18 @@ export function EpisodeGroupDialog({
   );
   const [sourceId, setSourceId] = useState(first.group?.sourceId ?? first.id);
   const [start, setStart] = useState(first.group?.position ?? 1);
+  const fieldsId = useId();
+  const nameId = fieldsId + "-name";
+  const sourceFieldId = fieldsId + "-source";
+  const startId = fieldsId + "-start";
   const source = groupRows.find((r) => r.id === sourceId);
   return (
     <Modal
+      className="episode-group-dialog"
       title={existingGroup ? "调整分集容器" : "创建分集容器"}
       close={() => !busy && close()}
     >
       <form
-        className="intake-form"
         onSubmit={(e) => {
           e.preventDefault();
           void perform(async () => {
@@ -64,20 +77,20 @@ export function EpisodeGroupDialog({
           }, "已保存分集容器，请核对后发布。");
         }}
       >
-        <div className="ig-group-fields">
-          <label>
-            容器名称
-            <input
+        <div className="episode-group-fields">
+          <Field label="容器名称" htmlFor={nameId} required>
+            <Input
+              id={nameId}
               autoFocus
               value={groupName}
               required
               maxLength={300}
               onChange={(e) => setGroupName(e.target.value)}
             />
-          </label>
-          <label>
-            容器资料取自
+          </Field>
+          <Field label="容器资料取自" htmlFor={sourceFieldId}>
             <Select
+              id={sourceFieldId}
               label="容器资料取自"
               value={sourceId}
               onValueChange={setSourceId}
@@ -86,10 +99,10 @@ export function EpisodeGroupDialog({
                 label: r.fields.title,
               }))}
             />
-          </label>
-          <label>
-            起始集号
-            <input
+          </Field>
+          <Field label="起始集号" htmlFor={startId} required>
+            <Input
+              id={startId}
               type="number"
               min={1}
               max={9000}
@@ -97,40 +110,41 @@ export function EpisodeGroupDialog({
               value={start}
               onChange={(e) => setStart(Number(e.target.value))}
             />
-          </label>
+          </Field>
         </div>
-        <div className="ig-tree">
-          {source && (
-            <div className="ig-container-preview">
-              {<img src={poster(source)} alt="容器封面" />}
-              <div>
+        {source && (
+          <Card ariaLabel="容器资料预览">
+            <div className="episode-group-preview">
+              <img src={poster(source)} alt="容器封面" />
+              <div className="episode-group-preview-copy">
                 <small>容器资料预览 · 按集播放</small>
                 <h3>{groupName}</h3>
                 <p>
                   {source.categoryName} ·{" "}
                   {source.actors.join("、") || "未填演员"}
                 </p>
-                <p className="ig-muted">
+                <p className="episode-group-summary">
                   {source.fields.summary || "未填简介"}
                 </p>
               </div>
             </div>
-          )}
-          <h3 className="order-heading">分集顺序</h3>
-          <ol aria-label="分集顺序" className="ig-episode-order">
+          </Card>
+        )}
+        <div className="episode-group-order">
+          <h3>分集顺序</h3>
+          <ol aria-label="分集顺序" className="episode-group-list">
             {groupRows.map((r, i) => (
               <li key={r.id}>
                 <span>第 {start + i} 集</span>
-                <div>
+                <div className="episode-group-file">
                   <strong>{r.fields.title}</strong>
                   <small>{r.relativePath}</small>
                 </div>
-                <div>
+                <div className="episode-group-move">
                   {[-1, 1].map((d) => (
-                    <button
+                    <Button
                       key={d}
-                      className="btn ghost small"
-                      type="button"
+                      size="sm"
                       disabled={i + d < 0 || i + d >= groupRows.length}
                       onClick={() =>
                         setGroupRows((rows) => {
@@ -141,7 +155,7 @@ export function EpisodeGroupDialog({
                       }
                     >
                       {d < 0 ? "上移" : "下移"}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </li>
@@ -150,24 +164,22 @@ export function EpisodeGroupDialog({
         </div>
 
         <ErrorNotice error={error} />
-        <div className="actions">
-          <small className="group-foot-caption">各集保留自己的文件</small>
-          <button
-            type="button"
-            className="btn ghost small"
-            disabled={busy}
-            onClick={() => close()}
-          >
-            取消
-          </button>
-          <button
-            className="btn primary small"
-            disabled={!groupName.trim() || busy}
-          >
-            {existingGroup
-              ? "保存容器与集顺序"
-              : "创建容器并关联 " + groupRows.length + " 集"}
-          </button>
+        <div className="episode-group-footer">
+          <small>各集保留自己的文件</small>
+          <div className="episode-group-actions">
+            <Button disabled={busy} onClick={close}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              type="submit"
+              disabled={!groupName.trim() || busy}
+            >
+              {existingGroup
+                ? "保存容器与集顺序"
+                : "创建容器并关联 " + groupRows.length + " 集"}
+            </Button>
+          </div>
         </div>
       </form>
     </Modal>

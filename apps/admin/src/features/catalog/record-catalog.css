@@ -18,11 +18,6 @@
 }
 .record-index .catalog-search {
   flex: 0 1 255px;
-  border-radius: 4px;
-}
-.record-index .catalog-search input,
-.record-index .catalog-search button {
-  height: 29px;
 }
 .record-index .catalog-options {
   gap: 5px;

@@ -72,7 +72,8 @@
   border-radius: 12px;
   padding: clamp(13px, 3vw, 24px);
   background:
-    linear-gradient(115deg, var(--accent-soft), transparent 56%), var(--glass);
+    linear-gradient(115deg, var(--accent-soft), transparent 56%),
+    var(--surface-2);
 }
 .work-back {
   min-height: 36px;

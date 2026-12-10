@@ -3,8 +3,14 @@ import type {
   ButtonHTMLAttributes,
   ReactNode,
 } from "react";
+import { Tooltip, type TooltipSide } from "../tooltip/Tooltip";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "link"
+  | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 export function Button({
@@ -14,10 +20,13 @@ export function Button({
   icon,
   iconRight,
   block = false,
+  wrap = false,
   className,
   children,
   type = "button",
   disabled,
+  disabledReason,
+  disabledTooltipSide,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
@@ -26,8 +35,11 @@ export function Button({
   icon?: ReactNode;
   iconRight?: ReactNode;
   block?: boolean;
+  wrap?: boolean;
+  disabledReason?: string;
+  disabledTooltipSide?: TooltipSide;
 }) {
-  return (
+  const button = (
     <button
       {...rest}
       type={type}
@@ -35,13 +47,26 @@ export function Button({
       data-variant={variant}
       data-size={size}
       data-block={block || undefined}
+      data-wrap={wrap || undefined}
       aria-busy={loading || undefined}
-      disabled={disabled || loading}
+      disabled={disabled || loading || Boolean(disabledReason)}
     >
       {loading ? <span className="vx-spinner" aria-hidden="true" /> : icon}
       {children != null && <span className="vx-btn-label">{children}</span>}
       {iconRight}
     </button>
+  );
+  if (!disabledReason) return button;
+  const label =
+    rest["aria-label"] ?? (typeof children === "string" ? children : undefined);
+  return (
+    <Tooltip
+      label={disabledReason}
+      side={disabledTooltipSide}
+      disabledTrigger={{ label }}
+    >
+      {button}
+    </Tooltip>
   );
 }
 
@@ -52,14 +77,22 @@ export function IconButton({
   icon,
   className,
   type = "button",
+  title,
+  disabled,
+  disabledReason,
+  tooltipSide,
   ...rest
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label"> & {
   label: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon: ReactNode;
+  disabledReason?: string;
+  tooltipSide?: TooltipSide;
 }) {
-  return (
+  const showTooltip = Boolean(tooltipSide || disabledReason);
+  const inactive = disabled || Boolean(disabledReason);
+  const button = (
     <button
       {...rest}
       type={type}
@@ -67,10 +100,21 @@ export function IconButton({
       data-variant={variant}
       data-size={size}
       aria-label={label}
-      title={rest.title ?? label}
+      title={title ?? (showTooltip ? undefined : label)}
+      disabled={inactive}
     >
       {icon}
     </button>
+  );
+  if (!showTooltip) return button;
+  return (
+    <Tooltip
+      label={disabledReason ? label + " · " + disabledReason : label}
+      side={tooltipSide}
+      disabledTrigger={inactive ? { label } : undefined}
+    >
+      {button}
+    </Tooltip>
   );
 }
 

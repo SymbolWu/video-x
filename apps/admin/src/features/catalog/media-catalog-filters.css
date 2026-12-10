@@ -19,11 +19,6 @@
   height: var(--admin-filter-control-height);
 }
 
-.media-catalog-tools .catalog-search :is(input, button) {
-  height: 100%;
-  padding-block: 0;
-}
-
 .media-catalog-tools .catalog-view-switch {
   height: var(--admin-filter-control-height);
 }

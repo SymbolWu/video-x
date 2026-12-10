@@ -1,11 +1,9 @@
 .dialog.viewer-search-dialog {
-  --glass-panel-bg: rgb(14 17 23 / 70%);
-  --glass-panel-blur: blur(64px) saturate(140%);
   width: min(680px, 100%);
   padding: 0;
   align-self: flex-start;
   margin-top: calc(12vh - 24px);
-  border-color: rgb(255 255 255 / 18%);
+  border-color: var(--glass-line);
   border-radius: 24px;
   font-size: 14px;
 }

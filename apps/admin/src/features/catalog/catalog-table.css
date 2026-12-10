@@ -30,47 +30,8 @@
   margin: 0 0 12px;
 }
 .catalog-search {
-  display: flex;
   flex: 0 1 270px;
-  align-items: center;
-  min-width: 180px;
-  background: var(--admin-input);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-}
-.catalog-search:focus-within {
-  border-color: var(--accent);
-}
-.catalog-search :is(input, button):focus-visible {
-  outline: none;
-}
-.catalog-search button:focus-visible {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.catalog-search input {
-  min-width: 0;
-  width: 100%;
-  background: transparent;
-  border: 0;
-  font-size: 13px;
-  padding: 7px 10px;
-  height: 34px;
-}
-.catalog-search button {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 32px;
-  padding: 0;
-  flex: none;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-}
-.catalog-search svg {
-  width: 16px;
-  height: 16px;
+  min-width: min(100%, 180px);
 }
 .catalog-tools > button,
 .catalog-tools .select-trigger,
@@ -539,15 +500,12 @@
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: var(--admin-radius);
-  background: var(--glass);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-.catalog-index .catalog-search {
-  min-width: min(100%, 180px);
-  border-radius: 7px;
-  background: var(--bg);
-}
-.catalog-index .catalog-tools :is(button, .select-trigger) {
+.catalog-index .catalog-tools > .select-trigger,
+.catalog-index .catalog-options button {
   min-height: 34px;
 }
 .catalog-index .catalog-view-switch {
@@ -583,17 +541,12 @@
 .catalog-index .catalog-film-grid .catalog-film-card {
   border-color: light-dark(rgb(35 41 56 / 9.5%), rgb(255 255 255 / 9.5%));
   border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 4.5%), rgb(255 255 255 / 1.2%)),
-    light-dark(
-      rgb(255 255 255 / 85%),
-      color-mix(in srgb, var(--surface-2) 68%, transparent)
-    );
-  backdrop-filter: blur(22px) saturate(130%);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   box-shadow: 0 18px 40px -32px
     light-dark(rgb(35 41 56 / 38%), rgb(0 0 0 / 90%));
   transition:
-    background var(--duration-base) var(--ease-out),
     border-color var(--duration-base) var(--ease-out),
     box-shadow var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-out);
@@ -603,12 +556,6 @@
   .catalog-film-grid
   .catalog-film-card:is(:hover, :focus-visible) {
   border-color: var(--accent-border);
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 1.8%)),
-    light-dark(
-      var(--panel),
-      color-mix(in srgb, var(--surface-2) 78%, transparent)
-    );
   box-shadow:
     0 22px 46px -30px light-dark(rgb(35 41 56 / 44%), rgb(0 0 0 / 92%)),
     0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
@@ -622,12 +569,6 @@
   outline: none;
   box-shadow: var(--focus-ring);
   transform: none;
-}
-
-@supports not (backdrop-filter: blur(1px)) {
-  .catalog-index .catalog-film-grid .catalog-film-card {
-    background: var(--surface-2);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

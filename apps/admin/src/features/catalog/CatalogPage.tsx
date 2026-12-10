@@ -6,6 +6,7 @@ import {
   ErrorNotice,
   Modal,
   Pager,
+  SearchField,
   Select,
   SelectGroup,
 } from "@video-x/ui";
@@ -239,39 +240,30 @@ export function CatalogPage({
     />
   );
   const searchForm = (
-    <form
+    <SearchField
       className="catalog-search"
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setQ(searchInput.trim());
+      label="搜索资料"
+      maxLength={120}
+      value={searchInput}
+      placeholder={
+        kind === "media"
+          ? "搜索片名、编号或演员"
+          : kind === "people"
+            ? "搜索常用名或详细名称"
+            : "搜索系列名称或说明"
+      }
+      onValueChange={(value) => {
+        setSearchInput(value);
+        if (!value) {
+          setQ("");
+          setPage(1);
+        }
+      }}
+      onSubmit={(value) => {
+        setQ(value.trim());
         setPage(1);
       }}
-    >
-      <input
-        type="search"
-        aria-label="搜索资料"
-        maxLength={120}
-        value={searchInput}
-        placeholder={
-          kind === "media"
-            ? "搜索片名、编号或演员"
-            : kind === "people"
-              ? "搜索常用名或详细名称"
-              : "搜索系列名称或说明"
-        }
-        onChange={(e) => {
-          setSearchInput(e.target.value);
-          if (!e.target.value) {
-            setQ("");
-            setPage(1);
-          }
-        }}
-      />
-      <button type="submit" aria-label="搜索">
-        <StudioIcon name="search" />
-      </button>
-    </form>
+    />
   );
   function renderRecordFilters() {
     return (

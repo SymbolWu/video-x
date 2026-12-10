@@ -1,6 +1,15 @@
 import { Fragment, useState, type Dispatch, type SetStateAction } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Select } from "@video-x/ui";
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Icon,
+  IconButton,
+  Select,
+  useFixedColumns,
+  type FixedColumnSide,
+} from "@video-x/ui";
 import { IntakeCover } from "./ReviewCard";
 import { MoveStatus, moveActive } from "../storage/StoragePicker";
 import {
@@ -9,7 +18,23 @@ import {
   lookupLabel,
   fetching,
 } from "./SourceReview";
-import { issue, poster, type Row, type Perform } from "./queueModel";
+import { issue, issueHint, poster, type Row, type Perform } from "./queueModel";
+
+const columns: readonly {
+  label: string;
+  width: number;
+  fixed?: FixedColumnSide;
+}[] = [
+  { label: "", width: 40, fixed: "left" },
+  { label: "封面 / 作品 / 文件", width: 232, fixed: "left" },
+  { label: "当前草稿", width: 136 },
+  { label: "资料核对", width: 315 },
+  { label: "状态", width: 144 },
+  { label: "整理目标", width: 265 },
+  { label: "草稿操作", width: 104, fixed: "right" },
+];
+const tableWidth = columns.reduce((total, column) => total + column.width, 0);
+
 type TableProps = {
   hasInbox: boolean;
   data?: Schemas["ImportQueue"];
@@ -48,11 +73,13 @@ export function QueueTable({
   setPicker,
   updateCategory,
 }: TableProps) {
+  const { tableRef, fixedCells } = useFixedColumns(columns);
   const selectable = (data?.items ?? []).filter((r) => !r.publishedMediaId);
   const [hiddenGroups, hideGroups] = useState<string[]>([]);
   const [expanded, expand] = useState<string[]>([]),
     [previewAll, setPreviewAll] = useState(false);
   const ordered: { r: Row; groupHeader: boolean }[] = [];
+  const busyReason = busy ? "正在处理，请稍候。" : undefined;
   const grouped = new Set<string>();
   for (const r of data?.items ?? []) {
     if (!r.group) {
@@ -71,14 +98,26 @@ export function QueueTable({
   }
   return (
     <>
-      {" "}
-      <div className="ig-table-scroll">
-        <table className="ig-table">
+      <div
+        className="ig-table-scroll vx-table-scroll"
+        role="region"
+        aria-label="录入草稿表格"
+        tabIndex={0}
+      >
+        <table
+          className="ig-table"
+          ref={tableRef}
+          style={{ minWidth: tableWidth }}
+        >
+          <colgroup>
+            {columns.map(({ label, width }) => (
+              <col key={label} style={{ width }} />
+            ))}
+          </colgroup>
           <thead>
             <tr>
-              <th>
-                <input
-                  type="checkbox"
+              <th scope="col" {...fixedCells[0]}>
+                <Checkbox
                   aria-label="选择当前页可操作草稿"
                   checked={
                     !!selectable.length &&
@@ -98,15 +137,9 @@ export function QueueTable({
                   }}
                 />
               </th>
-              {[
-                "封面 / 作品 / 文件",
-                "当前草稿",
-                "资料核对",
-                "状态 / 整理目标",
-                "草稿操作",
-              ].map((t) => (
-                <th key={t} scope="col">
-                  {t}
+              {columns.slice(1).map(({ label }, index) => (
+                <th key={label} scope="col" {...fixedCells[index + 1]}>
+                  {label}
                 </th>
               ))}
             </tr>
@@ -118,22 +151,46 @@ export function QueueTable({
               const problem = issue(r),
                 g = r.group,
                 published = !!r.publishedMediaId;
+              const stage = published
+                ? "已发布"
+                : r.reviewed
+                  ? "已确认"
+                  : "待核对";
+              const hasTargetAction =
+                hasInbox &&
+                !published &&
+                r.availability === "present" &&
+                !moveActive(r);
+              const targetAction = hasTargetAction && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPicker([r])}
+                >
+                  {r.move ? "更改目标" : "设整理目标"}
+                </Button>
+              );
               const edit = () =>
                 published ? toMedia(r.publishedMediaId!) : open(r, "edit");
               return (
                 <Fragment key={r.id}>
                   {groupHeader && g && (
                     <tr className="ig-group">
-                      <td />
-                      <td colSpan={3}>
+                      <td {...fixedCells[0]} />
+                      <td {...fixedCells[1]}>
                         <div className="ig-group-line">
-                          <button
-                            className="ig-group-toggle"
-                            aria-label={
+                          <IconButton
+                            size="sm"
+                            label={
                               (hiddenGroups.includes(g.id) ? "展开" : "收起") +
                               g.title
                             }
                             aria-expanded={!hiddenGroups.includes(g.id)}
+                            icon={
+                              <span aria-hidden="true">
+                                {hiddenGroups.includes(g.id) ? "▸" : "▾"}
+                              </span>
+                            }
                             onClick={() =>
                               hideGroups((prev) =>
                                 prev.includes(g.id)
@@ -141,40 +198,40 @@ export function QueueTable({
                                   : [...prev, g.id],
                               )
                             }
-                          >
-                            {hiddenGroups.includes(g.id) ? "▸" : "▾"}
-                          </button>
+                          />
                           <div>
-                            <strong>{g.title}</strong>{" "}
-                            <span className="ig-pill purple">分集容器</span>
-                            <div className="ig-sub">选择分集播放</div>
+                            <strong>{g.title}</strong> <Badge>分集容器</Badge>
                           </div>
                         </div>
                       </td>
-                      <td colSpan={2}>
+                      <td colSpan={4} />
+                      <td {...fixedCells[6]}>
                         {!published && (
-                          <div className="ig-row-actions">
-                            <button
-                              className="btn ghost small"
-                              disabled={busy}
+                          <div className="queue-draft-actions">
+                            <IconButton
+                              label="选择整组"
+                              icon={<Icon name="check" size={16} />}
+                              size="sm"
+                              tooltipSide="left"
+                              disabledReason={busyReason}
                               onClick={() => void selectGroup(g.id)}
-                            >
-                              选择整组
-                            </button>
-                            <button
-                              className="btn ghost small"
-                              disabled={busy}
+                            />
+                            <IconButton
+                              label="调整分集"
+                              icon={<Icon name="layers" size={16} />}
+                              size="sm"
+                              tooltipSide="left"
+                              disabledReason={busyReason}
                               onClick={() => void adjust(g.id)}
-                            >
-                              调整分集
-                            </button>
-                            <button
-                              disabled={busy}
-                              className="btn ghost small"
+                            />
+                            <IconButton
+                              label="解除分组"
+                              icon={<Icon name="close" size={16} />}
+                              size="sm"
+                              tooltipSide="left"
+                              disabledReason={busyReason}
                               onClick={() => ungroup(g.id)}
-                            >
-                              解除分组
-                            </button>
+                            />
                           </div>
                         )}
                       </td>
@@ -188,9 +245,8 @@ export function QueueTable({
                           g ? "ig-child" : "",
                         ].join(" ")}
                       >
-                        <td>
-                          <input
-                            type="checkbox"
+                        <td {...fixedCells[0]}>
+                          <Checkbox
                             aria-label={"选择" + r.fields.title}
                             checked={chosen}
                             disabled={published || busy}
@@ -204,22 +260,21 @@ export function QueueTable({
                             }}
                           />
                         </td>
-                        <td>
+                        <td {...fixedCells[1]}>
                           <div className="ig-identity">
                             <IntakeCover row={r} />
-                            <div>
-                              <button
-                                type="button"
-                                className="ig-title"
+                            <div className="ig-identity-copy">
+                              <Button
+                                variant="link"
+                                size="sm"
+                                wrap
                                 onClick={edit}
                               >
-                                {r.fields.title}
-                              </button>
+                                <strong>{r.fields.title}</strong>
+                              </Button>
                               {g && (
                                 <div className="ig-sub">
-                                  <span className="ig-pill purple">
-                                    第 {g.position} 集
-                                  </span>
+                                  <Badge>第 {g.position} 集</Badge>
                                 </div>
                               )}
                               {r.fields.identifier && (
@@ -236,6 +291,8 @@ export function QueueTable({
                         </td>
                         <td className="draft-glance">
                           <Select
+                            size="xs"
+                            borderless
                             label={r.fields.title + "的分类"}
                             value={r.fields.categoryId}
                             disabled={published || busy}
@@ -257,156 +314,210 @@ export function QueueTable({
                             ].join("、") || "演员未填"}
                           </small>
                         </td>
-                        <td className="queue-coverage">
-                          <small>{lookupLabel(r.lookup)}</small>
-                          <DraftCoverage row={r} />
-                          {!published && (
-                            <button
-                              className="cell-action"
-                              onClick={() => showLookup(r.id)}
-                            >
-                              {r.lookup?.candidate
-                                ? "核对字段"
-                                : r.lookup?.state === "choices"
-                                  ? "选择匹配影片"
-                                  : r.lookup?.state === "failed"
-                                    ? "查看失败原因"
-                                    : fetching(r.lookup)
-                                      ? "查看抓取进度"
-                                      : "抓取资料"}
-                            </button>
-                          )}
-                        </td>
-                        <td className="queue-destination">
-                          <strong
-                            className={
-                              published || r.reviewed ? "good" : "warn"
-                            }
-                          >
-                            {published
-                              ? "已发布"
-                              : r.reviewed
-                                ? "已确认"
-                                : "待核对"}
-                          </strong>
-                          <MoveStatus row={r} />
-                          {problem && !published && (
-                            <small className="warn">{problem}</small>
-                          )}
-                          {!r.move && !problem && <small>原文件位置</small>}
-                          <div className="file-actions">
-                            {" "}
-                            {hasInbox &&
-                              !published &&
-                              r.availability === "present" &&
-                              !moveActive(r) && (
-                                <button
-                                  className="btn ghost small"
-                                  onClick={() => setPicker([r])}
+                        <td>
+                          <div className="queue-cell">
+                            <div className="queue-review-head">
+                              <Badge
+                                tone={
+                                  r.lookup?.state === "failed"
+                                    ? "danger"
+                                    : "neutral"
+                                }
+                              >
+                                {lookupLabel(r.lookup)}
+                              </Badge>
+                              {!published && (
+                                <Button
+                                  variant="link"
+                                  size="sm"
+                                  onClick={() => showLookup(r.id)}
                                 >
-                                  {r.move ? "更改目标" : "设整理目标"}
-                                </button>
+                                  {r.lookup?.candidate
+                                    ? "核对字段"
+                                    : r.lookup?.state === "choices"
+                                      ? "选择匹配影片"
+                                      : r.lookup?.state === "failed"
+                                        ? "查看失败原因"
+                                        : fetching(r.lookup)
+                                          ? "查看抓取进度"
+                                          : "抓取资料"}
+                                </Button>
                               )}
-                            {r.move?.error && (
-                              <button
-                                className="btn ghost small"
-                                disabled={busy}
-                                onClick={() =>
-                                  void perform(
-                                    () =>
-                                      unwrap(
-                                        api.POST("/api/imports/{id}/publish", {
-                                          params: { path: { id: r.id } },
-                                          body: {
-                                            expectedRevision: r.revision,
-                                          },
-                                        }),
-                                      ),
-                                    "已提交重试。",
-                                  )
-                                }
-                              >
-                                重试整理
-                              </button>
-                            )}
-                            {r.probeStatus === "failed" && (
-                              <button
-                                className="btn ghost small"
-                                disabled={busy}
-                                onClick={() =>
-                                  void perform(
-                                    () =>
-                                      unwrap(
-                                        api.POST("/api/imports/manual", {
-                                          body: {
-                                            relativePath: r.relativePath,
-                                          },
-                                        }),
-                                      ),
-                                    "已重新检查文件，请核对探测结果。",
-                                  )
-                                }
-                              >
-                                重试探测
-                              </button>
-                            )}
-                            {!published && r.availability === "unbound" && (
-                              <button
-                                className="cell-action"
-                                onClick={() => bindRow(r)}
-                              >
-                                绑定文件
-                              </button>
-                            )}
+                            </div>
+                            <DraftCoverage row={r} />
                           </div>
                         </td>
-                        <td className="ig-row-actions">
-                          <button
-                            className="btn ghost small"
-                            aria-expanded={peek}
-                            onClick={() =>
-                              expand((old) =>
-                                old.includes(r.id)
-                                  ? old.filter((x) => x !== r.id)
-                                  : [...old, r.id],
-                              )
-                            }
-                          >
-                            {peek ? "收起预览" : "行内预览"}
-                          </button>
-                          {published ? (
-                            <button className="btn ghost small" onClick={edit}>
-                              打开作品
-                            </button>
-                          ) : (
-                            <>
-                              <button
-                                className="btn ghost small"
-                                disabled={!!problem || busy}
-                                onClick={() =>
-                                  open(r, r.reviewed ? "publish" : "review")
+                        <td>
+                          <div className="queue-cell">
+                            <div className="queue-destination-meta">
+                              <Badge
+                                tone={
+                                  published || r.reviewed
+                                    ? "success"
+                                    : "warning"
+                                }
+                                dot
+                              >
+                                {stage}
+                              </Badge>
+                              {problem && !r.needsTarget && !published && (
+                                <small className="queue-issue">{problem}</small>
+                              )}
+                            </div>
+                            <div className="queue-row-actions">
+                              {r.probeStatus === "failed" && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabledReason={busyReason}
+                                  onClick={() =>
+                                    void perform(
+                                      () =>
+                                        unwrap(
+                                          api.POST("/api/imports/manual", {
+                                            body: {
+                                              relativePath: r.relativePath,
+                                            },
+                                          }),
+                                        ),
+                                      "已重新检查文件，请核对探测结果。",
+                                    )
+                                  }
+                                >
+                                  重试探测
+                                </Button>
+                              )}
+                              {!published && r.availability === "unbound" && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => bindRow(r)}
+                                >
+                                  绑定文件
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="queue-cell queue-target">
+                            {r.move ? (
+                              <MoveStatus row={r} action={targetAction} />
+                            ) : (
+                              <small
+                                className={
+                                  r.needsTarget ? "queue-issue" : undefined
                                 }
                               >
-                                {r.reviewed
-                                  ? g
-                                    ? "发布整个容器"
-                                    : "手动发布"
-                                  : "核对确认"}
-                              </button>
-                              <button
-                                className="btn ghost small"
-                                disabled={busy}
-                                onClick={() => open(r, "edit")}
-                              >
-                                完整编辑
-                              </button>
-                            </>
-                          )}
+                                {r.needsTarget
+                                  ? "待设整理目标"
+                                  : r.availability === "present"
+                                    ? "原文件位置"
+                                    : "—"}
+                              </small>
+                            )}
+                            <div className="queue-row-actions">
+                              {!r.move && targetAction}
+                              {r.move?.error && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabledReason={busyReason}
+                                  onClick={() =>
+                                    void perform(
+                                      () =>
+                                        unwrap(
+                                          api.POST(
+                                            "/api/imports/{id}/publish",
+                                            {
+                                              params: { path: { id: r.id } },
+                                              body: {
+                                                expectedRevision: r.revision,
+                                              },
+                                            },
+                                          ),
+                                        ),
+                                      "已提交重试。",
+                                    )
+                                  }
+                                >
+                                  重试整理
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td {...fixedCells[6]}>
+                          <div className="queue-draft-actions">
+                            <IconButton
+                              label={peek ? "收起预览" : "行内预览"}
+                              icon={
+                                <Icon
+                                  name={peek ? "eyeOff" : "eye"}
+                                  size={16}
+                                />
+                              }
+                              size="sm"
+                              tooltipSide="left"
+                              aria-expanded={peek}
+                              onClick={() =>
+                                expand((old) =>
+                                  old.includes(r.id)
+                                    ? old.filter((x) => x !== r.id)
+                                    : [...old, r.id],
+                                )
+                              }
+                            />
+                            {published ? (
+                              <IconButton
+                                label="打开作品"
+                                icon={<Icon name="upRight" size={16} />}
+                                size="sm"
+                                tooltipSide="left"
+                                onClick={edit}
+                              />
+                            ) : (
+                              <>
+                                <IconButton
+                                  label={
+                                    r.reviewed
+                                      ? g
+                                        ? "发布整个容器"
+                                        : "手动发布"
+                                      : "核对确认"
+                                  }
+                                  icon={
+                                    <Icon
+                                      name={r.reviewed ? "upload" : "check"}
+                                      size={16}
+                                    />
+                                  }
+                                  size="sm"
+                                  disabledReason={
+                                    busyReason ??
+                                    (problem ? issueHint(problem) : undefined)
+                                  }
+                                  tooltipSide="left"
+                                  onClick={() =>
+                                    open(r, r.reviewed ? "publish" : "review")
+                                  }
+                                />
+                                <IconButton
+                                  label="完整编辑"
+                                  icon={<Icon name="edit" size={16} />}
+                                  size="sm"
+                                  disabledReason={busyReason}
+                                  tooltipSide="left"
+                                  onClick={() => open(r, "edit")}
+                                />
+                              </>
+                            )}
+                          </div>
                         </td>
                       </tr>
                       {peek && (
                         <tr className="ig-detail">
-                          <td colSpan={6}>
+                          <td colSpan={columns.length}>
                             <div className="ig-preview">
                               <img
                                 src={poster(r)}
@@ -453,12 +564,9 @@ export function QueueTable({
                                   <p className="ig-error">{problem}</p>
                                 )}
                               </div>
-                              <button
-                                className="btn ghost small"
-                                onClick={edit}
-                              >
+                              <Button variant="ghost" size="sm" onClick={edit}>
                                 {published ? "打开作品" : "完整编辑"}
-                              </button>
+                              </Button>
                             </div>
                           </td>
                         </tr>
@@ -475,15 +583,16 @@ export function QueueTable({
         <span>
           {data?.total ?? 0} 条符合条件 · {count} 条草稿
         </span>
-        <button
-          className="btn ghost small"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => {
             setPreviewAll(!previewAll);
             expand([]);
           }}
         >
           {previewAll ? "收起所有行内预览" : "展开所有行内预览"}
-        </button>
+        </Button>
       </div>
     </>
   );

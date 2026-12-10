@@ -44,7 +44,7 @@ export const themes = [
 ] as const;
 
 export type Theme = (typeof themes)[number];
-type AppearanceScope = "viewer" | "admin";
+type AppearanceScope = "viewer" | "admin" | "gallery";
 type Appearance = "dark" | "light";
 export type AppearancePreferences = { appearance: Appearance; theme: Theme };
 

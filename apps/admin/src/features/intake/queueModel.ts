@@ -19,6 +19,11 @@ export function issue(row: Row) {
   if (row.probeStatus !== "succeeded") return "探测失败";
   return "";
 }
+export function issueHint(reason: string) {
+  return reason === "待设整理目标"
+    ? "请先设置整理目标。"
+    : `有草稿处于「${reason}」状态。`;
+}
 export function missing(r: Row) {
   return [
     !r.fields.posterId && "封面",

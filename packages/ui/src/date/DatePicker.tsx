@@ -6,6 +6,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { Input } from "../field/Input";
 import { Icon } from "../icon/Icon";
 import { Select } from "../select/Select";
 import {
@@ -74,6 +75,7 @@ export function DatePicker({
   hint = "可输入完整年月日，或打开日历选择。",
   required = false,
   disabled = false,
+  borderless,
   legacyYear,
   error,
   dataField,
@@ -86,6 +88,7 @@ export function DatePicker({
   hint?: string;
   required?: boolean;
   disabled?: boolean;
+  borderless?: boolean;
   legacyYear?: number | null;
   error?: string;
   dataField?: string;
@@ -272,9 +275,9 @@ export function DatePicker({
         </span>
       </label>
       <div className="vx-date-control">
-        <input
+        <Input
           id={id + "-value"}
-          className="vx-input"
+          borderless={borderless}
           data-editor-field={dataField}
           aria-label={required ? label + "（必填）" : label}
           required={required}

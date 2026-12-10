@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent } from "react";
+import { useId, type KeyboardEvent, type Ref } from "react";
 import { Icon } from "../icon/Icon";
 
 export function SearchField({
@@ -16,6 +16,9 @@ export function SearchField({
   disabled,
   id,
   className,
+  inputRef,
+  autoFocus,
+  borderless,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -31,6 +34,9 @@ export function SearchField({
   disabled?: boolean;
   id?: string;
   className?: string;
+  inputRef?: Ref<HTMLInputElement>;
+  autoFocus?: boolean;
+  borderless?: boolean;
 }) {
   const generated = useId();
   const inputId = id ?? generated;
@@ -40,6 +46,7 @@ export function SearchField({
       className={"vx-search" + (className ? " " + className : "")}
       role={onSubmit ? "search" : undefined}
       data-disabled={disabled || undefined}
+      data-borderless={borderless || undefined}
       onSubmit={
         onSubmit
           ? (event) => {
@@ -62,6 +69,7 @@ export function SearchField({
         <Icon name="search" size={16} className="vx-search-icon" />
       )}
       <input
+        ref={inputRef}
         id={inputId}
         className="vx-search-input"
         type="search"
@@ -72,6 +80,7 @@ export function SearchField({
         title={title}
         disabled={disabled}
         autoComplete="off"
+        autoFocus={autoFocus}
         onKeyDown={onKeyDown}
         onChange={(event) => onValueChange(event.target.value)}
       />

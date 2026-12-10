@@ -12,7 +12,8 @@
   border: 1px solid var(--glass-line);
   border-radius: 14px;
   background:
-    linear-gradient(115deg, var(--accent-soft), transparent 65%), var(--glass);
+    linear-gradient(115deg, var(--accent-soft), transparent 65%),
+    var(--surface-2);
 }
 .vx-profile-avatar {
   width: 56px;
@@ -57,7 +58,7 @@
 .vx-profile-actions {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--glass);
+  background: var(--surface-2);
 }
 .vx-profile-actions > :is(button, a) {
   display: flex;

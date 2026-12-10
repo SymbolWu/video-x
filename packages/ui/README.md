@@ -4,7 +4,7 @@
 
 ## 分层
 
-- `@video-x/design-tokens`：颜色、字号、间距、圆角、玻璃材质（`--glass-panel-*`）和组件基础样式。
+- `@video-x/design-tokens`：颜色、字号、间距、圆角、玻璃材质（`--glass-bg`、`--glass-blur`）和组件基础样式。
 - `@video-x/ui`：组件和 hook，依赖上面的 CSS 变量，不引入页面级样式。
 - `apps/admin` / `apps/web`：业务页面与领域组合，按需使用原语。
 
@@ -37,8 +37,13 @@ pnpm --filter @video-x/admin dev
 
 ## 约定
 
-- 玻璃按原型分三档：`chrome` 82% / blur 40、`panel` 70% / blur 26、`sheet` 88% / blur 40。导航与工具条、浮层与检视面板、弹窗与底部面板分别使用；表格、表单、长文仍使用实底，保证 12px 正文可读。
-- 所有可交互原语共用一套焦点：`52%` accent 边框 + `3px` 的 `14%` 柔光，不用硬 outline；文本输入在点击聚焦时也显示。焦点色在 `[data-vx-theme]` / `.vx-design` 这类主题作用域内重新计算，跟随当前强调色。
+- `Button variant="link"` 用主题色呈现链接式动作。`Select size="xs"` 提供 24 px 高度的紧凑触发器。
+- `DataTable` 的列可用 `fixed: "left"` 或 `fixed: "right"` 固定在滚动区两侧。给表格设置 `minWidth` 可在空间不足时横向滚动。
+- 给 `Button` 传入 `disabledReason` 后，按钮进入禁用态。悬浮或键盘聚焦时，组件用共享 Tooltip 显示原因。
+- `IconButton` 可用 `tooltipSide` 显示操作名称，并通过 `disabledReason` 同时显示禁用原因。
+- `Input`、`Textarea`、`SearchField`、`Select` 和 `DatePicker` 支持可选的 `borderless` 布尔属性，例如 `<Input borderless />`。启用后隐藏常态边框，保留控件底色、尺寸、焦点和错误提示。
+- 导航、工具栏和浮层共用一套毛玻璃材质。深浅主题使用各自的底色，统一为 60% 底色不透明度、18 px 背景模糊和 125% 饱和度。表格、表单与长文使用实底。
+- 交互原语的焦点跟随当前主色。深色用半透明描边和柔光，浅色字段和下拉项用 1 px 描边。组合搜索框由外层显示输入焦点，按钮保留自己的键盘焦点。组件库预览页顶部可切换深浅背景和主色，弹出到文档根部的菜单、弹窗和通知继承同一外观。
 - 下划线 Tabs 和 SectionNav 使用滑动指示条，切换时分段过渡；胶囊 Tabs 的选中项是内抬背景，不加描边。
 - Radix 浮层会 Portal 到 `body`；主题变量必须放在 `documentElement`（或传入同主题的 portal container），否则 Select、Modal、Sheet 会继承根主题，而不是当前主题。
 - 状态不能只靠颜色；焦点、悬停、禁用、处理中分别可见。

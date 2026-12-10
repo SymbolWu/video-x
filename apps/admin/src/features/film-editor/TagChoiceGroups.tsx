@@ -1,4 +1,5 @@
 import type { Schemas } from "@video-x/sdk-ts";
+import { ChoiceChip, Icon } from "@video-x/ui";
 import type { RelationItem } from "./relationChoices";
 
 const groups = new Map([
@@ -91,21 +92,26 @@ export function TagChoiceGroups({
           <div className="picker-tag-cloud">
             {members.map((item) => {
               const linked = ids.has(item.id);
+              const checked = linked || selected.has(item.id);
               return (
-                <button
+                <ChoiceChip
                   className="picker-tag"
-                  type="button"
                   key={item.id}
+                  shape="rounded"
                   disabled={linked}
-                  aria-pressed={linked || selected.has(item.id)}
-                  onClick={() => toggle(item)}
-                >
-                  <span>{item.name}</span>
-                  {showCategories && item.category && (
-                    <small> {item.category}</small>
-                  )}
-                  {linked && <small>已关联</small>}
-                </button>
+                  selected={checked}
+                  onSelect={() => toggle(item)}
+                  icon={<Icon name={checked ? "check" : "plus"} size={13} />}
+                  label={
+                    <>
+                      {item.name}
+                      {showCategories && item.category && (
+                        <small> {item.category}</small>
+                      )}
+                      {linked && <small> 已关联</small>}
+                    </>
+                  }
+                />
               );
             })}
           </div>

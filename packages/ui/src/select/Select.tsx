@@ -41,22 +41,26 @@ export function Select({
   defaultValue,
   onValueChange,
   label,
+  id: triggerId,
   name,
   required,
   disabled,
   portalContainer,
   size = "md",
+  borderless,
 }: {
   options: SelectOption[];
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   label: string;
+  id?: string;
   name?: string;
   required?: boolean;
   disabled?: boolean;
   portalContainer?: HTMLElement;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
+  borderless?: boolean;
 }) {
   const group = useContext(SelectGroupContext);
   const id = useId();
@@ -86,16 +90,18 @@ export function Select({
       }
     >
       <SelectPrimitive.Trigger
+        id={triggerId}
         ref={trigger}
         className="select-trigger"
         data-size={size}
+        data-borderless={borderless || undefined}
         aria-label={label}
       >
         <SelectPrimitive.Value placeholder="请选择" />
         <SelectPrimitive.Icon className="select-icon">
           <svg
-            width="16"
-            height="16"
+            width={size === "xs" ? 12 : 16}
+            height={size === "xs" ? 12 : 16}
             viewBox="0 0 16 16"
             fill="none"
             aria-hidden="true"

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { useFixedColumns, type FixedColumnSide } from "./useFixedColumns";
 
 export type DataTableColumn<T> = {
   key: string;
@@ -6,6 +7,7 @@ export type DataTableColumn<T> = {
   cell: (row: T) => ReactNode;
   width?: string | number;
   align?: "left" | "center" | "right";
+  fixed?: FixedColumnSide;
 };
 
 export function DataTable<T>({
@@ -15,6 +17,7 @@ export function DataTable<T>({
   empty = "暂无数据",
   caption,
   className,
+  minWidth,
 }: {
   columns: DataTableColumn<T>[];
   rows: T[];
@@ -22,18 +25,26 @@ export function DataTable<T>({
   empty?: ReactNode;
   caption?: string;
   className?: string;
+  minWidth?: string | number;
 }) {
+  const { tableRef, fixedCells } = useFixedColumns(columns);
   return (
-    <div className={"vx-table-wrap" + (className ? " " + className : "")}>
-      <table className="vx-table">
+    <div
+      className={
+        "vx-table-wrap vx-table-scroll" + (className ? " " + className : "")
+      }
+    >
+      <table className="vx-table" ref={tableRef} style={{ minWidth }}>
         {caption && <caption>{caption}</caption>}
         <thead>
           <tr>
-            {columns.map((column) => (
+            {columns.map((column, index) => (
               <th
                 key={column.key}
                 scope="col"
+                {...fixedCells[index]}
                 style={{
+                  ...fixedCells[index]?.style,
                   width: column.width,
                   textAlign: column.align,
                 }}
@@ -47,11 +58,13 @@ export function DataTable<T>({
           {rows.length ? (
             rows.map((row) => (
               <tr key={rowKey(row)}>
-                {columns.map((column) => (
+                {columns.map((column, index) => (
                   <td
                     key={column.key}
+                    {...fixedCells[index]}
                     style={
                       {
+                        ...fixedCells[index]?.style,
                         textAlign: column.align,
                       } as CSSProperties
                     }

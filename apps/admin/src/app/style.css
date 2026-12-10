@@ -1,9 +1,4 @@
 :root {
-  --glass: #14171e;
-  --glass-overlay: #14171e;
-  --glass-line: rgb(255 255 255 / 9.5%);
-  --glass-blur: blur(26px);
-  --admin-chrome-blur: blur(40px);
   --admin-input: rgb(0 0 0 / 30%);
   --admin-field-line: var(--line-2);
   --admin-secondary: var(--text-3);
@@ -18,16 +13,7 @@
   --admin-title: 17px;
   --admin-content-inset: 18px;
 }
-@supports (backdrop-filter: blur(1px)) {
-  :root {
-    --glass: rgb(20 23 30 / 70%);
-    --glass-overlay: rgb(16 18 24 / 82%);
-  }
-}
 :root[data-vx-appearance="light"] {
-  --glass: var(--glass-panel-bg);
-  --glass-overlay: var(--glass-chrome-bg);
-  --glass-line: var(--line-2);
   --admin-input: var(--surface-2);
   --admin-hover: var(--surface-2);
   --admin-button: var(--surface-2);
@@ -114,7 +100,7 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--focus-border);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--field-focus-shadow);
 }
 input[type="checkbox"] {
   accent-color: var(--accent);
@@ -586,7 +572,8 @@ legend {
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--admin-radius);
-  background: var(--glass);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
 .dictionary-page .studio-tools input {

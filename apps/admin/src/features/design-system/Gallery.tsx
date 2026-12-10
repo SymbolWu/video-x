@@ -1,6 +1,11 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import {
   ActionMenu,
+  AnchoredPopover,
+  appearanceThemes,
+  loadAppearancePreferences,
+  saveAppearancePreferences,
+  type AppearancePreferences,
   Avatar,
   Badge,
   Breadcrumb,
@@ -27,6 +32,7 @@ import {
   OptionCard,
   PageHeader,
   Pager,
+  Placeholder,
   Popover,
   Progress,
   PropertyRow,
@@ -55,20 +61,12 @@ import { StudioIcon } from "../../shared/StudioIcon";
 import glassChrome from "./assets/glass-chrome.webp";
 import glassPanel from "./assets/glass-panel.webp";
 
-const themes = [
-  { id: "rose", label: "玫瑰", color: "#ff7096" },
-  { id: "amber", label: "琥珀", color: "#f0b072" },
-  { id: "coral", label: "珊瑚", color: "#ff8f6b" },
-  { id: "jade", label: "翡翠", color: "#5fd3a8" },
-  { id: "azure", label: "天青", color: "#6fa8ff" },
-  { id: "violet", label: "紫罗兰", color: "#a98bfa" },
-];
-
 const categoryOptions = [
   { value: "drama", label: "剧情" },
   { value: "comedy", label: "喜剧" },
   { value: "documentary", label: "纪录片" },
   { value: "animation", label: "动画" },
+  { value: "unavailable", label: "暂不可选", disabled: true },
 ];
 
 const navItems = [
@@ -80,20 +78,14 @@ const navItems = [
 
 const specimens = [
   {
-    tier: "chrome",
     image: glassChrome,
     title: "导航与工具条",
-    spec: "blur(40px) · 底色 82%",
-    label: "chrome",
-    note: "rail / toolbar / 播放控件",
+    note: "侧栏、顶栏与播放控件",
   },
   {
-    tier: "panel",
     image: glassPanel,
     title: "浮层、抽屉与弹窗",
-    spec: "blur(26px) · 底色 70%",
-    label: "panel",
-    note: "popover / drawer / bottom sheet / dialog",
+    note: "下拉、菜单和底部面板",
   },
 ] as const;
 
@@ -197,8 +189,61 @@ function move<T>(items: T[], from: number, to: number) {
   return next;
 }
 
+function BorderlessFields() {
+  const [search, setSearch] = useState("");
+  const [date, setDate] = useState("2013-04-25");
+  return (
+    <Demo label="无边框 · borderless" wide>
+      <div id="ds-borderless-fields" className="ds-grid">
+        <Field label="影片名称" htmlFor="ds-borderless-title">
+          <Input id="ds-borderless-title" defaultValue="冬日旅程" borderless />
+        </Field>
+        <Field label="影片分类">
+          <Select
+            label="影片分类"
+            options={categoryOptions}
+            defaultValue="drama"
+            borderless
+          />
+        </Field>
+        <Field label="搜索资料" htmlFor="ds-borderless-search">
+          <SearchField
+            id="ds-borderless-search"
+            label="搜索资料"
+            placeholder="搜索片名或编号"
+            value={search}
+            onValueChange={setSearch}
+            borderless
+          />
+        </Field>
+        <DatePicker
+          label="上映日期"
+          value={date}
+          onChange={setDate}
+          borderless
+        />
+        <Field label="编辑备注" htmlFor="ds-borderless-note">
+          <Textarea
+            id="ds-borderless-note"
+            placeholder="记录待核对的资料"
+            rows={2}
+            borderless
+          />
+        </Field>
+      </div>
+    </Demo>
+  );
+}
+
 export function Gallery() {
-  const [accent, setAccent] = useState("rose");
+  const [preferences, setPreferences] = useState(() =>
+    loadAppearancePreferences("gallery"),
+  );
+  const { appearance, theme: activeTheme } = preferences;
+  function updateAppearance(next: AppearancePreferences) {
+    saveAppearancePreferences("gallery", next);
+    setPreferences(next);
+  }
   const [category, setCategory] = useState("drama");
   const [note, setNote] = useState("");
   const [checked, setChecked] = useState(true);
@@ -214,15 +259,10 @@ export function Gallery() {
   const [fields, setFields] = useState<string[]>(["rating"]);
   const [sheet, setSheet] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [anchor, setAnchor] = useState<DOMRect>();
   const [version, setVersion] = useState("standard");
   const [option, setOption] = useState("poster");
   const [nav, setNav] = useState("overview");
-  useEffect(() => {
-    document.documentElement.dataset.vxTheme = accent;
-    return () => {
-      delete document.documentElement.dataset.vxTheme;
-    };
-  }, [accent]);
   const [chips, setChips] = useState(["4K UHD", "HDR10", "已校对"]);
   const [sortableItems, setSortableItems] = useState([
     "镜头 01",
@@ -236,27 +276,46 @@ export function Gallery() {
   });
 
   return (
-    <div className="ds-app" data-accent={accent} data-vx-theme={accent}>
+    <div className="ds-app" data-accent={activeTheme.id}>
       <header className="ds-top">
         <a className="ds-brand" href="#ds-overview">
           video—x <span>DESIGN SYSTEM</span>
         </a>
         <div className="ds-top-actions">
           <span className="ds-version">UI + tokens · v0.1</span>
-          <div className="ds-themes" aria-label="主题色">
-            {themes.map((theme) => (
+          <ChoiceChipGroup
+            label="背景"
+            className="vx-appearance-options"
+            items={[
+              { value: "dark", label: "深色" },
+              { value: "light", label: "浅色" },
+            ]}
+            value={appearance}
+            onValueChange={(value) =>
+              updateAppearance({
+                theme: activeTheme,
+                appearance: value === "light" ? "light" : "dark",
+              })
+            }
+          />
+          <div className="ds-themes" role="group" aria-label="主题色">
+            {appearanceThemes.map((theme) => (
               <button
                 type="button"
                 key={theme.id}
                 className="ds-theme"
                 aria-label={theme.label}
-                aria-pressed={accent === theme.id}
-                style={{ "--theme-color": theme.color } as CSSProperties}
-                onClick={() => setAccent(theme.id)}
+                aria-pressed={activeTheme.id === theme.id}
+                style={{ "--theme-color": theme[appearance] } as CSSProperties}
+                onClick={() => updateAppearance({ appearance, theme })}
               />
             ))}
           </div>
-          <a className="vx-btn" data-variant="ghost" href="/manage/#media">
+          <a
+            className="vx-btn"
+            data-variant="ghost"
+            href={import.meta.env.DEV ? "/#media" : "/manage/#media"}
+          >
             管理端
           </a>
         </div>
@@ -378,15 +437,11 @@ export function Gallery() {
               <div className="ds-material-head">
                 <h3>材质</h3>
                 <i className="ds-material-line" />
-                <span>chrome / panel</span>
+                <span>底色 60% · 模糊 18 px</span>
               </div>
               <div className="ds-specimens">
                 {specimens.map((specimen) => (
-                  <div
-                    className="ds-specimen"
-                    data-tier={specimen.tier}
-                    key={specimen.tier}
-                  >
+                  <div className="ds-specimen" key={specimen.title}>
                     <span
                       className="ds-specimen-image"
                       style={
@@ -395,17 +450,10 @@ export function Gallery() {
                         } as CSSProperties
                       }
                     />
-                    <div
-                      className="ds-specimen-glass"
-                      data-tier={specimen.tier}
-                    >
+                    <div className="ds-specimen-glass">
                       <b>{specimen.title}</b>
-                      <em>{specimen.spec}</em>
+                      <em>{specimen.note}</em>
                     </div>
-                    <strong className="ds-specimen-label">
-                      {specimen.label}
-                    </strong>
-                    <span className="ds-specimen-note">{specimen.note}</span>
                   </div>
                 ))}
               </div>
@@ -432,7 +480,7 @@ export function Gallery() {
             id="ds-buttons"
             kicker="Components"
             title="按钮"
-            description="平涂主按钮、7% 白次按钮、透明幽灵按钮和危险按钮；桌面 34px，紧凑 28px，大号 42px。"
+            description="主按钮、次按钮、透明按钮、链接按钮和危险按钮。"
           >
             <div className="ds-grid">
               <Demo label="Variants">
@@ -440,6 +488,7 @@ export function Gallery() {
                   <Button variant="primary">保存资料</Button>
                   <Button variant="secondary">预览</Button>
                   <Button variant="ghost">取消</Button>
+                  <Button variant="link">查看详情</Button>
                   <Button variant="danger">归档</Button>
                 </div>
               </Demo>
@@ -471,7 +520,7 @@ export function Gallery() {
             id="ds-fields"
             kicker="Components"
             title="表单"
-            description="字段、文本输入、文本域、搜索和日期字段共享同一套 32px 控件、11px 标签、12% 描边与柔光焦点。错误与提示固定放在控件下方。"
+            description="表单控件支持有边框和无边框样式。错误提示显示在控件下方。"
           >
             <div className="ds-grid">
               <Demo label="Input · hint">
@@ -532,6 +581,15 @@ export function Gallery() {
                   />
                 </Field>
               </Demo>
+              <Demo label="Select · XS">
+                <Select
+                  label="紧凑分类"
+                  options={categoryOptions}
+                  defaultValue="drama"
+                  size="xs"
+                  borderless
+                />
+              </Demo>
               <Demo label="Textarea" wide>
                 <Field
                   label="我的资料备注"
@@ -556,6 +614,7 @@ export function Gallery() {
                   onChange={setDate}
                 />
               </Demo>
+              <BorderlessFields />
             </div>
           </DocsSection>
 
@@ -780,14 +839,18 @@ export function Gallery() {
                   </div>
                 </Card>
               </Demo>
-              <Demo label="DataTable" wide>
+              <Demo label="DataTable · 左右固定" wide>
                 <DataTable
+                  className="ds-fixed-table"
+                  minWidth={640}
                   rows={versionRows}
                   rowKey={(row) => row.id}
                   columns={[
                     {
                       key: "name",
                       header: "版本",
+                      width: 112,
+                      fixed: "left",
                       cell: (row) => row.name,
                     },
                     {
@@ -798,6 +861,8 @@ export function Gallery() {
                     {
                       key: "status",
                       header: "状态",
+                      width: 108,
+                      fixed: "right",
                       cell: (row) => (
                         <Badge
                           tone={row.status === "在线" ? "success" : "warning"}
@@ -890,6 +955,9 @@ export function Gallery() {
                   <Spinner size="lg" />
                   <span className="ds-muted">正在读取资料…</span>
                 </div>
+              </Demo>
+              <Demo label="Placeholder">
+                <Placeholder title="样片" />
               </Demo>
               <Demo label="Skeleton">
                 <div className="ds-skeleton-stack">
@@ -984,6 +1052,36 @@ export function Gallery() {
                 <span className="ds-muted">
                   面板宽度和毛玻璃与观看端筛选一致。
                 </span>
+              </Demo>
+              <Demo label="AnchoredPopover">
+                <Button
+                  aria-haspopup="dialog"
+                  aria-expanded={Boolean(anchor)}
+                  onClick={(event) =>
+                    setAnchor(event.currentTarget.getBoundingClientRect())
+                  }
+                >
+                  打开锚定面板
+                </Button>
+                {anchor && (
+                  <AnchoredPopover
+                    open
+                    anchor={anchor}
+                    align="start"
+                    title="影片操作"
+                    className="ds-anchored-demo"
+                    onClose={() => setAnchor(undefined)}
+                  >
+                    <p>变更只应用于当前影片。</p>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => setAnchor(undefined)}
+                    >
+                      确定
+                    </Button>
+                  </AnchoredPopover>
+                )}
               </Demo>
               <Demo label="Toast" wide>
                 <ToastDemo />

@@ -1,8 +1,8 @@
 import { StoragePicker, useStorage } from "../storage/StoragePicker";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Select, Modal, ErrorNotice } from "@video-x/ui";
+import { Button, ErrorNotice, Field, Input, Modal, Select } from "@video-x/ui";
 type Row = Schemas["ImportRow"];
 type Lookup = Schemas["SourceLookup"];
 type Key = Schemas["ApplyLookup"]["fields"][number];
@@ -94,6 +94,8 @@ export function LookupForm({
     [busy, wait] = useState(false),
     [error, fail] = useState("");
   const provider = code || source.data?.[0]?.code || "";
+  const formId = useId();
+  const providerId = formId + "-provider";
   async function submit() {
     wait(true);
     fail("");
@@ -122,46 +124,52 @@ export function LookupForm({
   }
   return (
     <form
-      className="source-form"
+      className="lookup-form"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <label>
-        资料来源
+      <Field label="资料来源" htmlFor={providerId}>
         <Select
+          id={providerId}
           label="资料来源"
           value={provider}
+          disabled={busy}
           options={(source.data ?? []).map((p) => ({
             value: p.code,
             label: p.name,
           }))}
           onValueChange={choose}
         />
-      </label>
+      </Field>
       {rows.map((r) => (
-        <label key={r.id}>
-          {rows.length === 1 ? "编号、片名或详情页 URL" : r.fields.title}
-          <input
+        <Field
+          key={r.id}
+          label={rows.length === 1 ? "编号、片名或详情页 URL" : r.fields.title}
+          htmlFor={formId + "-" + r.id}
+          required
+        >
+          <Input
+            id={formId + "-" + r.id}
             required
             maxLength={420}
             disabled={busy || done.includes(r.id)}
             value={queries[r.id] ?? ""}
             onChange={(e) => set({ ...queries, [r.id]: e.target.value })}
           />
-        </label>
+        </Field>
       ))}
       <ErrorNotice error={error || source.error} />
-      <div className="actions">
-        <button
-          className="btn primary small"
-          disabled={
-            busy || !provider || rows.some((r) => !queries[r.id]?.trim())
-          }
+      <div className="intake-action-footer">
+        <Button
+          type="submit"
+          variant="primary"
+          loading={busy}
+          disabled={!provider || rows.some((r) => !queries[r.id]?.trim())}
         >
           开始抓取{rows.length > 1 ? " · " + rows.length + " 条" : ""}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -212,22 +220,24 @@ export function DraftCoverage({ row }: { row: Row }) {
   }
   (row.categoryName === "未分类" ? missing : saved).push("分类");
   return (
-    <div className="field-coverage">
-      <p>
-        <b>草稿已有</b>
-        <span>{saved.join("、") || "—"}</span>
-      </p>
+    <dl className="field-coverage">
+      <div>
+        <dt>已有</dt>
+        <dd>{saved.join("、") || "—"}</dd>
+      </div>
       {candidate && (
-        <p className="candidate">
-          <b>待采用</b>
-          <span>{proposed.join("、") || "—"}</span>
-        </p>
+        <div>
+          <dt>待采用</dt>
+          <dd>{proposed.join("、") || "—"}</dd>
+        </div>
       )}
-      <p className="missing">
-        <b>{candidate ? "仍缺" : "草稿待补"}</b>
-        <span>{missing.join("、") || "—"}</span>
-      </p>
-    </div>
+      {!!missing.length && (
+        <div className="missing">
+          <dt>{candidate ? "仍缺" : "待补"}</dt>
+          <dd>{missing.join("、")}</dd>
+        </div>
+      )}
+    </dl>
   );
 }
 export function FieldPreview({ row }: { row: Row }) {

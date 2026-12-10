@@ -23,7 +23,8 @@
   padding: 6px 10px;
   border: 1px solid var(--glass-line);
   border-radius: 8px;
-  background: var(--glass-overlay);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
 .version-picker .select-trigger[data-state="open"] {
@@ -57,7 +58,8 @@
   gap: 12px;
   padding: 10px clamp(12px, 3vw, 32px);
   border-bottom: 1px solid var(--glass-line);
-  background: var(--glass-overlay);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
 .screening-controls > button {
@@ -66,7 +68,7 @@
   padding: 6px 10px;
   border: 1px solid var(--glass-line);
   border-radius: 8px;
-  background: var(--glass-overlay);
+  background: var(--glass-bg);
 }
 .screening-controls strong {
   flex: 1;
@@ -132,7 +134,7 @@
   gap: 4px;
   align-items: center;
   border-radius: 8px;
-  background: var(--glass);
+  background: var(--surface-2);
 }
 .viewing-queue li button:first-child {
   flex: 1;
@@ -173,7 +175,8 @@
   border: 1px solid var(--glass-line);
   border-radius: 14px;
   padding: 14px;
-  background: var(--glass-overlay);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
 .screening-queue h2 {
@@ -202,8 +205,9 @@
   border: 1px solid #ffffff20;
   border-radius: 15px;
   padding: 12px 14px;
-  background: rgb(15 18 25 / 0.7);
-  backdrop-filter: blur(24px);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .screening-transport input {
   display: block;
@@ -242,7 +246,7 @@
   left: 50%;
   transform: translateX(-50%);
   border-radius: 8px;
-  background: var(--glass);
+  background: var(--surface-2);
 }
 
 /* Ultra 播放器：上下两条悬浮玻璃栏 */
@@ -251,8 +255,6 @@
   padding: 9px 12px;
   border: 1px solid #ffffff1f;
   border-radius: 12px;
-  background: rgba(13, 16, 22, 0.72);
-  backdrop-filter: blur(28px) saturate(130%);
   box-shadow: 0 18px 40px -28px #000;
 }
 .vx-design .screening-controls > button {
@@ -285,8 +287,6 @@
   padding: 10px 14px 12px;
   border-radius: 14px;
   border-color: #ffffff1f;
-  background: rgba(13, 16, 22, 0.78);
-  backdrop-filter: blur(28px) saturate(130%);
 }
 .vx-design .screening-transport input[type="range"] {
   height: 14px;
@@ -347,8 +347,6 @@
   inset: 88px 16px auto auto;
   width: min(320px, calc(100% - 32px));
   border-radius: 13px;
-  background: rgba(13, 16, 22, 0.86);
-  backdrop-filter: blur(26px);
 }
 
 .vx-design .screening-transport .screening-toggle {
@@ -451,7 +449,7 @@
   --text: #f4f5f8;
   --muted: #bcc2ce;
   --glass-line: rgb(255 255 255 / 9.5%);
-  --glass-overlay: #101218d9;
+  --glass-bg: rgb(var(--glass-dark-tint) / var(--glass-opacity));
   --accent: var(--accent-on-dark);
   --accent-ink: #2a0b14;
 }

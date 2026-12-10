@@ -28,12 +28,15 @@ export function Checkbox({
   description,
   className,
   ...rest
-}: ChoiceProps) {
+}: Omit<ChoiceProps, "label"> &
+  ({ label: ReactNode } | { label?: never; "aria-label": string })) {
   return (
     <label className={"vx-choice" + (className ? " " + className : "")}>
       <input {...rest} type="checkbox" className="vx-choice-input" />
       <span className="vx-choice-box" aria-hidden="true" />
-      <ChoiceText label={label} description={description} />
+      {(label != null || description) && (
+        <ChoiceText label={label} description={description} />
+      )}
     </label>
   );
 }

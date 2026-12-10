@@ -8,14 +8,14 @@ import { openDraft, returnFromDraft } from "../../app/AdminRoute";
 import { DraftWorkspace } from "../film-editor/DraftWorkspace";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { ReviewCard } from "./ReviewCard";
-import { issue, type Row } from "./queueModel";
+import { issue, issueHint, type Row } from "./queueModel";
 import { EpisodeGroupDialog } from "./EpisodeGroupDialog";
 import { ReviewPublishDialog } from "./ReviewPublishDialog";
 import { QueueTable } from "./QueueTable";
 import { useIntakeQueue, tabs, stageTabs } from "./useIntakeQueue";
 import "./intake-theme.css";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import {
@@ -23,6 +23,7 @@ import {
   ButtonLink,
   Divider,
   ErrorNotice,
+  Field,
   Icon,
   Modal,
   Pager,
@@ -72,7 +73,8 @@ export function Intake({
   const storage = useStorage();
   const [picker, setPicker] = useState<"inbox" | Row[] | null>(null);
 
-  const [organizeRows, setOrganizeRows] = useState<Row[] | null>(null),
+  const categoryFieldId = useId();
+  const [categoryRows, setCategoryRows] = useState<Row[] | null>(null),
     [bulkCategory, setBulkCategory] = useState("");
   const [binding, bindRow] = useState<Row | null>(null),
     [lookupId, showLookup] = useState(""),
@@ -229,6 +231,37 @@ export function Intake({
     );
   }
   const inbox = storage.data?.inbox;
+  const busyReason = busy ? "正在处理，请稍候。" : undefined;
+  const hasUnbound = selection.some((row) => row.availability === "unbound");
+  const organizeReason =
+    busyReason ??
+    ((!inbox && "请先设置下载目录。") ||
+      (hasUnbound && "请先绑定所选草稿的文件。") ||
+      (selection.some((row) => row.availability !== "present") &&
+        "所选文件有离线项。") ||
+      (selection.some(moveActive) && "所选文件正在整理。") ||
+      undefined);
+  const groupReason =
+    busyReason ??
+    ((selection.length < 2 && "请至少选择两条草稿。") ||
+      (hasUnbound && "请先绑定所选草稿的文件。") ||
+      (selection.some((row) => row.group) && "有草稿已在分集容器中。") ||
+      undefined);
+  const lookupReason =
+    busyReason ??
+    (selection.some((row) => fetching(row.lookup))
+      ? "所选草稿正在抓取资料。"
+      : undefined);
+  const blockingIssue = selection.map(issue).find(Boolean);
+  const blockedReason = blockingIssue ? issueHint(blockingIssue) : undefined;
+  const reviewReason =
+    busyReason ??
+    blockedReason ??
+    (selection.every((row) => row.reviewed) ? "所选草稿均已核对。" : undefined);
+  const publishReason =
+    busyReason ??
+    blockedReason ??
+    (selection.some((row) => !row.reviewed) ? "请先核对所选草稿。" : undefined);
   const fileAction = inbox ? `从 ${inbox.split("/").at(-1)} 选择文件` : "";
   const emptyPrompt =
     !!data &&
@@ -337,97 +370,79 @@ export function Intake({
             {selection.some((r) => !selectable.some((x) => x.id === r.id)) && (
               <small>含其他页草稿</small>
             )}
-            <button
-              disabled={!selection.length || busy}
+            <Button
+              variant="ghost"
+              size="sm"
+              disabledReason={busyReason}
               onClick={() => select([])}
             >
               取消选择
-            </button>
+            </Button>
           </div>
           <div role="group" aria-label="文件整理">
-            <button
-              disabled={
-                !storage.data?.inbox ||
-                !selection.length ||
-                busy ||
-                selection.some(
-                  (r) => r.availability !== "present" || moveActive(r),
-                )
-              }
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<StudioIcon name="folder" />}
+              disabledReason={organizeReason}
               onClick={() => setPicker([...selection])}
             >
-              <StudioIcon name="folder" />
               设置整理目标
-            </button>
-            <button
-              className="btn ghost small"
-              data-action="ig-group-new"
-              disabled={
-                selection.some((r) => r.availability === "unbound") ||
-                selection.length < 2 ||
-                selection.some((r) => r.group) ||
-                busy
-              }
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabledReason={groupReason}
               onClick={() => {
                 setError("");
                 setGroup([...selection]);
               }}
             >
               创建分集容器
-            </button>
+            </Button>
           </div>
           <div role="group" aria-label="资料补充">
-            <button
-              disabled={busy || !selection.length}
+            <Button
+              variant="ghost"
+              size="sm"
+              disabledReason={busyReason}
               onClick={() => {
                 setBulkCategory(selection[0]!.fields.categoryId);
-                setOrganizeRows([...selection]);
+                setCategoryRows([...selection]);
                 setError("");
               }}
             >
               设置主分类
-            </button>
-            <button
-              disabled={
-                !selection.length ||
-                busy ||
-                selection.some((r) => fetching(r.lookup))
-              }
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabledReason={lookupReason}
               onClick={() => setBatchLookup([...selection])}
             >
               抓取所选
-            </button>
+            </Button>
           </div>
           <div role="group" aria-label="核对与发布">
-            {" "}
-            <button
-              disabled={
-                busy ||
-                !selection.length ||
-                selection.every((r) => r.reviewed) ||
-                selection.some((r) => issue(r))
-              }
-              className="btn ghost small"
-              data-action="ig-review-selected"
+            <Button
+              variant="ghost"
+              size="sm"
+              disabledReason={reviewReason}
               onClick={() => {
                 setBatchRows(selection);
                 setBatch("review");
               }}
             >
               批量核对
-            </button>
-            <button
-              disabled={
-                busy ||
-                !selection.length ||
-                selection.some((r) => !r.reviewed || issue(r))
-              }
-              className="btn ghost small"
-              data-action="ig-publish"
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              disabledReason={publishReason}
               onClick={() => void preparePublish(selection)}
             >
               {selection.some((r) => r.move) ? "移动并发布" : "发布所选"}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -447,68 +462,69 @@ export function Intake({
           close={() => setGroup(null)}
         />
       )}
-      {organizeRows && (
+      {categoryRows && (
         <Modal
-          title={"整理所选 " + organizeRows.length + " 条草稿"}
-          close={() => !busy && setOrganizeRows(null)}
+          className="intake-action-dialog"
+          title={"设置主分类 · " + categoryRows.length + " 条草稿"}
+          description="修改主分类后，涉及的草稿需要重新核对。"
+          close={() => !busy && setCategoryRows(null)}
         >
-          <div className="intake-form">
-            <p className="ig-dialog-intro">
-              修改主分类后，涉及的草稿需要重新核对。
-            </p>
-            <label>
-              将所选草稿归入
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!bulkCategory) return;
+              void perform(async () => {
+                for (const row of categoryRows) {
+                  if (row.fields.categoryId !== bulkCategory) {
+                    const next = await unwrap(
+                      api.PUT("/api/imports/{id}", {
+                        params: { path: { id: row.id } },
+                        body: {
+                          expectedRevision: row.revision,
+                          fields: { ...row.fields, categoryId: bulkCategory },
+                        },
+                      }),
+                    );
+                    select((old) =>
+                      old.map((item) => (item.id === row.id ? next : item)),
+                    );
+                  }
+                  setCategoryRows(
+                    (old) => old?.filter((item) => item.id !== row.id) ?? null,
+                  );
+                }
+                setCategoryRows(null);
+              }, "已更新所选草稿的分类。");
+            }}
+          >
+            <Field label="将所选草稿归入" htmlFor={categoryFieldId}>
               <Select
-                label="批量设置分类"
+                id={categoryFieldId}
+                label="将所选草稿归入"
                 value={bulkCategory}
+                disabled={busy}
                 options={categories.map((c) => ({
                   value: c.id,
                   label: c.name,
                 }))}
                 onValueChange={setBulkCategory}
               />
-            </label>
+            </Field>
             <ErrorNotice error={error} />
-            <div className="actions">
-              <button
-                className="btn ghost small"
-                onClick={() => setOrganizeRows(null)}
-                disabled={busy}
-              >
+            <div className="intake-action-footer">
+              <Button onClick={() => setCategoryRows(null)} disabled={busy}>
                 取消
-              </button>
-              <button
-                className="btn primary small"
-                disabled={busy || !bulkCategory}
-                onClick={() =>
-                  void perform(async () => {
-                    for (const r of organizeRows) {
-                      if (r.fields.categoryId !== bulkCategory) {
-                        const next = await unwrap(
-                          api.PUT("/api/imports/{id}", {
-                            params: { path: { id: r.id } },
-                            body: {
-                              expectedRevision: r.revision,
-                              fields: { ...r.fields, categoryId: bulkCategory },
-                            },
-                          }),
-                        );
-                        select((old) =>
-                          old.map((x) => (x.id === r.id ? next : x)),
-                        );
-                      }
-                      setOrganizeRows(
-                        (old) => old?.filter((x) => x.id !== r.id) ?? null,
-                      );
-                    }
-                    setOrganizeRows(null);
-                  }, "已更新所选草稿的分类。")
-                }
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                loading={busy}
+                disabled={!bulkCategory}
               >
                 应用分类
-              </button>
+              </Button>
             </div>
-          </div>
+          </form>
         </Modal>
       )}
       {binding && (
@@ -524,15 +540,11 @@ export function Intake({
 
       {batchLookup && (
         <Modal
+          className="intake-action-dialog"
           title={"抓取所选 " + batchLookup.length + " 条草稿"}
           close={() => setBatchLookup(null)}
         >
-          <div className="intake-form">
-            <LookupForm
-              rows={batchLookup}
-              finish={() => setBatchLookup(null)}
-            />
-          </div>
+          <LookupForm rows={batchLookup} finish={() => setBatchLookup(null)} />
         </Modal>
       )}
       {picker && (

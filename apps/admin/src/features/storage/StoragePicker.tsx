@@ -1,5 +1,5 @@
 import { formatBytes } from "../../shared/formatBytes";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Modal, ErrorNotice } from "@video-x/ui";
@@ -32,12 +32,15 @@ export function moveDestination(m: NonNullable<Row["move"]>) {
     ? m.directory
     : m.target + " / " + m.directory;
 }
-export function MoveStatus({ row }: { row: Row }) {
+export function MoveStatus({ row, action }: { row: Row; action?: ReactNode }) {
   const m = row.move;
   if (!m) return null;
   return (
     <div className="move-status">
-      <strong>{states[m.state] ?? m.state}</strong>
+      <div className="move-status-heading">
+        <strong>{states[m.state] ?? m.state}</strong>
+        {action}
+      </div>
       <span>{moveDestination(m)}</span>
       {m.error && <span className="ig-error">{m.error}</span>}
     </div>

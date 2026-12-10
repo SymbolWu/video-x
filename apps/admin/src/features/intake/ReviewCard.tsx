@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal } from "@video-x/ui";
+import { Button, Modal } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
 import { MoveStatus } from "../storage/StoragePicker";
 import { DraftCoverage } from "./SourceReview";
@@ -18,15 +18,19 @@ export function IntakeCover({ row }: { row: Row }) {
     );
   return (
     <>
-      <button
-        type="button"
-        className="queue-cover"
+      <Button
+        variant="ghost"
+        size="sm"
+        className="queue-cover-trigger"
         onClick={() => setOpen(true)}
         aria-label={"放大" + row.fields.title + "的封面"}
-      >
-        <img src={"/api/art/" + ids[0]} alt="" />
-        <small>{draft ? "草稿" : "候选"}</small>
-      </button>
+        icon={
+          <span className="queue-cover">
+            <img src={"/api/art/" + ids[0]} alt="" />
+            <small>{draft ? "草稿" : "候选"}</small>
+          </span>
+        }
+      />
       {open && (
         <Modal
           title={"封面预览 · " + row.fields.title}
@@ -81,9 +85,9 @@ export function ReviewCard({
         <p>{r.fields.summary || "暂无简介"}</p>
         <DraftCoverage row={r} />
         {r.lookup?.candidate && compare && (
-          <button type="button" className="cell-action" onClick={compare}>
+          <Button variant="ghost" size="sm" onClick={compare}>
             核对来源字段
-          </button>
+          </Button>
         )}
         <div className="ig-gaps">
           {issue(r) && <span className="ig-error">{issue(r)}</span>}

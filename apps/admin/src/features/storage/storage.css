@@ -269,6 +269,12 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+.move-status-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .move-status strong {
   color: var(--accent, #e98ba0);
 }

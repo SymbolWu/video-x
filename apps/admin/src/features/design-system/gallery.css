@@ -21,7 +21,11 @@
       rgb(142 166 255 / 8%),
       transparent 58%
     ),
-    linear-gradient(180deg, #0b0c10, #07080b 70%);
+    linear-gradient(
+      180deg,
+      light-dark(var(--bg), #0b0c10),
+      light-dark(var(--panel), #07080b) 70%
+    );
   content: "";
   pointer-events: none;
 }
@@ -36,11 +40,10 @@
   gap: 18px;
   min-height: 54px;
   padding: 0 24px;
-  border-bottom: 1px solid var(--glass-panel-line);
-  background:
-    linear-gradient(180deg, var(--glass-panel-top), transparent 50%),
-    var(--glass-chrome-bg);
-  backdrop-filter: var(--glass-chrome-blur);
+  border-bottom: 1px solid var(--glass-line);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .ds-brand {
   display: inline-flex;
@@ -62,7 +65,8 @@
 .ds-top-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
   min-width: 0;
 }
 .ds-version {
@@ -80,7 +84,7 @@
   width: 16px;
   height: 16px;
   padding: 0;
-  border: 1px solid rgb(255 255 255 / 22%);
+  border: 1px solid light-dark(var(--line-3), rgb(255 255 255 / 22%));
   border-radius: 50%;
   background: var(--theme-color);
   box-shadow: none;
@@ -229,6 +233,9 @@
 .ds-row-end {
   justify-content: flex-end;
 }
+.ds-fixed-table {
+  max-width: 520px;
+}
 .ds-stack {
   display: grid;
   gap: 10px;
@@ -368,20 +375,7 @@
   inset: 0;
   background-size: cover;
   background-position: center;
-}
-.ds-specimen[data-tier="chrome"] .ds-specimen-image {
-  background-image:
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--accent) 42%, transparent),
-      rgb(12 14 20 / 55%) 55%
-    ),
-    var(--specimen-image);
-}
-.ds-specimen[data-tier="panel"] .ds-specimen-image {
-  background-image:
-    linear-gradient(160deg, rgb(142 166 255 / 42%), rgb(12 14 20 / 55%) 55%),
-    var(--specimen-image);
+  background-image: var(--specimen-image);
 }
 .ds-specimen-glass {
   position: absolute;
@@ -391,43 +385,22 @@
   align-content: center;
   justify-items: center;
   gap: 2px;
-  border: 1px solid var(--glass-panel-line);
+  border: 1px solid var(--glass-line);
   border-radius: 14px;
-  box-shadow: var(--glass-panel-shadow);
-}
-.ds-specimen-glass[data-tier="chrome"] {
-  background: var(--glass-chrome-bg);
-  backdrop-filter: var(--glass-chrome-blur);
-}
-.ds-specimen-glass[data-tier="panel"] {
-  background: var(--glass-panel-bg);
-  backdrop-filter: var(--glass-panel-blur);
+  box-shadow: var(--glass-shadow);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .ds-specimen-glass b {
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-}
-.ds-specimen-glass em {
-  color: rgb(255 255 255 / 62%);
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-  font-size: 9.5px;
-  font-style: normal;
-}
-.ds-specimen-label {
-  position: relative;
-  z-index: 2;
   color: var(--text);
   font-size: 12px;
   font-weight: 600;
 }
-.ds-specimen-note {
-  position: relative;
-  z-index: 2;
-  margin-top: 2px;
-  color: var(--muted);
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+.ds-specimen-glass em {
+  color: var(--glass-muted);
   font-size: 10px;
+  font-style: normal;
 }
 .ds-card-demo {
   display: flex;
@@ -571,6 +544,9 @@
   .ds-body {
     padding: 16px 16px 64px;
   }
+  .ds-section {
+    scroll-margin-top: 124px;
+  }
   .ds-grid,
   .ds-grid-wide {
     grid-template-columns: minmax(0, 1fr);
@@ -609,7 +585,7 @@
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: rgb(255 255 255 / 3%);
+  background: light-dark(var(--surface-2), rgb(255 255 255 / 3%));
   color: var(--muted);
   font-size: 12px;
 }
@@ -663,7 +639,34 @@
   white-space: nowrap;
 }
 
-.ds-app :is(a[href], button, [tabindex]:not([tabindex="-1"])):focus-visible {
+.ds-app :is(.ds-side a, .ds-brand, .ds-theme, .ds-sortable li):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+.ds-top-actions .vx-appearance-options {
+  display: grid;
+  gap: 4px;
+}
+.ds-top-actions .vx-appearance-options .vx-choice-chip {
+  justify-content: center;
+  border-color: var(--line);
+}
+
+.ds-top-actions .vx-appearance-options .vx-choice-chip[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ds-demo > .hero-placeholder {
+  width: min(100%, 140px);
+}
+
+.ds-anchored-demo .vx-anchored-popover-body {
+  padding: 14px;
+}
+
+.ds-anchored-demo p {
+  margin: 0 0 10px;
 }
