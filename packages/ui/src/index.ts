@@ -74,6 +74,7 @@ export {
 } from "./menu/DropdownMenu";
 export { RadioCard, OptionCard } from "./choice/RadioCard";
 export { SectionHeader, PageHeader } from "./layout/SectionHeader";
+export { PageLayout } from "./layout/PageLayout";
 export { Divider } from "./layout/Divider";
 export {
   AppearanceControls,

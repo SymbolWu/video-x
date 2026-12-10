@@ -4,11 +4,10 @@ import {
   Badge,
   Button,
   Checkbox,
+  DataTable,
   Icon,
   IconButton,
   Select,
-  useFixedColumns,
-  type FixedColumnSide,
 } from "@video-x/ui";
 import { IntakeCover } from "./ReviewCard";
 import { MoveStatus, moveActive } from "../storage/StoragePicker";
@@ -27,19 +26,22 @@ import {
   type Perform,
 } from "./queueModel";
 
-const columns: readonly {
-  label: string;
-  width: number;
-  fixed?: FixedColumnSide;
-}[] = [
-  { label: "", width: 40, fixed: "left" },
-  { label: "封面 / 作品 / 文件", width: 232, fixed: "left" },
-  { label: "当前草稿", width: 136 },
-  { label: "资料核对", width: 315 },
-  { label: "状态", width: 144 },
-  { label: "整理目标", width: 265 },
-  { label: "草稿操作", width: 104, fixed: "right" },
-];
+const columns = [
+  { key: "selection", width: 40, fixed: "left", align: "center" },
+  { key: "identity", header: "封面 / 作品 / 文件", width: 216, fixed: "left" },
+  { key: "draft", header: "当前草稿", width: 128 },
+  { key: "review", header: "资料核对", width: 288 },
+  { key: "status", header: "状态", width: 128, align: "center" },
+  { key: "target", header: "整理目标", width: 240 },
+  {
+    key: "actions",
+    header: "草稿操作",
+    width: 112,
+    fixed: "right",
+    align: "center",
+  },
+] as const;
+const [selectionColumn, ...draftColumns] = columns;
 const tableWidth = columns.reduce((total, column) => total + column.width, 0);
 
 type TableProps = {
@@ -80,7 +82,6 @@ export function QueueTable({
   setPicker,
   updateCategory,
 }: TableProps) {
-  const { tableRef, fixedCells } = useFixedColumns(columns);
   const selectable = (data?.items ?? []).filter((r) => !r.publishedMediaId);
   const [hiddenGroups, hideGroups] = useState<string[]>([]);
   const [expanded, expand] = useState<string[]>([]),
@@ -105,53 +106,39 @@ export function QueueTable({
   }
   return (
     <>
-      <div
-        className="ig-table-scroll vx-table-scroll"
-        role="region"
-        aria-label="录入草稿表格"
-        tabIndex={0}
-      >
-        <table
-          className="ig-table"
-          ref={tableRef}
-          style={{ minWidth: tableWidth }}
-        >
-          <colgroup>
-            {columns.map(({ label, width }) => (
-              <col key={label} style={{ width }} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col" {...fixedCells[0]}>
-                <Checkbox
-                  aria-label="选择当前页可操作草稿"
-                  checked={
-                    !!selectable.length &&
-                    selectable.every((r) =>
-                      selection.some((x) => x.id === r.id),
-                    )
-                  }
-                  disabled={!selectable.length || busy}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    select((old) => [
-                      ...old.filter(
-                        (x) => !selectable.some((y) => y.id === x.id),
-                      ),
-                      ...(checked ? selectable : []),
-                    ]);
-                  }}
-                />
-              </th>
-              {columns.slice(1).map(({ label }, index) => (
-                <th key={label} scope="col" {...fixedCells[index + 1]}>
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
+      <DataTable
+        className="intake-table"
+        scrollLabel="录入草稿表格"
+        minWidth={tableWidth}
+        layout="fixed"
+        align="left"
+        columns={[
+          {
+            ...selectionColumn,
+            header: (
+              <Checkbox
+                aria-label="选择当前页可操作草稿"
+                checked={
+                  !!selectable.length &&
+                  selectable.every((r) => selection.some((x) => x.id === r.id))
+                }
+                disabled={!selectable.length || busy}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  select((old) => [
+                    ...old.filter(
+                      (x) => !selectable.some((y) => y.id === x.id),
+                    ),
+                    ...(checked ? selectable : []),
+                  ]);
+                }}
+              />
+            ),
+          },
+          ...draftColumns,
+        ]}
+        renderRows={(cell) => (
+          <>
             {ordered.map(({ r, groupHeader }) => {
               const chosen = selection.some((x) => x.id === r.id),
                 peek = previewAll !== expanded.includes(r.id);
@@ -183,8 +170,8 @@ export function QueueTable({
                 <Fragment key={r.id}>
                   {groupHeader && g && (
                     <tr className="ig-group">
-                      <td {...fixedCells[0]} />
-                      <td {...fixedCells[1]}>
+                      <td {...cell("selection")} />
+                      <td {...cell("identity")}>
                         <div className="ig-group-line">
                           <IconButton
                             size="sm"
@@ -212,7 +199,7 @@ export function QueueTable({
                         </div>
                       </td>
                       <td colSpan={4} />
-                      <td {...fixedCells[6]}>
+                      <td {...cell("actions")}>
                         {!published && (
                           <div className="queue-draft-actions">
                             <IconButton
@@ -247,12 +234,10 @@ export function QueueTable({
                   {(!g || !hiddenGroups.includes(g.id)) && (
                     <>
                       <tr
-                        className={[
-                          chosen ? "ig-selected" : "",
-                          g ? "ig-child" : "",
-                        ].join(" ")}
+                        data-selected={chosen || undefined}
+                        className={g ? "ig-child" : undefined}
                       >
-                        <td {...fixedCells[0]}>
+                        <td {...cell("selection")}>
                           <Checkbox
                             aria-label={"选择" + r.fields.title}
                             checked={chosen}
@@ -267,7 +252,7 @@ export function QueueTable({
                             }}
                           />
                         </td>
-                        <td {...fixedCells[1]}>
+                        <td {...cell("identity")}>
                           <div className="ig-identity">
                             <IntakeCover row={r} />
                             <div className="ig-identity-copy">
@@ -296,7 +281,7 @@ export function QueueTable({
                             </div>
                           </div>
                         </td>
-                        <td className="draft-glance">
+                        <td {...cell("draft")} className="draft-glance">
                           <Select
                             size="xs"
                             borderless
@@ -321,8 +306,8 @@ export function QueueTable({
                             ].join("、") || "演员未填"}
                           </small>
                         </td>
-                        <td>
-                          <div className="queue-cell">
+                        <td {...cell("review")}>
+                          <div className="queue-cell queue-review">
                             <div className="queue-review-head">
                               <Badge
                                 tone={
@@ -354,7 +339,7 @@ export function QueueTable({
                             <DraftCoverage row={r} />
                           </div>
                         </td>
-                        <td>
+                        <td {...cell("status")}>
                           <div className="queue-cell">
                             <div className="queue-destination-meta">
                               <Badge
@@ -408,7 +393,7 @@ export function QueueTable({
                             </div>
                           </div>
                         </td>
-                        <td>
+                        <td {...cell("target")}>
                           <div className="queue-cell queue-target">
                             {r.move ? (
                               <MoveStatus row={r} action={targetAction} />
@@ -456,7 +441,7 @@ export function QueueTable({
                             </div>
                           </div>
                         </td>
-                        <td {...fixedCells[6]}>
+                        <td {...cell("actions")}>
                           <div className="queue-draft-actions">
                             <IconButton
                               label={peek ? "收起预览" : "行内预览"}
@@ -587,9 +572,9 @@ export function QueueTable({
                 </Fragment>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </>
+        )}
+      />
       <div className="ig-bottom">
         <span>
           {data?.total ?? 0} 条符合条件 · {count} 条草稿

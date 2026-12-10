@@ -144,6 +144,19 @@ test("空录入队列提供下一步，隐藏无可操作的表格与批量按�
   assert.ok(await p.getByRole("button", { name: "选择下载文件" }).isEnabled());
   await p.getByRole("button", { name: "待核对 0" }).click();
   await p.getByRole("heading", { name: "还没有录入记录" }).waitFor();
+
+  const fixtures = new Map(responses);
+  fixtures.set("/api/storage/browse", {
+    volume: "测试盘",
+    inbox: null,
+    targets: [],
+    entries: [],
+  });
+  const unset = await openPage(t, "/manage/#ingest", { fixtures });
+  const header = unset.locator(".vx-page-layout > header");
+  const configure = header.getByRole("link", { name: "设置下载目录" });
+  assert.equal(await configure.getAttribute("href"), "#settings");
+  assert.equal(await header.locator(".vx-page-header-subtitle").count(), 0);
 });
 
 test("整理目标使用共享目录树，展开与选中独立并仅保存草稿计划", async (t) => {
@@ -780,7 +793,7 @@ test("分集容器弹窗使用共享表单和圆角预览，并可调整来源�
   }
 });
 
-test("录入表格对齐紧凑控件，分列显示状态和目标并固定两侧", async (t) => {
+test("录入表格按列对齐，分列显示状态和目标并固定两侧", async (t) => {
   const fixtures = new Map(responses);
   const title = "灯塔来信 · 长片名排版验收样片".repeat(2);
   const planned = {
@@ -795,6 +808,8 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
       posterId: "sample-poster",
     },
     relativePath: "Download/planned.mp4",
+    sizeBytes: "40894464",
+    format: "mp4",
     availability: "present",
     probeStatus: "succeeded",
     actors: [],
@@ -826,9 +841,36 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
     move: null,
     lookup: null,
     needsTarget: true,
+    group: { id: "sample-group", title: "灯塔系列", position: 1 },
+  };
+  const nextEpisode = {
+    ...blocked,
+    id: "next-episode",
+    fields: {
+      ...blocked.fields,
+      title: "灯塔第二集",
+      identifier: "SAMPLE-003",
+    },
+    group: { ...blocked.group, position: 2 },
+  };
+  const published = {
+    ...planned,
+    id: "published",
+    fields: {
+      ...planned.fields,
+      title: "归档样片",
+      identifier: "SAMPLE-004",
+      posterId: null,
+    },
+    lookup: null,
+    publishedMediaId: "published-work",
+    move: { ...planned.move, state: "done" },
   };
   fixtures.set("/api/categories", [{ id: "drama", name: "剧情" }]);
-  fixtures.set("/api/imports", { ...pageOf([planned, blocked]), groups: [] });
+  fixtures.set("/api/imports", {
+    ...pageOf([planned, blocked, nextEpisode, published]),
+    groups: [],
+  });
   fixtures.set("/api/art/sample-poster", (route) =>
     route.fulfill({
       contentType: "image/svg+xml",
@@ -843,11 +885,45 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
   const appearance = p.getByRole("dialog", { name: "外观", exact: true });
   await appearance.getByRole("button", { name: "浅色", exact: true }).click();
   await p.keyboard.press("Escape");
-  const table = p.getByRole("table");
+  const frame = p.getByRole("region", { name: "录入草稿表格" });
+  const table = frame.getByRole("table");
+  assert.ok(await table.evaluate((node) => node.matches(".vx-table")));
+  assert.equal(
+    await p
+      .getByText("勾选草稿后可批量整理、核对与发布。", { exact: true })
+      .count(),
+    0,
+  );
+  const filters = p.getByRole("group", { name: "搜索与筛选" });
+  const filterBounds = await filters.boundingBox();
+  const tableBounds = await frame.boundingBox();
+  assert.equal(tableBounds.y - filterBounds.y - filterBounds.height, 16);
+  await captureUi(
+    p.locator(".ig-page .vx-page-layout"),
+    "admin-intake-page-layout-light",
+  );
+  const columnAlignment = [
+    "center",
+    "left",
+    "left",
+    "left",
+    "center",
+    "left",
+    "center",
+  ];
+  assert.deepEqual(
+    await table
+      .getByRole("columnheader")
+      .evaluateAll((cells) =>
+        cells.map((cell) => getComputedStyle(cell).textAlign),
+      ),
+    columnAlignment,
+  );
   const plannedRow = table.getByRole("row").filter({
     has: p.getByRole("checkbox", { name: "选择" + title, exact: true }),
   });
   const blockedRow = table.getByRole("row").filter({ hasText: "SAMPLE-002" });
+  const publishedRow = table.getByRole("row").filter({ hasText: "SAMPLE-004" });
   const titleButton = plannedRow.getByRole("button", {
     name: title,
     exact: true,
@@ -859,6 +935,11 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
     .getByText("SAMPLE-001", { exact: true })
     .boundingBox();
   assert.ok(Math.abs(titleText.x - identifier.x) <= 1);
+  const publishedTitle = await publishedRow
+    .getByRole("button", { name: "归档样片" })
+    .locator(".vx-btn-label")
+    .boundingBox();
+  assert.ok(Math.abs(publishedTitle.x - titleText.x) <= 1);
   assert.equal(
     await titleButton.evaluate(
       (button) => getComputedStyle(button).textDecorationLine,
@@ -874,6 +955,15 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
     .getByRole("checkbox", { name: "选择" + title })
     .press("Space");
   assert.ok(await plannedRow.getByRole("checkbox").isChecked());
+  assert.equal(
+    await plannedRow.evaluate(
+      (row) =>
+        new Set(
+          [...row.cells].map((cell) => getComputedStyle(cell).backgroundColor),
+        ).size,
+    ),
+    1,
+  );
 
   const category = plannedRow.getByRole("combobox");
   assert.equal(await category.getAttribute("data-borderless"), "true");
@@ -902,6 +992,10 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
   const actionBounds = await action.boundingBox();
   const coverageBounds = await review.locator(".field-coverage").boundingBox();
   assert.ok(Math.abs(sourceBounds.x - coverageBounds.x) <= 1);
+  const publishedSource = await publishedRow
+    .getByText("本地资料", { exact: true })
+    .boundingBox();
+  assert.ok(Math.abs(publishedSource.x - sourceBounds.x) <= 1);
   assert.ok(
     Math.abs(
       actionBounds.x +
@@ -927,6 +1021,19 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
     .getByRole("button", { name: "更改目标" })
     .boundingBox();
   const targetPathBounds = await targetPath.boundingBox();
+  assert.ok(
+    await target
+      .getByRole("button", { name: "更改目标" })
+      .evaluate((button) => {
+        const { right, top, height } = button.getBoundingClientRect();
+        return button.contains(
+          document.elementFromPoint(right - 2, top + height / 2),
+        );
+      }),
+  );
+  assert.ok(
+    await frame.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  );
   assert.ok(Math.abs(targetStatus.x - targetPathBounds.x) <= 1);
   assert.ok(
     Math.abs(
@@ -956,11 +1063,17 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
     .nth(4)
     .getByText("待核对", { exact: true })
     .waitFor();
-  await blockedRow
+  const blockedTarget = await blockedRow
     .getByRole("cell")
     .nth(5)
     .getByText("待设整理目标", { exact: true })
-    .waitFor();
+    .boundingBox();
+  assert.ok(Math.abs(blockedTarget.x - targetPathBounds.x) <= 1);
+  const groupToggle = table.getByRole("button", { name: "收起灯塔系列" });
+  await groupToggle.click();
+  await blockedRow.waitFor({ state: "hidden" });
+  await table.getByRole("button", { name: "展开灯塔系列" }).click();
+  await blockedRow.waitFor();
   const plannedActions = plannedRow.getByRole("cell").last();
   assert.deepEqual(
     await plannedActions
@@ -996,19 +1109,21 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
   await collapseAction.press("Enter");
   await previewAction.waitFor();
   await previewAction.evaluate((button) => button.blur());
-  const centers = await plannedRow.evaluate((row) =>
+  const contentOffsets = await plannedRow.evaluate((row) =>
     Array.from(row.cells, (cell) => {
       const box = cell.getBoundingClientRect();
+      const { textAlign, paddingLeft } = getComputedStyle(cell);
       const children = Array.from(cell.children, (child) =>
         child.getBoundingClientRect(),
       );
+      const left = Math.min(...children.map((item) => item.left));
+      const right = Math.max(...children.map((item) => item.right));
       return {
-        x: Math.abs(
-          (Math.min(...children.map((item) => item.left)) +
-            Math.max(...children.map((item) => item.right))) /
-            2 -
-            (box.left + box.width / 2),
-        ),
+        alignment: textAlign,
+        x:
+          textAlign === "center"
+            ? Math.abs((left + right) / 2 - (box.left + box.width / 2))
+            : Math.abs(left - box.left - Number.parseFloat(paddingLeft)),
         y: Math.abs(
           (Math.min(...children.map((item) => item.top)) +
             Math.max(...children.map((item) => item.bottom))) /
@@ -1018,19 +1133,13 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
       };
     }),
   );
-  assert.ok(
-    centers.every(({ x, y }) => x <= 2 && y <= 2),
-    JSON.stringify(centers),
+  assert.deepEqual(
+    contentOffsets.map(({ alignment }) => alignment),
+    columnAlignment,
   );
-  const categoryBox = await category.boundingBox();
-  const categoryCell = await plannedRow.getByRole("cell").nth(2).boundingBox();
   assert.ok(
-    Math.abs(
-      categoryBox.x +
-        categoryBox.width / 2 -
-        categoryCell.x -
-        categoryCell.width / 2,
-    ) <= 1,
+    contentOffsets.every(({ x, y }) => x <= 2 && y <= 2),
+    JSON.stringify(contentOffsets),
   );
 
   const blockedAction = blockedRow.getByRole("group", {
@@ -1041,10 +1150,22 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
   const hint = blockedAction.getByRole("tooltip");
   await hint.waitFor();
   assert.equal(await hint.textContent(), "核对确认 · 请先设置整理目标。");
-  const frame = p.getByRole("region", { name: "录入草稿表格" });
   await captureUi(frame, "admin-intake-icon-actions");
   await p.getByRole("heading", { name: "录入工作台" }).hover();
-  await captureUi(frame, "admin-intake-centered-cells");
+  await captureUi(frame, "admin-intake-column-alignment-light");
+  await p.getByRole("button", { name: "外观", exact: true }).click();
+  await appearance.getByRole("button", { name: "深色", exact: true }).click();
+  await p.keyboard.press("Escape");
+  await captureUi(frame, "admin-intake-column-alignment-dark");
+
+  await p.setViewportSize({ width: 1200, height: 900 });
+  await p.waitForFunction(() => {
+    const table = document.querySelector(".intake-table table");
+    return (
+      table?.style.getPropertyValue("--vx-fixed-1") ===
+      table?.tHead.rows[0].cells[0].getBoundingClientRect().width + "px"
+    );
+  });
   const measureColumns = () =>
     frame.evaluate((viewport) => {
       const cells = viewport.querySelector("thead").rows[0].cells;
@@ -1060,7 +1181,10 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
   });
   const after = await measureColumns();
   for (const index of [0, 1, 6])
-    assert.ok(Math.abs(before[index] - after[index]) <= 1);
+    assert.ok(
+      Math.abs(before[index] - after[index]) <= 1,
+      `列 ${index} 在横向滚动前后的位置为 ${before[index]} 与 ${after[index]}`,
+    );
   assert.ok(after[5] < before[5] - 16);
   await captureUi(frame, "admin-intake-fixed-columns-end");
 
@@ -1086,6 +1210,29 @@ test("录入表格对齐紧凑控件，分列显示状态和目标并固定两�
       .evaluate((cell) => getComputedStyle(cell).position),
     "sticky",
   );
+  await previewAction.click();
+  const detail = table.getByRole("row").filter({ hasText: "39.0 MiB" });
+  const edit = detail.getByRole("button", { name: "完整编辑", exact: true });
+  await edit.waitFor();
+  assert.equal(
+    await detail
+      .locator(".field-preview")
+      .evaluate(
+        (preview) =>
+          getComputedStyle(preview).gridTemplateColumns.split(" ").length,
+      ),
+    2,
+  );
+  await edit.scrollIntoViewIfNeeded();
+  const [editBounds, frameBounds] = await Promise.all([
+    edit.boundingBox(),
+    frame.boundingBox(),
+  ]);
+  assert.ok(editBounds.x >= frameBounds.x);
+  assert.ok(
+    editBounds.x + editBounds.width <= frameBounds.x + frameBounds.width,
+  );
+  await captureUi(p, "admin-intake-preview-mobile");
 });
 
 test("组件库弹窗、抽屉和底部面板入场遵循减少动态效果设置", async (t) => {
@@ -1132,6 +1279,109 @@ test("组件库弹窗、抽屉和底部面板入场遵循减少动态效果设�
       await dialog.waitFor({ state: "hidden" });
     }
   }
+});
+
+test("组件库页面布局固定区域间距，可省略操作和筛选并在窄屏换行", async (t) => {
+  const p = await openPage(t, "/manage/gallery.html#ds-page-layout", {
+    viewport: { width: 1440, height: 900 },
+  });
+  await p.waitForFunction(() => {
+    const top = document
+      .getElementById("ds-page-layout")
+      ?.getBoundingClientRect().top;
+    return top !== undefined && top >= 0 && top < innerHeight;
+  });
+  await p.getByRole("button", { name: "浅色", exact: true }).click();
+  assert.equal(
+    await p
+      .getByRole("link", { name: "页面布局", exact: true })
+      .getAttribute("href"),
+    "#ds-page-layout",
+  );
+  const section = p.locator("#ds-page-layout");
+  const layout = section.locator(".vx-page-layout");
+  const header = layout.locator("header");
+  const title = header.getByRole("heading", { name: "影片资料", level: 3 });
+  const subtitle = header.getByText("浏览和维护片库中的影片资料。", {
+    exact: true,
+  });
+  const filters = layout.getByRole("group", { name: "搜索与筛选" });
+  const content = layout.locator(".vx-page-layout-content");
+  const reset = header.getByRole("button", { name: "重置示例" });
+  const search = filters.getByRole("searchbox", { name: "示例影片关键词" });
+  const category = filters.getByRole("combobox", { name: "示例影片分类" });
+  await content.getByText("暂无影片").waitFor();
+  const [top, middle, bottom, action] = await Promise.all([
+    header.boundingBox(),
+    filters.boundingBox(),
+    content.boundingBox(),
+    reset.boundingBox(),
+  ]);
+  assert.equal(middle.y - top.y - top.height, 16);
+  assert.equal(bottom.y - middle.y - middle.height, 16);
+  assert.deepEqual([top.x, middle.x], [bottom.x, bottom.x]);
+  assert.deepEqual([top.width, middle.width], [bottom.width, bottom.width]);
+  assert.equal(action.x + action.width, top.x + top.width);
+  assert.equal(action.height, 34);
+  assert.equal(top.height, action.height);
+  const [titleBox, subtitleBox] = await Promise.all([
+    title.boundingBox(),
+    subtitle.boundingBox(),
+  ]);
+  assert.ok(subtitleBox.x >= titleBox.x + titleBox.width);
+  assert.ok(
+    Math.abs(
+      subtitleBox.y + subtitleBox.height - titleBox.y - titleBox.height,
+    ) <= 1,
+  );
+  await captureUi(
+    section.locator(".ds-page-layout-preview"),
+    "admin-page-layout-light",
+  );
+
+  await search.fill("样片");
+  await category.press("ArrowDown");
+  await p.getByRole("option", { name: "纪录片" }).click();
+  await reset.click();
+  assert.equal(await search.inputValue(), "");
+  assert.equal(await category.textContent(), "全部分类");
+
+  const showActions = section.getByRole("checkbox", { name: "显示页头操作" });
+  const showFilters = section.getByRole("checkbox", { name: "显示筛选区" });
+  await showActions.press("Space");
+  assert.equal(await header.locator(".vx-page-header-actions").count(), 0);
+  await filters.waitFor();
+  await showFilters.press("Space");
+  assert.equal(await filters.count(), 0);
+  const headerOnly = await header.boundingBox();
+  const emptyContent = await content.boundingBox();
+  assert.equal(headerOnly.height, action.height);
+  assert.equal(emptyContent.y - headerOnly.y - headerOnly.height, 16);
+
+  await showActions.press("Space");
+  await showFilters.press("Space");
+  await p.setViewportSize({ width: 320, height: 820 });
+  const [narrow, searchbox, select, narrowTitle, narrowSubtitle] =
+    await Promise.all([
+      layout.boundingBox(),
+      filters.locator(".vx-search").boundingBox(),
+      category.boundingBox(),
+      title.boundingBox(),
+      subtitle.boundingBox(),
+    ]);
+  assert.ok(narrowSubtitle.y >= narrowTitle.y + narrowTitle.height);
+  assert.ok((await header.boundingBox()).height > action.height);
+  assert.ok(select.y >= searchbox.y + searchbox.height);
+  for (const control of [searchbox, select, narrowSubtitle]) {
+    assert.ok(
+      control.x >= narrow.x &&
+        control.x + control.width <= narrow.x + narrow.width,
+    );
+  }
+  await captureUi(
+    section.locator(".ds-page-layout-preview"),
+    "admin-page-layout-narrow",
+  );
 });
 
 test("组件库预览页可独立打开并展示基础原语", async (t) => {
@@ -1778,12 +2028,28 @@ test("浅色管理片库使用共享搜索和轻边框，下拉保留玻璃与�
 
 test("录入、片库复用导航，平铺工具与结果对齐并保留返回位置", async (t) => {
   const p = await openPage(t, "/manage/#ingest");
-  const entry = p.getByRole("button", { name: "从 Download 选择文件" });
+  const workbench = p.locator(".ig-page .vx-page-layout");
+  const header = workbench.locator("header");
+  const intakeTitle = header.getByRole("heading", {
+    name: "录入工作台",
+    level: 1,
+  });
+  const results = workbench.locator(".vx-page-layout-content");
+  const actions = header.locator(".vx-page-header-actions");
+  const directory = header.locator(".vx-page-header-subtitle");
+  const entry = actions.getByRole("button", { name: "从 Download 选择文件" });
   await entry.waitFor();
+  assert.equal(await directory.textContent(), "测试盘 / Download");
+  assert.ok(await directory.locator('svg[aria-hidden="true"]').isVisible());
+  const titleFontSize = await intakeTitle.evaluate(
+    (element) => getComputedStyle(element).fontSize,
+  );
   const icon = await entry.locator("svg").boundingBox();
   assert.ok(icon.width <= 24 && icon.height <= 24);
-  const queueToolbar = p.locator(".queue-toolbar");
-  const queueStatus = p.getByRole("navigation", { name: "录入队列状态" });
+  const queueToolbar = workbench.getByRole("group", { name: "搜索与筛选" });
+  const queueStatus = queueToolbar.getByRole("navigation", {
+    name: "录入队列状态",
+  });
   await queueStatus.getByRole("button", { name: "全部 0" }).waitFor();
   const statusGroup = queueToolbar.getByRole("group", { name: "状态筛选" });
   const queueMore = queueToolbar.getByRole("combobox", { name: "更多状态" });
@@ -1800,25 +2066,40 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const moreBounds = await queueMore.boundingBox();
   const searchBounds = await queueSearch.boundingBox();
   const entryBounds = await entry.boundingBox();
+  const directoryBounds = await directory.boundingBox();
+  const titleBounds = await intakeTitle.boundingBox();
+  const headerBounds = await header.boundingBox();
+  const resultBounds = await results.boundingBox();
+  assert.equal(queue.y - headerBounds.y - headerBounds.height, 16);
+  assert.equal(resultBounds.y - queue.y - queue.height, 16);
+  assert.deepEqual([headerBounds.x, queue.x], [resultBounds.x, resultBounds.x]);
+  assert.ok(directoryBounds.x > titleBounds.x + titleBounds.width);
+  assert.ok(directoryBounds.x + directoryBounds.width < entryBounds.x);
+  assert.ok(
+    Math.abs(
+      directoryBounds.y +
+        directoryBounds.height -
+        titleBounds.y -
+        titleBounds.height,
+    ) <= 1,
+  );
+  assert.equal(
+    entryBounds.x + entryBounds.width,
+    headerBounds.x + headerBounds.width,
+  );
   assert.ok(searchBounds.x > queue.x);
   assert.ok(statusBounds.x > searchBounds.x + searchBounds.width);
   assert.ok(moreBounds.x > statusBounds.x + statusBounds.width);
   assert.ok(moreBounds.x - (statusBounds.x + statusBounds.width) <= 12);
-  assert.ok(entryBounds.x > moreBounds.x + moreBounds.width);
-  assert.equal(entryBounds.x + entryBounds.width, queue.x + queue.width);
+  assert.equal(moreBounds.x + moreBounds.width, queue.x + queue.width);
   assert.equal(moreBounds.height, 32);
   assert.equal(searchBounds.height, moreBounds.height);
-  assert.equal(entryBounds.height, moreBounds.height);
-  assert.equal(searchBounds.y, entryBounds.y);
-  assert.equal(dividers.length, 2);
-  for (const [index, start, end] of [
-    [0, searchBounds.x + searchBounds.width, statusBounds.x],
-    [1, moreBounds.x + moreBounds.width, entryBounds.x],
-  ]) {
-    const line = await dividers[index].boundingBox();
-    assert.ok(line.x > start && line.x < end);
-    assert.equal(line.width, 1);
-  }
+  assert.equal(dividers.length, 1);
+  const line = await dividers[0].boundingBox();
+  assert.ok(
+    line.x > searchBounds.x + searchBounds.width && line.x < statusBounds.x,
+  );
+  assert.equal(line.width, 1);
   assert.equal(await input.getAttribute("class"), "vx-search-input");
   const searchFocusStyle = (field) =>
     field.evaluate(async (element) => {
@@ -1884,27 +2165,86 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const narrowStatus = await statusGroup.boundingBox();
   const narrowSearch = await queueSearch.boundingBox();
   const narrowEntry = await entry.boundingBox();
+  const narrowDirectory = await directory.boundingBox();
   const narrowRight = narrowQueue.x + narrowQueue.width;
   assert.equal(narrowStatus.x + narrowStatus.width, narrowRight);
   assert.equal(narrowEntry.x + narrowEntry.width, narrowRight);
   assert.equal(narrowSearch.x + narrowSearch.width, narrowRight);
   assert.equal(narrowSearch.width, narrowQueue.width);
   assert.ok(narrowStatus.y >= narrowSearch.y + narrowSearch.height);
-  assert.ok(narrowEntry.y >= narrowStatus.y + narrowStatus.height);
+  assert.ok(narrowDirectory.x >= narrowQueue.x);
+  assert.ok(narrowDirectory.x + narrowDirectory.width <= narrowRight);
+  assert.ok(narrowDirectory.y + narrowDirectory.height <= narrowQueue.y);
+  assert.ok(narrowEntry.y + narrowEntry.height <= narrowQueue.y);
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
   for (const divider of dividers)
     assert.equal(await divider.isVisible(), false);
+  await captureUi(workbench, "admin-intake-page-layout-narrow");
   await p.setViewportSize({ width: 1280, height: 760 });
   const nav = p.getByRole("navigation", { name: "管理导航" });
   const rail = await nav.boundingBox();
   await nav.getByRole("link", { name: "影片资料库", exact: true }).click();
   const card = p.getByRole("button", { name: "编辑资料：" + film.title });
   await card.waitFor();
+  const catalogTitle = p.getByRole("heading", {
+    name: "影片资料库",
+    level: 1,
+  });
+  assert.equal(
+    await catalogTitle.evaluate(
+      (element) => getComputedStyle(element).fontSize,
+    ),
+    titleFontSize,
+  );
   const next = await nav.boundingBox();
   assert.deepEqual([next.x, next.width], [rail.x, rail.width]);
   const main = p.getByRole("main", { includeHidden: true });
   const closed = await main.boundingBox();
-  const toolbar = main.locator(".media-catalog-tools");
-  const searchFilters = toolbar.getByRole("group", { name: "搜索与筛选" });
+  const catalogLayout = main.locator(".catalog-index.vx-page-layout");
+  const catalogHeader = catalogLayout.locator(":scope > header");
+  const subtitle = catalogHeader.locator(".vx-page-header-subtitle");
+  assert.equal(await subtitle.textContent(), "24 部");
+  const catalogTitleBox = await catalogTitle.boundingBox();
+  const subtitleBox = await subtitle.boundingBox();
+  assert.ok(subtitleBox.x > catalogTitleBox.x + catalogTitleBox.width);
+  assert.ok(
+    Math.abs(
+      subtitleBox.y +
+        subtitleBox.height -
+        catalogTitleBox.y -
+        catalogTitleBox.height,
+    ) <= 1,
+  );
+  const catalogResults = catalogLayout.locator(".vx-page-layout-content");
+  assert.ok(
+    await catalogResults
+      .getByRole("list", { name: "影片资料卡片" })
+      .isVisible(),
+  );
+  const toolbar = catalogLayout.locator(".vx-page-layout-filters");
+  const searchFilters = toolbar.getByRole("group", { name: "影片筛选条件" });
+  const [catalogHeaderBounds, filterBounds, catalogResultBounds] =
+    await Promise.all([
+      catalogHeader.boundingBox(),
+      toolbar.boundingBox(),
+      catalogResults.boundingBox(),
+    ]);
+  assert.equal(headerBounds.height, entryBounds.height);
+  assert.equal(catalogHeaderBounds.height, entryBounds.height);
+  assert.equal(
+    filterBounds.y - catalogHeaderBounds.y - catalogHeaderBounds.height,
+    16,
+  );
+  assert.equal(
+    catalogResultBounds.y - filterBounds.y - filterBounds.height,
+    16,
+  );
+  assert.deepEqual(
+    [catalogHeaderBounds.x, filterBounds.x],
+    [catalogResultBounds.x, catalogResultBounds.x],
+  );
   const sort = toolbar.getByRole("group", { name: "排序", exact: true });
   const views = toolbar.getByRole("group", { name: "影片展示方式" });
   const selects = await toolbar.getByRole("combobox").all();
@@ -1932,6 +2272,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const right = await views.boundingBox();
   const toolbarBounds = await toolbar.boundingBox();
   assert.equal(right.x + right.width, toolbarBounds.x + toolbarBounds.width);
+  await captureUi(p, "admin-media-page-layout");
   for (const group of [sort, views]) {
     const divider = await group.locator(".vx-divider").boundingBox();
     assert.equal(divider.width, 1);
@@ -2074,11 +2415,12 @@ test("管理影片按分辨率与中文字幕筛选，清除保留排序", async
   const queries = [];
   fixtures.set("/api/manage/media", (route) => {
     const query = new URL(route.request().url()).searchParams;
+    const empty = query.get("q") === "没有匹配的影片";
     queries.push(Object.fromEntries(query));
     return route.fulfill({
       json: {
-        ...pageOf(catalog.slice(0, 2)),
-        total: 143,
+        ...pageOf(empty ? [] : catalog.slice(0, 2)),
+        total: empty ? 0 : 143,
         page: Number(query.get("page")),
         pageSize: Number(query.get("pageSize")),
       },
@@ -2096,6 +2438,8 @@ test("管理影片按分辨率与中文字幕筛选，清除保留排序", async
     );
   });
   await p.reload();
+  const subtitle = p.locator(".catalog-index .vx-page-header-subtitle");
+  await p.getByText("143 部", { exact: true }).waitFor();
   const box = (name) => p.getByRole("combobox", { name, exact: true });
   async function choose(field, value) {
     await box(field).click();
@@ -2177,6 +2521,11 @@ test("管理影片按分辨率与中文字幕筛选，清除保留排序", async
   await p.getByRole("button", { name: "清除搜索" }).click();
   await p.waitForFunction(() => history.state.catalog.q === "");
   assert.equal(await search.inputValue(), "");
+  await search.fill("没有匹配的影片");
+  await search.press("Enter");
+  const results = p.locator(".catalog-index .vx-page-layout-content");
+  await results.getByText("暂时没有符合条件的资料", { exact: true }).waitFor();
+  assert.equal(await subtitle.textContent(), "0 部");
 });
 
 test("管理片库按视图取图，缺图和图片请求失败可回退", async (t) => {
@@ -4001,6 +4350,7 @@ test("影片主分类可直接单选、保存和重置，系列及标签带入�
   const tagCategory = tags.getByRole("group", { name: "标签分类" });
   const theme = tags.getByRole("region", { name: "主题", exact: true });
   const place = tags.getByRole("region", { name: "地点", exact: true });
+  await theme.first().waitFor();
   assert.equal(await theme.count(), 1);
   assert.ok(
     await theme.getByRole("button", { name: "灯塔", exact: true }).isVisible(),

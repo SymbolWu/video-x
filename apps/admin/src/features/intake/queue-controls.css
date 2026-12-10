@@ -166,10 +166,14 @@
     text-align: center;
   }
   .ig-preview {
+    position: sticky;
+    inset-inline-start: 10px;
     display: grid;
-    grid-template-columns: 85px 1fr auto;
-    gap: 22px;
-    padding: 12px 15px;
+    grid-template-columns: 85px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 16px;
+    max-inline-size: calc(100cqi - 20px);
+    padding: 12px;
   }
   .ig-preview > img {
     width: 85px;
@@ -183,8 +187,19 @@
     line-height: 1.9;
     margin: 7px 0 12px;
   }
-  .ig-preview .btn {
-    align-self: start;
+  @container (max-width: 640px) {
+    .ig-preview {
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 12px;
+    }
+    .ig-preview > img {
+      width: 64px;
+      height: 96px;
+    }
+    .ig-preview > .vx-btn {
+      grid-column: 2;
+      justify-self: start;
+    }
   }
   .ig-meta {
     display: flex;
@@ -192,10 +207,6 @@
     flex-wrap: wrap;
     font-size: 11px;
     color: light-dark(var(--muted), #a0aabd);
-  }
-  .ig-detail td {
-    background: light-dark(var(--panel), #13151c) !important;
-    border-top: 0 !important;
   }
   .ig-dialog-intro {
     font-size: 13px;

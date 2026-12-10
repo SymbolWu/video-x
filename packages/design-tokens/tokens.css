@@ -1456,7 +1456,7 @@ small,
 table :is(th, td)[data-fixed] {
   position: sticky;
   z-index: 1;
-  background: var(--vx-table-fixed-bg, var(--panel));
+  background: var(--vx-table-row-bg, var(--panel));
 }
 table th[data-fixed] {
   z-index: 2;
@@ -1480,13 +1480,16 @@ table :is(th, td)[data-fixed-edge="right"] {
   font-size: 11px;
   text-align: left;
 }
+.vx-table thead {
+  --vx-table-row-bg: var(--raised);
+}
 .vx-table th {
   position: sticky;
   top: 0;
   z-index: 1;
   padding: 8px 10px;
   border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--vx-table-row-bg);
   color: var(--muted);
   font-size: 10.5px;
   font-weight: 600;
@@ -1496,20 +1499,27 @@ table :is(th, td)[data-fixed-edge="right"] {
 .vx-table td {
   padding: 10px;
   border-bottom: 1px solid var(--line);
+  background: var(--vx-table-row-bg, var(--panel));
   color: var(--text);
+  vertical-align: middle;
+}
+.vx-table :is(th, td) > .vx-choice {
   vertical-align: middle;
 }
 .vx-table tbody tr:last-child td {
   border-bottom: 0;
 }
-.vx-table tbody tr:hover td:not([data-fixed]) {
-  background: light-dark(var(--surface-2), rgb(255 255 255 / 3%));
-}
-.vx-table tbody tr:hover {
-  --vx-table-fixed-bg: light-dark(
+.vx-table tbody tr:where(:hover) {
+  --vx-table-row-bg: light-dark(
     var(--surface-2),
     color-mix(in srgb, white 3%, var(--panel))
   );
+}
+.vx-table tbody tr[data-selected="true"] {
+  --vx-table-row-bg: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+.vx-table tr[data-selected="true"] > td:first-child {
+  box-shadow: inset 2px 0 var(--accent);
 }
 .vx-table-empty {
   padding: 28px 12px !important;
@@ -2660,15 +2670,16 @@ table :is(th, td)[data-fixed-edge="right"] {
 .vx-page-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-4);
   min-width: 0;
 }
 .vx-page-header-copy {
   display: grid;
   gap: 5px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .vx-page-header-eyebrow {
   color: var(--accent);
@@ -2684,9 +2695,12 @@ table :is(th, td)[data-fixed-edge="right"] {
   gap: 8px;
   min-width: 0;
 }
-.vx-page-header-title h1 {
+.vx-page-header-title:has(.vx-page-header-subtitle) {
+  align-items: flex-end;
+}
+.vx-page-header-title :is(h1, h2, h3) {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--admin-title, 22px);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -2695,6 +2709,7 @@ table :is(th, td)[data-fixed-edge="right"] {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+.vx-page-header-subtitle,
 .vx-page-header-copy p {
   margin: 0;
   color: var(--muted);
@@ -2704,8 +2719,31 @@ table :is(th, td)[data-fixed-edge="right"] {
 .vx-page-header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex: none;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+
+.vx-page-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+}
+.vx-page-layout > .vx-page-header {
+  min-block-size: var(--vx-button-height);
+}
+.vx-page-layout-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.vx-page-layout-content {
+  min-inline-size: 0;
 }
 
 .vx-card-title {

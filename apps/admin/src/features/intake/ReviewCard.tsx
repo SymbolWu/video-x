@@ -19,7 +19,7 @@ export function IntakeCover({ row }: { row: Row }) {
   return (
     <>
       <Button
-        variant="ghost"
+        variant="link"
         size="sm"
         className="queue-cover-trigger"
         onClick={() => setOpen(true)}

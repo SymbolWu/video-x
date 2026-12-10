@@ -1,4 +1,9 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   ActionMenu,
   AnchoredPopover,
@@ -58,9 +63,10 @@ import {
   useToast,
 } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
-import { TreeViewExample } from "./TreeViewExample";
 import glassChrome from "./assets/glass-chrome.webp";
 import glassPanel from "./assets/glass-panel.webp";
+import { PageLayoutExample } from "./PageLayoutExample";
+import { TreeViewExample } from "./TreeViewExample";
 
 const categoryOptions = [
   { value: "drama", label: "剧情" },
@@ -244,6 +250,12 @@ function BorderlessFields() {
 }
 
 export function Gallery() {
+  useLayoutEffect(() => {
+    const section = window.location.hash.slice(1);
+    if (section.startsWith("ds-"))
+      document.getElementById(section)?.scrollIntoView();
+  }, []);
+
   const [preferences, setPreferences] = useState(() =>
     loadAppearancePreferences("gallery"),
   );
@@ -349,6 +361,7 @@ export function Gallery() {
             </div>
             <div className="ds-side-group">
               <span>展示</span>
+              <a href="#ds-page-layout">页面布局</a>
               <a href="#ds-data">数据展示</a>
               <a href="#ds-feedback">反馈</a>
             </div>
@@ -772,6 +785,15 @@ export function Gallery() {
                 </div>
               </Demo>
             </div>
+          </DocsSection>
+
+          <DocsSection
+            id="ds-page-layout"
+            kicker="PageLayout"
+            title="页面布局"
+            description="页头、筛选区和数据区依次排列，相邻区域间距为 16 px。"
+          >
+            <PageLayoutExample />
           </DocsSection>
 
           <DocsSection

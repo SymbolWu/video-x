@@ -5,6 +5,7 @@ import {
   Divider,
   ErrorNotice,
   Modal,
+  PageLayout,
   Pager,
   SearchField,
   Select,
@@ -308,6 +309,127 @@ export function CatalogPage({
       </div>
     );
   }
+  const mediaToolbar = kind === "media" && (
+    <SelectGroup className="media-catalog-tools admin-filter-tools">
+      <div
+        className="media-search-filters"
+        role="group"
+        aria-label="影片筛选条件"
+      >
+        {searchForm}
+        <MediaCatalogFilters
+          categories={categories}
+          categoryId={categoryId}
+          filters={filmFilters}
+          onCategory={(value) => {
+            setCategory(value);
+            setPage(1);
+          }}
+          onFilters={(value) => {
+            setFilmFilters(value);
+            setPage(1);
+          }}
+          onReset={() => {
+            setCategory("");
+            setFilmFilters({
+              resolution: "",
+              chineseSubtitles: "",
+            });
+            setPage(1);
+          }}
+        />
+      </div>
+      <MediaCatalogSort
+        sort={sort === "year" ? "year" : "createdAt"}
+        direction={direction}
+        onSort={(value) => {
+          setSort(value);
+          setPage(1);
+        }}
+        onDirection={(value) => {
+          setDirection(value);
+          setPage(1);
+        }}
+      />
+      <div
+        role="group"
+        aria-label="影片展示方式"
+        className="admin-filter-divided"
+      >
+        <Divider orientation="vertical" decorative />
+        <div className="catalog-view-switch">
+          {viewOptions.map(({ value, label, icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filmView === value}
+              onClick={() => setFilmView(value)}
+            >
+              <StudioIcon name={icon} /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </SelectGroup>
+  );
+  const listContent = (
+    <>
+      <ErrorNotice error={error || list.error} />
+      {list.isPending ? (
+        <div className="empty">正在读取资料…</div>
+      ) : list.data?.items.length === 0 ? (
+        <div className="empty">暂时没有符合条件的资料</div>
+      ) : list.data?.type === "franchises" ? (
+        <RecordGrid
+          records={list.data.items}
+          remember={rememberRecord}
+          actors={false}
+        />
+      ) : list.data?.type === "people" ? (
+        <RecordGrid
+          records={list.data.items}
+          remember={rememberRecord}
+          actors
+        />
+      ) : list.data?.type === "categories" ? (
+        <div className="studio-cards">
+          {list.data.items.map((c) => (
+            <StudioCard
+              key={c.id}
+              title={c.name}
+              subtitle={
+                c.parentId
+                  ? (categories.find((p) => p.id === c.parentId)?.name ??
+                    "子分类")
+                  : "顶级分类"
+              }
+              meta={c.isVisible ? "片库中显示" : "已隐藏"}
+              action={c.isVisible ? "隐藏分类" : "显示分类"}
+              open={() => void checkVisibility(c)}
+            />
+          ))}
+        </div>
+      ) : list.data?.type === "media" && filmView !== "table" ? (
+        <FilmCards films={list.data.items} edit={editListedFilm} />
+      ) : (
+        list.data && <CatalogTable rows={list.data} edit={editListedFilm} />
+      )}
+      {list.data &&
+        kind !== "categories" &&
+        (!isRecordList || list.data.total > pageSize) && (
+          <div
+            className={
+              kind === "media" ? "media-catalog-pagination" : undefined
+            }
+            role={kind === "media" ? "group" : undefined}
+            aria-label={kind === "media" ? "影片分页" : undefined}
+          >
+            <Pager {...list.data} onChange={changePage} />
+            {kind === "media" && pageSizeSelect}
+          </div>
+        )}
+    </>
+  );
   return (
     <>
       {detailId && isRecordList ? (
@@ -318,6 +440,15 @@ export function CatalogPage({
           edit={setDetailEditor}
           editFilm={editListedFilm}
         />
+      ) : kind === "media" ? (
+        <PageLayout
+          className="catalog-index"
+          title={labels.media}
+          subtitle={list.data ? `${list.data.total} 部` : undefined}
+          filters={mediaToolbar}
+        >
+          {listContent}
+        </PageLayout>
       ) : (
         <div
           className={
@@ -331,97 +462,29 @@ export function CatalogPage({
                   ? "演员"
                   : kind === "franchises"
                     ? "系列"
-                    : kind === "categories"
-                      ? "分类维护"
-                      : labels[kind]}
+                    : "分类维护"}
                 {list.data && (
                   <small>
-                    {list.data.total}{" "}
-                    {kind === "media" ? "部" : kind === "people" ? "人" : "项"}
+                    {list.data.total} {kind === "people" ? "人" : "项"}
                   </small>
                 )}
               </h1>
             </div>
-            {kind !== "media" && (
-              <button
-                className="primary"
-                onClick={() => {
-                  setError("");
-                  setCreate(true);
-                }}
-              >
-                ＋ 新增
-                {kind === "people"
-                  ? "演员"
-                  : kind === "franchises"
-                    ? "系列"
-                    : "分类"}
-              </button>
-            )}
+            <button
+              className="primary"
+              onClick={() => {
+                setError("");
+                setCreate(true);
+              }}
+            >
+              ＋ 新增
+              {kind === "people"
+                ? "演员"
+                : kind === "franchises"
+                  ? "系列"
+                  : "分类"}
+            </button>
           </div>
-          {kind === "media" && (
-            <SelectGroup className="media-catalog-tools admin-filter-tools">
-              <div
-                className="media-search-filters"
-                role="group"
-                aria-label="搜索与筛选"
-              >
-                {searchForm}
-                <MediaCatalogFilters
-                  categories={categories}
-                  categoryId={categoryId}
-                  filters={filmFilters}
-                  onCategory={(value) => {
-                    setCategory(value);
-                    setPage(1);
-                  }}
-                  onFilters={(value) => {
-                    setFilmFilters(value);
-                    setPage(1);
-                  }}
-                  onReset={() => {
-                    setCategory("");
-                    setFilmFilters({
-                      resolution: "",
-                      chineseSubtitles: "",
-                    });
-                    setPage(1);
-                  }}
-                />
-              </div>
-              <MediaCatalogSort
-                sort={sort === "year" ? "year" : "createdAt"}
-                direction={direction}
-                onSort={(value) => {
-                  setSort(value);
-                  setPage(1);
-                }}
-                onDirection={(value) => {
-                  setDirection(value);
-                  setPage(1);
-                }}
-              />
-              <div
-                role="group"
-                aria-label="影片展示方式"
-                className="admin-filter-divided"
-              >
-                <Divider orientation="vertical" decorative />
-                <div className="catalog-view-switch">
-                  {viewOptions.map(({ value, label, icon }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={filmView === value}
-                      onClick={() => setFilmView(value)}
-                    >
-                      <StudioIcon name={icon} /> {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </SelectGroup>
-          )}
           {isRecordList && (
             <div className="catalog-tools">
               {searchForm}
@@ -430,60 +493,7 @@ export function CatalogPage({
               {pageSizeSelect}
             </div>
           )}
-          <ErrorNotice error={error || list.error} />
-          {list.isPending ? (
-            <div className="empty">正在读取资料…</div>
-          ) : list.data?.items.length === 0 ? (
-            <div className="empty">暂时没有符合条件的资料</div>
-          ) : list.data?.type === "franchises" ? (
-            <RecordGrid
-              records={list.data.items}
-              remember={rememberRecord}
-              actors={false}
-            />
-          ) : list.data?.type === "people" ? (
-            <RecordGrid
-              records={list.data.items}
-              remember={rememberRecord}
-              actors
-            />
-          ) : list.data?.type === "categories" ? (
-            <div className="studio-cards">
-              {list.data.items.map((c) => (
-                <StudioCard
-                  key={c.id}
-                  title={c.name}
-                  subtitle={
-                    c.parentId
-                      ? (categories.find((p) => p.id === c.parentId)?.name ??
-                        "子分类")
-                      : "顶级分类"
-                  }
-                  meta={c.isVisible ? "片库中显示" : "已隐藏"}
-                  action={c.isVisible ? "隐藏分类" : "显示分类"}
-                  open={() => void checkVisibility(c)}
-                />
-              ))}
-            </div>
-          ) : list.data?.type === "media" && filmView !== "table" ? (
-            <FilmCards films={list.data.items} edit={editListedFilm} />
-          ) : (
-            list.data && <CatalogTable rows={list.data} edit={editListedFilm} />
-          )}
-          {list.data &&
-            kind !== "categories" &&
-            (!isRecordList || list.data.total > pageSize) && (
-              <div
-                className={
-                  kind === "media" ? "media-catalog-pagination" : undefined
-                }
-                role={kind === "media" ? "group" : undefined}
-                aria-label={kind === "media" ? "影片分页" : undefined}
-              >
-                <Pager {...list.data} onChange={changePage} />
-                {kind === "media" && pageSizeSelect}
-              </div>
-            )}
+          {listContent}
         </div>
       )}
       {detailEditor && (

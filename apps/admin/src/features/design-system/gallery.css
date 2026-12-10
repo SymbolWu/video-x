@@ -236,6 +236,12 @@
 .ds-fixed-table {
   max-width: 520px;
 }
+.ds-page-layout-preview {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
 .ds-stack {
   display: grid;
   gap: 10px;
