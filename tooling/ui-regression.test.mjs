@@ -2825,6 +2825,87 @@ test("下载目录设置在切换媒体盘后重新浏览，并提交盘身份",
   ]);
 });
 
+test("管理端外观面板切换并保存主题，可返回同环境观看端", async (t) => {
+  const page = await openPage(t, "/manage/#media");
+  const trigger = page.getByRole("button", { name: "外观", exact: true });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("dialog", { name: "外观", exact: true });
+  const appearance = panel.getByRole("group", { name: "背景" });
+  await appearance.getByRole("button", { name: "浅色" }).click();
+  const palette = panel.getByRole("group", { name: "主题配色" });
+  assert.equal(await palette.getByRole("button").count(), 6);
+  await palette.getByRole("button", { name: "天青" }).click();
+  await page.locator(".catalog-film-card").first().waitFor();
+  await page.waitForFunction(() => {
+    const card = document.querySelector(".catalog-film-card");
+    return (
+      getComputedStyle(card).backgroundColor === "rgba(255, 255, 255, 0.85)"
+    );
+  });
+  const shell = await page.locator(".vx-admin").evaluate((node) => {
+    const root = getComputedStyle(document.documentElement);
+    return {
+      scheme: root.colorScheme,
+      accent: root.getPropertyValue("--accent").trim(),
+      nav: getComputedStyle(node.querySelector(".vx-rail")).backgroundColor,
+      card: getComputedStyle(node.querySelector(".catalog-film-card"))
+        .backgroundColor,
+    };
+  });
+  assert.deepEqual(shell, {
+    scheme: "light",
+    accent: "#255aa7",
+    nav: "rgba(248, 250, 254, 0.88)",
+    card: "rgba(255, 255, 255, 0.85)",
+  });
+  assert.equal(await panel.getByText("我的资料", { exact: true }).count(), 0);
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "hidden" });
+  assert.ok(
+    await trigger.evaluate((button) => button === document.activeElement),
+  );
+
+  await page.reload();
+  await page.getByRole("combobox", { name: "分类", exact: true }).click();
+  const menu = page.getByRole("listbox");
+  await menu.waitFor();
+  assert.ok(
+    await menu.evaluate((element) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext("2d");
+      context.fillStyle = getComputedStyle(element).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+      const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+      return Math.min(red, green, blue) >= 245 && alpha >= 220;
+    }),
+  );
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden" });
+  await trigger.click();
+  assert.equal(
+    await appearance
+      .getByRole("button", { name: "浅色" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.equal(
+    await palette
+      .getByRole("button", { name: "天青" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  const watch = panel.getByRole("link", { name: "观看端" });
+  assert.equal(await watch.getAttribute("href"), "/");
+  await watch.click();
+  await page.getByRole("button", { name: "我的", exact: true }).waitFor();
+  assert.equal(
+    await page.locator("html").getAttribute("data-vx-appearance"),
+    "dark",
+  );
+});
+
 test("桌面我的下悬面板切换主题并链接到同环境管理端", async (t) => {
   const desktop = await openPage(t, "/", {
     viewport: { width: 740, height: 800 },

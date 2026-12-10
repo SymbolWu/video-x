@@ -13,14 +13,15 @@ import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../shared/Icon";
-import { Sheet, type IconName } from "@video-x/ui";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
 import { Playback } from "../features/playback/Playback";
 import {
-  loadViewerPreferences,
-  saveViewerPreferences,
-  type ViewerPreferences,
-} from "./ViewerTheme";
+  Sheet,
+  type IconName,
+  loadAppearancePreferences,
+  saveAppearancePreferences,
+  type AppearancePreferences,
+} from "@video-x/ui";
 import { ViewerSearch } from "../features/search/ViewerSearch";
 import { WatchHeader } from "./WatchHeader";
 import {
@@ -48,9 +49,11 @@ export function Experience({
   profile: Schemas["Profile"];
   logout: () => Promise<void>;
 }) {
-  const [preferences, setPreferences] = useState(loadViewerPreferences);
-  function updateAppearance(next: ViewerPreferences) {
-    saveViewerPreferences(next);
+  const [preferences, setPreferences] = useState(() =>
+    loadAppearancePreferences("viewer"),
+  );
+  function updateAppearance(next: AppearancePreferences) {
+    saveAppearancePreferences("viewer", next);
     setPreferences(next);
   }
   const appearanceSettings = { preferences, onChange: updateAppearance };

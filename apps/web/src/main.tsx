@@ -1,15 +1,16 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AuthGate } from "@video-x/ui";
+
 import "./app/base.css";
 import { Experience } from "./app/Experience";
 import {
-  applyViewerPreferences,
-  loadViewerPreferences,
-} from "./app/ViewerTheme";
+  applyAppearancePreferences,
+  AuthGate,
+  loadAppearancePreferences,
+} from "@video-x/ui";
 
-applyViewerPreferences(loadViewerPreferences());
+applyAppearancePreferences(loadAppearancePreferences("viewer"));
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 10000 } },

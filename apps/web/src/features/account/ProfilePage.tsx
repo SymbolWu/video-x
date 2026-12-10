@@ -1,9 +1,12 @@
+import { adminHref } from "../../app/admin-link";
 import "./profile.css";
-import { Avatar, Button, SectionHeader } from "@video-x/ui";
 import {
-  ViewerAppearanceControls,
-  type ViewerAppearanceProps,
-} from "../../app/ViewerAppearanceControls";
+  Avatar,
+  Button,
+  SectionHeader,
+  AppearanceControls,
+  type AppearanceControlsProps,
+} from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
 export function ProfilePage({
   name,
@@ -16,7 +19,7 @@ export function ProfilePage({
 }: {
   name: string;
   facts?: { films: number; favorites: number; watched: number };
-  appearanceSettings: ViewerAppearanceProps;
+  appearanceSettings: AppearanceControlsProps;
   likes: () => void;
   folders: () => void;
   watched: () => void;
@@ -58,14 +61,14 @@ export function ProfilePage({
         >
           <span>看过的影片</span>
         </Button>
-        <a href="/manage/">
+        <a href={adminHref()}>
           <Icon name="grid" />
           进入管理端
           <Icon name="chevron" />
         </a>
       </div>
       <SectionHeader title="外观" />
-      <ViewerAppearanceControls {...appearanceSettings} />
+      <AppearanceControls {...appearanceSettings} />
       <div className="vx-profile-actions">
         <Button
           variant="ghost"

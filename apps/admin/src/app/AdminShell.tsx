@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { StudioIcon, studioNavIcons } from "../shared/StudioIcon";
-import { viewerBase } from "./viewer-link";
+import { AdminAppearance } from "./AdminAppearance";
 import "./admin-shell.css";
 export type Kind = keyof typeof studioNavIcons;
 export const routes: Record<Kind, string> = {
@@ -65,7 +65,6 @@ export function AdminShell({
   logout: () => void;
   children: ReactNode;
 }) {
-  const watch = viewerBase() || "/";
   return (
     <div className="vx-admin">
       <div className="vx-aurora" aria-hidden="true">
@@ -117,11 +116,7 @@ export function AdminShell({
             </strong>
           </div>
           <div>
-            <a href={watch}>
-              <StudioIcon name="play" />
-              观看端
-              <StudioIcon name="arrowRight" />
-            </a>
+            <AdminAppearance />
             <button onClick={logout}>退出</button>
           </div>
         </header>

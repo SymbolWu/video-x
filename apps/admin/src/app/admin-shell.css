@@ -9,9 +9,9 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
 }
 .vx-admin {
   --vx-rail-width: 184px;
-  --admin-rose: 255 112 150;
-  --admin-rose-text: #ffa0b8;
-  --admin-shell-border: rgb(255 255 255 / 7%);
+  --admin-accent-rgb: var(--accent-rgb);
+  --admin-accent-text: var(--accent-hi);
+  --admin-shell-border: var(--line);
   min-height: 100dvh;
   isolation: isolate;
   color: var(--text);
@@ -49,7 +49,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   top: 2%;
   background: radial-gradient(
     circle,
-    rgb(var(--admin-rose) / 26%),
+    rgb(var(--admin-accent-rgb) / 26%),
     transparent 62%
   );
 }
@@ -106,7 +106,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   overflow: hidden;
   padding: 12px 10px 10px;
   border-right: 1px solid var(--admin-shell-border);
-  background-color: rgb(13 15 20 / 72%);
+  background-color: light-dark(var(--glass-chrome-bg), rgb(13 15 20 / 72%));
   backdrop-filter: var(--admin-chrome-blur);
   font-family:
     Inter,
@@ -127,7 +127,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   height: 180px;
   background: radial-gradient(
     120% 100% at 10% 0%,
-    rgb(var(--admin-rose) / 14%),
+    rgb(var(--admin-accent-rgb) / 14%),
     transparent 70%
   );
   pointer-events: none;
@@ -143,11 +143,11 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   letter-spacing: -0.04em;
 }
 .vx-logo b {
-  color: rgb(var(--admin-rose));
+  color: var(--accent);
 }
 .vx-logo span {
   margin-left: 6px;
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -162,7 +162,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
 .vx-rail nav p {
   padding: 0 8px 5px;
   margin: 0;
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -183,16 +183,16 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
 }
 .vx-rail nav a:hover {
   color: var(--text);
-  background: rgb(255 255 255 / 4.5%);
+  background: light-dark(rgb(35 41 56 / 4.5%), rgb(255 255 255 / 4.5%));
 }
 .vx-rail nav a[aria-current="page"] {
   color: var(--text);
   background: linear-gradient(
     90deg,
-    rgb(var(--admin-rose) / 18%),
-    rgb(var(--admin-rose) / 4%)
+    rgb(var(--admin-accent-rgb) / 18%),
+    rgb(var(--admin-accent-rgb) / 4%)
   );
-  box-shadow: inset 0 0 0 1px rgb(var(--admin-rose) / 22%);
+  box-shadow: inset 0 0 0 1px rgb(var(--admin-accent-rgb) / 22%);
 }
 .vx-rail nav a[aria-current="page"]::before {
   content: "";
@@ -200,8 +200,8 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   inset: 7px auto 7px -10px;
   width: 2px;
   border-radius: 2px;
-  background: rgb(var(--admin-rose));
-  box-shadow: 0 0 10px rgb(var(--admin-rose));
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
 }
 .vx-rail a:focus-visible {
   outline-offset: -2px;
@@ -216,7 +216,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   color: var(--admin-secondary);
 }
 .vx-rail nav a[aria-current="page"] svg {
-  color: var(--admin-rose-text);
+  color: light-dark(var(--accent), var(--admin-accent-text));
 }
 .vx-rail nav small {
   display: grid;
@@ -225,10 +225,10 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   height: 16px;
   padding: 0 5px;
   margin-left: auto;
-  border: 1px solid rgb(var(--admin-rose) / 28%);
+  border: 1px solid rgb(var(--admin-accent-rgb) / 28%);
   border-radius: 5px;
-  background: rgb(var(--admin-rose) / 16%);
-  color: var(--admin-rose-text);
+  background: rgb(var(--admin-accent-rgb) / 16%);
+  color: light-dark(var(--accent), var(--admin-accent-text));
   font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
   font-size: 9.5px;
 }
@@ -259,7 +259,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
 }
 .vx-rail footer small {
   display: block;
-  color: #7b8494;
+  color: light-dark(var(--text-4), #7b8494);
   font-size: 9.5px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -283,7 +283,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  background: rgb(10 12 16 / 66%);
+  background: light-dark(var(--glass-chrome-bg), rgb(10 12 16 / 66%));
   backdrop-filter: var(--admin-chrome-blur);
 }
 .vx-toolbar div,
@@ -328,7 +328,7 @@ body:has(.intake-layout) .dialog-backdrop {
   --paper: var(--panel);
 }
 .vx-inbox-path {
-  color: #c2b0bb;
+  color: light-dark(var(--muted), #c2b0bb);
   font-size: 12px;
 }
 @media (max-width: 730px) {
@@ -378,4 +378,64 @@ body:has(.intake-layout) .dialog-backdrop {
 .vx-toolbar button:hover {
   border-color: var(--glass-line);
   background: var(--admin-button-hover);
+}
+
+:root[data-vx-appearance="light"] .vx-admin::before {
+  background:
+    radial-gradient(ellipse at 10% 0%, var(--accent-soft), transparent 48%),
+    radial-gradient(ellipse at 96% 4%, #e6edf9, transparent 42%), var(--bg);
+}
+
+:root[data-vx-appearance="light"] .vx-aurora {
+  opacity: 0.15;
+}
+
+.vx-toolbar .admin-appearance-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.vx-toolbar .admin-appearance-trigger[aria-expanded="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.admin-appearance-panel .vx-anchored-popover-body {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+
+.admin-appearance-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 7px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.admin-appearance-link:hover {
+  background: var(--admin-hover);
+}
+
+.admin-appearance-link > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.admin-appearance-link > svg:last-child {
+  margin-inline-start: auto;
+  color: var(--text-3);
+}
+
+@media (pointer: coarse) {
+  .admin-appearance-link {
+    min-height: 44px;
+  }
 }

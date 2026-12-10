@@ -392,7 +392,7 @@ small,
   padding: 6px 10px;
   border: 1px solid #ffffff1f;
   border-radius: 9px;
-  background: rgb(0 0 0 / 18%);
+  background: light-dark(var(--panel), rgb(0 0 0 / 18%));
   font-size: 12px;
   text-align: left;
   transition:
@@ -443,7 +443,7 @@ small,
   color: var(--accent);
 }
 .select-content {
-  --glass-panel-bg: rgb(20 23 30 / 60%);
+  --glass-panel-bg: var(--glass-select-bg, rgb(20 23 30 / 60%));
   z-index: var(--z-select);
   width: min(var(--radix-select-trigger-width), 340px);
   min-width: min(180px, calc(100vw - 24px));
@@ -1859,7 +1859,7 @@ small,
   height: 36px;
   border: 1px solid #ffffff1f;
   border-radius: 9px;
-  background: rgb(0 0 0 / 18%);
+  background: light-dark(var(--panel), rgb(0 0 0 / 18%));
   transition:
     border-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out);
@@ -2725,7 +2725,7 @@ small,
 [data-vx-density="compact"] .vx-input,
 [data-vx-density="compact"] .vx-textarea {
   border-radius: var(--radius-md);
-  background: rgb(0 0 0 / 30%);
+  background: light-dark(var(--panel), rgb(0 0 0 / 30%));
   font-size: 12px;
 }
 
@@ -2744,7 +2744,7 @@ small,
   padding: 5px 10px;
   border-color: var(--line-2);
   border-radius: var(--radius-md);
-  background: rgb(0 0 0 / 30%);
+  background: light-dark(var(--panel), rgb(0 0 0 / 30%));
   font-size: 12px;
 }
 
@@ -2776,9 +2776,22 @@ small,
   font-size: 12px;
 }
 
+:root[data-vx-appearance] {
+  --accent-hi: color-mix(in srgb, var(--accent) 79%, white);
+  --accent-lo: color-mix(in srgb, var(--accent) 82%, black);
+  --accent-soft: rgb(var(--accent-rgb) / 12%);
+  --accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+  --focus-border: color-mix(in srgb, var(--accent) 52%, transparent);
+  --focus-halo: color-mix(in srgb, var(--accent) 14%, transparent);
+  --focus-ring: 0 0 0 3px var(--focus-halo);
+}
+
 /* Opt-in light surfaces also reach dialogs and menus mounted under body. */
 :root[data-vx-appearance="light"] {
   color-scheme: light;
+  --accent-ink: #fff;
+  --accent-hi: color-mix(in srgb, var(--accent) 90%, black);
+  --accent-lo: color-mix(in srgb, var(--accent) 79%, black);
   --bg: #f5f6fa;
   --panel: #fff;
   --raised: #e6eaf2;
@@ -2796,6 +2809,7 @@ small,
   --glass-line: rgb(36 46 67 / 16%);
   --glass-chrome-bg: rgb(248 250 254 / 88%);
   --glass-panel-bg: rgb(255 255 255 / 91%);
+  --glass-select-bg: var(--glass-panel-bg);
   --glass-panel-top: rgb(255 255 255 / 34%);
   --glass-panel-line: var(--glass-line);
   --glass-sheet-bg: rgb(252 253 255 / 96%);
@@ -2811,4 +2825,61 @@ small,
 
 :root[data-vx-appearance="light"] button.primary:hover:not(:disabled) {
   background: var(--accent-hi);
+}
+
+.vx-appearance-controls {
+  display: grid;
+  gap: 10px;
+}
+.vx-appearance-row {
+  display: grid;
+  gap: 5px;
+}
+.vx-appearance-row > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.vx-appearance-options,
+.vx-accent-options {
+  display: grid;
+  gap: 4px;
+}
+.vx-appearance-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vx-accent-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.vx-appearance-controls .vx-choice-chip {
+  min-height: 32px;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.vx-appearance-controls .vx-choice-chip:hover {
+  background: var(--surface-2);
+}
+.vx-appearance-controls .vx-choice-chip[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.vx-theme-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+@media (pointer: coarse) {
+  .vx-appearance-controls .vx-choice-chip {
+    min-height: 44px;
+  }
 }

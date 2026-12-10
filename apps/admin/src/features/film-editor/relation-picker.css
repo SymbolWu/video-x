@@ -1,6 +1,6 @@
 .dialog:has(.relation-picker) {
   width: min(640px, calc(100vw - 24px));
-  border-color: rgb(255 255 255 / 10%);
+  border-color: light-dark(rgb(35 41 56 / 10%), rgb(255 255 255 / 10%));
   border-radius: 13px;
   box-shadow: 0 24px 70px -30px rgb(0 0 0 / 90%);
 }
@@ -314,7 +314,7 @@
   border-radius: 2px;
   border: 1px solid currentColor;
   transform: translateY(-50%);
-  color: #77737c;
+  color: light-dark(var(--text-4), #77737c);
 }
 .catalog-relation-picker .picker-tag small {
   min-width: 0;

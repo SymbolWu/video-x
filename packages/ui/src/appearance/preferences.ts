@@ -1,7 +1,4 @@
-const themeKey = "video-x-viewer-theme";
-const appearanceKey = "video-x-viewer-appearance";
-
-export const viewerThemes = [
+export const themes = [
   {
     id: "rose",
     label: "玫瑰",
@@ -46,29 +43,34 @@ export const viewerThemes = [
   },
 ] as const;
 
-export type ViewerTheme = (typeof viewerThemes)[number];
+export type Theme = (typeof themes)[number];
+type AppearanceScope = "viewer" | "admin";
 type Appearance = "dark" | "light";
-export type ViewerPreferences = { appearance: Appearance; theme: ViewerTheme };
+export type AppearancePreferences = { appearance: Appearance; theme: Theme };
 
-export function loadViewerPreferences(): ViewerPreferences {
+export function loadAppearancePreferences(
+  scope: AppearanceScope,
+): AppearancePreferences {
   try {
-    const saved = localStorage.getItem(themeKey);
+    const saved = localStorage.getItem(`video-x-${scope}-theme`);
     const id =
       saved === "blue" ? "azure" : saved === "orchid" ? "violet" : saved;
     return {
       appearance:
-        localStorage.getItem(appearanceKey) === "light" ? "light" : "dark",
-      theme: viewerThemes.find((theme) => theme.id === id) ?? viewerThemes[0],
+        localStorage.getItem(`video-x-${scope}-appearance`) === "light"
+          ? "light"
+          : "dark",
+      theme: themes.find((theme) => theme.id === id) ?? themes[0],
     };
   } catch {
-    return { appearance: "dark", theme: viewerThemes[0] };
+    return { appearance: "dark", theme: themes[0] };
   }
 }
 
-export function applyViewerPreferences({
+export function applyAppearancePreferences({
   appearance,
   theme,
-}: ViewerPreferences) {
+}: AppearancePreferences) {
   const root = document.documentElement;
   const accent = theme[appearance];
   const rgb = [1, 3, 5]
@@ -85,11 +87,14 @@ export function applyViewerPreferences({
     ?.setAttribute("content", appearance === "light" ? "#f5f6fa" : "#101115");
 }
 
-export function saveViewerPreferences(preferences: ViewerPreferences) {
-  applyViewerPreferences(preferences);
+export function saveAppearancePreferences(
+  scope: AppearanceScope,
+  preferences: AppearancePreferences,
+) {
+  applyAppearancePreferences(preferences);
   try {
-    localStorage.setItem(themeKey, preferences.theme.id);
-    localStorage.setItem(appearanceKey, preferences.appearance);
+    localStorage.setItem(`video-x-${scope}-theme`, preferences.theme.id);
+    localStorage.setItem(`video-x-${scope}-appearance`, preferences.appearance);
   } catch {
     // The current page still applies the preference when storage is unavailable.
   }

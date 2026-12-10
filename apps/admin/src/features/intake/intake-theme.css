@@ -25,13 +25,13 @@
   min-height: 0;
   max-width: 100%;
   gap: 6px;
-  border: 1px solid #51434c;
-  background: #2b252a;
+  border: 1px solid light-dark(var(--line-2), #51434c);
+  background: light-dark(var(--surface-2), #2b252a);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 11px;
   line-height: 1.5;
-  color: #dfcbd5;
+  color: light-dark(var(--muted), #dfcbd5);
 }
 .intake-layout .ig-table .select-trigger span {
   overflow: hidden;
@@ -55,7 +55,7 @@
   align-items: start;
 }
 .ig-table .ig-group {
-  border-top: 2px solid #52404d;
+  border-top: 2px solid light-dark(var(--line-2), #52404d);
 }
 .ig-table .ig-group .ig-identity {
   min-height: 50px;
@@ -72,7 +72,7 @@
   width: min(900px, calc(100vw - 40px));
   max-width: 900px;
   border-radius: 13px;
-  border: 1px solid #4c434b;
+  border: 1px solid light-dark(var(--line-2), #4c434b);
   padding: 30px;
   max-height: 90dvh;
   overflow: auto;
@@ -110,7 +110,7 @@
   background: var(--raised);
   padding: 10px 20px;
   margin-top: 18px;
-  border-top: 1px solid #3c3d49;
+  border-top: 1px solid light-dark(var(--line-2), #3c3d49);
   z-index: 1;
   display: flex;
   justify-content: flex-end;
@@ -145,8 +145,8 @@
   .select-trigger,
 .wb-panel .select-trigger {
   text-align: left;
-  background: #19181d;
-  border: 1px solid #514850;
+  background: light-dark(var(--panel), #19181d);
+  border: 1px solid light-dark(var(--line-2), #514850);
   border-radius: 7px;
   padding: 9px;
   color: var(--text);
@@ -161,11 +161,11 @@
 .wb-top a,
 .wb-top button.wb-back {
   font-size: 12px;
-  color: #a8aebd;
+  color: light-dark(var(--muted), #a8aebd);
   padding: 0;
 }
 .wb-page .wb-layout button:not(.btn):not(.select-trigger):not(.active):hover {
-  background: #27242b;
+  background: light-dark(var(--surface-2), #27242b);
 }
 .wb-page fieldset {
   margin-block: 14px;
@@ -257,7 +257,7 @@ body:has(.intake-layout) .select-content {
 }
 .source-facts strong {
   font-weight: 550;
-  color: #e6c8d3;
+  color: light-dark(var(--accent), #e6c8d3);
 }
 .lookup-panel {
   display: grid;
@@ -272,7 +272,7 @@ body:has(.intake-layout) .select-content {
   object-fit: contain;
 }
 .lookup-fields {
-  border: 1px solid #42383f;
+  border: 1px solid light-dark(var(--line-2), #42383f);
   border-radius: 8px;
   overflow: auto;
 }
@@ -283,7 +283,7 @@ body:has(.intake-layout) .select-content {
   align-items: center;
   margin: 0;
   padding: 9px;
-  border-bottom: 1px solid #39333a;
+  border-bottom: 1px solid light-dark(var(--line-2), #39333a);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -291,7 +291,7 @@ body:has(.intake-layout) .select-content {
   border: 0;
 }
 .lookup-head {
-  background: #2a252c;
+  background: light-dark(var(--surface-2), #2a252c);
 }
 .lookup-choice {
   display: block;
@@ -328,7 +328,7 @@ body:has(.intake-layout) .select-content {
 }
 .intake-layout .ig-lookup-summary td {
   padding: 9px 16px 12px 5%;
-  background: #252127;
+  background: light-dark(var(--surface-2), #252127);
 }
 .ig-lookup-summary .source-facts {
   display: flex;
@@ -450,13 +450,13 @@ body:has(.intake-layout) .select-content {
   opacity: 0.42;
 }
 .queue-batch [data-action="ig-publish"] {
-  border: 1px solid #444249;
+  border: 1px solid light-dark(var(--line-2), #444249);
   border-radius: 4px;
 }
 .queue-batch button:not(:disabled):hover,
 .cell-action:hover,
 .file-actions .btn:hover {
-  color: #f5d3df;
+  color: light-dark(var(--accent), #f5d3df);
   text-decoration: underline;
 }
 .ig-page .ig-table-scroll {
@@ -480,7 +480,7 @@ body:has(.intake-layout) .select-content {
 .ig-page .ig-table th {
   background: transparent;
   font-weight: 500;
-  color: #aaa8b0;
+  color: light-dark(var(--muted), #aaa8b0);
   font-size: 12px;
 }
 .ig-page .ig-table th:nth-child(1) {
@@ -557,7 +557,7 @@ body:has(.intake-layout) .select-content {
   padding: 1px 4px;
   font-size: 10px;
   background: #111d;
-  color: #fff;
+  color: light-dark(var(--text), #fff);
 }
 .queue-no-cover {
   gap: 5px;
@@ -610,7 +610,7 @@ body:has(.intake-layout) .select-content {
   color: var(--admin-warning);
 }
 .field-coverage .candidate b {
-  color: #bbabcb;
+  color: light-dark(var(--muted), #bbabcb);
 }
 .file-actions .btn,
 .cell-action,
@@ -641,7 +641,7 @@ body:has(.intake-layout) .select-content {
 }
 .field-preview small {
   display: block;
-  color: #afa7b2;
+  color: light-dark(var(--muted), #afa7b2);
 }
 .field-preview img {
   max-width: 50px;
@@ -659,13 +659,13 @@ body:has(.intake-layout) .select-content {
 .cover-compare figcaption {
   font-size: 12px;
   margin: 0 0 6px;
-  color: #bdb6c1;
+  color: light-dark(var(--muted), #bdb6c1);
 }
 .cover-compare img {
   width: 100%;
   max-height: 62vh;
   object-fit: contain;
-  background: #141517;
+  background: light-dark(var(--panel), #141517);
 }
 .dialog-backdrop:has(
     .intake-form,
@@ -679,7 +679,7 @@ body:has(.intake-layout) .select-content {
   max-height: 86dvh;
   padding: 18px 20px;
   border-radius: 7px;
-  border: 1px solid #47464c;
+  border: 1px solid light-dark(var(--line-2), #47464c);
 }
 .dialog:has(.intake-form, .ig-review-list, .storage-picker, .cover-compare)
   > header
@@ -729,10 +729,10 @@ body:has(.intake-layout) .select-content {
   font-size: 13px;
 }
 .ig-page .ig-table .draft-glance .select-trigger:not(:disabled):hover {
-  background: #2d292f;
+  background: light-dark(var(--surface-2), #2d292f);
 }
 .ig-page > [role="status"] {
-  color: #ada6af;
+  color: light-dark(var(--muted), #ada6af);
   margin: 7px 0;
   font-size: 12px;
   font-weight: 400;
@@ -789,7 +789,7 @@ body:has(.ig-page) .dialog .ig-group-fields :is(input, .select-trigger) {
   padding: 0 9px;
   background: var(--admin-input);
   border-radius: 4px;
-  border: 1px solid #44434a;
+  border: 1px solid light-dark(var(--line-2), #44434a);
 }
 body:has(.ig-page) .dialog .ig-tree {
   background: transparent;
@@ -802,9 +802,9 @@ body:has(.ig-page) .dialog .ig-container-preview {
   gap: 12px;
   align-items: center;
   padding: 10px 12px;
-  border: 1px solid #343438;
+  border: 1px solid light-dark(var(--line-2), #343438);
   border-radius: 4px;
-  background: #222226;
+  background: light-dark(var(--surface-2), #222226);
 }
 body:has(.ig-page) .dialog .ig-container-preview img {
   width: 48px;
@@ -831,7 +831,7 @@ body:has(.ig-page) .dialog .ig-episode-order li {
 }
 body:has(.ig-page) .dialog .group-foot-caption {
   margin-right: auto;
-  color: #a9a5ac;
+  color: light-dark(var(--muted), #a9a5ac);
 }
 body:has(.ig-page) .dialog .intake-form .actions,
 body:has(.ig-page) .dialog > .actions {

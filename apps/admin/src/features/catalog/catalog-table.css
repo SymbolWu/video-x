@@ -97,11 +97,11 @@
 }
 .catalog-result {
   font-size: 12px;
-  color: #c4b9c4;
+  color: light-dark(var(--muted), #c4b9c4);
 }
 .catalog-table-frame {
   overflow: auto;
-  border: 1px solid #343139;
+  border: 1px solid light-dark(var(--line-2), #343139);
   border-radius: 9px;
 }
 .catalog-table {
@@ -124,7 +124,7 @@
   vertical-align: middle;
 }
 .catalog-table th {
-  background: #242228;
+  background: light-dark(var(--surface-2), #242228);
   height: 34px;
   color: var(--muted);
   font-size: 12px;
@@ -179,7 +179,7 @@
   width: 48px;
   height: 32px;
   background: var(--raised);
-  color: #a499a8;
+  color: light-dark(var(--muted), #a499a8);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -209,7 +209,7 @@
 .catalog-name small {
   margin-top: 1px;
   font-size: 11px;
-  color: #b7adb9;
+  color: light-dark(var(--muted), #b7adb9);
 }
 .catalog-cast {
   display: inline-block;
@@ -221,7 +221,7 @@
 }
 .catalog-more {
   padding-left: 4px;
-  color: #b4abb8;
+  color: light-dark(var(--muted), #b4abb8);
 }
 .catalog-number,
 .catalog-action,
@@ -289,7 +289,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px solid #38343d;
+  border-bottom: 1px solid light-dark(var(--line-2), #38343d);
 }
 @media (max-width: 730px) {
   .catalog-tools {
@@ -305,9 +305,9 @@
   align-items: stretch;
   margin-left: auto;
   padding: 2px;
-  border: 1px solid #403a43;
+  border: 1px solid light-dark(var(--line-2), #403a43);
   border-radius: 8px;
-  background: #18171b;
+  background: light-dark(var(--panel), #18171b);
 }
 .catalog-view-switch button {
   display: inline-flex;
@@ -318,7 +318,7 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: #c0b9c3;
+  color: light-dark(var(--muted), #c0b9c3);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -327,8 +327,8 @@
   height: 14px;
 }
 .catalog-view-switch button[aria-pressed="true"] {
-  background: #3b2c35;
-  color: #f5cedd;
+  background: light-dark(var(--accent-soft), #3b2c35);
+  color: light-dark(var(--accent), #f5cedd);
 }
 .catalog-film-grid {
   display: grid;
@@ -349,10 +349,10 @@
   height: 100%;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #38343d;
+  border: 1px solid light-dark(var(--line-2), #38343d);
   border-radius: 10px;
-  background: #1e1d23;
-  color: #f1eef2;
+  background: light-dark(var(--surface-2), #1e1d23);
+  color: light-dark(var(--text), #f1eef2);
   text-align: left;
   cursor: pointer;
 }
@@ -360,7 +360,7 @@
 .catalog-film-card:focus-visible {
   border-color: var(--accent-border);
   background: var(--raised);
-  color: #fff;
+  color: light-dark(var(--text), #fff);
 }
 .catalog-film-card:focus-visible {
   outline: none;
@@ -381,7 +381,7 @@
   display: grid;
   justify-items: center;
   gap: 7px;
-  color: #aaa2b0;
+  color: light-dark(var(--muted), #aaa2b0);
   font-size: 11px;
 }
 .film-cover-empty svg {
@@ -477,19 +477,19 @@
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--raised);
-  color: #ddd7e1;
+  color: light-dark(var(--text), #ddd7e1);
   font-size: 11px;
   line-height: 17px;
 }
 .film-cast-more,
 .film-edition {
   flex: none;
-  color: #b5aeba;
+  color: light-dark(var(--muted), #b5aeba);
   font-size: 11px;
 }
 .film-meta {
   margin-top: auto;
-  color: #c0b8c4;
+  color: light-dark(var(--muted), #c0b8c4);
   font-size: 12px;
   line-height: 18px;
 }
@@ -497,7 +497,7 @@
   flex: none;
   margin-left: auto;
   padding-inline: 3px;
-  border: 1px solid #534c59;
+  border: 1px solid light-dark(var(--line-2), #534c59);
   border-radius: 3px;
   font-size: 10px;
   line-height: 14px;
@@ -505,7 +505,7 @@
 .film-footer {
   border-top: 1px solid var(--line);
   padding-top: 7px;
-  color: #c8beca;
+  color: light-dark(var(--muted), #c8beca);
   font-size: 11px;
   line-height: 16px;
 }
@@ -581,13 +581,17 @@
 
 /* 影片资料库卡片：毛玻璃表面，让页面的极光与封面颜色透进来 */
 .catalog-index .catalog-film-grid .catalog-film-card {
-  border-color: rgb(255 255 255 / 9.5%);
+  border-color: light-dark(rgb(35 41 56 / 9.5%), rgb(255 255 255 / 9.5%));
   border-radius: 12px;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 4.5%), rgb(255 255 255 / 1.2%)),
-    color-mix(in srgb, var(--surface-2) 68%, transparent);
+    light-dark(
+      rgb(255 255 255 / 85%),
+      color-mix(in srgb, var(--surface-2) 68%, transparent)
+    );
   backdrop-filter: blur(22px) saturate(130%);
-  box-shadow: 0 18px 40px -32px rgb(0 0 0 / 90%);
+  box-shadow: 0 18px 40px -32px
+    light-dark(rgb(35 41 56 / 38%), rgb(0 0 0 / 90%));
   transition:
     background var(--duration-base) var(--ease-out),
     border-color var(--duration-base) var(--ease-out),
@@ -601,9 +605,12 @@
   border-color: var(--accent-border);
   background:
     linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 1.8%)),
-    color-mix(in srgb, var(--surface-2) 78%, transparent);
+    light-dark(
+      var(--panel),
+      color-mix(in srgb, var(--surface-2) 78%, transparent)
+    );
   box-shadow:
-    0 22px 46px -30px rgb(0 0 0 / 92%),
+    0 22px 46px -30px light-dark(rgb(35 41 56 / 44%), rgb(0 0 0 / 92%)),
     0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 

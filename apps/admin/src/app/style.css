@@ -24,6 +24,18 @@
     --glass-overlay: rgb(16 18 24 / 82%);
   }
 }
+:root[data-vx-appearance="light"] {
+  --glass: var(--glass-panel-bg);
+  --glass-overlay: var(--glass-chrome-bg);
+  --glass-line: var(--line-2);
+  --admin-input: var(--surface-2);
+  --admin-hover: var(--surface-2);
+  --admin-button: var(--surface-2);
+  --admin-button-hover: var(--raised);
+  --admin-warning-soft: color-mix(in srgb, var(--warning) 12%, var(--panel));
+  --admin-success-soft: color-mix(in srgb, var(--success) 12%, var(--panel));
+  --admin-info-soft: color-mix(in srgb, var(--blue) 12%, var(--panel));
+}
 body {
   background:
     radial-gradient(ellipse at 8% 0%, var(--accent-soft), transparent 32vw),
@@ -95,7 +107,7 @@ textarea {
 input:hover:not(:disabled):not(:focus),
 select:hover:not(:disabled):not(:focus),
 textarea:hover:not(:disabled):not(:focus) {
-  border-color: rgb(255 255 255 / 18%);
+  border-color: light-dark(rgb(35 41 56 / 18%), rgb(255 255 255 / 18%));
 }
 input:focus,
 select:focus,
@@ -137,7 +149,7 @@ input[type="checkbox"] {
 .eyebrow {
   font-size: 10px;
   letter-spacing: 2px;
-  color: #aa8599;
+  color: light-dark(var(--muted), #aa8599);
 }
 .heading {
   display: flex;
@@ -198,7 +210,7 @@ input[type="checkbox"] {
 }
 .table-wrap td button {
   font-size: 12px;
-  color: #b5c5ee;
+  color: light-dark(var(--blue), #b5c5ee);
   padding: 7px 12px;
 }
 .small {
@@ -239,7 +251,7 @@ legend {
   }
 }
 .intake .muted {
-  color: #c1b1bc;
+  color: light-dark(var(--muted), #c1b1bc);
 }
 .intake .primary {
   background: var(--accent);
@@ -280,30 +292,30 @@ legend {
 .draft-no-art {
   display: grid;
   place-items: center;
-  background: #29272d;
-  color: #97929d;
+  background: light-dark(var(--surface-2), #29272d);
+  color: light-dark(var(--muted), #97929d);
 }
 .intake table {
   min-width: 850px;
 }
 .intake table td {
-  background: #201e23;
+  background: light-dark(var(--surface-2), #201e23);
   line-height: 1.6;
 }
 .intake table th {
-  background: #2b292f;
+  background: light-dark(var(--surface-2), #2b292f);
 }
 .intake td input[type="checkbox"] {
   width: 15px;
   height: 15px;
 }
 .missing-fields {
-  color: #d7b687 !important;
+  color: light-dark(var(--warning), #d7b687) !important;
 }
 .art-field {
   flex-wrap: wrap;
   padding: 8px;
-  background: #242229;
+  background: light-dark(var(--surface-2), #242229);
   border-radius: 7px;
   font-size: 12px;
 }
@@ -356,7 +368,7 @@ legend {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #a49fa8;
+  color: light-dark(var(--muted), #a49fa8);
   margin: 14px 0;
   font-size: 12px;
 }
@@ -372,14 +384,14 @@ legend {
   gap: 12px;
 }
 .runtime-facts > div {
-  background: #211f24;
-  border: 1px solid #37323a;
+  background: light-dark(var(--surface-2), #211f24);
+  border: 1px solid light-dark(var(--line-2), #37323a);
   border-radius: 8px;
   padding: 20px;
 }
 .runtime-facts small {
   display: block;
-  color: #aca4ae;
+  color: light-dark(var(--muted), #aca4ae);
   margin-bottom: 8px;
 }
 
@@ -419,7 +431,7 @@ legend {
   width: 12%;
 }
 .intake .table-wrap td {
-  background: #1d1c20;
+  background: light-dark(var(--surface-2), #1d1c20);
 }
 .intake input[type="checkbox"] {
   padding: 0;
@@ -445,8 +457,8 @@ legend {
 .studio-card,
 .ops-panel,
 .ops-deck > article {
-  background: #1c1c23;
-  border: 1px solid #302e36;
+  background: light-dark(var(--surface-2), #1c1c23);
+  border: 1px solid light-dark(var(--line-2), #302e36);
   border-radius: 9px;
   overflow: hidden;
 }
@@ -464,13 +476,13 @@ legend {
 .studio-card-copy p,
 .ops-panel p,
 .ops-deck p {
-  color: #aaa6b0;
+  color: light-dark(var(--muted), #aaa6b0);
   font-size: 13px;
   line-height: 1.7;
 }
 .studio-card-copy small,
 .people-pills small {
-  color: #afa9b4;
+  color: light-dark(var(--muted), #afa9b4);
   font-size: 11px;
 }
 .studio-card button,
@@ -484,7 +496,7 @@ legend {
   display: flex;
   overflow: hidden;
   position: relative;
-  background: #24242b;
+  background: light-dark(var(--surface-2), #24242b);
 }
 .contact-covers img {
   min-width: 0;
@@ -497,7 +509,10 @@ legend {
   position: absolute;
   content: "";
   inset: 0;
-  background: linear-gradient(transparent 40%, #1c1c23);
+  background: linear-gradient(
+    transparent 40%,
+    light-dark(var(--panel), #1c1c23)
+  );
 }
 .ops-deck {
   display: grid;
@@ -518,11 +533,11 @@ legend {
 .ops-deck details {
   margin: 0;
   padding: 12px 0;
-  border-bottom: 1px solid #322f36;
+  border-bottom: 1px solid light-dark(var(--line-2), #322f36);
   font-size: 13px;
 }
 .ops-deck dd {
-  color: #b8cdbd;
+  color: light-dark(var(--success), #b8cdbd);
 }
 .source-stages,
 .people-pills {
@@ -534,7 +549,7 @@ legend {
 .source-stages span {
   flex: 1;
   text-align: center;
-  background: #28262c;
+  background: light-dark(var(--surface-2), #28262c);
   border-radius: 6px;
   padding: 18px 8px;
 }

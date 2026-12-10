@@ -73,3 +73,13 @@ export {
 export { RadioCard, OptionCard } from "./choice/RadioCard";
 export { SectionHeader, PageHeader } from "./layout/SectionHeader";
 export { Divider } from "./layout/Divider";
+export {
+  AppearanceControls,
+  type AppearanceControlsProps,
+} from "./appearance/AppearanceControls";
+export {
+  applyAppearancePreferences,
+  loadAppearancePreferences,
+  saveAppearancePreferences,
+  type AppearancePreferences,
+} from "./appearance/preferences";

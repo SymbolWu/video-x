@@ -1,11 +1,10 @@
+import { adminHref } from "./admin-link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  ViewerAppearanceControls,
-  type ViewerAppearanceProps,
-} from "./ViewerAppearanceControls";
 import { Icon } from "../shared/Icon";
 import {
+  AppearanceControls,
+  type AppearanceControlsProps,
   Avatar,
   Button,
   IconButton,
@@ -38,7 +37,7 @@ export function WatchHeader({
   name: string;
   searchOpen: boolean;
   queueCount: number;
-  appearanceSettings: ViewerAppearanceProps;
+  appearanceSettings: AppearanceControlsProps;
   openQueue: () => void;
   openNav: (name: string) => void;
   changeSearch: (value: string) => void;
@@ -115,7 +114,7 @@ export function WatchHeader({
           <Avatar name={name} size={32} />
           <strong>我的设置</strong>
         </div>
-        <ViewerAppearanceControls {...appearanceSettings} />
+        <AppearanceControls {...appearanceSettings} />
         <button
           className="vh-panel-row"
           onClick={() => {
@@ -126,7 +125,7 @@ export function WatchHeader({
           <Icon name="user" size={15} /> 我的资料
           <Icon name="chevron" size={12} />
         </button>
-        <a className="vh-panel-row" href="/manage/">
+        <a className="vh-panel-row" href={adminHref()}>
           <Icon name="settings" size={15} /> 管理端
           <Icon name="chevron" size={12} />
         </a>

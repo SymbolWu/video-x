@@ -1143,65 +1143,9 @@
   color: light-dark(var(--text), #f4f5f8);
 }
 
-.vx-appearance-controls {
-  display: grid;
-  gap: 10px;
-}
 .vh-panel .vx-appearance-controls {
   padding: 10px 9px 12px;
   border-block: 1px solid var(--line);
-}
-.vx-appearance-row {
-  display: grid;
-  gap: 5px;
-}
-.vx-appearance-row > p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-.vx-appearance-options,
-.vx-accent-options {
-  display: grid;
-  gap: 4px;
-}
-.vx-appearance-options {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.vx-accent-options {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.vx-appearance-controls .vx-choice-chip {
-  min-height: 32px;
-  justify-content: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.vx-appearance-controls .vx-choice-chip:hover {
-  background: var(--surface-2);
-}
-.vx-appearance-controls .vx-choice-chip[aria-pressed="true"] {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.vx-theme-dot {
-  width: 9px;
-  height: 9px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--swatch);
-}
-@media (pointer: coarse) {
-  .vx-appearance-controls .vx-choice-chip {
-    min-height: 44px;
-  }
 }
 
 :root[data-vx-appearance="light"] .vx-aurora {

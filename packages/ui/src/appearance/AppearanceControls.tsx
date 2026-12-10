@@ -1,10 +1,10 @@
-import { ChoiceChipGroup } from "@video-x/ui";
+import { ChoiceChipGroup } from "../chip/ChoiceChip";
 import type { CSSProperties } from "react";
-import { viewerThemes, type ViewerPreferences } from "./ViewerTheme";
+import { themes, type AppearancePreferences } from "./preferences";
 
-export type ViewerAppearanceProps = {
-  preferences: ViewerPreferences;
-  onChange: (preferences: ViewerPreferences) => void;
+export type AppearanceControlsProps = {
+  preferences: AppearancePreferences;
+  onChange: (preferences: AppearancePreferences) => void;
 };
 
 const appearances = [
@@ -12,10 +12,10 @@ const appearances = [
   { value: "light", label: "浅色" },
 ];
 
-export function ViewerAppearanceControls({
+export function AppearanceControls({
   preferences,
   onChange,
-}: ViewerAppearanceProps) {
+}: AppearanceControlsProps) {
   const { appearance, theme } = preferences;
   return (
     <div className="vx-appearance-controls">
@@ -41,10 +41,10 @@ export function ViewerAppearanceControls({
           className="vx-accent-options"
           value={theme.id}
           onValueChange={(id) => {
-            const next = viewerThemes.find((item) => item.id === id);
+            const next = themes.find((item) => item.id === id);
             if (next) onChange({ appearance, theme: next });
           }}
-          items={viewerThemes.map((option) => ({
+          items={themes.map((option) => ({
             value: option.id,
             label: option.label,
             icon: (
