@@ -1,0 +1,28 @@
+.glass-menu-panel {
+  padding: 4px;
+  min-width: 152px;
+}
+.glass-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.glass-menu-item {
+  border-radius: var(--radius-xs);
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.glass-menu-item:is(:hover, :focus) {
+  background: var(--accent-soft);
+}
+.glass-menu-item-disabled {
+  color: var(--muted);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.glass-menu-danger {
+  color: var(--danger);
+}
+.glass-menu-hidden {
+  display: none;
+}

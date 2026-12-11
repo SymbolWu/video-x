@@ -1,0 +1,61 @@
+.glass-select-frame[data-size="xs"] .glass-select {
+  min-height: 24px;
+  font-size: var(--glass-ui-font-control);
+}
+.glass-select-frame[data-size="sm"] .glass-select {
+  min-height: 28px;
+}
+.glass-select-frame[data-size="lg"] .glass-select {
+  min-height: 44px;
+}
+.glass-select {
+  cursor: pointer;
+}
+.glass-select-selection-item,
+.glass-select-placeholder,
+.glass-select-content-value,
+.glass-select-content-placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glass-select-placeholder,
+.glass-select-content-placeholder {
+  color: var(--muted);
+}
+.glass-select-suffix svg {
+  transform: rotate(90deg);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.glass-select-open .glass-select-suffix svg {
+  transform: rotate(-90deg);
+}
+.glass-select-dropdown {
+  padding: 4px;
+  min-width: 120px;
+}
+.glass-select-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 9px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.glass-select-item + .glass-select-item {
+  margin-block-start: var(--space-1);
+}
+.glass-select-item-option-active {
+  background: var(--surface-3);
+}
+.glass-select-item-option-selected {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.glass-select-item-option-disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.65;
+}

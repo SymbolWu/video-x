@@ -1,0 +1,21 @@
+.glass-card {
+  min-width: 0;
+  border: var(--glass-ui-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+.glass-card > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: var(--glass-ui-control-border);
+}
+.glass-card > header h3 {
+  margin: 0;
+  font-size: inherit;
+}
+.glass-card-body {
+  padding: 14px;
+}

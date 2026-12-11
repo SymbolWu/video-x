@@ -1,0 +1,53 @@
+.glass-drawer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.glass-drawer-mask,
+.glass-drawer-content-wrapper {
+  pointer-events: auto;
+}
+.glass-drawer-content-wrapper {
+  --glass-motion-duration: var(--duration-base);
+  position: absolute;
+  inset-block: 0;
+}
+.glass-drawer-right .glass-drawer-content-wrapper {
+  --glass-motion-offset: 24px 0;
+  inset-inline-end: 0;
+}
+.glass-drawer-left .glass-drawer-content-wrapper {
+  --glass-motion-offset: -24px 0;
+  inset-inline-start: 0;
+}
+.glass-drawer-bottom .glass-drawer-content-wrapper {
+  --glass-motion-offset: 0 24px;
+  inset: auto 0 0;
+}
+.glass-drawer-content-wrapper-hidden {
+  display: none;
+}
+.glass-drawer-section {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 0;
+}
+.glass-drawer-bottom .glass-drawer-section {
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  max-height: 85dvh;
+}
+.glass-drawer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+}
+.glass-drawer-heading h2 {
+  margin: 0;
+  font-size: inherit;
+}
+.glass-drawer-body {
+  flex: 1;
+  min-height: 0;
+}

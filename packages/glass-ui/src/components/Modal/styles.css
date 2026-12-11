@@ -1,0 +1,34 @@
+.glass-dialog-wrap {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  overflow: auto;
+}
+.glass-dialog {
+  --glass-motion-offset: 0 10px;
+  --glass-motion-duration: var(--duration-base);
+  position: relative;
+  box-sizing: border-box;
+  width: min(520px, 100%);
+  max-width: 100%;
+}
+.glass-dialog:focus {
+  outline: none;
+}
+.glass-dialog-container {
+  position: relative;
+  border-radius: var(--radius-xl);
+}
+.glass-dialog-close {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  width: 30px;
+  height: 30px;
+}
+.glass-dialog-body {
+  max-height: min(68dvh, calc(100dvh - 108px));
+}

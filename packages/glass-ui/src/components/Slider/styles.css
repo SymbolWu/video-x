@@ -1,0 +1,31 @@
+.glass-slider {
+  position: relative;
+  height: 18px;
+  cursor: pointer;
+  touch-action: none;
+}
+.glass-slider :is(.glass-slider-rail, .glass-slider-track) {
+  position: absolute;
+  top: 7px;
+  height: 4px;
+  border-radius: 5px;
+}
+.glass-slider-rail {
+  width: 100%;
+  background: var(--surface-4);
+}
+.glass-slider-track {
+  background: var(--accent);
+}
+.glass-slider-handle {
+  position: absolute;
+  top: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.glass-slider-handle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

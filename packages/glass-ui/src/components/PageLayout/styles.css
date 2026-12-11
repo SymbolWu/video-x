@@ -1,0 +1,13 @@
+.glass-page-layout {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.glass-page-filters,
+.glass-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -1,0 +1,5 @@
+textarea.glass-input {
+  padding-block: 7px;
+  min-height: 80px;
+  resize: vertical;
+}

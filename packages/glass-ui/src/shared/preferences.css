@@ -1,0 +1,34 @@
+@media (prefers-reduced-transparency: reduce) {
+  .glass-dialog-mask,
+  .glass-drawer-mask {
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-spinner,
+  .glass-skeleton i {
+    animation: none;
+  }
+  :where(.glass-button, .glass-file-picker),
+  .glass-collapse-expand-icon,
+  .glass-select-suffix svg,
+  .glass-switch,
+  .glass-switch::before,
+  .glass-segmented-item,
+  .glass-segmented[data-variant="pills"] .glass-segmented-item,
+  .glass-tabs-tab,
+  .glass-tabs-ink-bar-animated,
+  .glass-tree-switcher svg {
+    transition: none;
+  }
+  .glass-segmented-thumb-motion-appear-active {
+    transition-duration: 1ms;
+  }
+  .glass-segmented-thumb {
+    visibility: hidden;
+  }
+  .glass-segmented-item:has(:checked) {
+    background: var(--glass-segmented-selection-bg);
+  }
+}

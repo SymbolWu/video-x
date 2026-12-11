@@ -1,0 +1,6 @@
+.glass-input {
+  padding: 4px 10px;
+}
+.glass-input::placeholder {
+  color: var(--text-4);
+}

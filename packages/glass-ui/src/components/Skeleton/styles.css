@@ -1,0 +1,18 @@
+.glass-skeleton {
+  display: grid;
+  gap: 8px;
+}
+.glass-skeleton i {
+  height: 10px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  animation: glass-skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+.glass-skeleton i:last-child {
+  width: 68%;
+}
+@keyframes glass-skeleton-pulse {
+  to {
+    opacity: 0.55;
+  }
+}

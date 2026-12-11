@@ -1586,15 +1586,1107 @@ async function textContrast(locator) {
   );
 }
 
-async function captureUi(surface, name) {
+async function captureUi(surface, name, options) {
   const directory = process.env.VX_UI_CAPTURE_DIR;
   if (directory) {
     await surface.screenshot({
+      ...options,
       path: directory + "/" + name + ".png",
       animations: "disabled",
     });
   }
 }
+
+async function setGlassPreviewMode(page, mode) {
+  await page
+    .getByRole("banner")
+    .getByRole("radiogroup", { name: "背景模式" })
+    .getByRole("radio", { name: mode, exact: true })
+    .check();
+}
+
+test("Glass UI 顶栏以胶囊和色点切换外观及密度，并保存外观", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-button", {
+    viewport: { width: 1440, height: 900 },
+    fixtures: new Map(),
+  });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const header = p.getByRole("banner");
+  const colors = header.getByRole("group", { name: "主题色" });
+  const azure = colors.getByRole("button", { name: "天青", exact: true });
+  const background = header.getByRole("radiogroup", { name: "背景模式" });
+  const dark = background.getByRole("radio", { name: "深色", exact: true });
+  const light = background.getByRole("radio", { name: "浅色", exact: true });
+  const density = header.getByRole("radiogroup", { name: "密度" });
+  const standard = density.getByRole("radio", { name: "标准", exact: true });
+  const accent = () =>
+    p
+      .locator("html")
+      .evaluate((node) =>
+        getComputedStyle(node).getPropertyValue("--accent").trim(),
+      );
+
+  await p
+    .getByRole("heading", { name: "API", exact: true })
+    .scrollIntoViewIfNeeded();
+  assert.ok((await p.evaluate(() => scrollY)) > 0);
+  assert.ok((await header.boundingBox()).y < 100);
+  await assertGlassMaterial(header);
+  assert.equal(await colors.getByRole("button").count(), 6);
+  await azure.press("Space");
+  assert.equal(await azure.getAttribute("aria-pressed"), "true");
+  assert.equal(await accent(), "#6fa8ff");
+  await dark.press("ArrowRight");
+  assert.ok(await light.isChecked());
+  assert.ok(await density.getByRole("radio", { name: "紧凑" }).isChecked());
+  await assertGlassMaterial(header, lightGlassTint);
+  assert.equal(await accent(), "#255aa7");
+  await standard.check();
+  assert.equal(
+    await p.locator("html").getAttribute("data-vx-density"),
+    "standard",
+  );
+
+  const pillStyle = (option) =>
+    option.evaluate((node) => {
+      const pill = getComputedStyle(node.closest("label"));
+      return [pill.borderRadius, pill.backgroundColor, pill.borderTopColor];
+    });
+  const selectedPill = await pillStyle(light);
+  assert.equal(selectedPill[0], "999px");
+  assert.deepEqual(await pillStyle(standard), selectedPill);
+  assert.notEqual((await pillStyle(dark))[1], selectedPill[1]);
+  assert.deepEqual(
+    await azure.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return [
+        style.width,
+        style.height,
+        style.borderRadius,
+        style.outlineWidth,
+      ];
+    }),
+    ["16px", "16px", "50%", "2px"],
+  );
+
+  await p
+    .getByRole("navigation", { name: "组件与场景" })
+    .getByRole("link", { name: "全部组件" })
+    .click();
+  await p.getByRole("heading", { name: "组件目录", exact: true }).waitFor();
+  assert.equal(await accent(), "#255aa7");
+  assert.equal(
+    await p.locator("html").getAttribute("data-vx-appearance"),
+    "light",
+  );
+  assert.equal(
+    await p.locator("html").getAttribute("data-vx-density"),
+    "standard",
+  );
+
+  await p.setViewportSize({ width: 320, height: 844 });
+  await p.reload();
+  assert.ok(await light.isChecked());
+  assert.equal(await azure.getAttribute("aria-pressed"), "true");
+  const dots = await colors.boundingBox();
+  assert.ok(dots.x >= 0 && dots.x + dots.width <= 320);
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    true,
+  );
+});
+
+test("Glass UI 独立预览使用共享主题、密度、焦点与玻璃 Token", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html", {
+    viewport: { width: 1440, height: 900 },
+    fixtures: new Map(),
+  });
+  const heading = p.getByRole("heading", { name: "令牌与材质" });
+  await heading.waitFor();
+  await assertGlassMaterial(p.getByRole("banner"));
+  const colors = p.locator(".glass-preview-colors li");
+  assert.equal(await colors.count(), 10);
+  const bodySample = p.locator("p").filter({ hasText: "正文 · 13 px" });
+  assert.equal(
+    await bodySample.evaluate((node) => getComputedStyle(node).fontSize),
+    "13px",
+  );
+  const sample = p.getByRole("group", { name: "毛玻璃示例" });
+  const field = p.getByRole("textbox", { name: "片名" });
+  await assertGlassMaterial(sample);
+  assert.equal(
+    await field.evaluate((node) => getComputedStyle(node).height),
+    "32px",
+  );
+  assert.equal(
+    await p.getByRole("link", { name: "现有组件库" }).getAttribute("href"),
+    "./gallery.html",
+  );
+  await captureUi(p, "glass-ui-foundation-dark", { fullPage: true });
+
+  await setGlassPreviewMode(p, "浅色");
+  await assertGlassMaterial(sample, lightGlassTint);
+  await assertGlassMaterial(p.getByRole("banner"), lightGlassTint);
+  const palette = p.getByRole("group", { name: "主色" });
+  assert.equal(await palette.getByRole("radio").count(), 6);
+  const accent = palette.getByRole("radio", { name: "翡翠" });
+  await accent.check();
+  const emphasis = colors.filter({ hasText: "--accent" }).locator("span");
+  assert.equal(
+    await emphasis.evaluate((node) => getComputedStyle(node).backgroundColor),
+    "rgb(18, 105, 81)",
+  );
+  await p.getByRole("radio", { name: "标准" }).check();
+  assert.equal(
+    await field.evaluate((node) => getComputedStyle(node).height),
+    "44px",
+  );
+  assert.equal(
+    await field.evaluate((node) => getComputedStyle(node).borderTopColor),
+    "rgba(36, 46, 67, 0.12)",
+  );
+  await accent.focus();
+  await p.keyboard.press("Tab");
+  assert.deepEqual(
+    await field.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return [
+        document.activeElement === node,
+        style.borderTopWidth,
+        style.borderTopColor,
+        style.boxShadow,
+      ];
+    }),
+    [true, "1px", "rgb(18, 105, 81)", "none"],
+  );
+  await heading.click();
+  await captureUi(p, "glass-ui-foundation-light", { fullPage: true });
+  await p.reload();
+  await heading.waitFor();
+  assert.equal(
+    await p.locator("html").getAttribute("data-vx-appearance"),
+    "light",
+  );
+  assert.ok(await accent.isChecked());
+
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  await assertGlassMaterial(sample, "rgb(255, 255, 255)", "none");
+  await cdp.send("Emulation.setEmulatedMedia", { features: [] });
+  await p.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    true,
+  );
+  await p.getByRole("link", { name: "毛玻璃", exact: true }).click();
+  assert.ok(p.url().endsWith("#glass"));
+  await sample.scrollIntoViewIfNeeded();
+  await captureUi(p, "glass-ui-foundation-mobile");
+});
+
+test("Glass UI 侧栏按静态分类平铺组件入口，每个组件都有独立的示例与 API 页面", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#components-general", {
+    viewport: { width: 1440, height: 900 },
+    fixtures: new Map(),
+  });
+  await p.getByRole("heading", { name: "Button 按钮", exact: true }).waitFor();
+  assert.ok(p.url().endsWith("#component-button"));
+  const navigation = p.getByRole("navigation", { name: "组件与场景" });
+  const current = navigation.getByRole("link", {
+    name: "Button 按钮",
+    exact: true,
+  });
+  assert.equal(await current.getAttribute("aria-current"), "page");
+  for (const label of [
+    "通用",
+    "布局",
+    "导航",
+    "数据录入",
+    "数据展示",
+    "反馈",
+    "其他",
+  ]) {
+    assert.ok(
+      await navigation
+        .getByRole("group", { name: label, exact: true })
+        .getByRole("link")
+        .count(),
+    );
+  }
+  assert.equal(await navigation.locator("details").count(), 0);
+  await p.getByRole("heading", { name: "按钮类型", exact: true }).waitFor();
+  await p.getByRole("heading", { name: "加载与禁用", exact: true }).waitFor();
+  const blocked = p.getByRole("group", { name: "发布所选" });
+  await blocked.focus();
+  await p.getByRole("tooltip").getByText("请先选择草稿").waitFor();
+
+  await navigation.getByRole("link", { name: "全部组件", exact: true }).click();
+  const main = p.getByRole("main");
+  await main.getByRole("heading", { name: "组件目录" }).waitFor();
+  await p.getByRole("tooltip").waitFor({ state: "hidden" });
+  const entries = await main
+    .locator('a[href^="#component-"]')
+    .evaluateAll((links) =>
+      links.map((link) => [
+        link.getAttribute("href"),
+        link.querySelector("strong").textContent,
+      ]),
+    );
+  assert.equal(entries.length, 47);
+  assert.equal(new Set(entries.map(([href]) => href)).size, entries.length);
+  assert.deepEqual(
+    await navigation
+      .getByRole("group")
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+    entries.map(([href]) => href),
+  );
+  assert.equal(await main.getByRole("button", { name: "保存资料" }).count(), 0);
+  await main.getByRole("searchbox", { name: "搜索组件" }).fill("主操作");
+  assert.equal(await main.locator('a[href^="#component-"]').count(), 1);
+  await main.getByRole("link", { name: /Button 按钮/ }).click();
+  await p.getByRole("table", { name: "Button 属性" }).waitFor();
+
+  for (const [href, title] of entries) {
+    await p.evaluate((target) => {
+      location.hash = target;
+    }, href);
+    await main
+      .getByRole("heading", { level: 1, name: title, exact: true })
+      .waitFor();
+    await main
+      .getByRole("table", { name: title.split(" ")[0] + " 属性", exact: true })
+      .waitFor();
+    assert.ok(await main.locator(".glass-doc-example").count(), title);
+  }
+
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.reload();
+  const lastEntry = navigation.getByRole("link", {
+    name: entries.at(-1)[1],
+    exact: true,
+  });
+  assert.equal(await lastEntry.getAttribute("aria-current"), "page");
+  assert.equal(
+    await lastEntry.evaluate((link) => {
+      const { top, bottom } = link.getBoundingClientRect();
+      const menu = link.closest("nav").getBoundingClientRect();
+      return top >= menu.top && bottom <= menu.bottom && window.scrollY === 0;
+    }),
+    true,
+  );
+  await p.evaluate(() => {
+    location.hash = "#component-button";
+  });
+  await p.getByRole("table", { name: "Button 属性" }).waitFor();
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    true,
+  );
+  await captureUi(p, "glass-ui-component-button-mobile");
+});
+
+test("Glass UI Select 统一普通和搜索形态，选项间距与高亮清晰", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-combobox", {
+    fixtures: new Map(),
+  });
+  await p
+    .getByRole("heading", { name: "Select 选择器", exact: true })
+    .waitFor();
+  assert.ok(p.url().endsWith("#component-select"));
+  const nav = p.getByRole("navigation", { name: "组件与场景" });
+  assert.equal(await nav.getByRole("link", { name: /Combobox/ }).count(), 0);
+
+  const select = p.getByRole("combobox", { name: "选择主分类" });
+  const list = p.getByRole("listbox");
+  const hovered = list.getByRole("option", { name: "动画" });
+  const selected = list.getByRole("option", { name: "剧情" });
+  for (const [theme, key] of [
+    ["浅色", "light"],
+    ["深色", "dark"],
+  ]) {
+    await setGlassPreviewMode(p, theme);
+    await select.click();
+    await hovered.hover();
+    assert.equal(await selected.getAttribute("aria-selected"), "true");
+    assert.equal(await hovered.getAttribute("aria-selected"), "false");
+    assert.ok(await list.getByRole("option", { name: "归档" }).isDisabled());
+    const [idle, checked, active, disabled] = await list
+      .getByRole("option")
+      .evaluateAll((options) =>
+        options.map((option) => {
+          const { top, bottom } = option.getBoundingClientRect();
+          return {
+            top,
+            bottom,
+            background: getComputedStyle(option).backgroundColor,
+          };
+        }),
+      );
+    assert.equal(checked.top - idle.bottom, 4);
+    assert.equal(active.top - checked.bottom, 4);
+    assert.equal(disabled.top - active.bottom, 4);
+    assert.equal(
+      new Set([idle.background, checked.background, active.background]).size,
+      3,
+    );
+    await captureUi(p, "glass-ui-select-spacing-" + key);
+    await select.press("Escape");
+    await list.waitFor({ state: "hidden" });
+  }
+
+  const searchable = p.getByRole("combobox", { name: "搜索主分类" });
+  await searchable.fill("动画");
+  assert.equal(await list.getByRole("option").count(), 1);
+  await hovered.waitFor();
+  await searchable.press("Enter");
+  await list.waitFor({ state: "hidden" });
+  await searchable.click();
+  assert.equal(await hovered.getAttribute("aria-selected"), "true");
+  await searchable.fill("未匹配");
+  await list.getByText("没有匹配结果").waitFor();
+});
+
+test("Glass UI 统一 Button 的图标、外观、原生链接和禁用行为", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-icon-button", {
+    viewport: { width: 1280, height: 820 },
+    fixtures: new Map(),
+  });
+  await p.getByRole("heading", { name: "纯图标按钮", exact: true }).waitFor();
+  assert.ok(p.url().endsWith("#component-button"));
+  await p.evaluate(() => {
+    location.hash = "#component-button-link";
+  });
+  await p.waitForFunction(() => location.hash === "#component-button");
+
+  const icon = p.getByRole("button", { name: "预览", exact: true });
+  assert.equal(await icon.getAttribute("data-variant"), "ghost");
+  const bounds = await icon.boundingBox();
+  assert.equal(bounds.width, bounds.height);
+  await icon.hover();
+  await p.getByRole("tooltip", { name: "预览", exact: true }).waitFor();
+  await icon.click();
+  await p.getByRole("status").getByText("已触发预览").waitFor();
+
+  const linkStyle = p.getByRole("button", { name: "抓取资料", exact: true });
+  assert.equal(await linkStyle.evaluate((node) => node.tagName), "BUTTON");
+  assert.equal(await linkStyle.getAttribute("data-variant"), "link");
+  const newTab = p.getByRole("link", { name: "新窗口打开目录", exact: true });
+  assert.equal(await newTab.evaluate((node) => node.tagName), "A");
+  assert.equal(await newTab.getAttribute("target"), "_blank");
+  assert.equal(await newTab.getAttribute("href"), "#components");
+
+  const disabled = p.getByRole("link", { name: "打开发布结果", exact: true });
+  assert.ok(await disabled.isDisabled());
+  assert.equal(await disabled.getAttribute("href"), null);
+  await p.getByRole("group", { name: "打开发布结果", exact: true }).focus();
+  await p.getByRole("tooltip", { name: "请先保存资料", exact: true }).waitFor();
+  await disabled.dispatchEvent("click");
+  assert.ok(p.url().endsWith("#component-button"));
+
+  const scenario = p.getByRole("link", { name: "查看组合场景", exact: true });
+  await scenario.click();
+  await p
+    .getByRole("heading", { name: "组合场景", exact: true, level: 1 })
+    .waitFor();
+});
+
+test("Glass UI 图标页展示项目全部图标，可搜索并查看用法", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-icon", {
+    viewport: { width: 1440, height: 900 },
+    fixtures: new Map(),
+  });
+  await setGlassPreviewMode(p, "浅色");
+  const icons = p.getByRole("list", { name: "图标清单" });
+  await icons.waitFor();
+  assert.equal(await icons.getByRole("listitem").count(), 45);
+  await captureUi(p, "glass-ui-component-icon-light");
+  const search = p.getByRole("searchbox", { name: "搜索图标" });
+  await search.fill("EYE");
+  assert.equal(await icons.getByRole("listitem").count(), 2);
+  await icons.getByRole("button", { name: "eyeOff", exact: true }).click();
+  await p.getByText('<Icon name="eyeOff" />', { exact: true }).waitFor();
+  await search.fill("未收录的图标");
+  await p.getByText("没有匹配的图标", { exact: true }).waitFor();
+  await search.clear();
+  assert.equal(await icons.getByRole("listitem").count(), 45);
+});
+
+test("Glass UI 独立的日期、菜单与通知示例可操作", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-date-picker", {
+    viewport: { width: 1440, height: 900 },
+    fixtures: new Map(),
+  });
+  const date = p.getByRole("textbox", { name: "上映日期" });
+  const field = p.locator(".glass-picker").filter({ has: date });
+  const clear = field.getByRole("button", { name: "清除日期" });
+  await clear.waitFor();
+  assert.equal(await clear.locator("svg").count(), 1);
+  await date.click();
+  const calendar = p.locator(".glass-picker-dropdown:visible");
+  await calendar.waitFor({ state: "visible" });
+  await assertGlassMaterial(calendar);
+  const fieldBounds = await field.boundingBox();
+  const popupBounds = await calendar.boundingBox();
+  assert.equal(popupBounds.width, 302);
+  assert.ok(fieldBounds.width > popupBounds.width);
+  assert.ok(Math.abs(fieldBounds.x - popupBounds.x) <= 1);
+  await calendar.locator('td[title="2026-12-12"]').click();
+  assert.equal(await date.inputValue(), "2026-12-12");
+  await clear.click();
+  assert.equal(await date.inputValue(), "");
+  assert.equal(await clear.count(), 0);
+
+  const boundedDate = p.getByRole("textbox", { name: "十二月档期" });
+  await p
+    .locator(".glass-picker")
+    .filter({ has: boundedDate })
+    .getByRole("button", { name: "清除日期" })
+    .press("Enter");
+  assert.equal(await boundedDate.inputValue(), "");
+  const disabledDate = p.getByRole("textbox", { name: "禁用日期" });
+  assert.equal(
+    await p
+      .locator(".glass-picker")
+      .filter({ has: disabledDate })
+      .getByRole("button", { name: "清除日期" })
+      .count(),
+    0,
+  );
+
+  await p.setViewportSize({ width: 320, height: 844 });
+  await date.click();
+  await calendar.waitFor();
+  const narrow = await calendar.boundingBox();
+  assert.equal(narrow.width, 296);
+  assert.ok(narrow.x >= 0 && narrow.x + narrow.width <= 320);
+  await date.press("Escape");
+  await calendar.waitFor({ state: "hidden" });
+  await p.setViewportSize({ width: 1440, height: 900 });
+
+  await p.evaluate(() => {
+    location.hash = "#component-dropdown-menu";
+  });
+  const menuExample = p.locator("article").filter({
+    has: p.getByRole("heading", { name: "普通、危险与禁用项", exact: true }),
+  });
+  const trigger = menuExample.getByRole("button", { name: "打开操作菜单" });
+  await trigger.click();
+  await p.getByRole("menuitem", { name: "编辑资料" }).click();
+  await menuExample.getByRole("status").getByText("编辑资料").waitFor();
+  assert.equal(
+    await trigger.evaluate((element) => document.activeElement === element),
+    true,
+  );
+
+  await p.evaluate(() => {
+    location.hash = "#component-toast";
+  });
+  await p.getByRole("button", { name: "显示成功提示" }).click();
+  await p.getByText("资料已保存", { exact: true }).waitFor();
+});
+
+test("Glass UI 提示在双主题下使用玻璃材质并响应悬浮与焦点", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-table", {
+    viewport: { width: 1440, height: 900 },
+    fixtures: new Map(),
+  });
+  const table = p.getByRole("region", { name: "录入列表示例" });
+  const preview = table.getByRole("button", { name: "预览 潮汐来信" });
+  const tooltip = p.getByRole("tooltip", { name: "预览 潮汐来信" });
+
+  for (const [theme, tint, key] of [
+    ["深色", darkGlassTint, "dark"],
+    ["浅色", lightGlassTint, "light"],
+  ]) {
+    await setGlassPreviewMode(p, theme);
+    await preview.hover();
+    await tooltip.waitFor();
+    await assertGlassMaterial(tooltip, tint);
+    assert.deepEqual(
+      await tooltip.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [style.borderTopWidth, style.borderRadius, style.paddingInline];
+      }),
+      ["1px", "6px", "9px"],
+    );
+    assert.equal(
+      await preview.getAttribute("aria-describedby"),
+      await tooltip.getAttribute("id"),
+    );
+    await captureUi(p, "glass-ui-tooltip-" + key);
+    await table.getByRole("columnheader", { name: "操作" }).hover();
+    await tooltip.waitFor({ state: "hidden" });
+  }
+
+  await preview.focus();
+  await tooltip.waitFor();
+  await p.keyboard.press("Escape");
+  await tooltip.waitFor({ state: "hidden" });
+  assert.equal(
+    await preview.evaluate((node) => node === document.activeElement),
+    true,
+  );
+});
+
+test("Glass UI 弹出层与 Tooltip 从淡入到结束保持锚点位置", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-popover", {
+    viewport: { width: 1100, height: 810 },
+    fixtures: new Map(),
+  });
+
+  for (const [component, label, selector] of [
+    ["popover", "视图偏好", ".glass-popover"],
+    ["tooltip", "预览", ".glass-tooltip-surface"],
+  ]) {
+    await p.evaluate((id) => {
+      location.hash = "#component-" + id;
+    }, component);
+    const trigger = p.getByRole("button", { name: label, exact: true });
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.evaluate((anchor, selector) => {
+      window.popupPositionFrames = null;
+      const onFade = (event) => {
+        const surface = event.target;
+        if (event.propertyName !== "opacity" || !surface.matches(selector))
+          return;
+        document.removeEventListener("transitionrun", onFade);
+        const popup = surface.parentElement;
+        const frames = [];
+        const readFrame = () => {
+          const anchorRect = anchor.getBoundingClientRect();
+          const popupRect = popup.getBoundingClientRect();
+          return {
+            x: popupRect.left - anchorRect.left,
+            y: popupRect.top - anchorRect.top,
+            top: popupRect.top,
+            opacity: Number(getComputedStyle(surface).opacity),
+          };
+        };
+        const sampleFrame = () => {
+          frames.push(readFrame());
+          if (popup.classList.contains("glass-overlay-motion")) {
+            requestAnimationFrame(sampleFrame);
+          } else {
+            requestAnimationFrame(() => {
+              window.popupPositionFrames = [...frames, readFrame()];
+            });
+          }
+        };
+        sampleFrame();
+      };
+      document.addEventListener("transitionrun", onFade);
+    }, selector);
+
+    if (component === "popover") {
+      const idle = await trigger.boundingBox();
+      assert.ok(idle);
+      await p.mouse.move(idle.x + idle.width / 2, idle.y + idle.height / 2);
+      await p.mouse.down();
+      await trigger.evaluate((node) =>
+        Promise.all(
+          node.getAnimations().map((animation) => animation.finished),
+        ),
+      );
+      const pressed = await trigger.boundingBox();
+      await p.mouse.up();
+      assert.deepEqual(pressed, idle);
+    } else await trigger.hover();
+    await p.waitForFunction(() => window.popupPositionFrames);
+    const frames = await p.evaluate(() => window.popupPositionFrames);
+    const final = frames.at(-1);
+    assert.ok(frames.some(({ opacity }) => opacity > 0 && opacity < 1));
+    assert.ok(
+      frames.every(
+        ({ x, y, top }) =>
+          Math.abs(x - final.x) <= 0.5 &&
+          Math.abs(y - final.y) <= 0.5 &&
+          Math.abs(top - final.top) <= 0.5,
+      ),
+      JSON.stringify(frames),
+    );
+  }
+});
+
+test("Glass UI 标签支持语义色和移除，徽标展示旧库的状态样式", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-tag", {
+    fixtures: new Map(),
+  });
+  for (const [mode, expectedColor] of [
+    ["浅色", "rgb(18, 105, 81)"],
+    ["深色", "rgb(111, 215, 181)"],
+  ]) {
+    await setGlassPreviewMode(p, mode);
+    const sample = p.locator(".glass-doc-example").filter({
+      has: p.getByRole("heading", { name: "语义色标签" }),
+    });
+    const tones = await sample.locator(".glass-tag").evaluateAll((tags) =>
+      tags.map((tag) => {
+        const style = getComputedStyle(tag);
+        return [tag.dataset.tone, style.color, style.backgroundColor];
+      }),
+    );
+    assert.deepEqual(
+      tones.map(([tone]) => tone),
+      ["success", "warning", "danger", "accent", "neutral"],
+    );
+    assert.equal(tones[0][1], expectedColor);
+    assert.equal(new Set(tones.map(([, , background]) => background)).size, 5);
+  }
+  await p.getByRole("button", { name: "移除标签" }).click();
+  await p.getByRole("button", { name: "恢复修复版" }).click();
+  await p.getByRole("button", { name: "移除标签" }).waitFor();
+  await p.getByRole("link", { name: "查看带圆点的状态徽标" }).click();
+  const badge = p.locator(".glass-doc-example").filter({
+    has: p.getByRole("heading", { name: "发布状态与媒体属性" }),
+  });
+  await badge.waitFor();
+  assert.equal(await badge.locator(".glass-badge > i").count(), 2);
+  assert.equal(await badge.locator(".glass-badge").count(), 5);
+  await captureUi(p, "glass-ui-badge");
+});
+
+test("Glass UI 分段选择点击时无单项焦点描边，键盘焦点固定在控件外框", async (t) => {
+  const p = await openPage(
+    t,
+    "/manage/glass-ui.html#component-segmented-control",
+    {
+      viewport: { width: 1280, height: 820 },
+      fixtures: new Map(),
+    },
+  );
+  await setGlassPreviewMode(p, "浅色");
+  const group = p.getByRole("radiogroup", { name: "视图", exact: true });
+  const track = group.locator(".glass-segmented-group");
+  const borderColor = () =>
+    track.evaluate((node) => getComputedStyle(node).borderTopColor);
+  const idleBorder = await borderColor();
+  const card = group.locator("label").filter({ hasText: "横图" });
+  await card.click();
+  assert.ok(
+    await group.getByRole("radio", { name: "横图", exact: true }).isChecked(),
+  );
+  assert.equal(
+    await card.evaluate((node) => getComputedStyle(node).outlineStyle),
+    "none",
+  );
+  assert.equal(await borderColor(), idleBorder);
+
+  await group.focus();
+  await p.keyboard.press("Shift+Tab");
+  await p.keyboard.press("Tab");
+  assert.equal(
+    await group.evaluate((node) => node === document.activeElement),
+    true,
+  );
+  const focusBorder = await borderColor();
+  assert.notEqual(focusBorder, idleBorder);
+  assert.equal(
+    await track.evaluate((node) => getComputedStyle(node).borderTopWidth),
+    "1px",
+  );
+
+  await p.keyboard.press("Tab");
+  const selectedRadio = group.getByRole("radio", { name: "横图", exact: true });
+  assert.equal(
+    await selectedRadio.evaluate((node) => node === document.activeElement),
+    true,
+  );
+  await p.keyboard.press("ArrowLeft");
+  const list = group.getByRole("radio", { name: "列表", exact: true });
+  assert.ok(await list.isChecked());
+  assert.equal(await borderColor(), focusBorder);
+  assert.equal(
+    await list.evaluate(
+      (node) => getComputedStyle(node.closest("label")).outlineStyle,
+    ),
+    "none",
+  );
+});
+
+test("Glass UI 分段选择区分禁用项并保留禁用组的当前值", async (t) => {
+  const p = await openPage(
+    t,
+    "/manage/glass-ui.html#component-segmented-control",
+    {
+      fixtures: new Map(),
+    },
+  );
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const partial = p.getByRole("radiogroup", { name: "部分不可用的视图" });
+  const locked = p.getByRole("radiogroup", { name: "不可切换的视图" });
+  const regularList = p
+    .getByRole("radiogroup", { name: "视图", exact: true })
+    .getByRole("radio", { name: "列表" });
+  const list = partial.getByRole("radio", { name: "列表" });
+  const card = partial.getByRole("radio", { name: "横图" });
+  const poster = partial.getByRole("radio", { name: "海报" });
+  const posterLabel = partial.locator("label").filter({ hasText: "海报" });
+  const style = (radio) =>
+    radio.evaluate((node) => {
+      const { color, cursor, backgroundColor } = getComputedStyle(
+        node.closest("label"),
+      );
+      return { color, cursor, backgroundColor };
+    });
+  const lockedSelection = locked.getByRole("radio", { name: "横图" });
+
+  for (const mode of ["浅色", "深色"]) {
+    await setGlassPreviewMode(p, mode);
+    assert.ok(await poster.isDisabled());
+    const muted = await style(poster);
+    assert.equal(muted.cursor, "not-allowed");
+    assert.notEqual(muted.color, (await style(card)).color);
+    await posterLabel.hover();
+    assert.deepEqual(await style(poster), muted);
+    const { x, y, width, height } = await posterLabel.boundingBox();
+    await p.mouse.click(x + width / 2, y + height / 2);
+    assert.ok(await list.isChecked());
+    assert.equal(await poster.isChecked(), false);
+    await list.press("ArrowLeft");
+    assert.ok(await card.isChecked());
+    assert.ok(await regularList.isChecked());
+    assert.equal(
+      await card.evaluate((item) => item === document.activeElement),
+      true,
+    );
+
+    assert.ok(
+      await locked
+        .getByRole("radio")
+        .evaluateAll((items) => items.every((item) => item.disabled)),
+    );
+    assert.ok(await lockedSelection.isChecked());
+    const disabledSelection = await style(lockedSelection);
+    assert.equal(disabledSelection.color, muted.color);
+    assert.notEqual(disabledSelection.backgroundColor, muted.backgroundColor);
+    assert.notEqual(disabledSelection.color, (await style(card)).color);
+    await card.press("ArrowLeft");
+    assert.ok(await list.isChecked());
+  }
+});
+
+test("Glass UI Switch 的禁用开关保留位置并区分可操作状态", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-switch", {
+    fixtures: new Map(),
+  });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const active = p.getByRole("switch", { name: "显示已发布" });
+  const disabledOn = p.getByRole("switch", { name: "自动播放" });
+  const disabledOff = p.getByRole("switch", { name: "自动下载" });
+  const appearance = (control) =>
+    control.evaluate((node) => {
+      const track = getComputedStyle(node);
+      const thumb = getComputedStyle(node, "::before");
+      return {
+        track: track.backgroundColor,
+        thumb: thumb.backgroundColor,
+        position: thumb.transform,
+        cursor: track.cursor,
+      };
+    });
+
+  for (const [mode, key] of [
+    ["浅色", "light"],
+    ["深色", "dark"],
+  ]) {
+    await setGlassPreviewMode(p, mode);
+    await active.click();
+    assert.equal(await active.getAttribute("aria-checked"), "false");
+    const off = await appearance(active);
+    await active.click();
+    assert.equal(await active.getAttribute("aria-checked"), "true");
+    const on = await appearance(active);
+
+    const mutedOn = await appearance(disabledOn);
+    const mutedOff = await appearance(disabledOff);
+    assert.notEqual(mutedOn.track, mutedOff.track);
+    for (const [enabled, disabled] of [
+      [on, mutedOn],
+      [off, mutedOff],
+    ]) {
+      assert.notEqual(disabled.track, enabled.track);
+      assert.notEqual(disabled.thumb, enabled.thumb);
+      assert.equal(disabled.position, enabled.position);
+      assert.equal(disabled.cursor, "not-allowed");
+    }
+
+    for (const [control, checked] of [
+      [disabledOn, "true"],
+      [disabledOff, "false"],
+    ]) {
+      assert.ok(await control.isDisabled());
+      const { x, y, width, height } = await control.boundingBox();
+      await p.mouse.click(x + width / 2, y + height / 2);
+      assert.equal(await control.getAttribute("aria-checked"), checked);
+    }
+    await captureUi(p, "glass-ui-switch-" + key);
+  }
+});
+
+test("Glass UI 播放组件入退场和状态动效，并遵循减少动态效果偏好", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#scenarios", {
+    viewport: { width: 1440, height: 900 },
+    fixtures: new Map(),
+  });
+  await p.evaluate(() => {
+    window.transitions = [];
+    window.glassFades = [];
+    document.addEventListener("transitionrun", (event) => {
+      const surface = event.target;
+      const classes = [...surface.classList];
+      window.transitions.push([classes, event.propertyName]);
+      if (
+        event.propertyName === "opacity" &&
+        surface.matches(".glass-ui-surface, .glass-tooltip-surface")
+      ) {
+        const motion = surface.closest(".glass-overlay-motion");
+        window.glassFades.push({
+          classes,
+          leaving: motion?.classList.contains(
+            "glass-overlay-motion-leave-active",
+          ),
+          wrapperOpacity: getComputedStyle(surface.parentElement).opacity,
+          blur: getComputedStyle(surface).backdropFilter,
+        });
+      }
+    });
+  });
+  const hasTransition = (property, ...classNames) =>
+    p.waitForFunction(
+      ([names, prop]) =>
+        window.transitions.some(
+          ([classes, property]) =>
+            property === prop && names.every((name) => classes.includes(name)),
+        ),
+      [classNames, property],
+    );
+  const hasStableGlassFade = (className, leaving = false) =>
+    p.waitForFunction(
+      ([name, exit, filter]) =>
+        window.glassFades.some(
+          (fade) =>
+            fade.classes.includes(name) &&
+            fade.leaving === exit &&
+            fade.wrapperOpacity === "1" &&
+            fade.blur === filter,
+        ),
+      [className, leaving, glassBlur],
+    );
+
+  await p.getByRole("button", { name: "外观设置", exact: true }).click();
+  await hasStableGlassFade("glass-popover");
+  await p.keyboard.press("Escape");
+  await p
+    .getByRole("dialog", { name: "外观设置", exact: true })
+    .waitFor({ state: "hidden" });
+
+  const preview = p
+    .getByRole("region", { name: "录入列表示例" })
+    .getByRole("button", { name: "预览 潮汐来信" });
+  await preview.hover();
+  await hasStableGlassFade("glass-tooltip-surface");
+  await p.keyboard.press("Escape");
+
+  const trigger = p.getByRole("button", { name: "创建分集容器", exact: true });
+  const dialog = p.getByRole("dialog", { name: "创建分集容器" });
+  await trigger.click();
+  await hasTransition("translate", "glass-dialog");
+  await hasTransition("opacity", "glass-dialog-mask");
+  await hasStableGlassFade("glass-dialog-container");
+  await p
+    .locator(".glass-dialog.glass-overlay-motion")
+    .waitFor({ state: "detached" });
+  await dialog.getByRole("combobox", { name: "主分类" }).press("Enter");
+  await hasStableGlassFade("glass-select-dropdown");
+  await p.keyboard.press("Escape");
+  await p.getByRole("listbox").waitFor({ state: "hidden" });
+  await p.keyboard.press("Escape");
+  await hasTransition(
+    "translate",
+    "glass-dialog",
+    "glass-overlay-motion-leave",
+  );
+  await hasStableGlassFade("glass-dialog-container", true);
+  await dialog.waitFor({ state: "hidden" });
+
+  await p.getByRole("button", { name: "加入收藏夹", exact: true }).click();
+  await hasTransition("translate", "glass-drawer-content-wrapper");
+  await hasStableGlassFade("glass-drawer-section");
+  await p.keyboard.press("Escape");
+  await p
+    .getByRole("dialog", { name: "加入收藏夹" })
+    .waitFor({ state: "hidden" });
+
+  const tree = p.getByRole("group", { name: "示例目录" });
+  const folder = tree
+    .locator(".glass-tree-treenode")
+    .filter({ hasText: "Download" });
+  const arrow = folder.locator(".glass-tree-switcher");
+  const subfolder = tree.getByText("纪录片", { exact: true });
+  await arrow.click();
+  await hasTransition(
+    "height",
+    "glass-tree-treenode-motion",
+    "glass-expand-motion-leave",
+  );
+  await subfolder.waitFor({ state: "hidden" });
+  await arrow.click();
+  await hasTransition(
+    "height",
+    "glass-tree-treenode-motion",
+    "glass-expand-motion-appear",
+  );
+
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.evaluate(() => {
+    window.transitions = [];
+  });
+  await trigger.click();
+  await dialog.waitFor();
+  assert.equal(
+    await dialog.evaluate((node) => getComputedStyle(node).transitionDuration),
+    "0s",
+  );
+  await p.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await preview.hover();
+  await p.getByRole("tooltip", { name: "预览 潮汐来信" }).waitFor();
+  assert.deepEqual(
+    await p.evaluate(() =>
+      window.transitions.filter(([classes]) =>
+        classes.includes("glass-overlay-motion"),
+      ),
+    ),
+    [],
+  );
+
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.evaluate(() => {
+    location.hash = "#component-collapse";
+  });
+  const target = p.getByRole("button", { name: "整理目标", exact: true });
+  const content = p.getByText("Media/Library/沿海纪录/潮汐来信.mp4", {
+    exact: true,
+  });
+  await target.click();
+  await hasTransition("height", "glass-collapse-panel");
+  await content.waitFor();
+  await target.click();
+  await content.waitFor({ state: "hidden" });
+
+  await p.evaluate(() => {
+    location.hash = "#component-segmented-control";
+  });
+  await p
+    .getByRole("radiogroup", { name: "视图", exact: true })
+    .getByRole("radio", { name: "海报" })
+    .check();
+  await hasTransition("transform", "glass-segmented-thumb");
+  await p.evaluate(() => {
+    location.hash = "#component-tabs";
+  });
+  const tabs = p.locator("article").filter({
+    has: p.getByRole("heading", { name: "初始项与禁用项", exact: true }),
+  });
+  await tabs.getByRole("tab", { name: "已发布" }).click();
+  await hasTransition("left", "glass-tabs-ink-bar");
+  await p.evaluate(() => {
+    location.hash = "#component-toast";
+  });
+  await p.getByRole("button", { name: "显示成功提示" }).click();
+  await hasTransition("opacity", "glass-toast-notice");
+});
+
+test("Glass UI 组合场景验证弹窗层级、固定列、目录选择和底部抽屉", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#scenarios", {
+    viewport: { width: 1440, height: 900 },
+    fixtures: new Map(),
+  });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await setGlassPreviewMode(p, "浅色");
+  const trigger = p.getByRole("button", { name: "创建分集容器", exact: true });
+  await trigger.click();
+  const parent = p.getByRole("dialog", { name: "创建分集容器" });
+  await assertGlassMaterial(
+    parent.locator(".glass-dialog-container"),
+    lightGlassTint,
+  );
+  const select = parent.getByRole("combobox", { name: "主分类" });
+  await select.press("Enter");
+  const options = p.getByRole("listbox");
+  await options.waitFor();
+  await p.keyboard.press("Escape");
+  await options.waitFor({ state: "hidden" });
+  assert.ok(await parent.isVisible());
+  assert.equal(
+    await select.evaluate((element) => document.activeElement === element),
+    true,
+  );
+  await select.press("Enter");
+  await options.getByRole("option", { name: "纪录片" }).click();
+  const directory = parent.getByRole("button", { name: "选择目录" });
+  await directory.click();
+  const child = p.getByRole("dialog", { name: "选择整理目录" });
+  await child.getByText("Download", { exact: true }).waitFor();
+  const tree = child.getByRole("tree");
+  await tree.press("Home");
+  await tree.press("ArrowDown");
+  await tree.press("Enter");
+  await p.keyboard.press("Escape");
+  await child.waitFor({ state: "hidden" });
+  assert.ok(await parent.isVisible());
+  await parent.getByText("Download / 纪录片", { exact: true }).waitFor();
+  assert.equal(
+    await directory.evaluate((element) => document.activeElement === element),
+    true,
+  );
+  await captureUi(parent, "glass-ui-scenario-dialog-light");
+  await parent.getByRole("button", { name: "保存样例" }).click();
+  await parent.waitFor({ state: "hidden" });
+  await p.getByText("已保存样例", { exact: true }).waitFor();
+
+  const table = p.getByRole("region", { name: "录入列表示例" });
+  await table.getByRole("checkbox", { name: "选择 潮汐来信" }).check();
+  await p.getByText("已选 1 项", { exact: true }).waitFor();
+  await captureUi(table, "glass-ui-scenario-table-light");
+  await p.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    true,
+  );
+  const scroll = table.locator(".glass-table-content");
+  const fixed = await scroll.evaluate((element) => {
+    const first = element.querySelector("th:first-child");
+    const last = element.querySelector("th:last-child");
+    element.scrollLeft = element.scrollWidth;
+    return [
+      element.scrollLeft > 0,
+      getComputedStyle(first).position,
+      getComputedStyle(last).position,
+    ];
+  });
+  assert.deepEqual(fixed, [true, "sticky", "sticky"]);
+  await p.getByRole("button", { name: "加入收藏夹", exact: true }).click();
+  const drawer = p.getByRole("dialog", { name: "加入收藏夹" });
+  await drawer.getByRole("checkbox", { name: "周末想看" }).check();
+  await captureUi(p, "glass-ui-scenario-drawer-mobile");
+  await p.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+  await p.getByRole("button", { name: "重试" }).click();
+  await p.getByText("已加载", { exact: true }).waitFor();
+  await p.getByLabel("选择封面图片").setInputFiles({
+    name: "sample-cover.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("preview fixture"),
+  });
+  await p.getByText("sample-cover.png", { exact: true }).waitFor();
+  const slider = p.getByRole("slider", { name: "播放进度" });
+  await slider.press("ArrowRight");
+  assert.equal(await slider.getAttribute("aria-valuenow"), "37");
+});
 
 test("组件库在双主题共用玻璃材质，并遵循减少透明度偏好", async (t) => {
   const p = await openPage(t, "/manage/gallery.html", {

@@ -1,0 +1,17 @@
+.glass-alert {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: var(--glass-ui-control-border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.glass-alert > svg {
+  flex: none;
+  margin-block-start: 2px;
+}
+.glass-alert > div {
+  flex: 1;
+}

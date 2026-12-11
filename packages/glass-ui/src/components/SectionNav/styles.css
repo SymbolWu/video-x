@@ -1,0 +1,8 @@
+.glass-section-nav a {
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+}
+.glass-section-nav [aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}

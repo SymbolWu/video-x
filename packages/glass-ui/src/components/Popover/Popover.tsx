@@ -1,0 +1,66 @@
+import Trigger, { type TriggerRef } from "@rc-component/trigger";
+import { cloneElement, useId, useRef, useState, type ReactNode } from "react";
+import { overlayMotion, useReducedMotion } from "../../shared/motion";
+import {
+  popupContainer,
+  placements,
+  type TriggerElement,
+} from "../../shared/popup";
+
+export function Popover({
+  trigger,
+  label,
+  children,
+  align = "start",
+}: {
+  trigger: TriggerElement;
+  label: string;
+  children: ReactNode;
+  align?: "start" | "end";
+}) {
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<TriggerRef>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const reducedMotion = useReducedMotion();
+  return (
+    <Trigger
+      ref={anchor}
+      action="click"
+      popupVisible={open}
+      popupMotion={reducedMotion ? undefined : overlayMotion}
+      prefixCls="glass-trigger"
+      onOpenChange={(next) => {
+        if (!next && panel.current?.contains(document.activeElement))
+          anchor.current?.nativeElement.focus({ preventScroll: true });
+        setOpen(next);
+      }}
+      afterOpenChange={(next) => {
+        if (next) panel.current?.focus({ preventScroll: true });
+      }}
+      builtinPlacements={placements}
+      popupPlacement={align === "end" ? "bottomEnd" : "bottomStart"}
+      getPopupContainer={popupContainer}
+      zIndex={75}
+      autoDestroy
+      popup={
+        <div
+          id={id}
+          ref={panel}
+          role="dialog"
+          tabIndex={-1}
+          aria-label={label}
+          className="glass-ui-surface glass-popover"
+        >
+          {children}
+        </div>
+      }
+    >
+      {cloneElement(trigger, {
+        "aria-haspopup": "dialog",
+        "aria-expanded": open,
+        "aria-controls": open ? id : undefined,
+      })}
+    </Trigger>
+  );
+}

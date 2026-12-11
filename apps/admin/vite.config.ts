@@ -8,6 +8,10 @@ export default defineConfig(({ command }) => ({
   server: { proxy: { "/api": frontendDevProxy() } },
   build:
     command === "build"
-      ? { rollupOptions: { input: ["index.html", "gallery.html"] } }
+      ? {
+          rollupOptions: {
+            input: ["index.html", "gallery.html", "glass-ui.html"],
+          },
+        }
       : undefined,
 }));

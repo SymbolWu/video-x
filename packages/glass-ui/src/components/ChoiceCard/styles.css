@@ -1,0 +1,13 @@
+.glass-choice-card {
+  padding: 9px 10px;
+  border: var(--glass-ui-control-border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.glass-choice-card:has(:checked) {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.glass-choice-card > span {
+  display: grid;
+}

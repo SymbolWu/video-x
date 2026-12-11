@@ -1,0 +1,71 @@
+.glass-tree-frame {
+  padding: 5px;
+  border: var(--glass-ui-control-border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.glass-tree :is(.glass-tree-treenode, .glass-tree-indent) {
+  display: flex;
+  align-items: center;
+}
+.glass-tree-treenode {
+  min-height: 29px;
+}
+.glass-tree-indent-unit {
+  width: 16px;
+}
+.glass-tree-switcher {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 25px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.glass-tree-switcher_open svg {
+  transform: rotate(90deg);
+}
+.glass-tree-switcher svg {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.glass-tree-node-content-wrapper {
+  cursor: pointer;
+  min-width: 0;
+  padding: 4px 7px;
+  border-radius: var(--radius-xs);
+  overflow-wrap: anywhere;
+}
+.glass-tree-treenode-active .glass-tree-node-content-wrapper,
+.glass-tree-node-content-wrapper:hover {
+  background: var(--surface-2);
+}
+.glass-tree .glass-tree-node-selected {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.glass-tree-checkbox {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--line-3);
+  border-radius: 4px;
+  margin: 0 4px;
+  cursor: pointer;
+}
+.glass-tree-checkbox svg {
+  visibility: hidden;
+}
+.glass-tree-checkbox-checked {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.glass-tree-checkbox-checked svg {
+  visibility: visible;
+}
+.glass-tree-checkbox-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

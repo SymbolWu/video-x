@@ -1,0 +1,15 @@
+.glass-tooltip-surface {
+  box-sizing: border-box;
+  max-width: min(250px, calc(100vw - 24px));
+  padding: 5px 9px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-xs);
+  color: var(--text);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  font-size: var(--glass-ui-font-control);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

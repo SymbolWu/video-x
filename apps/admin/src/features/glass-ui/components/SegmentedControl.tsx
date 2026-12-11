@@ -1,0 +1,68 @@
+import * as UI from "@video-x/glass-ui";
+import { useState } from "react";
+import type { ComponentReference } from "../Reference";
+
+const views = [
+  { value: "list", label: "列表" },
+  { value: "card", label: "横图" },
+  { value: "poster", label: "海报" },
+];
+
+function SegmentedExample({ unavailable }: { unavailable?: boolean }) {
+  const [value, setValue] = useState("list");
+  return (
+    <UI.SegmentedControl
+      label={unavailable ? "部分不可用的视图" : "视图"}
+      value={value}
+      onValueChange={setValue}
+      options={views.map((view) => ({
+        ...view,
+        disabled: unavailable && view.value === "poster",
+      }))}
+    />
+  );
+}
+
+export default {
+  examples: [
+    {
+      title: "横图、海报与列表",
+      preview: <SegmentedExample />,
+      code: '<SegmentedControl\n  label="视图"\n  options={options}\n  value={view}\n  onValueChange={setView}\n/>',
+    },
+    {
+      title: "含禁用选项",
+      preview: <SegmentedExample unavailable />,
+      code: '<SegmentedControl\n  label="部分不可用的视图"\n  value={view}\n  onValueChange={setView}\n  options={[\n    { value: "list", label: "列表" },\n    { value: "card", label: "横图" },\n    { value: "poster", label: "海报", disabled: true },\n  ]}\n/>',
+    },
+    {
+      title: "整组选项禁用",
+      preview: (
+        <UI.SegmentedControl
+          label="不可切换的视图"
+          options={views.map((view) => ({ ...view, disabled: true }))}
+          value="card"
+          onValueChange={() => undefined}
+        />
+      ),
+      code: '<SegmentedControl\n  label="不可切换的视图"\n  options={options.map((option) => ({ ...option, disabled: true }))}\n  value="card"\n  onValueChange={setView}\n/>',
+    },
+  ],
+  props: [
+    ["label", "string", "必填", "选项组的无障碍名称"],
+    [
+      "options",
+      "{ value: T; label: ReactNode; disabled?: boolean }[]",
+      "必填",
+      "可选项",
+    ],
+    ["value", "T", "必填", "受控的当前值"],
+    ["onValueChange", "(value: T) => void", "必填", "选择其他项时通知"],
+    [
+      "variant",
+      '"segmented" | "pills"',
+      '"segmented"',
+      "分段轨道或独立胶囊按钮",
+    ],
+  ],
+} satisfies ComponentReference;

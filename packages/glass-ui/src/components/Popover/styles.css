@@ -1,0 +1,8 @@
+.glass-popover {
+  min-width: 130px;
+  max-width: min(360px, calc(100vw - 28px));
+  padding: 12px;
+}
+.glass-popover:focus {
+  outline: 0;
+}

@@ -1,0 +1,107 @@
+.glass-picker-input {
+  gap: 6px;
+}
+.glass-picker-suffix {
+  flex: none;
+}
+.glass-picker-clear,
+.glass-picker-now {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.glass-picker-clear {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+:is(.glass-picker-clear, .glass-picker-now):hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-2);
+}
+:is(.glass-picker-clear, .glass-picker-now):focus-visible {
+  outline: var(--focus-outline-width) solid var(--accent);
+  outline-offset: 1px;
+}
+.glass-picker-dropdown {
+  width: min(302px, calc(100vw - 24px));
+  padding: 8px;
+}
+.glass-picker-panel {
+  padding: 1px;
+}
+.glass-picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 0 6px;
+  border-bottom: var(--glass-ui-control-border);
+}
+.glass-picker-header-view {
+  display: flex;
+}
+.glass-picker-header button {
+  padding: 5px;
+  min-width: 22px;
+}
+.glass-picker-header button:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.glass-picker-header button:empty::before {
+  content: "‹";
+}
+.glass-picker-header
+  :is(
+    .glass-picker-header-next-btn,
+    .glass-picker-header-super-next-btn
+  ):empty::before {
+  content: "›";
+}
+.glass-picker-content {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.glass-picker-content th {
+  font-weight: 500;
+  color: var(--muted);
+  padding: 4px;
+}
+.glass-picker-cell {
+  cursor: pointer;
+  text-align: center;
+  padding: 1px;
+}
+.glass-picker-cell-inner {
+  padding: 3px 5px;
+  border-radius: var(--radius-xs);
+}
+.glass-picker-cell:not(.glass-picker-cell-in-view),
+.glass-picker-cell-disabled {
+  opacity: 0.52;
+}
+.glass-picker-cell:hover .glass-picker-cell-inner,
+.glass-picker-cell-selected .glass-picker-cell-inner {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.glass-picker-footer {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.glass-picker-now {
+  min-height: 28px;
+  padding: 2px 8px;
+  font: inherit;
+}
+.glass-picker-now:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}

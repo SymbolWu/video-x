@@ -1,0 +1,5 @@
+.glass-breadcrumb li {
+  display: inline-flex;
+  gap: 8px;
+  color: var(--muted);
+}

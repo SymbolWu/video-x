@@ -12,6 +12,7 @@
     "@tanstack/react-query": "5.90.10",
     "@video-x/contracts": "workspace:*",
     "@video-x/design-tokens": "workspace:*",
+    "@video-x/glass-ui": "workspace:*",
     "@video-x/sdk-ts": "workspace:*",
     "@video-x/ui": "workspace:*",
     "react": "19.3.1",

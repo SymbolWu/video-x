@@ -1,0 +1,61 @@
+.glass-tabs-nav,
+.glass-tabs-nav-list {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+.glass-tabs-nav {
+  border-bottom: var(--glass-ui-control-border);
+}
+.glass-tabs-nav-wrap {
+  min-width: 0;
+  overflow: hidden;
+}
+.glass-tabs-nav-list {
+  position: relative;
+}
+.glass-tabs-tab {
+  padding: 6px 2px;
+  cursor: pointer;
+  color: var(--muted);
+  padding-block-end: 8px;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.glass-tabs-tab-active {
+  color: var(--accent);
+}
+.glass-tabs-tab-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.glass-tabs-ink-bar {
+  position: absolute;
+  inset-block-end: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.glass-tabs-ink-bar-animated {
+  transition:
+    left var(--duration-base) var(--ease-out),
+    right var(--duration-base) var(--ease-out),
+    width var(--duration-base) var(--ease-out);
+}
+.glass-tabs-tabpane-hidden,
+.glass-tabs-nav-operations-hidden {
+  display: none;
+}
+.glass-tabs-content-holder {
+  padding-block: 10px;
+}
+.glass-tabs-dropdown {
+  position: absolute;
+  z-index: 75;
+  border: 1px solid var(--glass-line);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+}
+.glass-tabs-dropdown-hidden {
+  display: none;
+}

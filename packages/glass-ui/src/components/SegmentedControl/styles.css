@@ -1,0 +1,114 @@
+.glass-segmented-group {
+  --glass-segmented-selection-bg: var(--panel);
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: var(--glass-ui-control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  position: relative;
+}
+.glass-segmented-item {
+  position: relative;
+  border-radius: var(--radius-xs);
+  padding: 4px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.glass-segmented-item:not(.glass-segmented-item-disabled):has(:checked) {
+  color: var(--accent);
+}
+.glass-segmented-item-disabled {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+.glass-segmented-group:has(.glass-segmented-item-disabled :checked) {
+  --glass-segmented-selection-bg: var(--surface-3);
+}
+.glass-segmented-item-selected {
+  background: var(--glass-segmented-selection-bg);
+}
+.glass-segmented-item input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.glass-segmented:focus-visible {
+  outline: none;
+}
+.glass-segmented:is(
+    :focus-visible,
+    :has(.glass-segmented-item-input:focus-visible)
+  )
+  > .glass-segmented-group {
+  border-color: var(--focus-border);
+}
+.glass-segmented-thumb {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 0;
+  border-radius: var(--radius-xs);
+  background: var(--glass-segmented-selection-bg);
+  pointer-events: none;
+}
+.glass-segmented-thumb-motion-appear-active {
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    width var(--duration-base) var(--ease-out);
+}
+
+.glass-segmented[data-variant="pills"] .glass-segmented-group {
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.glass-segmented[data-variant="pills"] .glass-segmented-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--glass-ui-font-control);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+.glass-segmented[data-variant="pills"]
+  .glass-segmented-item:not(
+    .glass-segmented-item-disabled,
+    :has(:checked)
+  ):hover {
+  color: var(--text);
+}
+.glass-segmented[data-variant="pills"] .glass-segmented-item:has(:checked) {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.glass-segmented[data-variant="pills"] .glass-segmented-item-disabled {
+  color: var(--text-4);
+}
+.glass-segmented[data-variant="pills"]
+  .glass-segmented-item-disabled:has(:checked) {
+  border-color: var(--line);
+  color: var(--text-4);
+  background: var(--surface-3);
+}
+.glass-segmented[data-variant="pills"]:focus-visible
+  .glass-segmented-item:has(:checked),
+.glass-segmented[data-variant="pills"]
+  .glass-segmented-item:has(:focus-visible) {
+  outline: var(--focus-outline-width) solid var(--accent);
+  outline-offset: 2px;
+}
+.glass-segmented[data-variant="pills"] .glass-segmented-thumb {
+  display: none;
+}

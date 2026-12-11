@@ -27,4 +27,6 @@
 
 `pnpm format:check` 检查应用手写 TS、TSX、CSS、服务端测试、共享包手写源码及工程脚本。单文件整理可用 `pnpm exec prettier --write <文件>`。`pnpm check:boundaries` 检查双 Web 源码的位置，以及 JS/TS 构建时的静态依赖、CSS 导入与资源引用。它能识别正式前端引用原型目录或另一个应用实现等情况。类型约束由 `pnpm typecheck` 验证。业务内聚、跨端语义和用户体验仍需按实际场景评审。
 
-共享 UI 的公开入口 `packages/ui/src/index.ts` 只显式转出组件与类型。弹窗、选择框、分页等独立交互各自拥有实现模块。边界检查会阻止在入口中再定义组件。
+共享 UI 的公开入口 `packages/ui/src/index.ts` 和 `packages/glass-ui/src/index.ts` 只显式转出公共 API。弹窗、选择框、分页等独立交互各自拥有实现模块。边界检查会阻止在入口中再定义组件。
+
+Glass UI 每个组件在 `packages/glass-ui/src/components/<组件名>/` 中维护实现和专用样式。跨组件共用的交互、类型和基础样式归 `shared/`，独立 Hook 归 `hooks/`。预览文档在管理端的 Glass UI 预览入口中按组件拆分。

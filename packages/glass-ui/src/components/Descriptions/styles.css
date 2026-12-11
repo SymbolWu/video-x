@@ -1,0 +1,17 @@
+.glass-descriptions {
+  margin: 0;
+}
+.glass-descriptions > div {
+  display: grid;
+  grid-template-columns: minmax(75px, 0.4fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: var(--glass-ui-control-border);
+}
+.glass-descriptions dt {
+  color: var(--muted);
+}
+.glass-descriptions dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

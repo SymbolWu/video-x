@@ -1,0 +1,52 @@
+.glass-overlay-motion {
+  --glass-motion-transition: var(--glass-motion-duration, var(--duration-fast))
+    var(--ease-out);
+}
+.glass-overlay-motion-appear,
+.glass-overlay-motion-enter,
+.glass-overlay-motion-leave {
+  transition:
+    opacity var(--glass-motion-transition),
+    translate var(--glass-motion-transition);
+}
+.glass-overlay-motion-appear,
+.glass-overlay-motion-enter {
+  --glass-motion-opacity: 0;
+  --glass-motion-visibility: hidden;
+  translate: var(--glass-motion-offset, none);
+}
+.glass-overlay-motion-appear-active,
+.glass-overlay-motion-enter-active,
+.glass-overlay-motion-leave {
+  --glass-motion-opacity: 1;
+  --glass-motion-visibility: visible;
+  translate: none;
+}
+.glass-overlay-motion-leave-active {
+  --glass-motion-opacity: 0;
+  --glass-motion-visibility: hidden;
+  translate: var(--glass-motion-offset, none);
+  pointer-events: none;
+}
+
+/* rc listens on the wrapper, while the glass child animates opacity. */
+.glass-overlay-motion:is(.glass-trigger, .glass-tooltip) {
+  visibility: var(--glass-motion-visibility, visible);
+  transition: visibility var(--glass-motion-transition);
+}
+
+/* Fade the glass itself to keep sampling the page during the transition. */
+.glass-overlay-motion:not(:has(> .glass-ui-surface, > .glass-tooltip-surface)),
+.glass-overlay-motion > :is(.glass-ui-surface, .glass-tooltip-surface) {
+  opacity: var(--glass-motion-opacity, 1);
+}
+.glass-overlay-motion > :is(.glass-ui-surface, .glass-tooltip-surface) {
+  transition: opacity var(--glass-motion-transition);
+}
+
+.glass-expand-motion-appear,
+.glass-expand-motion-enter,
+.glass-expand-motion-leave {
+  overflow: hidden;
+  transition: height var(--duration-base) var(--ease-out);
+}

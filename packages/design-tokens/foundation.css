@@ -1,0 +1,146 @@
+:root {
+  color-scheme: dark;
+  /* 与 design/deepseek-design-11-30-ultra/assets/css/tokens.css 对齐 */
+  --bg: #08090c;
+  --panel: #0d0f14;
+  --raised: #1a1e27;
+  --surface-1: var(--panel);
+  --surface-2: #13161d;
+  --surface-3: var(--raised);
+  --surface-4: #232833;
+  --line: rgb(255 255 255 / 7%);
+  --line-2: rgb(255 255 255 / 12%);
+  --line-3: rgb(255 255 255 / 20%);
+  --text: #f4f5f8;
+  --muted: #bcc2ce;
+  --text-3: #9aa2b1;
+  --text-4: #7b8494;
+  --accent: #ff7096;
+  --accent-hi: #ffa0b8;
+  --accent-lo: #c94d70;
+  --accent-ink: #2a0b14;
+  --accent-soft: rgb(255 112 150 / 12%);
+  --accent-border: rgb(255 112 150 / 38%);
+  --glass-dark-tint: 10 13 19;
+  --glass-tint: var(--glass-dark-tint);
+  --glass-opacity: 60%;
+  --glass-bg: rgb(var(--glass-tint) / var(--glass-opacity));
+  --glass-line: rgb(255 255 255 / 13%);
+  --glass-blur: blur(18px) saturate(125%);
+  --glass-muted: #e0e4ed;
+  --blue: #8ea6ff;
+  --ice: #8ea6ff;
+  --amber: #f3b57a;
+  --mint: #6fd7b5;
+  --success: #6fd7b5;
+  --warning: #f3b57a;
+  --danger: #ff8f86;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  font-synthesis: none;
+}
+
+:root {
+  --glass-scrim-bg: rgb(4 5 8 / 26%);
+  --glass-scrim-blur: blur(2px);
+  --glass-shadow: 0 18px 50px -24px rgb(0 0 0 / 90%);
+  --vx-section-nav-top: 46px;
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-xs: 6px;
+  --radius-md: 9px;
+  --radius-lg: 13px;
+  --radius-xl: 18px;
+  --vx-button-height: 34px;
+  --radius-sheet: 24px;
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --focus-border: color-mix(in srgb, var(--accent) 52%, transparent);
+  --focus-halo: color-mix(in srgb, var(--accent) 14%, transparent);
+  --focus-ring: 0 0 0 3px var(--focus-halo);
+  --focus-outline-width: 2px;
+  --field-focus-shadow: var(--focus-ring);
+  --shadow-overlay: 0 18px 50px -24px rgb(0 0 0 / 90%);
+  --z-nav: 6;
+  --z-save: 7;
+  --z-toolbar: 8;
+  --z-overlay: 40;
+  --z-select: 70;
+}
+
+:root[data-vx-appearance] {
+  --accent-hi: color-mix(in srgb, var(--accent) 79%, white);
+  --accent-lo: color-mix(in srgb, var(--accent) 82%, black);
+  --accent-soft: rgb(var(--accent-rgb) / 12%);
+  --accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+  --focus-border: color-mix(in srgb, var(--accent) 52%, transparent);
+  --focus-halo: color-mix(in srgb, var(--accent) 14%, transparent);
+  --focus-ring: 0 0 0 3px var(--focus-halo);
+}
+
+/* Opt-in light surfaces also reach dialogs and menus mounted under body. */
+:root[data-vx-appearance="light"] {
+  color-scheme: light;
+  --control-edge: #778398;
+  --focus-border: var(--accent);
+  --focus-ring: 0 0 0 1px var(--accent);
+  --focus-outline-width: 1px;
+  --field-focus-shadow: none;
+  --accent-ink: #fff;
+  --accent-hi: color-mix(in srgb, var(--accent) 90%, black);
+  --accent-lo: color-mix(in srgb, var(--accent) 79%, black);
+  --bg: #f5f6fa;
+  --panel: #fff;
+  --raised: #e6eaf2;
+  --surface-2: #eef1f6;
+  --surface-4: #dce2ed;
+  --line: rgb(36 46 67 / 12%);
+  --line-2: rgb(36 46 67 / 20%);
+  --line-3: rgb(36 46 67 / 32%);
+  --text: #232938;
+  --muted: #4e596b;
+  --text-3: #556075;
+  --text-4: #5e6b81;
+  --glass-tint: 255 255 255;
+  --glass-muted: #303948;
+  --glass-line: rgb(36 46 67 / 16%);
+  --glass-scrim-bg: rgb(35 41 56 / 14%);
+  --glass-shadow: 0 18px 50px -24px rgb(36 46 67 / 45%);
+  --blue: #255aa7;
+  --ice: var(--blue);
+  --amber: #895016;
+  --mint: #126951;
+  --success: var(--mint);
+  --warning: var(--amber);
+  --danger: #a82839;
+}
+
+@supports not (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  :root {
+    --glass-opacity: 100%;
+    --glass-blur: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-opacity: 100%;
+    --glass-blur: none;
+  }
+}

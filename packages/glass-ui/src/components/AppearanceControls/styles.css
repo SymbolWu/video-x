@@ -1,0 +1,35 @@
+.glass-appearance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  max-inline-size: 100%;
+}
+.glass-appearance-palette {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.glass-appearance-palette button {
+  inline-size: 16px;
+  block-size: 16px;
+  padding: 0;
+  border: 1px solid light-dark(var(--line-3), rgb(255 255 255 / 22%));
+  border-radius: 50%;
+  cursor: pointer;
+}
+.glass-appearance-palette button[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.glass-appearance-palette button:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass-appearance-palette button {
+    transition: scale var(--duration-fast) var(--ease-out);
+  }
+  .glass-appearance-palette button:hover {
+    scale: 1.08;
+  }
+}

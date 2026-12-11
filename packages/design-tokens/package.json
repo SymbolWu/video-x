@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./tokens.css"
+    ".": "./tokens.css",
+    "./appearance": "./appearance.ts",
+    "./foundation.css": "./foundation.css"
   },
   "scripts": {}
 }

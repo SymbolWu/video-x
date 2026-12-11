@@ -1,0 +1,9 @@
+.glass-divider {
+  display: block;
+  height: 1px;
+  background: var(--line);
+}
+.glass-divider[data-vertical] {
+  width: 1px;
+  height: 20px;
+}

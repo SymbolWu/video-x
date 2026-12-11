@@ -1,0 +1,15 @@
+.glass-avatar {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 650;
+}
+.glass-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

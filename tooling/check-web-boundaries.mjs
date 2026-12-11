@@ -9,11 +9,22 @@ const roots = [
   "apps/admin/src",
   "apps/web/src",
   "packages/ui/src",
+  "packages/glass-ui/src",
   "packages/design-tokens",
 ];
 const publicEntrypoints = new Set([
   "@video-x/ui",
+  "@video-x/glass-ui",
+  "@video-x/glass-ui/appearance",
+  "@video-x/glass-ui/appearance-controls",
+  "@video-x/glass-ui/button",
+  "@video-x/glass-ui/input",
+  "@video-x/glass-ui/popover",
+  "@video-x/glass-ui/segmented-control",
+  "@video-x/glass-ui/styles.css",
   "@video-x/design-tokens",
+  "@video-x/design-tokens/appearance",
+  "@video-x/design-tokens/foundation.css",
   "@video-x/contracts",
   "@video-x/contracts/category",
   "@video-x/sdk-ts",
@@ -56,7 +67,7 @@ for (const path of sources) {
   }
   if (!path.endsWith(".css")) {
     const source = readFileSync(resolve(root, path), "utf8");
-    if (/^packages\/ui\/src\/index\.tsx?$/.test(path)) {
+    if (/^packages\/(ui|glass-ui)\/src\/index\.tsx?$/.test(path)) {
       const entry = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
       if (
         path.endsWith(".tsx") ||

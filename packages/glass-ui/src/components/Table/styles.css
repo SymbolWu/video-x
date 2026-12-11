@@ -1,0 +1,46 @@
+.glass-table-region {
+  border: var(--glass-ui-control-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--panel);
+}
+.glass-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.glass-table :is(th, td) {
+  background: var(--panel);
+  padding: 9px 12px;
+  border-bottom: var(--glass-ui-control-border);
+  overflow-wrap: anywhere;
+}
+.glass-table th {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 600;
+  text-align: start;
+}
+.glass-table tr:last-child > td {
+  border-bottom: 0;
+}
+.glass-table tr.glass-table-selected > td {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
+.glass-table .glass-table-cell-fix {
+  position: sticky;
+  z-index: calc(2 + var(--z-offset, 0));
+}
+.glass-table .glass-table-cell-fix-start-shadow-show {
+  box-shadow: 1px 0 var(--line-2);
+}
+.glass-table .glass-table-cell-fix-end-shadow-show {
+  box-shadow: -1px 0 var(--line-2);
+}
+.glass-table-placeholder td {
+  text-align: center;
+  color: var(--muted);
+}
+.glass-table-measure-row {
+  visibility: hidden;
+}

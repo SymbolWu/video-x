@@ -1,0 +1,72 @@
+@import "@video-x/design-tokens/foundation.css";
+@import "./shared/primitives.css";
+@import "./components/Button/styles.css";
+@import "./components/Field/styles.css";
+@import "./components/Input/styles.css";
+@import "./components/Textarea/styles.css";
+@import "./components/SearchField/styles.css";
+@import "./components/Checkbox/styles.css";
+@import "./components/ChoiceCard/styles.css";
+@import "./components/Switch/styles.css";
+@import "./components/Badge/styles.css";
+@import "./components/Tag/styles.css";
+@import "./components/Avatar/styles.css";
+@import "./components/Card/styles.css";
+@import "./components/PageLayout/styles.css";
+@import "./components/Divider/styles.css";
+@import "./components/Tooltip/styles.css";
+@import "./components/Popover/styles.css";
+@import "./components/DropdownMenu/styles.css";
+@import "./components/Modal/styles.css";
+@import "./components/Drawer/styles.css";
+@import "./components/Select/styles.css";
+@import "./components/DatePicker/styles.css";
+@import "./components/SegmentedControl/styles.css";
+@import "./components/Table/styles.css";
+@import "./components/Tree/styles.css";
+@import "./components/Pagination/styles.css";
+@import "./components/Tabs/styles.css";
+@import "./components/Breadcrumb/styles.css";
+@import "./components/SectionNav/styles.css";
+@import "./components/Descriptions/styles.css";
+@import "./components/Alert/styles.css";
+@import "./components/Spinner/styles.css";
+@import "./components/Skeleton/styles.css";
+@import "./components/Empty/styles.css";
+@import "./components/Progress/styles.css";
+@import "./components/Toast/styles.css";
+@import "./components/Collapse/styles.css";
+@import "./components/FilePicker/styles.css";
+@import "./components/Slider/styles.css";
+@import "./components/ImagePreview/styles.css";
+@import "./components/AppearanceControls/styles.css";
+@import "./shared/motion.css";
+@import "./shared/preferences.css";
+
+:root {
+  --glass-ui-font-caption: 10px;
+  --glass-ui-font-label: 11px;
+  --glass-ui-font-control: 12px;
+  --glass-ui-font-body: 13px;
+  --glass-ui-font-section: 16px;
+  --glass-ui-font-title: 24px;
+  --glass-ui-control-height-compact: 32px;
+  --glass-ui-control-height-standard: 44px;
+  --glass-ui-control-height: var(--glass-ui-control-height-standard);
+  --glass-ui-control-border: 1px solid var(--line);
+  --glass-ui-control-radius: var(--radius-md);
+}
+
+:root[data-vx-density="compact"] {
+  --glass-ui-control-height: var(--glass-ui-control-height-compact);
+}
+
+.glass-ui-surface {
+  color: var(--text);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-lg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}

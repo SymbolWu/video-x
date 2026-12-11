@@ -1,0 +1,13 @@
+.glass-field {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+.glass-field > label {
+  font-weight: 550;
+}
+.glass-field .glass-field-error,
+.glass-field-required {
+  color: var(--danger);
+}

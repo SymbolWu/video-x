@@ -1,0 +1,50 @@
+import * as UI from "@video-x/glass-ui";
+import { useState } from "react";
+import type { ComponentReference } from "../Reference";
+import { CollectionExample } from "../Scenarios";
+
+function SideDrawer({ placement }: { placement: "left" | "right" }) {
+  const [open, setOpen] = useState(false);
+  const title = placement === "left" ? "左侧资料" : "右侧资料";
+  return (
+    <>
+      <UI.Button onClick={() => setOpen(true)}>{title}</UI.Button>
+      <UI.Drawer
+        open={open}
+        title={title}
+        placement={placement}
+        onClose={() => setOpen(false)}
+      >
+        潮汐来信 · 纪录片
+      </UI.Drawer>
+    </>
+  );
+}
+
+export default {
+  examples: [
+    {
+      title: "左右抽屉",
+      preview: (
+        <div className="glass-demo-actions">
+          <SideDrawer placement="left" />
+          <SideDrawer placement="right" />
+        </div>
+      ),
+      code: '<Drawer placement="right" open={open} title="影片摘要" onClose={close}>\n  潮汐来信\n</Drawer>',
+    },
+    {
+      title: "底部面板",
+      preview: <CollectionExample />,
+      code: '<Drawer\n  placement="bottom"\n  open={open}\n  title="加入收藏夹"\n  onClose={close}\n  footer={actions}\n>\n  {options}\n</Drawer>',
+    },
+  ],
+  props: [
+    ["open", "boolean", "必填", "显示状态"],
+    ["title", "string", "必填", "可见标题与无障碍名称"],
+    ["onClose", "() => void", "必填", "请求关闭时通知"],
+    ["children", "ReactNode", "必填", "面板正文"],
+    ["footer", "ReactNode", "—", "底部操作区域"],
+    ["placement", '"left" | "right" | "bottom"', '"right"', "抽屉打开方向"],
+  ],
+} satisfies ComponentReference;

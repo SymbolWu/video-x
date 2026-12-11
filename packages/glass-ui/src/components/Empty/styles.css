@@ -1,0 +1,10 @@
+.glass-empty {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 20px 12px;
+  color: var(--muted);
+}
+.glass-empty p {
+  margin: 0;
+}

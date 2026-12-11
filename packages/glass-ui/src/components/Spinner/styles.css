@@ -1,0 +1,21 @@
+.glass-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+}
+.glass-spinner {
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  border: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: glass-spin 0.8s linear infinite;
+  flex: none;
+}
+@keyframes glass-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

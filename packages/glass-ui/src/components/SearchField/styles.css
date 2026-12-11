@@ -1,0 +1,9 @@
+.glass-search {
+  display: flex;
+  align-items: center;
+}
+.glass-search button {
+  width: 28px;
+  height: 26px;
+  margin-inline-end: 3px;
+}

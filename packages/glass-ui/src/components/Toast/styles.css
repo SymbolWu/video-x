@@ -1,0 +1,24 @@
+.glass-toast {
+  position: fixed;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+  width: min(320px, calc(100vw - 32px));
+  display: grid;
+  gap: 5px;
+  z-index: 100;
+}
+.glass-toast-notice {
+  --glass-motion-offset: 0 -6px;
+  position: relative;
+}
+.glass-toast-notice-close {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 5px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}

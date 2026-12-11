@@ -10,6 +10,19 @@ M2 进行中，本地扫描、草稿编辑、人工发布以及 Web 和 Android 
 
 ## 本地启动
 
+### Glass UI 组件库预览
+
+使用 Node 24 和 pnpm 9，在仓库根目录执行以下命令。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @video-x/admin dev
+```
+
+打开 [Glass UI 预览](http://localhost:5181/glass-ui.html)，也可直接进入[组件目录](http://localhost:5181/glass-ui.html#components)或[组合场景](http://localhost:5181/glass-ui.html#scenarios)。
+
+预览使用内置样例，启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动前端，直接打开同一地址。
+
 ### 只开发前端
 
 先确认 Docker 测试网关 8280 已运行。使用 Node 24 和 pnpm 9，在项目根目录执行以下命令。

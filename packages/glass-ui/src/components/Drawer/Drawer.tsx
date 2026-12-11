@@ -1,0 +1,47 @@
+import RcDrawer from "@rc-component/drawer";
+import { useId } from "react";
+import { type OverlayProps } from "../Modal/Modal";
+import { Button } from "../Button/Button";
+import { Icon } from "../Icon/Icon";
+import { overlayMotion, useReducedMotion } from "../../shared/motion";
+
+export function Drawer({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+  placement = "right",
+}: OverlayProps & { placement?: "right" | "left" | "bottom" }) {
+  const titleId = useId();
+  const reducedMotion = useReducedMotion();
+  return (
+    <RcDrawer
+      open={open}
+      onClose={onClose}
+      prefixCls="glass-drawer"
+      placement={placement}
+      motion={reducedMotion ? undefined : overlayMotion}
+      maskMotion={reducedMotion ? undefined : overlayMotion}
+      size={placement === "bottom" ? "auto" : "min(420px, 100vw)"}
+      zIndex={60}
+      aria-labelledby={titleId}
+      className="glass-ui-surface"
+      focusTrap
+      focusTriggerAfterClose
+      destroyOnHidden
+    >
+      <header className="glass-drawer-heading">
+        <h2 id={titleId}>{title}</h2>
+        <Button
+          aria-label="关闭"
+          tooltip=""
+          icon={<Icon name="close" size={17} />}
+          onClick={onClose}
+        />
+      </header>
+      <div className="glass-drawer-body">{children}</div>
+      {footer && <footer className="glass-drawer-footer">{footer}</footer>}
+    </RcDrawer>
+  );
+}
