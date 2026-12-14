@@ -24,7 +24,7 @@
 }
 .actor-overview {
   display: grid;
-  grid-template-columns: 96px clamp(174px, 22cqi, 360px) minmax(0, 1fr) auto;
+  grid-template-columns: 96px clamp(174px, 17cqi, 272px) minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
 }
@@ -51,12 +51,11 @@
 }
 .actor-overview .glass-descriptions {
   display: grid;
-  grid-template-columns: minmax(80px, 0.6fr) minmax(116px, 0.85fr) minmax(
-      0,
-      2fr
-    );
-  gap: 12px clamp(20px, 3cqi, 48px);
-  padding-inline-start: clamp(20px, 3cqi, 48px);
+  grid-template-columns:
+    clamp(80px, 7cqi, 116px) clamp(116px, 9cqi, 152px)
+    minmax(0, 1fr);
+  gap: 12px clamp(20px, 2.25cqi, 36px);
+  padding-inline-start: clamp(20px, 2.25cqi, 36px);
   border-inline-start: 1px solid var(--line);
 }
 .actor-overview .glass-descriptions > div {

@@ -65,7 +65,7 @@
 2026-12-15 在本机 Chrome 打开管理端 `#actors/{id}`，用虚构人物和仓库预览图拦截资料、头像及作品请求。详情从 `/api/people/{id}` 读取人物资料，作品通过 `/api/media` 按 `actorId`、排序字段和方向分页。页头馆藏数读取人物资料的 `workCount`，参演作品标题旁显示作品接口的总数。
 
 - [浅色桌面](evidence/glass-ui-v2/actors/detail/profile-1440.jpg)和[深色桌面](evidence/glass-ui-v2/actors/detail/profile-1280.jpg)检查了人物信息、合作演员、横图比例和长片名换行。[390 px 触屏](evidence/glass-ui-v2/actors/detail/profile-390.jpg)下作品保持双列。
-- 馆藏数量、年份和合作演员横向排列在姓名与编辑入口之间。返回、编辑和排序入口悬停时背景透明，无边框和阴影。
+- 在 1920 px 宽屏下对照[调整前](evidence/glass-ui-v2/actors/detail/spacing-before.jpg)和[调整后](evidence/glass-ui-v2/actors/detail/main-1920.jpg)，馆藏数量向姓名靠近 100 px。三项统计的起点间距分别从 215 px 和 284 px 收至 152 px 和 188 px。返回、编辑和排序入口悬停时背景透明，无边框和阴影。
 - [修复前](evidence/glass-ui-v2/actors/detail/hover-before.jpg)，普通按钮的悬停背景遮住了第一行第三张卡片。整卡点击层保持透明后，[浅色](evidence/glass-ui-v2/actors/detail/hover-1440.jpg)和[深色](evidence/glass-ui-v2/actors/detail/hover-1280.jpg)下显示提示时仍可看清封面、片名、年份及分类。
 - [桌面排序浮层](evidence/glass-ui-v2/actors/detail/sort-1440.jpg)和[手机底部抽屉](evidence/glass-ui-v2/actors/detail/sort-390.jpg)支持添加时间、发行年份和我的评分。验证了默认降序、Esc 放弃改动、重置、确认和回到第一页。
 - [320 px 编辑弹窗](evidence/glass-ui-v2/actors/detail/editor-320.jpg)检查头像操作、表单和底部按钮。[无关联作品](evidence/glass-ui-v2/actors/detail/empty.jpg)检查姓名首字占位及空状态。

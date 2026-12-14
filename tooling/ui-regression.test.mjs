@@ -5698,18 +5698,28 @@ test("管理演员详情保留完整资料，横图优先并支持翻页、确�
   await covers.nth(1).locator('img[src="/api/art/fallback"]').last().waitFor();
   await covers.nth(2).getByText("暂无图片").waitFor();
   assert.ok(requests.includes("wide") && !requests.includes("unused"));
-  for (const width of [1440, 760, 390, 320]) {
+  for (const width of [1920, 1440, 760, 390, 320]) {
     await p.setViewportSize({ width, height: 844 });
     await p.waitForFunction(
       () => document.documentElement.scrollWidth <= innerWidth,
     );
     const heading = await title.boundingBox();
     const facts = await profile.locator("dl").boundingBox();
-    if (width === 1440) {
+    if (width >= 1440) {
       assert.ok(facts.x >= heading.x + heading.width);
       assert.ok(
         facts.y < heading.y + heading.height &&
           facts.y + facts.height > heading.y,
+      );
+      const [count, years, cast] = await profile
+        .locator("dt")
+        .evaluateAll((labels) =>
+          labels.map((label) => label.getBoundingClientRect().left),
+        );
+      assert.ok(count - heading.x <= 330, "馆藏统计应靠近姓名");
+      assert.ok(
+        years - count <= 160 && cast - years <= 200,
+        "宽屏统计列间距应有上限",
       );
     } else {
       assert.ok(facts.y >= heading.y + heading.height);
