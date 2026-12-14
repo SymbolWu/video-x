@@ -18,6 +18,95 @@
 | 1174 × 918 浅色 | [组件目录](evidence/glass-ui-v2/frame/directory.jpg) · [玻璃材质](evidence/glass-ui-v2/frame/materials.jpg) · [演员卡片](evidence/glass-ui-v2/frame/actors.jpg) · [资料管理](evidence/glass-ui-v2/frame/library.jpg) |
 | 390 × 844 深色 | [总览](evidence/glass-ui-v2/frame/overview-mobile.jpg) · [家庭影院](evidence/glass-ui-v2/frame/cinema.jpg) · [抽屉目录](evidence/glass-ui-v2/frame/menu.jpg) |
 
+## 管理端框架接入
+
+正式管理端从[录入工作台](http://localhost:5181/#ingest)和[影片资料库](http://localhost:5181/#media)进入。构建版路径为 `/manage/`。[AdminShell](../../apps/admin/src/app/AdminShell.tsx) 将现有分组、链接、当前路由和待核对计数交给 AppShell。背景和品牌与示例共用，正式管理端只使用主题渐变，不加载预览样片。侧栏独立滚动，顶栏和侧栏固定可见，正文保留浏览器滚动以兼容片库、草稿和分集的返回位置。
+
+- 桌面顶栏保留当前位置和头像。侧栏右下角的按钮收起导航，收起后可在底部重新展开。窄屏保留顶栏的导航抽屉入口。管理端示例中演示的搜索框仅用于预览，正式页面在原有工具栏搜索。
+- 从右上角头像打开[用户菜单](../../apps/admin/src/app/AdminUserMenu.tsx)。切换深浅模式和主色后按 Esc，焦点回到头像。刷新后核对管理端外观，进入观看端确认两端偏好独立。
+- 在窄屏抽屉切换页面，关闭后检查路径和开关焦点。退出登录出错时在面板中重试，成功后回到登录页。
+
+2026-12-15 在本机 Chrome 运行管理端开发页，拦截 API 请求并使用虚构账号、影片和草稿。1440 × 900 下核对[片库与用户菜单](evidence/glass-ui-v2/admin-shell/menu.jpg)，390 × 844 触屏模拟下核对[浅色头像面板](evidence/glass-ui-v2/admin-shell/touch-menu.jpg)和[导航抽屉](evidence/glass-ui-v2/admin-shell/touch-drawer.jpg)。在 710 px 宽的窗口展开和收起侧栏，草稿保存栏与正文左沿同步从 184 px 移至 60 px，进入抽屉模式后均为 0 px。
+
+## 影片资料库接入
+
+2026-12-15 在本机 Chrome 打开[影片资料库](http://localhost:5181/#media)，拦截 API 请求，使用虚构的影片数据和仓库内的示例封面。影片资料库与录入工作台共用页头样式。影片卡片、封面和表格沿用原有组件。
+
+对照 [PageLayout 页面布局示例](http://localhost:5181/glass-ui-v2.html#component-page-layout)与[浅色片库](evidence/glass-ui-v2/catalog/light.jpg)，两处标题实测均为 24 px、字重 700、行高 36 px。影片总数为 12 px，与标题相隔 12 px，文字基线对齐。分类、分辨率、中文字幕、排序字段和排序方向的下拉均为无边框，搜索框保留描边。
+
+| 视口 | 操作与结果 |
+| --- | --- |
+| 1440 × 900 | [深色工具栏](evidence/glass-ui-v2/catalog/desktop.jpg)的搜索、筛选、排序和视图切换同高。选择 1080p 后，[浅色下拉](evidence/glass-ui-v2/catalog/filter.jpg)显示勾号，标题右侧显示 98 部。 |
+| 1440 × 900 | 367 部样片每页 24 条。跳到第 5 页后显示第 97–120 条。[每页条数菜单](evidence/glass-ui-v2/catalog/sizes.jpg)从底部向上展开。 |
+| 390 × 844 触屏模拟 | [筛选区](evidence/glass-ui-v2/catalog/phone.jpg)分三行显示。[简洁分页](evidence/glass-ui-v2/catalog/phone-pagination.jpg)可输入页码，下一页与每页条数同行。[无匹配结果](evidence/glass-ui-v2/catalog/phone-empty.jpg)可清除搜索与筛选。 |
+
+构建入口 `/manage/#media` 的离线回归还覆盖 320 px 触屏布局、下拉之间直接切换、Esc 焦点、排序保留、末页禁用和原页重试。从编辑页返回时，分别检查横图的滚动位置和焦点，以及列表的视图、页码和编辑按钮焦点。
+
+## 演员列表接入
+
+2026-12-15 在本机 Chrome 打开[管理端演员列表](http://localhost:5181/#actors)，拦截 API 请求，使用虚构的演员资料和仓库中的预览图片。正式页面从 `/api/people` 获取筛选和排序后的分页结果，头像由 `/api/art/{id}` 提供。
+
+- [默认列表](evidence/glass-ui-v2/actors/default-1280.jpg)显示 10 位女演员，按作品数量从多到少排列。右侧保留新增入口，底部使用与影片资料库相同的分页。
+- [清除筛选后的浅色列表](evidence/glass-ui-v2/actors/all-1440.jpg)显示全部 14 位演员。[性别下拉](evidence/glass-ui-v2/actors/select.jpg)支持单独筛选未填写性别的人物。检查缺图、图片请求失败、长姓名与零部作品。
+- [320 px 触屏](evidence/glass-ui-v2/actors/all-320.jpg)下肖像卡保持两列。另在 320 至 1920 px 间检查各档宽度，默认筛选文字完整，页面无横向滚动。在 1160 × 550 的窗口从列表进入演员详情后返回，滚动位置恢复到 418 px，焦点回到原卡片。
+
+在 1280 × 810 视口延迟演员请求，首张骨架和实卡均位于 (202, 162)，宽高相同。先选「已收藏」再切换性别，结果从 3 人变成 2 人。反转排序后两张卡片互换位置。模拟「未收藏」请求失败，重试后显示 9 人。
+
+构建版回归从 `/manage/#actors` 进入，核对首次请求、分页、搜索与多项筛选组合、清除筛选、刷新和无结果恢复。新增、编辑和详情沿用原有入口。
+
+### 肖像与信息栏分开显示
+
+同一批样例在[改动前](evidence/glass-ui-v2/actors/all-1440.jpg)和[改动后](evidence/glass-ui-v2/actors/below/all-1440.jpg)保持每行七张卡。管理端使用 `ActorCard` 的 `captionPlacement="below"`，方形照片区完整显示原图，下方保留独立的深色玻璃栏。观看端继续使用原布局。
+
+在[深色桌面](evidence/glass-ui-v2/actors/below/default-1280.jpg)延迟请求后，首张骨架和实卡的位置、宽高一致。[320 px 触屏](evidence/glass-ui-v2/actors/below/all-320.jpg)保留双列。1160 × 550 下从详情返回，滚动位置恢复到 457 px，焦点回到原卡片。构建版回归用竖图检查悬停和不同视口下的前景图边界，确保信息栏不覆盖照片。
+
+## 演员详情接入
+
+2026-12-15 在本机 Chrome 打开管理端 `#actors/{id}`，用虚构人物和仓库预览图拦截资料、头像及作品请求。详情从 `/api/people/{id}` 读取人物资料，作品通过 `/api/media` 按 `actorId`、排序字段和方向分页。页头馆藏数读取人物资料的 `workCount`，参演作品标题旁显示作品接口的总数。
+
+- [浅色桌面](evidence/glass-ui-v2/actors/detail/profile-1440.jpg)和[深色桌面](evidence/glass-ui-v2/actors/detail/profile-1280.jpg)检查了人物信息、合作演员、横图比例和长片名换行。[390 px 触屏](evidence/glass-ui-v2/actors/detail/profile-390.jpg)下作品保持双列。
+- 馆藏数量、年份和合作演员横向排列在姓名与编辑入口之间。返回、编辑和排序入口悬停时背景透明，无边框和阴影。
+- [修复前](evidence/glass-ui-v2/actors/detail/hover-before.jpg)，普通按钮的悬停背景遮住了第一行第三张卡片。整卡点击层保持透明后，[浅色](evidence/glass-ui-v2/actors/detail/hover-1440.jpg)和[深色](evidence/glass-ui-v2/actors/detail/hover-1280.jpg)下显示提示时仍可看清封面、片名、年份及分类。
+- [桌面排序浮层](evidence/glass-ui-v2/actors/detail/sort-1440.jpg)和[手机底部抽屉](evidence/glass-ui-v2/actors/detail/sort-390.jpg)支持添加时间、发行年份和我的评分。验证了默认降序、Esc 放弃改动、重置、确认和回到第一页。
+- [320 px 编辑弹窗](evidence/glass-ui-v2/actors/detail/editor-320.jpg)检查头像操作、表单和底部按钮。[无关联作品](evidence/glass-ui-v2/actors/detail/empty.jpg)检查姓名首字占位及空状态。
+- 在 320 至 1920 px 的 15 档窗口宽度下使用超长连续英文姓名、详细名称、分类和合作演员姓名，页面和资料区均无横向溢出。
+- 构建版回归检查横图优先、加载出错后回退海报、无图占位、翻页、年份排序、进入影片编辑后返回、取消编辑后焦点恢复。使用拦截的上传和保存请求验证移除头像、版本校验、失败后保留输入与成功后刷新。
+
+## 录入工作台接入
+
+2026-12-15 在本机 Chrome 打开[正式录入工作台](http://localhost:5181/#ingest)，拦截 API 请求并使用虚构草稿和仓库内的示例封面。浏览器回归使用构建入口 `/manage/#ingest`。验收期间未写入媒体盘或调用真实发布服务。
+
+- 1440 × 900 下对照[深色队列](evidence/glass-ui-v2/intake/workbench.jpg)和[浅色批量操作](evidence/glass-ui-v2/intake/selection.jpg)。搜索后进入完整编辑，返回时保留搜索词和结果。核对后按接口返回的版本更新跨页选中项，发布仍需单独确认。
+- 在[分集容器](evidence/glass-ui-v2/intake/episodes.jpg)内切换资料来源和起始集号，调整顺序后核对提交的成员和版本。批量核对时打开来源字段，按 Esc 回到上层的原按钮。
+- 390 × 844 触屏模拟下检查[行内预览](evidence/glass-ui-v2/intake/phone-preview.jpg)和[整理目标](evidence/glass-ui-v2/intake/phone-target.jpg)。预览随表格可视宽度排版，目录展开与选中互相独立。文件选择、目录树和资料来源表单与影片编辑共用新版控件，系统设置保留原入口。
+
+### 状态筛选与草稿表格
+
+在[录入工作台](http://localhost:5181/#ingest)用五条样例草稿检查 [1440 px 浅色页面](evidence/glass-ui-v2/intake/layout/desktop.jpg)。标题使用 PageHeader 的 24 px 字号。对照[浅色页头](evidence/glass-ui-v2/intake/layout/title-aligned.png)和[深色页头](evidence/glass-ui-v2/intake/layout/title-dark.png)，标题与下载路径共用文字基线，文件夹图标与路径垂直居中。[320 px 窄屏](evidence/glass-ui-v2/intake/layout/title-small.png)空间不足时，图标和路径一起换行。分段选择器保留各阶段计数，选择「缺少资料」后可用方向键切换「待核对」，请求保留两项条件并回到第一页。表格分别展示有封面、缺封面、长片名、多人和已移动的记录。
+
+[封面提示](evidence/glass-ui-v2/intake/layout/hint.jpg)和[深色字段清单](evidence/glass-ui-v2/intake/layout/dark.jpg)沿用 Select 的玻璃材质。逐帧检查封面提示，面板上沿保持在 178 px，模糊保持 16 px，只有文字移动 3 px。开启减少动态效果后，提示层无入场动画。
+
+在 [390 px](evidence/glass-ui-v2/intake/layout/phone.jpg) 和 [320 px](evidence/glass-ui-v2/intake/layout/small.jpg) 触屏视口检查分段选择器、长片名和缺图占位。表格右侧始终保留行操作，左侧作品信息按剩余宽度换行或截断，中间列可横向滚动查看。
+
+### 队列加载
+
+2026-12-15 在本机 Chrome 打开[录入工作台](http://localhost:5181/#ingest)，分别延迟目录和队列接口。使用同一组五条样例草稿，比较数据返回前后的页面布局。工作台和表格随管理端入口加载，队列等待时只播报一次加载状态。后台轮询保留已显示的草稿。翻页时使用前一页的行数占位，保留跨页勾选。
+
+| 视口 | 等待数据 | 数据返回 | 表格上沿 |
+| --- | --- | --- | --- |
+| 1440 × 900 浅色 | [队列骨架](evidence/glass-ui-v2/intake/loading/desktop-loading.jpg) | [草稿列表](evidence/glass-ui-v2/intake/loading/desktop-ready.jpg) | 均为 160 px |
+| 390 × 844 深色 | [目录和队列骨架](evidence/glass-ui-v2/intake/loading/phone-start.jpg) | [草稿列表](evidence/glass-ui-v2/intake/loading/phone-ready.jpg) | 均为 282 px |
+
+等待时和返回后，七列表头的坐标与宽度一致。首屏默认五行，实际行高随字段内容换行。两组五条草稿的截图中，表格总高度均相差 4 px。用三条草稿复测时，表格上沿同样保持原位，下沿随实际内容收短。离线回归另外覆盖 20 条草稿翻页、慢速筛选、队列失败和减少动态效果。
+
+构建时移除未用的组件代码，保留样式导入。管理端入口 HTML 引用和预加载的 JavaScript 按文件 gzip 后合计从约 189 kB 变为约 256 kB，工作台和底层表格随入口下载，首次显示草稿无需再分两次请求这两部分代码。直接打开其他管理页面也会提前下载它们。
+
+### 选择器
+
+2026-12-15 在同一工作台使用样例草稿打开「更多状态」，对比[调整前](evidence/glass-ui-v2/select/before-light.png)、[新版浅色](evidence/glass-ui-v2/select/select-light.png)和[新版深色](evidence/glass-ui-v2/select/select-dark.png)。1440 × 900 下，120 px 的触发器与 180 px 的面板右对齐，八项全部可见。逐帧检查时面板上沿保持在 150 px，选项在 190 ms 内从上方 5 px 处淡入。
+
+在 [390 × 844 触屏视口](evidence/glass-ui-v2/select/select-mobile.jpg)中，每个选项高 44 px。在「设置主分类」弹窗里加载 30 个分类，[面板向上展开](evidence/glass-ui-v2/select/select-long.jpg)。方向键将当前项滚入视野，按 Esc 保留弹窗。滚轮滚动后选中一项，再次打开仍能看到该项。另在[选择器预览](http://localhost:5181/glass-ui-v2.html#component-select)选中「剧情」后输入「动画」，核对输入和结果。
+
 ## 应用布局
 
 在[应用框架](http://localhost:5181/glass-ui-v2.html#component-app-shell)切换管理端和观看端。选择「窄屏预览」可在桌面检查抽屉和底部导航。选择「独立预览」可移除组件目录，右上角头像可调整预览外观，关闭按钮返回应用框架。

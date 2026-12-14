@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
-import { ErrorNotice, Modal } from "@video-x/ui";
+import { Button } from "@video-x/glass-ui";
+import { QueueError, QueueDialog } from "./QueueControls";
 import { api, unwrap } from "@video-x/sdk-ts";
 import { moveDestination } from "../storage/StoragePicker";
 import { ReviewCard } from "./ReviewCard";
@@ -30,7 +31,7 @@ export function ReviewPublishDialog({
   showLookup: (id: string) => void;
 }) {
   return (
-    <Modal
+    <QueueDialog
       title={
         batch === "review"
           ? "核对所选 " + batchRows.length + " 条草稿"
@@ -102,13 +103,13 @@ export function ReviewPublishDialog({
         batchRows.some((r) => !r.reviewed || issue(r)) && (
           <p className="ig-error">请先核对全部分集并解决发布阻断。</p>
         )}
-      <ErrorNotice error={error} />
+      <QueueError error={error} />
       <div className="actions">
-        <button onClick={() => close()} disabled={busy}>
+        <Button onClick={() => close()} disabled={busy}>
           取消
-        </button>
-        <button
-          className="btn primary small"
+        </Button>
+        <Button
+          variant="primary"
           disabled={
             busy ||
             !batchRows.length ||
@@ -127,9 +128,18 @@ export function ReviewPublishDialog({
                     params: { path: { id: r.id } },
                     body: { expectedRevision: r.revision },
                   };
-                  if (batch === "review")
-                    await unwrap(api.POST("/api/imports/{id}/review", opt));
-                  else await unwrap(api.POST("/api/imports/{id}/publish", opt));
+                  if (batch === "review") {
+                    const reviewed = await unwrap(
+                      api.POST("/api/imports/{id}/review", opt),
+                    );
+                    // The queue refetch only refreshes selections on the visible page.
+                    select((prev) =>
+                      prev.map((row) =>
+                        row.id === reviewed.id ? reviewed : row,
+                      ),
+                    );
+                  } else
+                    await unwrap(api.POST("/api/imports/{id}/publish", opt));
                   done.add(groupKey);
                   setBatchRows((prev) =>
                     prev.filter(
@@ -166,8 +176,8 @@ export function ReviewPublishDialog({
             : batchRows.some((r) => r.move)
               ? "移动并发布"
               : "确认发布"}
-        </button>
+        </Button>
       </div>
-    </Modal>
+    </QueueDialog>
   );
 }

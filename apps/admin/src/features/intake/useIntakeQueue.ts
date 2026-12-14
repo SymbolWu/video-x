@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api, unwrap } from "@video-x/sdk-ts";
 import { moveActive } from "../storage/StoragePicker";
 export const tabs = {
@@ -53,6 +57,7 @@ export function useIntakeQueue(
   });
   const queue = useQuery({
     queryKey: ["intake", page, stage, status, q],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       unwrap(
         api.GET("/api/imports", {
@@ -74,7 +79,11 @@ export function useIntakeQueue(
         ? 1000
         : false,
   });
-  const data = queue.data;
+  // Reserve the previous page's space without exposing stale drafts to actions.
+  const data = queue.isPlaceholderData ? undefined : queue.data;
+  const placeholderRows = queue.isPlaceholderData
+    ? queue.data.items.length
+    : undefined;
   const previousActive = useRef(false);
   useEffect(() => {
     if (!data) return;
@@ -83,5 +92,5 @@ export function useIntakeQueue(
       void cache.invalidateQueries({ queryKey: ["intake", "counts"] });
     previousActive.current = active;
   }, [data, cache]);
-  return { queue, counts, data };
+  return { queue, counts, data, placeholderRows };
 }

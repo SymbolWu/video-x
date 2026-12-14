@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Button, Modal } from "@video-x/ui";
-import { StudioIcon } from "../../shared/StudioIcon";
+import { useState, type MouseEvent } from "react";
+import { Button, Icon } from "@video-x/glass-ui";
+import { QueueDialog } from "./QueueControls";
 import { MoveStatus } from "../storage/StoragePicker";
 import { DraftCoverage } from "./SourceReview";
 import { issue, issueLabels, type Row } from "./queueModel";
@@ -12,7 +12,7 @@ export function IntakeCover({ row }: { row: Row }) {
   if (!ids.length)
     return (
       <span className="queue-no-cover">
-        <StudioIcon name="film" />
+        <Icon size={16} name="film" />
         <small>缺封面</small>
       </span>
     );
@@ -22,6 +22,7 @@ export function IntakeCover({ row }: { row: Row }) {
         variant="link"
         size="sm"
         className="queue-cover-trigger"
+        tooltip="放大封面"
         onClick={() => setOpen(true)}
         aria-label={"放大" + row.fields.title + "的封面"}
         icon={
@@ -32,7 +33,7 @@ export function IntakeCover({ row }: { row: Row }) {
         }
       />
       {open && (
-        <Modal
+        <QueueDialog
           title={"封面预览 · " + row.fields.title}
           close={() => setOpen(false)}
         >
@@ -50,7 +51,7 @@ export function IntakeCover({ row }: { row: Row }) {
               </figure>
             ))}
           </div>
-        </Modal>
+        </QueueDialog>
       )}
     </>
   );
@@ -94,15 +95,16 @@ export function ReviewCard({
           {problem && <span className="ig-error">{issueLabels[problem]}</span>}
         </div>
       </div>
-      <a
+      <Button
+        size="sm"
         href={"#draft/" + r.id}
-        onClick={(e) => {
+        onClick={(e: MouseEvent<HTMLAnchorElement>) => {
           e.preventDefault();
           edit();
         }}
       >
         修改 ↗
-      </a>
+      </Button>
     </article>
   );
 }

@@ -1,9 +1,12 @@
+import { QueueContext, FormAction } from "./QueueContext";
 import { StoragePicker, useStorage } from "../storage/StoragePicker";
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
-import { Button, ErrorNotice, Field, Input, Modal, Select } from "@video-x/ui";
+import { Tooltip } from "@video-x/glass-ui";
+import * as legacy from "@video-x/ui";
+import { QueueDialog, QueueError } from "./QueueControls";
 type Row = Schemas["ImportRow"];
 type Lookup = Schemas["SourceLookup"];
 type Key = Schemas["ApplyLookup"]["fields"][number];
@@ -85,6 +88,8 @@ export function LookupForm({
   rows: Row[];
   finish: () => void;
 }) {
+  const { Button, ErrorNotice, Field, Input, Select } =
+    useContext(QueueContext) ?? legacy;
   const source = useProviders(),
     cache = useQueryClient();
   const [code, choose] = useState(""),
@@ -202,7 +207,13 @@ function current(
       return f[k];
   }
 }
-export function DraftCoverage({ row }: { row: Row }) {
+export function DraftCoverage({
+  row,
+  compact,
+}: {
+  row: Row;
+  compact?: boolean;
+}) {
   const candidate = row.lookup?.candidate;
   const saved: string[] = [],
     proposed: string[] = [],
@@ -222,24 +233,31 @@ export function DraftCoverage({ row }: { row: Row }) {
   (row.fields.categoryId === UNSORTED_CATEGORY_ID ? missing : saved).push(
     "分类",
   );
+  function fields(name: string, values: string[]) {
+    const text = values.join("、") || "—";
+    return (
+      <div className={values === missing ? "missing" : undefined}>
+        <dt>{name}</dt>
+        <dd>
+          {compact && values.length > 4 ? (
+            <Tooltip label={name + " · " + text}>
+              <span tabIndex={0} className="queue-field-list">
+                {values.slice(0, 4).join("、")}
+                <b>+{values.length - 4}</b>
+              </span>
+            </Tooltip>
+          ) : (
+            text
+          )}
+        </dd>
+      </div>
+    );
+  }
   return (
     <dl className="field-coverage">
-      <div>
-        <dt>已有</dt>
-        <dd>{saved.join("、") || "—"}</dd>
-      </div>
-      {candidate && (
-        <div>
-          <dt>待采用</dt>
-          <dd>{proposed.join("、") || "—"}</dd>
-        </div>
-      )}
-      {!!missing.length && (
-        <div className="missing">
-          <dt>{candidate ? "仍缺" : "待补"}</dt>
-          <dd>{missing.join("、")}</dd>
-        </div>
-      )}
+      {fields("已有", saved)}
+      {candidate && fields("待采用", proposed)}
+      {!!missing.length && fields(candidate ? "仍缺" : "待补", missing)}
     </dl>
   );
 }
@@ -303,6 +321,8 @@ function Proposal({
   changed: (r: Row) => void;
   locked: boolean;
 }) {
+  const controls = useContext(QueueContext);
+  const { ErrorNotice } = controls ?? legacy;
   const l = row.lookup!,
     c = l.candidate!,
     cache = useQueryClient();
@@ -378,41 +398,56 @@ function Proposal({
           <span>当前草稿</span>
           <span>来源候选</span>
         </div>
-        {keys.map((k) => (
-          <label key={k} className="lookup-line">
-            <input
-              type="checkbox"
-              aria-label={"采用" + labels[k]}
-              disabled={locked || busy || !present(c[k])}
-              checked={chosen.includes(k)}
-              onChange={(e) =>
-                choose(
-                  e.target.checked
-                    ? [...chosen, k]
-                    : chosen.filter((x) => x !== k),
-                )
-              }
+        {keys.map((k) => {
+          const props = {
+            "aria-label": "采用" + labels[k],
+            disabled: locked || busy || !present(c[k]),
+            checked: chosen.includes(k),
+          };
+          const toggle = (checked: boolean) =>
+            choose(checked ? [...chosen, k] : chosen.filter((x) => x !== k));
+          const content = (
+            <>
+              <span>{labels[k]}</span>
+              <span>
+                <Display field={k} value={current(row, k)} />
+              </span>
+              <span>
+                <Display field={k} value={c[k]} />
+              </span>
+            </>
+          );
+          return controls ? (
+            <controls.Checkbox
+              key={k}
+              {...props}
+              onCheckedChange={toggle}
+              label={content}
             />
-            <span>{labels[k]}</span>
-            <span>
-              <Display field={k} value={current(row, k)} />
-            </span>
-            <span>
-              <Display field={k} value={c[k]} />
-            </span>
-          </label>
-        ))}
+          ) : (
+            <label key={k} className="lookup-line">
+              <input
+                type="checkbox"
+                {...props}
+                onChange={(e) => toggle(e.target.checked)}
+              />
+              {content}
+            </label>
+          );
+        })}{" "}
       </div>
       <ErrorNotice error={err} />
       {message && <p role="status">{message}</p>}
-      <button
+      <FormAction
         type="button"
         disabled={locked || busy || !chosen.length}
-        className="btn primary small"
+        variant="primary"
+        size="sm"
+        legacyClass="btn primary small"
         onClick={() => void apply()}
       >
         采用所选到草稿
-      </button>
+      </FormAction>
     </>
   );
 }
@@ -425,6 +460,7 @@ export function SourceReview({
   changed: (r: Row) => void;
   locked?: boolean;
 }) {
+  const { ErrorNotice } = useContext(QueueContext) ?? legacy;
   const l = row.lookup,
     cache = useQueryClient();
   const [search, show] = useState(false),
@@ -460,14 +496,14 @@ export function SourceReview({
         <section>
           <h3>选择匹配影片</h3>
           {l.choices.map((x) => (
-            <button
+            <FormAction
               className="lookup-choice"
               key={x.url}
               disabled={locked || busy}
               onClick={() => void pick(x.url)}
             >
               {x.identifier} · {x.title}
-            </button>
+            </FormAction>
           ))}
         </section>
       )}
@@ -481,14 +517,16 @@ export function SourceReview({
           finish={() => show(false)}
         />
       ) : (
-        <button
+        <FormAction
           type="button"
           disabled={locked || fetching(l)}
-          className="btn ghost small"
+          variant="ghost"
+          size="sm"
+          legacyClass="btn ghost small"
           onClick={() => show(true)}
         >
           {fetching(l) ? "正在抓取…" : l ? "重新查询" : "查询来源"}
-        </button>
+        </FormAction>
       )}
     </div>
   );
@@ -510,7 +548,7 @@ export function QueueSource({
     refetchInterval: (q) => (fetching(q.state.data?.lookup) ? 900 : false),
   });
   return (
-    <Modal
+    <QueueDialog
       title={
         (q.data?.lookup?.candidate ? "核对字段 · " : "在线抓取 · ") +
         (q.data?.fields.title ?? "读取中")
@@ -518,7 +556,7 @@ export function QueueSource({
       close={close}
     >
       <div className="intake-form">
-        <ErrorNotice error={q.error} />
+        <QueueError error={q.error} />
         {q.data && (
           <SourceReview
             row={q.data}
@@ -529,7 +567,7 @@ export function QueueSource({
           />
         )}
       </div>
-    </Modal>
+    </QueueDialog>
   );
 }
 export function BindForm({
@@ -542,6 +580,9 @@ export function BindForm({
   locked?: boolean;
 }) {
   const cache = useQueryClient();
+  const controls = useContext(QueueContext);
+  const { ErrorNotice } = controls ?? legacy;
+  const PathInput = controls?.Input ?? "input";
   const [path, set] = useState(""),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -585,18 +626,19 @@ export function BindForm({
       }}
     >
       {storage.data?.inbox && (
-        <button
-          className="btn ghost"
+        <FormAction
+          variant="ghost"
+          legacyClass="btn ghost"
           type="button"
           disabled={busy || locked}
           onClick={() => choose(true)}
         >
           从 {storage.data.inbox} 选择
-        </button>
+        </FormAction>
       )}
       <label>
         媒体目录中的文件
-        <input
+        <PathInput
           value={path}
           onChange={(e) => set(e.target.value)}
           placeholder="例如：旅行/上集.mp4"
@@ -610,12 +652,15 @@ export function BindForm({
           : "支持 MP4、MKV。若扫描已为此文件生成未经编辑的草稿，会合并到当前草稿。"}
       </p>
       <ErrorNotice error={error} />
-      <button
-        className="btn primary small"
+      <FormAction
+        type="submit"
+        variant="primary"
+        size="sm"
+        legacyClass="btn primary small"
         disabled={busy || locked || !path.trim()}
       >
         绑定并读取文件
-      </button>
+      </FormAction>
     </form>
   );
 }

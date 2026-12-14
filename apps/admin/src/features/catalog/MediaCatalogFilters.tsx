@@ -1,5 +1,4 @@
-import { Divider, Select } from "@video-x/ui";
-import type { Schemas } from "@video-x/sdk-ts";
+import { Divider, Icon, Segmented, Select } from "@video-x/glass-ui";
 import "./media-catalog-filters.css";
 
 const resolutions = [
@@ -24,44 +23,23 @@ export type FilmFilters = {
   resolution: (typeof resolutions)[number]["value"];
   chineseSubtitles: (typeof subtitleOptions)[number]["value"];
 };
-type Sort = "createdAt" | "year";
+type Sort = "createdAt" | "year" | "count";
 type Direction = "asc" | "desc";
 
 export function MediaCatalogFilters({
-  categories,
-  categoryId,
   filters,
-  onCategory,
   onFilters,
-  onReset,
 }: {
-  categories: Schemas["Category"][];
-  categoryId: string;
   filters: FilmFilters;
-  onCategory: (value: string) => void;
   onFilters: (value: FilmFilters) => void;
-  onReset: () => void;
 }) {
-  const hasFilters = !!(
-    categoryId ||
-    filters.resolution ||
-    filters.chineseSubtitles
-  );
   return (
-    <div className="media-filter-fields">
+    <>
       <Select
-        label="分类"
-        value={categoryId}
-        onValueChange={onCategory}
-        options={[
-          { value: "", label: "全部分类" },
-          ...categories.map((c) => ({ value: c.id, label: c.name })),
-        ]}
-      />
-      <Select
+        borderless
         label="分辨率"
         value={filters.resolution}
-        options={[...resolutions]}
+        options={resolutions}
         onValueChange={(value) =>
           onFilters({
             ...filters,
@@ -70,9 +48,10 @@ export function MediaCatalogFilters({
         }
       />
       <Select
+        borderless
         label="中文字幕"
         value={filters.chineseSubtitles}
-        options={[...subtitleOptions]}
+        options={subtitleOptions}
         onValueChange={(value) =>
           onFilters({
             ...filters,
@@ -80,54 +59,78 @@ export function MediaCatalogFilters({
           })
         }
       />
-      <button
-        type="button"
-        className="media-filter-reset"
-        disabled={!hasFilters}
-        onClick={onReset}
-      >
-        清除筛选
-      </button>
-    </div>
+    </>
   );
 }
 
-export function MediaCatalogSort({
+const views = [
+  { value: "backdrop", label: "横图", icon: "landscape" },
+  { value: "table", label: "列表", icon: "list" },
+] as const;
+
+export type FilmView = (typeof views)[number]["value"];
+
+export function MediaCatalogDisplay({
   sort,
   direction,
   onSort,
   onDirection,
+  kind,
+  filmView,
 }: {
   sort: Sort;
   direction: Direction;
   onSort: (value: Sort) => void;
   onDirection: (value: Direction) => void;
+  kind: "people" | "media";
+  filmView?: { value: FilmView; onChange: (value: FilmView) => void };
 }) {
   return (
-    <div
-      className="admin-filter-divided media-sort-fields"
-      role="group"
-      aria-label="排序"
-    >
-      <Divider orientation="vertical" decorative />
-      <Select
-        label="排序字段"
-        value={sort}
-        options={[
-          { value: "createdAt", label: "添加时间" },
-          { value: "year", label: "发行年份" },
-        ]}
-        onValueChange={(value) => onSort(value as Sort)}
-      />
-      <Select
-        label="排序方向"
-        value={direction}
-        options={[
-          { value: "desc", label: "降序" },
-          { value: "asc", label: "升序" },
-        ]}
-        onValueChange={(value) => onDirection(value as Direction)}
-      />
+    <div className="media-catalog-display">
+      <Divider vertical decorative />
+      <div className="media-sort-fields" role="group" aria-label="排序">
+        <Select
+          borderless
+          label="排序字段"
+          value={sort}
+          options={[
+            { value: "createdAt", label: "添加时间" },
+            kind === "media"
+              ? { value: "year", label: "发行年份" }
+              : { value: "count", label: "作品数量" },
+          ]}
+          onValueChange={(value) => onSort(value as Sort)}
+        />
+        <Select
+          borderless
+          label="排序方向"
+          value={direction}
+          options={[
+            { value: "desc", label: "降序" },
+            { value: "asc", label: "升序" },
+          ]}
+          onValueChange={(value) => onDirection(value as Direction)}
+        />
+      </div>
+      {filmView && (
+        <>
+          <Divider vertical decorative />
+          <Segmented
+            label="影片展示方式"
+            value={filmView.value}
+            onValueChange={filmView.onChange}
+            options={views.map(({ value, label, icon }) => ({
+              value,
+              label: (
+                <span className="media-view-label">
+                  <Icon name={icon} size={15} />
+                  {label}
+                </span>
+              ),
+            }))}
+          />
+        </>
+      )}
     </div>
   );
 }

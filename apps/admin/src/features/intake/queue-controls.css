@@ -1,4 +1,4 @@
-@scope (.intake-layout, .dialog-backdrop:has(.intake-form,.ig-review-list,.storage-picker,.lookup-panel,.cover-compare)) {
+@scope (.intake-layout, .intake-dialog, .dialog-backdrop:has(.intake-form,.ig-review-list,.storage-picker,.lookup-panel,.cover-compare)) {
   .btn {
     display: inline-flex;
     align-items: center;
@@ -196,7 +196,7 @@
       width: 64px;
       height: 96px;
     }
-    .ig-preview > .vx-btn {
+    .ig-preview > .glass-button {
       grid-column: 2;
       justify-self: start;
     }

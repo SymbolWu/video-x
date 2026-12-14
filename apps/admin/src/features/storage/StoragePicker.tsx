@@ -1,14 +1,13 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { QueueContext, FormAction } from "../intake/QueueContext";
+import { useContext, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Modal, ErrorNotice } from "@video-x/ui";
+import { Modal as LegacyModal, ErrorNotice as LegacyError } from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
+import { DirectoryTree } from "./DirectoryTree";
 import "./storage.css";
-export const DirectoryTree = lazy(() =>
-  import("./DirectoryTree").then(({ DirectoryTree }) => ({
-    default: DirectoryTree,
-  })),
-);
+
+export { DirectoryTree };
 type Row = Schemas["ImportRow"];
 export const useStorage = () =>
   useQuery({
@@ -57,6 +56,10 @@ export function StoragePicker({
   close,
   finished,
 }: PickerProps) {
+  const controls = useContext(QueueContext);
+  const Modal = controls?.Modal ?? LegacyModal;
+  const ErrorNotice = controls?.ErrorNotice ?? LegacyError;
+  const Icon = controls?.Icon ?? StudioIcon;
   const config = useStorage(),
     cache = useQueryClient(),
     inbox = config.data?.inbox ?? null,
@@ -159,7 +162,7 @@ export function StoragePicker({
       <fieldset className="storage-picker" disabled={busy}>
         {!configure && (
           <div className="vx-device">
-            <StudioIcon name="folder" />
+            <Icon size={16} name="folder" />
             <div>
               <strong>{volume || "媒体卷"}</strong>
               <small>{[volume, inbox].filter(Boolean).join(" / ")}</small>
@@ -197,37 +200,29 @@ export function StoragePicker({
           </p>
         )}
         {config.data && (configure ? !!chosenVolume || !!volume : !!inbox) && (
-          <Suspense
-            fallback={
-              <div className="vx-directory vx-directory-loading" role="status">
-                读取目录树…
-              </div>
+          <DirectoryTree
+            key={[area, volumeId, initial].join("|")}
+            location={{ area, volumeId, inbox }}
+            title={title}
+            dir={dir}
+            onDir={setDir}
+            disabled={busy}
+            fileSelection={
+              configure
+                ? undefined
+                : {
+                    files: selected,
+                    toggle: pick,
+                    allowExisting: !!bind,
+                    close,
+                  }
             }
-          >
-            <DirectoryTree
-              key={[area, volumeId, initial].join("|")}
-              location={{ area, volumeId, inbox }}
-              title={title}
-              dir={dir}
-              onDir={setDir}
-              disabled={busy}
-              fileSelection={
-                configure
-                  ? undefined
-                  : {
-                      files: selected,
-                      toggle: pick,
-                      allowExisting: !!bind,
-                      close,
-                    }
-              }
-            />
-          </Suspense>
+          />
         )}
         {area === "inbox" && selected.length > 0 && (
           <div className="vx-picked">
             {selected.map((f) => (
-              <button
+              <FormAction
                 type="button"
                 key={f}
                 onClick={() => pick(f)}
@@ -235,7 +230,7 @@ export function StoragePicker({
               >
                 {f}
                 <span>×</span>
-              </button>
+              </FormAction>
             ))}
           </div>
         )}
@@ -246,12 +241,13 @@ export function StoragePicker({
               ? dir || "选择一个文件夹"
               : "已选 " + selected.length + " 个文件"}
           </span>
-          <button type="button" onClick={close}>
+          <FormAction type="button" onClick={close}>
             取消
-          </button>
-          <button
+          </FormAction>
+          <FormAction
             type="button"
-            className="primary"
+            variant="primary"
+            legacyClass="primary"
             disabled={!ready || busy}
             onClick={() => void apply()}
           >
@@ -262,7 +258,7 @@ export function StoragePicker({
                 : bind
                   ? "绑定文件"
                   : "加入录入队列"}
-          </button>
+          </FormAction>
         </div>
       </fieldset>
     </Modal>

@@ -47,10 +47,6 @@
 .works-grid {
   display: grid;
 }
-.actor-grid {
-  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
-  gap: 18px 14px;
-}
 .series-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 167px), 1fr));
   gap: 12px;
@@ -76,13 +72,6 @@
   min-width: 0;
   width: 100%;
   object-fit: cover;
-}
-.record-art.portrait {
-  aspect-ratio: 1 / 1.02;
-  font-size: 25px;
-}
-.record-art.portrait img {
-  object-position: 50% 27%;
 }
 .record-art.montage {
   gap: 1px;
@@ -112,10 +101,6 @@
   font-size: 12px;
   margin: 0;
 }
-.person-tile .record-caption p {
-  justify-content: space-between;
-}
-.person-tile:hover .portrait,
 .series-tile:hover,
 .works-grid button:hover .work-poster {
   outline: 1px solid var(--accent-border);
@@ -179,11 +164,6 @@
   gap: 22px;
   border-bottom: 1px solid var(--line);
   padding-bottom: 20px;
-}
-.profile-intro > .portrait {
-  width: 110px;
-  aspect-ratio: 4 / 5;
-  flex: none;
 }
 .profile-intro > .montage {
   width: 206px;
@@ -266,17 +246,11 @@
   color: light-dark(var(--muted), #aba7ad);
   font-size: 12px;
 }
-@media (min-width: 1500px) {
-  .actor-grid {
-    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  }
-}
 @media (max-width: 780px) {
   .series-grid {
     grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
     gap: 10px;
   }
-  .actor-grid,
   .works-grid {
     grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
     gap: 14px 10px;
@@ -285,26 +259,22 @@
     align-items: flex-start;
     gap: 12px;
   }
-  .profile-intro > .portrait {
-    width: 64px;
-  }
   .profile-intro > .montage {
     width: 86px;
     aspect-ratio: 4/5;
   }
 }
 
-.actor-grid,
 .series-grid {
   gap: 13px;
 }
-.record-grid :is(.person-tile, .series-tile) {
+.record-grid .series-tile {
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: var(--admin-radius);
   background: var(--panel);
 }
-.record-grid :is(.person-tile, .series-tile):is(:hover, :focus-visible) {
+.record-grid .series-tile:is(:hover, :focus-visible) {
   border-color: var(--accent-border);
 }
 .record-art,

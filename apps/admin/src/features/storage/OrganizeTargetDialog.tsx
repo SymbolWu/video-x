@@ -1,17 +1,9 @@
 import { useId, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import {
-  Button,
-  Divider,
-  ErrorNotice,
-  Field,
-  Input,
-  Modal,
-  Select,
-} from "@video-x/ui";
+import { Button, Divider, Field, Icon, Input, Select } from "@video-x/glass-ui";
+import { QueueDialog, QueueError } from "../intake/QueueControls";
 import { formatBytes } from "../../shared/formatBytes";
-import { StudioIcon } from "../../shared/StudioIcon";
 import { useStorage } from "./StoragePicker";
 import { DirectoryTree, directoryQuery } from "./DirectoryTree";
 
@@ -112,7 +104,8 @@ export function OrganizeTargetDialog({
   }
 
   return (
-    <Modal
+    <QueueDialog
+      width={520}
       className="organize-target-dialog"
       title="设置整理目标"
       description="选择这批文件整理后存放的目录。"
@@ -155,7 +148,9 @@ export function OrganizeTargetDialog({
                 size="sm"
                 aria-expanded={newFolder !== null}
                 icon={
-                  newFolder === null ? <StudioIcon name="plus" /> : undefined
+                  newFolder === null ? (
+                    <Icon size={16} name="plus" />
+                  ) : undefined
                 }
                 onClick={() => {
                   setNewFolder(newFolder === null ? "" : null);
@@ -168,7 +163,7 @@ export function OrganizeTargetDialog({
           </div>
           {config.isError ? (
             <div className="organize-target-feedback">
-              <ErrorNotice error={config.error} />
+              <QueueError error={config.error} />
               <Button
                 size="sm"
                 loading={config.isFetching}
@@ -247,7 +242,7 @@ export function OrganizeTargetDialog({
             ))}
           </ul>
         </details>
-        <ErrorNotice error={error} />
+        <QueueError error={error} />
         <footer className="organize-target-actions">
           <p>保存只记录目标，文件将在发布时整理。</p>
           <div>
@@ -263,6 +258,6 @@ export function OrganizeTargetDialog({
           </div>
         </footer>
       </fieldset>
-    </Modal>
+    </QueueDialog>
   );
 }

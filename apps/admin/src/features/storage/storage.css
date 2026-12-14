@@ -215,12 +215,6 @@ body:has(.storage-picker) .select-content {
   z-index: 180;
 }
 
-.vx-directory-loading {
-  box-sizing: border-box;
-  height: calc(clamp(170px, 30vh, 350px) + 83px);
-  padding: 45px 18px;
-  color: light-dark(var(--muted), #bdb1c1);
-}
 .vx-existing-file {
   color: var(--accent);
 }

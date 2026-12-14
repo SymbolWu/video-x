@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
-import { StudioIcon, studioNavIcons } from "../shared/StudioIcon";
-import { AdminAppearance } from "./AdminAppearance";
+import { Breadcrumb } from "@video-x/glass-ui/breadcrumb";
+import { AppShell, type SideMenuProps } from "@video-x/glass-ui/v2";
+import { LibrarySource, ShellBrand } from "../shared/ShellBrand";
+import { studioNavIcons } from "../shared/StudioIcon";
+import { AdminUserMenu } from "./AdminUserMenu";
 import "./admin-shell.css";
 export type Kind = keyof typeof studioNavIcons;
 export const routes: Record<Kind, string> = {
@@ -55,6 +58,7 @@ export function AdminShell({
   pending,
   filmEditing = false,
   draftEditing = false,
+  userName,
   logout,
   children,
 }: {
@@ -62,64 +66,50 @@ export function AdminShell({
   pending?: number;
   filmEditing?: boolean;
   draftEditing?: boolean;
-  logout: () => void;
+  userName: string;
+  logout: () => Promise<void>;
   children: ReactNode;
 }) {
+  const group = sections.find(({ keys }) => keys.includes(kind));
+  const title = draftEditing
+    ? "完整草稿编辑"
+    : filmEditing
+      ? "影片资料编辑"
+      : labels[kind];
+  const menu: SideMenuProps = {
+    label: "管理导航",
+    activeKey: kind,
+    brand: (collapsed) => (
+      <a href={"#" + routes.intake} aria-label="video—x 管理端首页">
+        <ShellBrand collapsed={collapsed} />
+      </a>
+    ),
+    footer: (collapsed) => <LibrarySource collapsed={collapsed} />,
+    groups: sections.map(({ name, keys }) => ({
+      title: name,
+      items: keys.map((key) => ({
+        key,
+        href: "#" + routes[key],
+        label: labels[key],
+        icon: studioNavIcons[key],
+        count: key === "intake" ? pending : undefined,
+      })),
+    })),
+  };
+
   return (
     <div className="vx-admin">
-      <div className="vx-aurora" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
-      <aside className="vx-rail">
-        <a className="vx-logo" href={"#" + routes.intake}>
-          video<b>—</b>x<span>ADMIN</span>
-        </a>
-        <nav aria-label="管理导航">
-          {sections.map((section) => (
-            <section key={section.name}>
-              <p>{section.name}</p>
-              {section.keys.map((k) => (
-                <a
-                  key={k}
-                  href={"#" + routes[k]}
-                  aria-current={kind === k ? "page" : undefined}
-                >
-                  <StudioIcon name={studioNavIcons[k]} />
-                  {labels[k]}
-                  {k === "intake" && <small>{pending ?? "…"}</small>}
-                </a>
-              ))}
-            </section>
-          ))}
-        </nav>
-        <footer>
-          <span className="vx-rail-mark">VX</span>
-          <span>
-            个人媒体库<small>本地管理</small>
-          </span>
-        </footer>
-      </aside>
-      <div className="vx-area">
-        <header className="vx-toolbar">
-          <div>
-            <StudioIcon name="grid" />
-            <span>管理端</span>
-            <i>/</i>
-            <strong>
-              {draftEditing
-                ? "完整草稿编辑"
-                : filmEditing
-                  ? "影片资料编辑"
-                  : labels[kind]}
-            </strong>
-          </div>
-          <div>
-            <AdminAppearance />
-            <button onClick={logout}>退出</button>
-          </div>
-        </header>
+      <AppShell
+        sideMenu={menu}
+        topBar={{
+          leading: (
+            <Breadcrumb
+              items={[{ label: group?.name ?? "管理端" }, { label: title }]}
+            />
+          ),
+          actions: <AdminUserMenu userName={userName} logout={logout} />,
+        }}
+      >
         <main
           className={
             "vx-content" +
@@ -128,7 +118,7 @@ export function AdminShell({
         >
           {children}
         </main>
-      </div>
+      </AppShell>
     </div>
   );
 }

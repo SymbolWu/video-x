@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { QueueContext, FormAction } from "../intake/QueueContext";
+import { useContext, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { api, unwrap } from "@video-x/sdk-ts";
-import { Button, ErrorNotice, TreeView, type TreeViewNode } from "@video-x/ui";
+import * as legacy from "@video-x/ui";
 import { StudioIcon } from "../../shared/StudioIcon";
 
 type Location = {
@@ -50,6 +51,10 @@ export function DirectoryTree({
   disabled,
   fileSelection,
 }: Props) {
+  const controls = useContext(QueueContext);
+  const { Button, ErrorNotice, TreeView } = controls ?? legacy;
+  const Icon = controls?.Icon ?? StudioIcon;
+  const SearchInput = controls?.Input ?? "input";
   const isTarget = location.area === "target";
   const [expanded, setExpanded] = useState<string[]>(() => {
     const parents = ["/"];
@@ -72,7 +77,7 @@ export function DirectoryTree({
   const files = new Map<string, boolean>();
   const term = filter.trim().toLocaleLowerCase();
 
-  function children(parent: string): TreeViewNode[] {
+  function children(parent: string): legacy.TreeViewNode[] {
     return (byPath.get(parent)?.data?.entries ?? []).flatMap((entry) => {
       const key = parent ? parent + "/" + entry.name : entry.name;
       const descendants =
@@ -112,7 +117,7 @@ export function DirectoryTree({
         {
           key,
           label: entry.name,
-          icon: <StudioIcon name={entry.folder ? "folder" : "film"} />,
+          icon: <Icon size={16} name={entry.folder ? "folder" : "film"} />,
           detail,
           isLeaf: !entry.folder || contents?.entries.length === 0,
           disableCheckbox: entry.folder || fileDisabled,
@@ -149,8 +154,8 @@ export function DirectoryTree({
     >
       {!isTarget && (
         <div className="vx-tree-search">
-          <StudioIcon name="search" />
-          <input
+          <Icon size={16} name="search" />
+          <SearchInput
             aria-label="筛选已展开的目录和文件"
             placeholder={
               fileSelection ? "筛选文件或已展开的目录" : "筛选已展开的目录"
@@ -159,13 +164,15 @@ export function DirectoryTree({
             onChange={(event) => setFilter(event.target.value)}
           />
           {filter && (
-            <button
+            <FormAction
+              size="sm"
+              variant="ghost"
               type="button"
               aria-label="清空筛选"
               onClick={() => setFilter("")}
             >
               ×
-            </button>
+            </FormAction>
           )}
         </div>
       )}
@@ -182,7 +189,7 @@ export function DirectoryTree({
             {
               key: "/",
               label: title,
-              icon: <StudioIcon name="folder" />,
+              icon: <Icon size={16} name="folder" />,
               disableCheckbox: true,
               isLeaf: byPath.get("")?.data?.entries.length === 0,
               children: rootChildren,

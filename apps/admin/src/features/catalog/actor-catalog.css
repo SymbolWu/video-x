@@ -1,0 +1,77 @@
+.media-filter-fields[data-kind="people"] {
+  grid-template-columns: 104px 132px 100px;
+}
+
+@container (width < 620px) {
+  .media-filter-fields[data-kind="people"] {
+    grid-template-columns: 1fr minmax(128px, 1.25fr) 1fr;
+  }
+}
+
+@container (width < 370px) {
+  .media-filter-fields[data-kind="people"] {
+    gap: 4px;
+    grid-template-columns: 1fr 1.3fr 1fr;
+  }
+
+  .media-filter-fields[data-kind="people"] .glass-select-frame .glass-select {
+    padding-inline: 4px;
+    gap: 2px;
+  }
+}
+
+.actor-catalog-grid {
+  --g2-card-title: 15px;
+  --g2-actor-caption-height: 56px;
+  --g2-card-meta: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 158px), 1fr));
+  gap: 16px;
+}
+
+.actor-catalog-grid .glass-skeleton {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  gap: inherit;
+}
+
+.actor-catalog-grid .glass-skeleton i {
+  width: 100%;
+  height: auto;
+  align-self: stretch;
+  box-sizing: content-box;
+  aspect-ratio: 1;
+  padding-bottom: var(--g2-actor-caption-height);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.actor-catalog-grid .actor-summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.actor-catalog-grid .actor-summary span {
+  margin: 0;
+}
+.actor-summary span:last-child {
+  flex: none;
+  margin-inline-start: auto;
+}
+.actor-summary i {
+  display: inline-flex;
+  color: #ff9bad;
+}
+.actor-summary svg {
+  fill: currentColor;
+}
+
+@container (width < 500px) {
+  .actor-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    --g2-card-title: 14px;
+  }
+}

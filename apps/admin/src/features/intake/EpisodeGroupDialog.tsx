@@ -1,14 +1,7 @@
 import { useId, useState } from "react";
 import { api, unwrap } from "@video-x/sdk-ts";
-import {
-  Button,
-  Card,
-  ErrorNotice,
-  Field,
-  Input,
-  Modal,
-  Select,
-} from "@video-x/ui";
+import { Button, Card, Field, Input, Select } from "@video-x/glass-ui";
+import { QueueDialog, QueueError } from "./QueueControls";
 import { poster, type Row, type Perform } from "./queueModel";
 
 export function EpisodeGroupDialog({
@@ -46,7 +39,7 @@ export function EpisodeGroupDialog({
   const startId = fieldsId + "-start";
   const source = groupRows.find((r) => r.id === sourceId);
   return (
-    <Modal
+    <QueueDialog
       className="episode-group-dialog"
       title={existingGroup ? "调整分集容器" : "创建分集容器"}
       close={() => !busy && close()}
@@ -113,7 +106,7 @@ export function EpisodeGroupDialog({
           </Field>
         </div>
         {source && (
-          <Card ariaLabel="容器资料预览">
+          <Card solid ariaLabel="容器资料预览">
             <div className="episode-group-preview">
               <img src={poster(source)} alt="容器封面" />
               <div className="episode-group-preview-copy">
@@ -163,7 +156,7 @@ export function EpisodeGroupDialog({
           </ol>
         </div>
 
-        <ErrorNotice error={error} />
+        <QueueError error={error} />
         <div className="episode-group-footer">
           <small>各集保留自己的文件</small>
           <div className="episode-group-actions">
@@ -182,6 +175,6 @@ export function EpisodeGroupDialog({
           </div>
         </div>
       </form>
-    </Modal>
+    </QueueDialog>
   );
 }

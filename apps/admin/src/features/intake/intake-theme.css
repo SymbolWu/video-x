@@ -209,7 +209,7 @@ body:has(.intake-layout) .select-content {
   border-radius: 8px;
   overflow: auto;
 }
-.lookup-fields .lookup-line {
+.lookup-fields :is(.lookup-line, .glass-choice) {
   display: grid;
   grid-template-columns: 34px 65px minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
@@ -287,26 +287,72 @@ body:has(.intake-layout) .select-content {
 }
 
 /* Layout for the compact workbench and its portaled dialogs. */
+.ig-page .glass-header {
+  align-items: center;
+}
+.ig-page .glass-header .glass-button {
+  min-height: var(--vx-button-height);
+  margin-inline-start: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.queue-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+.ig-page .glass-button,
+.intake-dialog .glass-button {
+  border-radius: var(--glass-ui-control-radius);
+  padding-block: 4px;
+}
+.ig-page .glass-search button,
+.intake-dialog .glass-dialog-close {
+  padding: 0;
+}
+.ig-identity-copy .glass-button[data-variant="link"] {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 14px;
+  min-height: 0;
+  line-height: 1.4;
+}
+.ig-identity-copy strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+  font-weight: 650;
+}
 .queue-status-filters,
 .queue-batch,
-.queue-batch > div,
-.queue-status-filters nav {
+.queue-batch > div {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.ig-page .vx-page-layout-content {
+.queue-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .inbox-location {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-1);
 }
 .inbox-location svg {
   flex: none;
+  align-self: center;
   color: var(--accent);
 }
 .queue-status-filters {
@@ -315,14 +361,25 @@ body:has(.intake-layout) .select-content {
   min-width: 0;
   max-width: 100%;
 }
-.queue-status-filters small {
-  color: var(--admin-secondary);
-  font-variant-numeric: tabular-nums;
+.queue-status-filters .glass-segmented-item-label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 16px;
 }
-.queue-status-filters .select-trigger {
+.queue-status-filters small {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  min-width: 1.5ch;
+  text-align: center;
+}
+.queue-status-filters .glass-select-frame {
+  width: 120px;
   min-width: 112px;
 }
-.queue-search {
+.queue-filters .glass-search {
   flex: 0 1 250px;
   max-width: 100%;
 }
@@ -345,20 +402,107 @@ body:has(.intake-layout) .select-content {
 .queue-batch strong {
   font-size: 13px;
 }
-.intake-table {
+.ig-page .glass-table-region {
   container-type: inline-size;
+  isolation: isolate;
+  --cover-width: 48px;
+  --cover-height: 72px;
 }
-.intake-table td {
-  overflow-wrap: anywhere;
+.ig-page .glass-header:has(.queue-file-placeholder) > div:first-child {
+  min-width: min(100%, 240px);
 }
-.intake-table .ig-group {
-  --vx-table-row-bg: var(--surface-2);
+.queue-file-placeholder {
+  width: min(100%, 176px);
+  margin-inline-start: auto;
 }
-.intake-table .ig-detail {
-  --vx-table-row-bg: var(--surface-2);
+.queue-file-placeholder .glass-skeleton {
+  width: 100%;
+}
+.queue-file-placeholder .glass-skeleton i {
+  width: 100%;
+  height: var(--vx-button-height);
+  border-radius: var(--glass-ui-control-radius);
+}
+.queue-skeleton .glass-skeleton i,
+.queue-file-placeholder .glass-skeleton i {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.queue-skeleton .glass-skeleton i:only-child {
+  width: 100%;
+}
+.queue-skeleton-check {
+  width: 16px;
+  margin: auto;
+}
+.queue-skeleton-check .glass-skeleton i {
+  height: 16px;
+  border-radius: 4px;
+}
+.queue-skeleton-title {
+  display: grid;
+  grid-template-columns: var(--cover-width) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.queue-skeleton-title .glass-skeleton:first-child i {
+  height: var(--cover-height);
+  border-radius: var(--radius-xs);
+}
+.queue-skeleton-title .glass-skeleton:last-child i:first-child {
+  width: 82%;
+  height: 13px;
+}
+.queue-skeleton-status {
+  width: 60px;
+  margin: auto;
+}
+.queue-skeleton-status .glass-skeleton i {
+  height: 20px;
+  border-radius: 99px;
+}
+.queue-skeleton-actions .glass-skeleton {
+  grid-template-columns: repeat(3, 16px);
+  justify-content: center;
+  gap: 14px;
+}
+.queue-skeleton-actions .glass-skeleton i {
+  width: 16px;
+  height: 16px;
+}
+.ig-page .glass-table :is(th, td) {
+  padding-inline: 10px;
+  vertical-align: middle;
+}
+.ig-page .glass-table th {
+  height: 40px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--surface-2) 72%, var(--panel));
+}
+.ig-page
+  .glass-table
+  tr:not(.ig-group, .ig-detail, .glass-table-measure-row)
+  > td {
+  height: 108px;
+  border-bottom-color: var(--line);
+}
+.ig-page
+  .glass-table
+  tr:not(.glass-table-selected, .ig-group, .ig-detail):hover
+  > td {
+  background: color-mix(in srgb, var(--accent) 4%, var(--panel));
+}
+.ig-page .glass-table .glass-choice {
+  vertical-align: middle;
+}
+.ig-page .glass-table :is(.ig-group, .ig-detail) > td {
+  background: var(--surface-2);
+}
+.ig-page .glass-table .ig-detail > td {
+  position: static;
+  padding-inline: 0;
 }
 @container (max-width: 640px) {
-  .intake-table [data-column="identity"][data-fixed="left"] {
+  .ig-page .glass-table .glass-table-cell-fix:nth-child(2) {
     position: static;
     box-shadow: none;
   }
@@ -372,14 +516,68 @@ body:has(.intake-layout) .select-content {
   text-align: start;
   vertical-align: middle;
 }
+.ig-identity {
+  gap: 12px;
+}
+/* Leave room for the fixed checkbox (40), actions (120) and cell padding. */
+@container (max-width: 414px) {
+  .ig-identity,
+  .ig-group-line {
+    max-inline-size: calc(100cqi - 180px);
+    gap: 8px;
+  }
+}
+@container (max-width: 340px) {
+  .ig-identity,
+  .queue-skeleton-title {
+    --cover-width: 36px;
+    --cover-height: 54px;
+    gap: 6px;
+  }
+}
 .ig-identity-copy {
+  display: grid;
+  justify-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
   min-width: 0;
+}
+.ig-identity-copy :is(.ig-sub, .ig-file),
+.draft-glance > small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.ig-identity-copy .ig-file,
+.draft-glance > small span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ig-identity-copy .ig-sub {
+  color: var(--text-3);
+  font-weight: 550;
+}
+.ig-page
+  .glass-table
+  [tabindex="0"]:is(.ig-file, .queue-field-list, .draft-glance span) {
+  cursor: help;
+  border-radius: 4px;
 }
 .ig-child .ig-identity {
   padding-inline-start: 8px;
   border-inline-start: 1px solid var(--line);
 }
-.queue-cover-trigger.vx-btn {
+.queue-cover-trigger.glass-button[data-icon-only] {
+  aspect-ratio: auto;
+  border: 0;
   flex: none;
   cursor: zoom-in;
 }
@@ -396,9 +594,19 @@ body:has(.intake-layout) .select-content {
   border-radius: var(--radius-xs);
   background: var(--raised);
 }
-.intake-table :is(.queue-cover, .queue-no-cover) {
-  width: 40px;
-  height: 60px;
+.ig-page .glass-table :is(.queue-cover, .queue-no-cover) {
+  width: var(--cover-width);
+  height: var(--cover-height);
+  border-radius: var(--radius-xs);
+}
+.ig-page .glass-table .queue-cover {
+  box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
+}
+.ig-page .glass-table .queue-cover small {
+  inset-inline: 0;
+  text-align: center;
+  padding-block: 10px 3px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 80%));
 }
 .queue-cover img,
 .ig-review-list article .queue-cover img {
@@ -424,10 +632,20 @@ body:has(.intake-layout) .select-content {
 .queue-no-cover small {
   font-size: 10px;
 }
-.draft-glance > small {
-  display: block;
-  margin-top: 3px;
-  color: var(--muted);
+.draft-glance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.draft-glance .glass-select-frame {
+  margin-inline-start: -7px;
+  max-width: 144px;
+}
+.draft-glance .glass-select-label {
+  font-weight: 600;
+}
+.draft-glance svg {
+  flex: none;
 }
 .queue-cell {
   display: inline-grid;
@@ -447,7 +665,43 @@ body:has(.intake-layout) .select-content {
 }
 .queue-review-head {
   justify-self: stretch;
-  justify-content: space-between;
+  justify-content: start;
+  gap: 4px 12px;
+}
+.queue-review-head .glass-tag {
+  border: 0;
+  font-weight: 550;
+  white-space: normal;
+}
+.queue-review-head .glass-button,
+.queue-target .glass-button {
+  min-height: 24px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 550;
+}
+.queue-review .field-coverage {
+  gap: 2px;
+}
+.queue-field-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.queue-field-list b {
+  padding-inline: 5px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.queue-destination-meta .glass-tag {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 12px;
 }
 .queue-cell > .field-coverage {
   justify-self: stretch;
@@ -461,6 +715,17 @@ body:has(.intake-layout) .select-content {
 }
 .queue-target > .move-status {
   justify-self: stretch;
+  margin-top: 0;
+  gap: 6px;
+  color: var(--muted);
+}
+.queue-target .move-status-heading {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.queue-target .move-status-heading strong {
+  color: var(--text);
 }
 .queue-row-actions:empty {
   display: none;
@@ -468,15 +733,25 @@ body:has(.intake-layout) .select-content {
 .queue-draft-actions {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   vertical-align: middle;
+}
+.queue-draft-actions .glass-button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.queue-draft-actions
+  .glass-button:is([aria-expanded="true"], :hover:not(:disabled)) {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .queue-cell :is(.field-coverage, .move-status) {
   text-align: start;
 }
 .queue-cell small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .queue-cell .queue-issue {
   color: var(--warning);
@@ -567,90 +842,17 @@ body:has(.intake-layout) .select-content {
   }
 }
 
-.ig-page .vx-page-layout-content > [role="status"] {
-  color: light-dark(var(--muted), #ada6af);
-  margin: 0;
-  font-size: 12px;
-  font-weight: 400;
-}
-
-/* Applies to the shared dialog portal only while the intake queue is open. */
-body:has(.ig-page)
-  .dialog-backdrop
-  .dialog:has(.intake-form, .ig-review-list, .storage-picker, .cover-compare) {
-  display: block;
-  width: min(720px, calc(100vw - 28px));
-  max-width: 720px;
-  max-height: 85dvh;
-  overflow: auto;
-  padding: 0 20px 16px;
-  border: 1px solid var(--glass-line);
-  border-radius: 7px;
-}
-body:has(.ig-page)
-  .dialog-backdrop
-  .dialog:not(
-    .episode-group-dialog,
-    .intake-action-dialog,
-    .organize-target-dialog
-  )
-  > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  margin: 0 -20px 16px;
-  padding: 13px 20px;
-  background: var(--raised);
-  border-bottom: 1px solid var(--line);
-}
-body:has(.ig-page)
-  .dialog-backdrop
-  .dialog:not(
-    .episode-group-dialog,
-    .intake-action-dialog,
-    .organize-target-dialog
-  )
-  > header
-  h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 620;
-}
-body:has(.ig-page) .dialog .intake-form .actions,
-body:has(.ig-page) .dialog > .actions {
-  position: sticky;
-  bottom: -16px;
-  margin: 16px -20px -16px;
-  min-height: 50px;
-  padding: 10px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  background: var(--admin-input);
-  border-top: 1px solid var(--line);
-}
-body:has(.ig-page)
-  .dialog
-  .ig-review-list
-  article:has(.queue-cover, .queue-no-cover) {
+.intake-dialog .ig-review-list article:has(.queue-cover, .queue-no-cover) {
   display: grid;
   grid-template-columns: 58px minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px;
   padding: 12px 0;
 }
-body:has(.ig-page) .dialog .ig-review-list article > div p {
+.intake-dialog .ig-review-list article > div p {
   margin: 2px 0;
 }
 
-.dialog.intake-action-dialog {
-  width: min(480px, 100%);
-}
 .intake-action-footer {
   display: flex;
   justify-content: flex-end;
@@ -659,9 +861,6 @@ body:has(.ig-page) .dialog .ig-review-list article > div p {
   border-top: 1px solid var(--line);
 }
 
-.dialog.episode-group-dialog {
-  width: min(720px, 100%);
-}
 .episode-group-fields {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(84px, 0.45fr);
@@ -766,39 +965,33 @@ body:has(.ig-page) .dialog .ig-review-list article > div p {
   }
 }
 
-.queue-empty .btn.primary {
-  min-height: 34px;
-  padding: 6px 10px;
-  border-radius: var(--admin-control-radius);
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  color: var(--accent-ink);
-  font-weight: 650;
+.queue-status-filters .glass-segmented-item-selected small {
+  color: var(--accent);
+  font-weight: 600;
 }
-.queue-empty .btn.primary:hover {
-  background: var(--admin-accent-hover);
-}
-.queue-status-filters nav {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 5px;
-}
-.queue-status-filters nav button {
-  height: 28px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--admin-hover);
-  color: var(--muted);
-  font-size: 12px;
-}
-.queue-status-filters nav button:hover:not(:disabled) {
-  background: var(--admin-button);
-}
-.queue-status-filters nav button[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--text);
+@media (max-width: 620px) {
+  .queue-status-filters,
+  .queue-status-filters .glass-segmented {
+    width: 100%;
+  }
+  .queue-status-filters .glass-segmented-group {
+    width: 100%;
+    gap: 0;
+  }
+  [data-glass-version="2"]
+    .queue-status-filters
+    .glass-segmented[data-variant="segmented"]
+    .glass-segmented-item {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding-inline: 2px;
+  }
+  .queue-status-filters .glass-segmented-item-label {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 3px;
+  }
 }
 .queue-empty {
   min-height: 286px;
@@ -808,9 +1001,6 @@ body:has(.ig-page) .dialog .ig-review-list article > div p {
   gap: 12px;
   padding: 28px 18px;
   text-align: center;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
 }
 .queue-empty-icon {
   display: grid;
@@ -837,22 +1027,107 @@ body:has(.ig-page) .dialog .ig-review-list article > div p {
   color: var(--muted);
   font-size: 13px;
 }
-body:has(.ig-page)
-  .dialog-backdrop
-  .dialog:has(.intake-form, .ig-review-list, .storage-picker, .cover-compare) {
-  border-color: var(--glass-line);
-  border-radius: 18px;
-}
 @media (max-width: 1100px) {
-  .queue-status-filters.admin-filter-divided {
-    padding-inline-start: 0;
-  }
-  .queue-status-filters > .vx-divider {
+  .queue-status-filters > .glass-divider {
     display: none;
   }
 }
 @media (max-width: 620px) {
-  .queue-search {
+  .queue-filters .glass-search {
     flex-basis: 100%;
   }
+}
+
+.intake-dialog .glass-dialog-title h2 {
+  margin: 0;
+  font: inherit;
+}
+.intake-dialog .glass-dialog-body {
+  max-height: min(80dvh, calc(100dvh - 108px));
+  overscroll-behavior: contain;
+}
+.intake-dialog .queue-dialog-description {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+.intake-dialog form:not(.source-form) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.intake-dialog .glass-card {
+  overflow: hidden;
+}
+.intake-dialog .glass-field > label {
+  display: block;
+}
+.intake-dialog .glass-dialog-body > .actions {
+  position: sticky;
+  bottom: -14px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 14px -16px -14px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.intake-dialog .glass-tree-frame {
+  border: 0;
+}
+.ig-page .ig-detail .ig-preview {
+  text-align: start;
+}
+.intake-dialog .glass-tree-node-content-wrapper {
+  flex: 1;
+}
+.queue-tree-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.queue-tree-label svg {
+  flex: none;
+  color: var(--accent);
+}
+.queue-tree-label small {
+  margin-inline-start: auto;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.intake-dialog :is(.vx-device, .vx-tree-foot, .vx-tree-search) {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--muted);
+}
+.intake-dialog .vx-device svg {
+  color: var(--accent);
+}
+.intake-dialog .vx-directory {
+  background: var(--panel);
+  border-color: var(--line);
+}
+.intake-dialog .vx-tree-search .glass-input {
+  padding-block: 4px;
+  box-shadow: none;
+}
+.intake-dialog .vx-tree-search:focus-within {
+  border-color: var(--accent);
+}
+.intake-dialog .vx-picker-actions > .glass-button {
+  border-color: transparent;
+  padding-inline: 12px;
+}
+.intake-dialog .vx-picker-actions > .glass-button[data-variant="primary"] {
+  color: var(--accent-ink);
+  background-color: var(--accent);
+}
+:root[data-vx-appearance="light"]
+  .glass-ui-controls
+  .glass-button[data-variant="primary"]:disabled {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
+.ig-page .ig-identity-copy .glass-button[data-variant="link"]:hover {
+  text-decoration: none;
+  color: var(--accent-hi);
 }

@@ -1,0 +1,48 @@
+.actor-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  font-size: 24px;
+}
+.actor-portrait .g2-art:has(.g2-art-empty) {
+  display: none;
+}
+.actor-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.actor-photo-field,
+.actor-editor-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
+}
+.actor-photo-field {
+  grid-template-columns: 86px minmax(0, 1fr);
+}
+.actor-photo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+@media (max-width: 420px) {
+  .actor-editor-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .actor-photo-field {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+@media (pointer: coarse) {
+  .actor-editor {
+    --glass-ui-control-height: 44px;
+  }
+}

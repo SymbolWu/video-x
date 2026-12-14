@@ -17,7 +17,14 @@ const client = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={client}>
-      <AuthGate>{(_profile, logout) => <Admin logout={logout} />}</AuthGate>
+      <AuthGate>
+        {(profile, logout) => (
+          <Admin
+            userName={profile.displayName.trim() || profile.username}
+            logout={logout}
+          />
+        )}
+      </AuthGate>
     </QueryClientProvider>
   </React.StrictMode>,
 );

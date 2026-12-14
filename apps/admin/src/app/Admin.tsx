@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { ErrorNotice } from "@video-x/ui";
@@ -21,12 +21,16 @@ import {
 import { SystemStatus } from "../features/operations/SystemStatus";
 import { JobsPage } from "../features/operations/JobsPage";
 import { CollectionsPage } from "../features/collections/CollectionsPage";
-const Intake = lazy(() =>
-  import("../features/intake/Intake").then((m) => ({ default: m.Intake })),
-);
-export function Admin({ logout }: { logout: () => Promise<void> }) {
+import { Intake } from "../features/intake/Intake";
+
+export function Admin({
+  userName,
+  logout,
+}: {
+  userName: string;
+  logout: () => Promise<void>;
+}) {
   const { kind, recordId, filmId, draft } = useAdminRoute();
-  const [error, setError] = useState("");
   const [person, setPerson] = useState<Schemas["Person"] | null>(null);
   const categories = useQuery({
     queryKey: ["categories"],
@@ -48,17 +52,15 @@ export function Admin({ logout }: { logout: () => Promise<void> }) {
     switch (kind) {
       case "intake":
         return (
-          <Suspense fallback={<p role="status">读取录入工作台…</p>}>
-            <Intake
-              categories={options}
-              toMedia={openFilm}
-              returnToEdition={
-                !draft && history.state?.returnToEdition
-                  ? () => history.back()
-                  : undefined
-              }
-            />
-          </Suspense>
+          <Intake
+            categories={options}
+            toMedia={openFilm}
+            returnToEdition={
+              !draft && history.state?.returnToEdition
+                ? () => history.back()
+                : undefined
+            }
+          />
         );
       case "media":
         return filmId ? (
@@ -116,9 +118,10 @@ export function Admin({ logout }: { logout: () => Promise<void> }) {
       draftEditing={draft}
       filmEditing={!!filmId}
       pending={pending.data}
-      logout={() => void logout().catch((e) => setError(e.message))}
+      userName={userName}
+      logout={logout}
     >
-      <ErrorNotice error={error || categories.error} />
+      <ErrorNotice error={categories.error} />
       {page()}
       {kind === "enrich" && person && (
         <EntityEditor
