@@ -69,8 +69,7 @@ export const categories = [
     id: "feedback",
     label: "反馈",
     components: [
-      ["Modal", "弹窗", "表单、嵌套弹窗和焦点"],
-      ["ConfirmDialog", "确认对话框", "确认危险操作"],
+      ["Modal", "弹窗", "表单、嵌套弹窗和确认对话框"],
       ["Drawer", "抽屉与底部面板", "从左右侧和底部打开"],
       ["Alert", "提示条", "提示、警告、失败与重试"],
       ["Empty", "空状态", "缺少数据与下一步"],
@@ -104,6 +103,7 @@ export function resolvePreviewHash(hash: string) {
   if (hash === "#component-icon-button" || hash === "#component-button-link")
     return componentHref("Button");
   if (hash === "#component-combobox") return componentHref("Select");
+  if (hash === "#component-confirm-dialog") return componentHref("Modal");
   if (!hash.startsWith("#components-")) return hash;
   const category = categories.find(({ id }) => hash === "#components-" + id);
   return category ? componentHref(category.components[0][0]) : "#components";

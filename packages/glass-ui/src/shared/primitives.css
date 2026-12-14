@@ -233,10 +233,10 @@
 }
 .glass-dialog-header,
 .glass-drawer-heading {
-  padding: 14px 48px 12px 16px;
   border-bottom: var(--glass-ui-control-border);
   font-size: 16px;
   font-weight: 650;
+  line-height: 22px;
 }
 .glass-dialog-body,
 .glass-drawer-body {
@@ -245,7 +245,7 @@
 }
 .glass-dialog-footer,
 .glass-drawer-footer {
-  padding: 10px 16px;
+  padding: 6px 16px;
   border-top: var(--glass-ui-control-border);
 }
 

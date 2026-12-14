@@ -13,12 +13,16 @@ export default {
       preview: (
         <UI.Card
           title="资料摘要"
-          actions={<UI.Button href="#scenarios">查看详情</UI.Button>}
+          actions={
+            <UI.Button size="xs" href="#scenarios">
+              查看详情
+            </UI.Button>
+          }
         >
           潮汐来信 · 纪录片
         </UI.Card>
       ),
-      code: '<Card\n  title="资料摘要"\n  actions={<Button href="#scenarios">查看详情</Button>}\n>\n  潮汐来信 · 纪录片\n</Card>',
+      code: '<Card\n  title="资料摘要"\n  actions={<Button size="xs" href="#scenarios">查看详情</Button>}\n>\n  潮汐来信 · 纪录片\n</Card>',
     },
   ],
   props: [

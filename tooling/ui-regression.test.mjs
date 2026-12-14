@@ -1834,7 +1834,7 @@ test("Glass UI 侧栏按静态分类平铺组件入口，每个组件都有独�
         link.querySelector("strong").textContent,
       ]),
     );
-  assert.equal(entries.length, 47);
+  assert.equal(entries.length, 46);
   assert.equal(new Set(entries.map(([href]) => href)).size, entries.length);
   assert.deepEqual(
     await navigation
@@ -2012,6 +2012,98 @@ test("Glass UI 图标页展示项目全部图标，可搜索并查看用法", as
   await p.getByText("没有匹配的图标", { exact: true }).waitFor();
   await search.clear();
   assert.equal(await icons.getByRole("listitem").count(), 45);
+});
+
+test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确认和异步重试", async (t) => {
+  const p = await openPage(
+    t,
+    "/manage/glass-ui.html#component-confirm-dialog",
+    {
+      fixtures: new Map(),
+    },
+  );
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.getByRole("heading", { name: "Modal 弹窗", exact: true }).waitFor();
+  assert.ok(p.url().endsWith("#component-modal"));
+
+  const trigger = p.getByRole("button", { name: "移除封面", exact: true });
+  await trigger.click();
+  const confirm = p.getByRole("dialog", { name: "移除封面" });
+  const cancel = confirm.getByRole("button", { name: "取消" });
+  await cancel.waitFor();
+  assert.ok(
+    await cancel.evaluate((button) => button === document.activeElement),
+  );
+  assert.ok(
+    (await confirm.locator(".glass-dialog-header").boundingBox()).height <= 40,
+  );
+  assert.ok(
+    (await confirm.locator(".glass-dialog-footer").boundingBox()).height <= 43,
+  );
+  await p.keyboard.press("Escape");
+  await confirm.waitFor({ state: "hidden" });
+  assert.ok(
+    await trigger.evaluate((button) => button === document.activeElement),
+  );
+  assert.equal(await p.getByText("已移除样例封面").count(), 0);
+  await trigger.click();
+  await confirm.getByRole("button", { name: "移除封面" }).click();
+  await confirm.waitFor({ state: "hidden" });
+  await p.getByRole("status").getByText("已移除样例封面").waitFor();
+
+  await p.getByRole("button", { name: "重新检测" }).click();
+  const asyncDialog = p.getByRole("dialog", { name: "重新检测" });
+  const run = asyncDialog.getByRole("button", { name: "开始检测" });
+  await run.click();
+  assert.ok(await run.isDisabled());
+  assert.ok(
+    await asyncDialog.getByRole("button", { name: "取消" }).isDisabled(),
+  );
+  await p.keyboard.press("Escape");
+  await asyncDialog
+    .getByRole("alert")
+    .getByText("操作未完成，请重试。")
+    .waitFor();
+  await run.click();
+  await asyncDialog.waitFor({ state: "hidden" });
+  await p.getByRole("status").getByText("检测完成").waitFor();
+
+  await trigger.click();
+  await confirm.waitFor();
+  await p.evaluate(() => {
+    location.hash = "#component-card";
+  });
+  await confirm.waitFor({ state: "hidden" });
+  const cardHeader = p
+    .locator(".glass-card > header")
+    .filter({ hasText: "资料摘要" });
+  await cardHeader.waitFor();
+  assert.ok((await cardHeader.boundingBox()).height <= 38);
+  const exampleHeights = await p
+    .locator(".glass-doc-example > header")
+    .evaluateAll((headers) =>
+      headers.map((header) => header.getBoundingClientRect().height),
+    );
+  assert.equal(exampleHeights.length, 2);
+  assert.ok(
+    exampleHeights.every((height) => height <= 34),
+    JSON.stringify(exampleHeights),
+  );
+  await p.evaluate(() => {
+    location.hash = "#component-drawer";
+  });
+  await p.getByRole("button", { name: "加入收藏夹" }).click();
+  const sheet = p.getByRole("dialog", { name: "加入收藏夹" });
+  await sheet.waitFor();
+  assert.ok(
+    (await sheet.locator(".glass-drawer-heading").boundingBox()).height <= 42,
+  );
+  assert.equal(
+    await sheet
+      .locator(".glass-drawer-footer")
+      .evaluate((node) => getComputedStyle(node).paddingBlockStart),
+    "6px",
+  );
 });
 
 test("Glass UI 独立的日期、菜单与通知示例可操作", async (t) => {
@@ -2571,9 +2663,23 @@ test("Glass UI 播放组件入退场和状态动效，并遵循减少动态效�
   const content = p.getByText("Media/Library/沿海纪录/潮汐来信.mp4", {
     exact: true,
   });
+  const arrowAlignment = () =>
+    target.evaluate((header) => {
+      const center = (element) => {
+        const { top, height } = element.getBoundingClientRect();
+        return top + height / 2;
+      };
+      return Math.abs(
+        center(header.querySelector(".glass-collapse-expand-icon svg")) -
+          center(header.querySelector(".glass-collapse-title")),
+      );
+    });
+  await target.waitFor();
+  assert.ok((await arrowAlignment()) <= 0.5);
   await target.click();
   await hasTransition("height", "glass-collapse-panel");
   await content.waitFor();
+  assert.ok((await arrowAlignment()) <= 0.5);
   await target.click();
   await content.waitFor({ state: "hidden" });
 

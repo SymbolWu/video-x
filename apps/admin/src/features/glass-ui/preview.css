@@ -602,20 +602,21 @@ body {
   border-radius: var(--radius-lg);
   background: var(--panel);
 }
-.glass-doc-heading,
 .glass-doc-sample {
   padding: 13px 15px;
 }
 .glass-doc-heading {
+  padding: 6px 15px;
   border-bottom: 1px solid var(--line);
 }
 .glass-doc-heading h3 {
   font-size: 14px;
-  margin: 0 0 3px;
+  line-height: 20px;
+  margin: 0;
 }
 .glass-doc-heading p {
   color: var(--muted);
-  margin: 0;
+  margin: 3px 0 0;
 }
 .glass-doc-usage {
   border-top: 1px solid var(--line);

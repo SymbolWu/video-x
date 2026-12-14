@@ -9,7 +9,7 @@
   justify-content: space-between;
   gap: 8px;
   align-items: center;
-  padding: 10px 14px;
+  padding: 4px 14px;
   border-bottom: var(--glass-ui-control-border);
 }
 .glass-card > header h3 {

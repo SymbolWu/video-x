@@ -19,7 +19,7 @@ Glass UI 面向管理端和观看端的现有页面、交互和视觉需求。�
 | 批次 | 组件范围 | 样例与阶段验收 |
 | --- | --- | --- |
 | **2A 基础控件与布局** | Button（含纯图标与链接形态）、图标、Field、Input、Textarea、SearchField、Checkbox、Radio、Switch、选择卡片、Badge、Tag、Card、Avatar、页头、分区标题、页面布局、分割线 | 表单和工具栏。检查深浅色、密度、边框、对齐、无边框、禁用和错误状态 |
-| **2B 浮层与选择控件** | Modal、ConfirmDialog、Drawer／底部面板、Popover、Tooltip、DropdownMenu、Select（含搜索）、DatePicker、分段选择 | 设置主分类、创建分集容器和外观。检查玻璃材质、弹窗内下拉、Esc 逐层关闭、焦点返回和禁用原因 Tooltip |
+| **2B 浮层与选择控件** | Modal（含 `Modal.confirm`）、Drawer／底部面板、Popover、Tooltip、DropdownMenu、Select（含搜索）、DatePicker、分段选择 | 设置主分类、创建分集容器和外观。检查玻璃材质、弹窗内下拉、Esc 逐层关闭、焦点返回和禁用原因 Tooltip |
 | **2C 表格、树与导航** | Table、Tree、Pagination、Tabs、Breadcrumb、SectionNav、Descriptions | 录入表格、影片列表和目录选择。检查左右固定列、横向滚动、分页、行操作、目录展开、键盘选中和长路径 |
 | **2D 反馈与媒体控件** | Alert、Toast、Progress、Spinner、Skeleton、Empty、Collapse、文件选择、图片预览、滑动输入条，以及盘点中的其余用法 | 列表加载与失败、封面选择、剧照预览、收藏抽屉和播放队列。检查触屏、重试和关闭后的返回位置 |
 

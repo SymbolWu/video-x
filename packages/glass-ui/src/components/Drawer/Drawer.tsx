@@ -34,6 +34,7 @@ export function Drawer({
       <header className="glass-drawer-heading">
         <h2 id={titleId}>{title}</h2>
         <Button
+          size="xs"
           aria-label="关闭"
           tooltip=""
           icon={<Icon name="close" size={17} />}
