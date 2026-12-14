@@ -2,17 +2,20 @@
   padding: 4px;
   min-width: 152px;
 }
-.glass-menu {
+.glass-menu,
+.glass-tabs-dropdown-menu {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.glass-menu-item {
+.glass-menu-item,
+.glass-tabs-dropdown-menu-item {
   border-radius: var(--radius-xs);
   padding: 6px 10px;
   cursor: pointer;
 }
-.glass-menu-item:is(:hover, :focus) {
+.glass-menu-item:is(:hover, :focus),
+.glass-tabs-dropdown-menu-item-active {
   background: var(--accent-soft);
 }
 .glass-menu-item-disabled {

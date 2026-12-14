@@ -1,6 +1,6 @@
+@import "../../shared/shell.css";
 @import "./examples.css";
 :root {
-  --studio-bg: light-dark(#e5e8f2, #101019);
   --studio-dim: light-dark(#51556d, #b8b9cb);
   --studio-gap-y: 16px;
   --studio-section: 15px;
@@ -21,24 +21,7 @@ body {
 .studio .glass-preview::before {
   /* Keep the fixed gradient behind the current film's blurred color. */
   z-index: -2;
-  background:
-    radial-gradient(
-      ellipse 55% 75% at -8% 16%,
-      rgb(var(--glow-b-rgb) / 0.36),
-      transparent 83%
-    ),
-    radial-gradient(
-      ellipse 55% 60% at 41% -12%,
-      rgb(var(--accent-rgb) / 0.17),
-      transparent 92%
-    ),
-    radial-gradient(
-      ellipse 44% 73% at 105% 20%,
-      rgb(var(--accent-rgb) / 0.15),
-      transparent 80%
-    ),
-    radial-gradient(ellipse 55% 50% at 65% 101%, #6365d52b, transparent 94%),
-    var(--studio-bg);
+  background: var(--vx-shell-background);
 }
 .studio-halo {
   position: absolute;

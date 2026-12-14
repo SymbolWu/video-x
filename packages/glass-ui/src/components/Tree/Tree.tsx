@@ -32,6 +32,7 @@ export function Tree({
   onSelect,
   checkedKeys,
   onCheckedChange,
+  disabled,
 }: {
   label: string;
   nodes: TreeNode[];
@@ -40,7 +41,8 @@ export function Tree({
   selectedKey?: string;
   onSelect?: (key: string) => void;
   checkedKeys?: string[];
-  onCheckedChange?: (keys: string[]) => void;
+  onCheckedChange?: (keys: string[], changedKey: string) => void;
+  disabled?: boolean;
 }) {
   const activeKey = useRef<string>(undefined);
   const reducedMotion = useReducedMotion();
@@ -53,6 +55,7 @@ export function Tree({
         if (
           event.key !== "Enter" ||
           event.nativeEvent.isComposing ||
+          disabled ||
           !onSelect ||
           onCheckedChange ||
           !activeKey.current
@@ -68,6 +71,7 @@ export function Tree({
       <Suspense fallback={<Spinner label="加载目录树" />}>
         <RcTree
           prefixCls="glass-tree"
+          disabled={disabled}
           aria-label={label}
           showIcon={false}
           virtual={false}
@@ -83,9 +87,10 @@ export function Tree({
           checkable={onCheckedChange ? <Icon name="check" size={12} /> : false}
           checkStrictly
           checkedKeys={checkedKeys}
-          onCheck={(keys) =>
+          onCheck={(keys, { node }) =>
             onCheckedChange?.(
               (Array.isArray(keys) ? keys : keys.checked).map(String),
+              String(node.key),
             )
           }
           switcherIcon={({ isLeaf }) =>

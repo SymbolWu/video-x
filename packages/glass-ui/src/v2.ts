@@ -1,3 +1,10 @@
+export { AppShell, type AppShellProps } from "./components/AppShell/AppShell";
+export {
+  SideMenu,
+  type SideMenuProps,
+  type SideMenuItem,
+} from "./components/SideMenu/SideMenu";
+export { TopBar, type TopBarProps } from "./components/TopBar/TopBar";
 export {
   MediaAction,
   type MediaActionProps,

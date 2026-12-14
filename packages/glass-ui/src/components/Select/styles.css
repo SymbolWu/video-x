@@ -1,6 +1,8 @@
 .glass-select-frame[data-size="xs"] .glass-select {
   min-height: 24px;
+  padding: 0 6px;
   font-size: var(--glass-ui-font-control);
+  border-radius: var(--radius-xs);
 }
 .glass-select-frame[data-size="sm"] .glass-select {
   min-height: 28px;
@@ -10,52 +12,188 @@
 }
 .glass-select {
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
-.glass-select-selection-item,
-.glass-select-placeholder,
-.glass-select-content-value,
-.glass-select-content-placeholder {
+.glass-select-frame:not([data-size="xs"]) .glass-select {
+  padding-inline: 10px;
+}
+.glass-select-disabled {
+  cursor: not-allowed;
+}
+.glass-select-frame[data-borderless]:not([data-invalid]) .glass-select {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.glass-select-frame[data-borderless]:not([data-invalid])
+  .glass-select:not(.glass-select-disabled):is(:hover, .glass-select-open) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.glass-select-frame[data-borderless]
+  .glass-select:has(:focus-visible):not(.glass-select-open) {
+  outline: var(--focus-outline-width) solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* rc renders the combobox input beside its label. Give them the same space
+   so the read-only caret never follows the text or squeezes a long label. */
+.glass-select-content {
+  min-height: 1.4em;
+}
+.glass-select .glass-select-input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  box-shadow: none;
+  outline: none;
+}
+.glass-select .glass-select-input[readonly] {
+  opacity: 0;
+  caret-color: transparent;
+  cursor: inherit;
+}
+.glass-select-label,
+.glass-select-placeholder {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.glass-select-placeholder,
-.glass-select-content-placeholder {
+.glass-select-placeholder {
   color: var(--muted);
 }
+.glass-select-content-has-search-value
+  :is(.glass-select-label, .glass-select-placeholder) {
+  visibility: hidden;
+}
+.glass-select-suffix {
+  flex: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
 .glass-select-suffix svg {
+  stroke-width: 2;
   transform: rotate(90deg);
-  transition: transform var(--duration-fast) var(--ease-out);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+.glass-select-open .glass-select-suffix {
+  color: var(--accent);
 }
 .glass-select-open .glass-select-suffix svg {
   transform: rotate(-90deg);
 }
+
 .glass-select-dropdown {
-  padding: 4px;
-  min-width: 120px;
+  min-width: min(180px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  overflow: hidden;
+}
+.glass-select-dropdown-list-holder {
+  max-height: min(384px, calc(50dvh - 44px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  overflow-anchor: none;
+}
+.glass-select-dropdown-list-holder::-webkit-scrollbar {
+  display: none;
 }
 .glass-select-item {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
+  gap: 12px;
   align-items: center;
-  min-height: 30px;
-  padding: 4px 9px;
-  border-radius: var(--radius-xs);
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: calc(var(--radius-lg) - 6px);
   cursor: pointer;
+  user-select: none;
+}
+.glass-select-item-option-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.glass-select-item-option-state {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent);
+}
+.glass-select-item-option-state svg {
+  stroke-width: 2;
 }
 .glass-select-item + .glass-select-item {
   margin-block-start: var(--space-1);
 }
-.glass-select-item-option-active {
-  background: var(--surface-3);
+.glass-select-item-option-active:not(.glass-select-item-option-disabled) {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
-.glass-select-item-option-selected {
+.glass-select-item-option-selected:not(.glass-select-item-option-disabled) {
   background: var(--accent-soft);
-  color: var(--accent);
 }
 .glass-select-item-option-disabled {
   color: var(--muted);
   cursor: not-allowed;
   opacity: 0.65;
+}
+.glass-select-item-empty {
+  padding: 10px;
+  text-align: center;
+  color: var(--muted);
+}
+@media (pointer: coarse) {
+  .glass-select-item {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-select,
+  .glass-select-suffix {
+    transition: none;
+  }
+}
+
+[data-glass-version="2"] .glass-select-dropdown .glass-select-item {
+  font-size: var(--glass-ui-font-body);
+}
+[data-glass-version="2"] .glass-select-item + .glass-select-item {
+  margin-block-start: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Esc can interrupt opening before opacity changes. rc still needs an
+     end event to finish closing even when no transition starts. */
+  [data-glass-version="2"]
+    .glass-select-dropdown.glass-overlay-motion-leave-active {
+    animation: g2-select-hide var(--glass-motion-duration) step-end both;
+  }
+  [data-glass-version="2"]
+    .glass-select-dropdown:is(
+      .glass-overlay-motion-appear-active,
+      .glass-overlay-motion-enter-active
+    )
+    .glass-select-dropdown-list {
+    animation: g2-select-options var(--glass-motion-duration) var(--ease-out)
+      both;
+  }
+  [data-glass-version="2"] .glass-select-dropdown-placement-topLeft,
+  [data-glass-version="2"] .glass-select-dropdown-placement-topRight {
+    --select-enter-offset: 5px;
+  }
+}
+@keyframes g2-select-hide {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes g2-select-options {
+  from {
+    translate: 0 var(--select-enter-offset, -5px);
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
 }

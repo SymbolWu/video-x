@@ -33,7 +33,12 @@ export default {
   props: [
     ["trigger", "ReactElement", "必填", "用于打开浮层的可聚焦控件"],
     ["label", "string", "必填", "浮层的无障碍名称"],
-    ["children", "ReactNode", "必填", "浮层内容"],
+    [
+      "children",
+      "ReactNode | (close) => ReactNode",
+      "必填",
+      "浮层内容，可在操作后调用 close 关闭并返回触发器",
+    ],
     ["align", '"start" | "end"', '"start"', "弹出层与触发器的对齐"],
   ],
 } satisfies ComponentReference;

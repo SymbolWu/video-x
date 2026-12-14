@@ -1,6 +1,6 @@
 .glass-button[data-size="xs"] {
   min-height: 24px;
-  padding-inline: 6px;
+  padding: 2px 6px;
   font-size: var(--glass-ui-font-control);
 }
 .glass-button[data-size="sm"] {

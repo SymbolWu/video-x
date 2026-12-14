@@ -24,6 +24,13 @@
   height: 100%;
   border-radius: inherit;
 }
+/* This hit target sits above the artwork and caption, including on hover. */
+.g2-open,
+.g2-open:hover:not(:disabled) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 .g2-action {
   flex-shrink: 0;
   border-radius: 50%;
@@ -66,7 +73,9 @@
   .g2-art img:last-child {
     transition: scale 0.45s var(--ease-out);
   }
-  :is(.g2-media, .g2-actor):has(.g2-open:is(:hover, :focus-visible))
+  :is(.g2-media, .g2-actor:not([data-caption="below"])):has(
+      .g2-open:is(:hover, :focus-visible)
+    )
     .g2-art
     img:last-child {
     scale: 1.04;

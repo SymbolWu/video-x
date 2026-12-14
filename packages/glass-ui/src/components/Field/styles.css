@@ -5,6 +5,7 @@
   min-width: 0;
 }
 .glass-field > label {
+  display: block;
   font-weight: 550;
 }
 .glass-field .glass-field-error,

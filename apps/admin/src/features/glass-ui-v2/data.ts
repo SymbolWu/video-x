@@ -71,6 +71,10 @@ export const films = [
   },
 ];
 export type Film = (typeof films)[number];
+export const series = [
+  { name: "山海纪行", films: ["summit", "blue"] },
+  { name: "在路上", films: ["rain", "summer"] },
+];
 export const people = [
   {
     id: "lin",

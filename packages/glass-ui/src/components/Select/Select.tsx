@@ -4,6 +4,13 @@ import { Icon } from "../Icon/Icon";
 import { overlayMotion, useReducedMotion } from "../../shared/motion";
 import { popupContainer } from "../../shared/popup";
 
+// Allow a menu wider than its trigger to flip against either viewport edge.
+const popupAlign = {
+  offset: [0, 6],
+  overflow: { adjustX: true, adjustY: true, shiftX: true },
+  htmlRegion: "visible" as const,
+};
+
 export type SelectOption = { value: string; label: string; disabled?: boolean };
 
 export type SelectProps = {
@@ -45,6 +52,7 @@ export function Select({
     >
       <RcSelect<string>
         prefixCls="glass-select"
+        title=""
         id={id}
         aria-label={label}
         aria-invalid={invalid || undefined}
@@ -55,7 +63,13 @@ export function Select({
         disabled={disabled}
         onChange={onValueChange}
         showSearch={searchable ? { optionFilterProp: "label" } : false}
+        labelRender={({ label, value }) => (
+          <span className="glass-select-label">{label ?? value}</span>
+        )}
         virtual={false}
+        // Let the viewport determine the list height instead of rc's fixed 200px.
+        listHeight={0}
+        popupAlign={popupAlign}
         notFoundContent="没有匹配结果"
         suffixIcon={<Icon name="chevron" size={15} />}
         menuItemSelectedIcon={<Icon name="check" size={14} />}

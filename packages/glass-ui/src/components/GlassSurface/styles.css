@@ -1,6 +1,11 @@
 /* Materials are also available on native buttons and labels. Cinema stays dark on light pages. */
 [data-glass-material],
-[data-glass-version="2"] :is(.glass-ui-surface, .glass-tooltip-surface) {
+[data-glass-version="2"]
+  :is(
+    .glass-ui-surface,
+    .glass-tooltip-surface,
+    .glass-card:where(:not([data-solid]))
+  ) {
   --g2-tint: light-dark(#fbfbff, #1c1d2c);
   --g2-opacity: 82%;
   --g2-blur: 32px;
@@ -21,6 +26,30 @@
     0 6px 22px -12px var(--g2-shadow);
   -webkit-backdrop-filter: blur(var(--g2-blur)) saturate(155%);
   backdrop-filter: blur(var(--g2-blur)) saturate(155%);
+}
+[data-glass-version="2"] :is(.glass-select-dropdown, .glass-tooltip) {
+  --glass-motion-duration: 190ms;
+}
+[data-glass-version="2"] .glass-card:where(:not([data-solid])) {
+  --g2-tint: var(--panel);
+  --g2-opacity: 68%;
+  --g2-blur: 18px;
+  --g2-sheen: light-dark(#ffffff26, #ffffff08);
+}
+/* Floating controls share a lighter glass than modal surfaces. */
+[data-glass-version="2"]
+  :is(
+    .glass-select-dropdown.glass-ui-surface,
+    .glass-tooltip .glass-tooltip-surface
+  ) {
+  --g2-opacity: 54%;
+  --g2-blur: 16px;
+  --g2-sheen: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid var(--glass-line);
+  box-shadow:
+    inset 0 1px var(--g2-highlight),
+    0 3px 8px -4px var(--g2-shadow),
+    var(--glass-shadow);
 }
 [data-glass-material] {
   box-sizing: border-box;
@@ -47,7 +76,12 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   [data-glass-material],
-  [data-glass-version="2"] :is(.glass-ui-surface, .glass-tooltip-surface) {
+  [data-glass-version="2"]
+    :is(
+      .glass-ui-surface,
+      .glass-tooltip-surface,
+      .glass-card:where(:not([data-solid]))
+    ) {
     background: var(--g2-tint);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -57,7 +91,12 @@
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   [data-glass-material],
-  [data-glass-version="2"] :is(.glass-ui-surface, .glass-tooltip-surface) {
+  [data-glass-version="2"]
+    :is(
+      .glass-ui-surface,
+      .glass-tooltip-surface,
+      .glass-card:where(:not([data-solid]))
+    ) {
     background: var(--g2-tint);
   }
 }

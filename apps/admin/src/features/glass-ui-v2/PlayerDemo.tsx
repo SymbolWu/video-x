@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Drawer, Icon } from "@video-x/glass-ui";
 import { MediaAction, MediaPlayer } from "@video-x/glass-ui/v2";
 import { useSamples } from "./useSamples";
+import { SampleQueue } from "./SampleQueue";
 
 function useTimeline(
   id: string,
@@ -38,16 +38,8 @@ function useTimeline(
 }
 
 export function PlayerDemo({ showDetails = false }: { showDetails?: boolean }) {
-  const {
-    current,
-    select,
-    movies,
-    favorites,
-    toggleFavorite,
-    play,
-    autoplay,
-    setAutoplay,
-  } = useSamples();
+  const { current, select, favorites, toggleFavorite, autoplay, setAutoplay } =
+    useSamples();
   const [queue, setQueue] = useState(false);
   const [rate, setRate] = useState(1);
   const [volume, setVolume] = useState(72);
@@ -146,30 +138,7 @@ export function PlayerDemo({ showDetails = false }: { showDetails?: boolean }) {
       >
         {expanded && player(true)}
       </dialog>
-      <Drawer title="播放队列" open={queue} onClose={() => setQueue(false)}>
-        <div className="studio-list">
-          {movies.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              aria-current={current.id === item.id ? "true" : undefined}
-              onClick={() => {
-                setQueue(false);
-                play(item.id);
-              }}
-            >
-              <img src={item.cover} alt="" />
-              <span>
-                {item.title}
-                <small>
-                  {item.genre} · {item.quality}
-                </small>
-              </span>
-              <Icon name={current.id === item.id ? "activity" : "play"} />
-            </button>
-          ))}
-        </div>
-      </Drawer>
+      <SampleQueue open={queue} onClose={() => setQueue(false)} />
     </>
   );
 }

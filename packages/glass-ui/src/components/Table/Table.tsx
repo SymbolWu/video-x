@@ -1,13 +1,11 @@
-import { lazy, Suspense, type ReactNode } from "react";
-import type { ColumnType, TableProps } from "@rc-component/table";
-import { Spinner } from "../Spinner/Spinner";
+import type { ReactNode } from "react";
+import RcTable, { type ColumnType } from "@rc-component/table";
 
-type TableRecord = { key: string; cells: ReactNode[]; selected: boolean };
-
-const RcTable = lazy(async () => {
-  const { default: Table } = await import("@rc-component/table");
-  return { default: (props: TableProps<TableRecord>) => <Table {...props} /> };
-});
+type TableRecord = {
+  key: string;
+  cells: { content: ReactNode; colSpan?: number }[];
+  className: string;
+};
 
 export type TableColumn<T> = {
   key: string;
@@ -15,6 +13,7 @@ export type TableColumn<T> = {
   width?: number;
   align?: "left" | "center" | "right";
   fixed?: "left" | "right";
+  colSpan?: (row: T) => number;
   render: (row: T) => ReactNode;
 };
 
@@ -26,6 +25,7 @@ export function Table<T extends object>({
   minWidth,
   empty = "暂无数据",
   isRowSelected,
+  rowClassName,
 }: {
   label: string;
   columns: readonly TableColumn<T>[];
@@ -34,37 +34,43 @@ export function Table<T extends object>({
   minWidth?: number;
   empty?: ReactNode;
   isRowSelected?: (row: T) => boolean;
+  rowClassName?: (row: T) => string | undefined;
 }) {
   const rcColumns: ColumnType<TableRecord>[] = columns.map(
-    ({ render: _render, ...column }, index) => ({
+    ({ render: _render, colSpan, ...column }, index) => ({
       ...column,
-      render: (_value, row) => row.cells[index],
+      onCell: colSpan
+        ? (row) => ({ colSpan: row.cells[index]?.colSpan })
+        : undefined,
+      render: (_value, row) => row.cells[index]?.content,
     }),
   );
   const records = rows.map((row) => ({
     key: rowKey(row),
-    cells: columns.map(({ render }) => render(row)),
-    selected: isRowSelected?.(row) ?? false,
+    cells: columns.map(({ render, colSpan }) => ({
+      content: render(row),
+      colSpan: colSpan?.(row),
+    })),
+    className: [
+      rowClassName?.(row),
+      isRowSelected?.(row) && "glass-table-selected",
+    ]
+      .filter(Boolean)
+      .join(" "),
   }));
   return (
     <section className="glass-table-region" aria-label={label}>
-      <Suspense fallback={<Spinner label="加载表格" />}>
-        <RcTable
-          prefixCls="glass-table"
-          aria-label={label}
-          columns={rcColumns}
-          data={records}
-          rowKey="key"
-          scroll={minWidth ? { x: minWidth } : undefined}
-          emptyText={empty}
-          tableLayout="fixed"
-          rowClassName={
-            isRowSelected
-              ? (row) => (row.selected ? "glass-table-selected" : "")
-              : undefined
-          }
-        />
-      </Suspense>
+      <RcTable<TableRecord>
+        prefixCls="glass-table"
+        aria-label={label}
+        columns={rcColumns}
+        data={records}
+        rowKey="key"
+        scroll={minWidth ? { x: minWidth } : undefined}
+        emptyText={empty}
+        tableLayout="fixed"
+        rowClassName={(row) => row.className}
+      />
     </section>
   );
 }

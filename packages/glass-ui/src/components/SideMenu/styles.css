@@ -1,0 +1,112 @@
+.g2-side-menu {
+  display: flex;
+  flex-direction: column;
+  width: 184px;
+  height: 100%;
+  min-height: 0;
+  font-size: 12px;
+  container-type: inline-size;
+}
+.g2-side-menu[data-collapsed="true"] {
+  width: 60px;
+}
+.g2-side-brand,
+.g2-side-footer {
+  display: flex;
+  align-items: center;
+  padding-inline: 16px;
+  min-height: var(--g2-bar-height, 46px);
+}
+.g2-side-footer {
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+.g2-side-menu nav {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 8px;
+  scrollbar-width: thin;
+}
+.g2-side-menu [role="group"] + [role="group"] {
+  margin-block-start: 20px;
+}
+.g2-side-title {
+  margin: 0 10px 6px;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.g2-side-menu ul {
+  display: grid;
+  gap: 3px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.g2-side-menu li {
+  min-width: 0;
+}
+.g2-side-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 11px;
+  min-height: max(34px, var(--glass-ui-control-height));
+  font: inherit;
+  text-decoration: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.g2-side-item svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.g2-side-item span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.g2-side-item small {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+.g2-side-item:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.g2-side-item[aria-current] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+  color: var(--accent-hi);
+  font-weight: 600;
+}
+.g2-side-item[aria-current] :is(svg, small) {
+  color: inherit;
+}
+.g2-side-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.g2-side-menu[data-collapsed="true"]
+  :is(.g2-side-brand, .g2-side-footer, .g2-side-item) {
+  justify-content: center;
+  padding-inline: 0;
+}
+.g2-side-menu[data-collapsed="true"] [role="group"] + [role="group"] {
+  border-top: 1px solid var(--line);
+  margin-block-start: 10px;
+  padding-top: 10px;
+}
+[data-vx-density="standard"] .g2-side-menu {
+  font-size: 13px;
+}
+@media (pointer: coarse) {
+  .g2-side-item {
+    min-height: 44px;
+  }
+}

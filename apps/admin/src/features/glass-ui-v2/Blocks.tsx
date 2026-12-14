@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Modal } from "@video-x/glass-ui";
 import { MediaCard } from "@video-x/glass-ui/v2";
 import { MaterialLab } from "./MaterialLab";
+import { LayoutDemo, MenuDemo } from "./LayoutDemo";
 import { useSamples } from "./useSamples";
 import { FilmTile, ActorTile } from "./SampleCards";
 import { PlayerDemo } from "./PlayerDemo";
@@ -47,11 +48,64 @@ function Materials() {
   );
 }
 
-export default function Blocks({ page }: { page: string }) {
+export default function Blocks({
+  page,
+  controls,
+}: {
+  page: string;
+  controls: ReactNode;
+}) {
   const { movies, actors } = useSamples();
   const [missing, setMissing] = useState(false);
   const longTitle = "穿越冰川与山谷，直到云海尽头的第一缕阳光";
   if (page === "materials") return <Materials />;
+  if (page === "component-app-shell")
+    return (
+      <>
+        <LayoutDemo controls={controls} />
+        <Usage
+          names={["AppShell"]}
+          example={
+            'import { AppShell } from "@video-x/glass-ui/v2";\n\n<AppShell sideMenu={menu} topBar={{ leading: <Trail />, actions: <Account /> }}>\n  <Library />\n</AppShell>'
+          }
+        >
+          外层容器决定框架高度，内容和侧栏分别滚动。容器宽度小于 680 px
+          时，管理端从顶栏打开菜单抽屉，观看端将主导航移到底部。可在
+          <a href="#component-side-menu">侧边菜单</a>和
+          <a href="#component-top-bar">顶部栏</a>查看配置。
+        </Usage>
+      </>
+    );
+  if (page === "component-side-menu")
+    return (
+      <>
+        <MenuDemo />
+        <Usage
+          names={["SideMenu"]}
+          example={
+            'import { SideMenu } from "@video-x/glass-ui/v2";\n\n<SideMenu label="管理端导航" activeKey={page} onSelect={setPage}\n  groups={[{ title: "资料管理", items: [\n    { key: "films", label: "影片资料库", icon: "film", count: 5 },\n    { key: "actors", label: "演员资料", icon: "users" },\n  ] }]} />'
+          }
+        >
+          两个菜单共用当前页。点击任一项对照展开和收起状态，也可以用 Tab
+          聚焦图标查看完整名称。跨页导航可为菜单项传入 href。
+        </Usage>
+      </>
+    );
+  if (page === "component-top-bar")
+    return (
+      <>
+        <LayoutDemo barOnly controls={controls} />
+        <Usage
+          names={["TopBar"]}
+          example={
+            'import { TopBar } from "@video-x/glass-ui/v2";\n\n<TopBar\n  leading={<Brand />}\n  navigation={<ViewerNav />}\n  actions={<><ViewerTools /><Account /></>}\n/>'
+          }
+        >
+          管理端左侧显示当前位置，右侧搜索当前资料。观看端用下划线标出当前页，右侧可搜索影片、演员和系列，打开播放列表或点击头像切换外观。放入
+          <a href="#component-app-shell">应用框架</a>可联动侧边菜单和底部导航。
+        </Usage>
+      </>
+    );
   if (page === "player")
     return (
       <>
@@ -95,8 +149,10 @@ export default function Blocks({ page }: { page: string }) {
             'import { ActorCard } from "@video-x/glass-ui/v2";\n\n<ActorCard variant="viewer" name={name} portrait={photo} meta={role} onOpen={openProfile} />'
           }
         >
-          观看端显示角色，点击可浏览参演作品。管理端使用
-          variant="admin"，显示关联数并进入编辑。未提供头像时显示姓名首字。
+          观看端显示角色，点击可浏览参演作品。管理端演员列表使用
+          variant="portrait" 和
+          captionPlacement="below"，在信息栏上方完整展示头像。 紧凑编辑入口使用
+          variant="admin"。未提供头像时显示姓名首字。
         </Usage>
       </>
     );

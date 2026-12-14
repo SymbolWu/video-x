@@ -8,6 +8,7 @@ import {
 } from "@video-x/glass-ui/v2";
 import type { Film, Person } from "./data";
 import { useSamples } from "./useSamples";
+import { SampleSearch } from "./SampleSearch";
 
 export function FilmTile({
   item,
@@ -68,9 +69,17 @@ export function ActorTile({
   );
 }
 
-function FilmDetails({ film }: { film: Film }) {
-  const { actors, play, favorites, toggleFavorite } = useSamples();
+function FilmDetails({
+  film,
+  onPlay,
+}: {
+  film: Film;
+  onPlay: (id: string) => void;
+}) {
+  const { actors, favorites, toggleFavorite, queue, toggleQueued } =
+    useSamples();
   const liked = favorites.includes(film.id);
+  const queued = queue.some((item) => item.id === film.id);
   return (
     <div className="studio-details">
       <div className="studio-still">
@@ -101,27 +110,38 @@ function FilmDetails({ film }: { film: Film }) {
         <Button
           variant="primary"
           icon={<Icon name="play" />}
-          onClick={() => {
-            play(film.id);
-            if (location.hash !== "#cinema") location.hash = "cinema";
-            window.scrollTo(0, 0);
-          }}
+          onClick={() => onPlay(film.id)}
         >
           播放预览
         </Button>
         <Button
+          className="studio-favorite"
           aria-pressed={liked}
           icon={<Icon name="heart" size={17} />}
           onClick={() => toggleFavorite(film.id)}
         >
           {liked ? "取消收藏" : "加入收藏"}
         </Button>
+        <Button
+          aria-pressed={queued}
+          icon={<Icon name="queue" size={17} />}
+          onClick={() => toggleQueued(film.id)}
+        >
+          {queued ? "移出播放列表" : "加入播放列表"}
+        </Button>
       </div>
     </div>
   );
 }
-export function SampleDialog() {
-  const { selection, select, save, movies } = useSamples();
+export function SampleDialog({ onPlay }: { onPlay?: (id: string) => void }) {
+  const {
+    selection: active,
+    select,
+    save,
+    movies,
+    playInCinema,
+  } = useSamples();
+  const selection = active === "search" ? undefined : active;
   const [draft, setDraft] = useState<string>();
   const target = selection?.item;
   const name = target && ("name" in target ? target.name : target.title);
@@ -137,8 +157,8 @@ export function SampleDialog() {
     : name;
   return (
     <Modal
-      open={!!selection}
-      title={title ?? ""}
+      open={!!active}
+      title={active === "search" ? "搜索片库" : (title ?? "")}
       onClose={close}
       footer={
         selection?.edit ? (
@@ -156,7 +176,9 @@ export function SampleDialog() {
         ) : undefined
       }
     >
-      {selection?.edit ? (
+      {active === "search" ? (
+        <SampleSearch />
+      ) : selection?.edit ? (
         <form
           className="studio-edit"
           id="studio-edit"
@@ -192,7 +214,7 @@ export function SampleDialog() {
           </Field>
         </form>
       ) : selection?.kind === "film" ? (
-        <FilmDetails film={selection.item} />
+        <FilmDetails film={selection.item} onPlay={onPlay ?? playInCinema} />
       ) : selection?.kind === "actor" ? (
         <>
           <div className="studio-edit">

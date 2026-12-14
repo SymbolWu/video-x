@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { AppearanceControls } from "@video-x/glass-ui/appearance-controls";
 import {
   applyAppearancePreferences,
   loadAppearancePreferences,
@@ -16,6 +17,9 @@ import "./studio.css";
 
 const Catalog = lazy(() => import("./Catalog"));
 const Blocks = lazy(() => import("./Blocks"));
+const LayoutScene = lazy(() =>
+  import("./LayoutDemo").then(({ LayoutScene }) => ({ default: LayoutScene })),
+);
 const Scenarios = lazy(() =>
   import("../glass-ui/Scenarios").then((module) => ({
     default: module.Scenarios,
@@ -57,11 +61,37 @@ function Studio() {
     appearance: settings.appearance,
     onAppearanceChange: settings.updateAppearance,
   };
+  const controls = (
+    <AppearanceControls
+      value={settings.appearance}
+      onChange={settings.updateAppearance}
+    />
+  );
+  const halo = (
+    <div className="studio-halo" aria-hidden="true">
+      <img src={current.cover} alt="" />
+    </div>
+  );
+  if (id === "layout-admin" || id === "layout-viewer") {
+    return (
+      <div className="studio">
+        {halo}
+        <div className="glass-preview">
+          <Suspense fallback={<p role="status">加载预览…</p>}>
+            <LayoutScene
+              key={id}
+              mode={id === "layout-admin" ? "admin" : "viewer"}
+              controls={controls}
+              standalone
+            />
+          </Suspense>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="studio">
-      <div className="studio-halo" aria-hidden="true">
-        <img src={current.cover} alt="" />
-      </div>
+      {halo}
       <PreviewFrame
         settings={settings}
         brand="Glass UI 2.0"
@@ -87,11 +117,13 @@ function Studio() {
           ) : id === "overview" || id === "cinema" ? (
             <Showcase key={id} cinema={id === "cinema"} />
           ) : (
-            <Blocks page={id} key={id} />
+            <Blocks page={id} key={id} controls={controls} />
           )}
         </Suspense>
       </PreviewFrame>
-      <SampleDialog />
+      {id !== "component-app-shell" && id !== "component-top-bar" && (
+        <SampleDialog />
+      )}
     </div>
   );
 }

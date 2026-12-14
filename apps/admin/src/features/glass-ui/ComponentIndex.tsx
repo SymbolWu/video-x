@@ -1,15 +1,19 @@
 import { useState } from "react";
 import { categories, componentHref } from "./sections";
 
-export function ComponentIndex() {
+export function ComponentIndex({
+  layout = [],
+}: {
+  layout?: readonly (readonly [string, string, string])[];
+}) {
   const [query, setQuery] = useState("");
   const keyword = query.trim().toLowerCase();
   const groups = categories
     .map(({ id, label, components }) => ({
       id,
       label,
-      entries: components.filter((component) =>
-        component.join(" ").toLowerCase().includes(keyword),
+      entries: [...(id === "layout" ? layout : []), ...components].filter(
+        (component) => component.join(" ").toLowerCase().includes(keyword),
       ),
     }))
     .filter(({ entries }) => entries.length > 0);

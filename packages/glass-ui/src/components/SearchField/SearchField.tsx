@@ -7,19 +7,29 @@ export function SearchField({
   value,
   defaultValue = "",
   placeholder,
+  title,
+  maxLength,
+  submitLabel = label,
+  clearLabel = "清空搜索",
   onValueChange,
   onSearch,
   borderless,
   disabled,
+  autoFocus,
 }: {
   label?: string;
   value?: string;
   defaultValue?: string;
   placeholder?: string;
+  title?: string;
+  maxLength?: number;
+  submitLabel?: string;
+  clearLabel?: string;
   onValueChange?: (value: string) => void;
   onSearch?: (value: string) => void;
   borderless?: boolean;
   disabled?: boolean;
+  autoFocus?: boolean;
 }) {
   const [local, setLocal] = useState(defaultValue);
   const text = value ?? local;
@@ -28,11 +38,20 @@ export function SearchField({
     onValueChange?.(next);
   }
   return (
-    <div className="glass-search" data-borderless={borderless || undefined}>
+    <div
+      className="glass-search"
+      role={onSearch ? "search" : undefined}
+      data-borderless={borderless || undefined}
+    >
       <Input
         type="search"
+        data-autofocus={autoFocus || undefined}
+        autoFocus={autoFocus}
         aria-label={label}
         placeholder={placeholder}
+        title={title}
+        maxLength={maxLength}
+        autoComplete="off"
         value={text}
         disabled={disabled}
         onChange={(event) => change(event.currentTarget.value)}
@@ -51,8 +70,9 @@ export function SearchField({
         <button
           type="button"
           disabled={disabled}
-          aria-label="清空搜索"
-          onClick={() => {
+          aria-label={clearLabel}
+          onClick={(event) => {
+            event.currentTarget.parentElement?.querySelector("input")?.focus();
             change("");
             onSearch?.("");
           }}
@@ -63,7 +83,7 @@ export function SearchField({
       <button
         type="button"
         disabled={disabled || !onSearch}
-        aria-label={label}
+        aria-label={submitLabel}
         onClick={() => onSearch?.(text.trim())}
       >
         <Icon name="search" size={16} />

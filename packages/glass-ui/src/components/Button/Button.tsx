@@ -23,6 +23,7 @@ type ButtonOptions = {
   disabled?: boolean;
   disabledReason?: string;
   tooltip?: string;
+  tooltipSide?: "top" | "right" | "bottom" | "left";
 };
 
 export type ButtonProps = ButtonOptions &
@@ -44,6 +45,7 @@ export function Button({
   disabled,
   disabledReason,
   tooltip,
+  tooltipSide,
   children,
   className,
   ...nativeProps
@@ -94,11 +96,19 @@ export function Button({
   }
 
   const label = nativeProps["aria-label"];
-  const tip = disabledReason || (tooltip ?? (iconOnly ? label : undefined));
+  const tip =
+    disabledReason && iconOnly && label
+      ? label + " · " + disabledReason
+      : disabledReason || (tooltip ?? (iconOnly ? label : undefined));
   if (!tip) return control;
-  if (!inactive) return <Tooltip label={tip}>{control}</Tooltip>;
+  if (!inactive)
+    return (
+      <Tooltip label={tip} side={tooltipSide}>
+        {control}
+      </Tooltip>
+    );
   return (
-    <Tooltip label={tip}>
+    <Tooltip label={tip} side={tooltipSide}>
       <span
         className="glass-disabled-trigger"
         tabIndex={0}

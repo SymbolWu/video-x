@@ -4,6 +4,9 @@ import { MediaArtwork } from "../MediaArtwork/MediaArtwork";
 
 export type ActorCardProps = {
   variant?: "viewer" | "portrait" | "admin";
+  captionPlacement?: "overlay" | "below";
+  id?: string;
+  href?: string;
   name: string;
   portrait?: string;
   meta: ReactNode;
@@ -11,6 +14,9 @@ export type ActorCardProps = {
 };
 export function ActorCard({
   variant = "viewer",
+  captionPlacement = "overlay",
+  id,
+  href,
   name,
   portrait,
   meta,
@@ -18,14 +24,28 @@ export function ActorCard({
 }: ActorCardProps) {
   const admin = variant === "admin";
   const large = variant === "portrait";
+  const below = large && captionPlacement === "below";
+  const trigger = {
+    id,
+    className: "g2-open",
+    "aria-label": (admin ? "编辑" : "查看") + name,
+  };
   return (
     <article
       className="g2-actor"
       data-variant={variant}
+      data-caption={large ? captionPlacement : undefined}
       data-glass-material={variant === "viewer" ? "mist" : undefined}
     >
       <div className="g2-portrait">
-        {portrait ? <MediaArtwork src={portrait} alt="" /> : name.slice(0, 1)}
+        <span aria-hidden="true">{Array.from(name)[0]}</span>
+        {portrait && (
+          <MediaArtwork
+            src={portrait}
+            alt=""
+            fit={below ? "contain" : "cover"}
+          />
+        )}
       </div>
       <div
         className="g2-actor-copy"
@@ -35,12 +55,24 @@ export function ActorCard({
         <span>{meta}</span>
       </div>
       {!large && <Icon name={admin ? "edit" : "chevronRight"} size={17} />}
-      <button
-        type="button"
-        className="g2-open"
-        aria-label={(admin ? "编辑" : "查看") + name}
-        onClick={onOpen}
-      />
+      {href ? (
+        <a
+          {...trigger}
+          href={href}
+          title={name}
+          onClick={(event) => {
+            if (
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey
+            )
+              onOpen();
+          }}
+        />
+      ) : (
+        <button {...trigger} type="button" onClick={onOpen} />
+      )}
     </article>
   );
 }

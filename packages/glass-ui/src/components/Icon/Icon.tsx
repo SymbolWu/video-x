@@ -91,6 +91,7 @@ export const iconPaths = {
   layers: <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" />,
   library: <path d="M4 4h5v16H4zM13 4h5v16h-5zM21 5v14" />,
   list: <path d="M4 6h2m3 0h11M4 12h2m3 0h11M4 18h2m3 0h11" />,
+  logOut: <path d="M10 4H4v16h6M10 12h11m-4-4 4 4-4 4" />,
   pause: (
     <>
       <rect

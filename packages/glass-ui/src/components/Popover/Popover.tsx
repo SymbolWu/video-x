@@ -15,7 +15,7 @@ export function Popover({
 }: {
   trigger: TriggerElement;
   label: string;
-  children: ReactNode;
+  children: ReactNode | ((close: () => void) => ReactNode);
   align?: "start" | "end";
 }) {
   const [open, setOpen] = useState(false);
@@ -23,6 +23,10 @@ export function Popover({
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
   const reducedMotion = useReducedMotion();
+  function close() {
+    anchor.current?.nativeElement.focus({ preventScroll: true });
+    setOpen(false);
+  }
   return (
     <Trigger
       ref={anchor}
@@ -51,8 +55,14 @@ export function Popover({
           tabIndex={-1}
           aria-label={label}
           className="glass-ui-surface glass-popover"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.defaultPrevented) {
+              event.stopPropagation();
+              close();
+            }
+          }}
         >
-          {children}
+          {typeof children === "function" ? children(close) : children}
         </div>
       }
     >

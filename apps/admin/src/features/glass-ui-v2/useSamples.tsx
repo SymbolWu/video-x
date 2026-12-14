@@ -10,7 +10,16 @@ function useSampleState() {
   const [actors, setActors] = useState(people);
   const [favorites, setFavorites] = useState<string[]>(["orbit"]);
   const [saved, setSaved] = useState<string>();
-  const [selection, select] = useState<Selection>();
+  const [selection, select] = useState<Selection | "search">();
+  const [queueIds, setQueueIds] = useState(() => films.map((film) => film.id));
+  const queue = queueIds.flatMap(
+    (id) => movies.find((film) => film.id === id) ?? [],
+  );
+  function toggleQueued(id: string) {
+    setQueueIds((ids) =>
+      ids.includes(id) ? ids.filter((key) => key !== id) : [...ids, id],
+    );
+  }
   // Each preview session owns a checkpoint per film. Ticks stay inside the player.
   const [checkpoints] = useState(() => new Map([["summit", 2636]]));
   const [currentId, setCurrentId] = useState("summit");
@@ -44,6 +53,11 @@ function useSampleState() {
     setCurrentId(id);
     setAutoplay(true);
   }
+  function playInCinema(id: string) {
+    play(id);
+    if (location.hash !== "#cinema") location.hash = "cinema";
+    window.scrollTo(0, 0);
+  }
   return {
     movies,
     checkpoints,
@@ -52,6 +66,9 @@ function useSampleState() {
     toggleFavorite,
     current,
     play,
+    playInCinema,
+    queue,
+    toggleQueued,
     autoplay,
     setAutoplay,
     selection,

@@ -1,5 +1,8 @@
 import type {
   ActorCardProps,
+  AppShellProps,
+  SideMenuProps,
+  TopBarProps,
   GlassSurfaceProps,
   MediaActionProps,
   MediaArtworkProps,
@@ -10,6 +13,60 @@ import { ApiTable } from "../glass-ui/Reference";
 
 type Properties<T> = readonly [keyof T & string, string, string, string][];
 const props = {
+  AppShell: [
+    [
+      "sideMenu",
+      "Omit<SideMenuProps, 'collapsed'>",
+      "—",
+      "桌面侧栏底部提供收起和展开按钮，窄屏从顶栏打开抽屉",
+    ],
+    [
+      "topBar",
+      "TopBarProps",
+      "必填",
+      "顶栏配置。无侧栏时，窄屏主导航移动到底部",
+    ],
+    ["children", "ReactNode", "必填", "独立滚动的页面内容"],
+  ] satisfies Properties<AppShellProps>,
+  SideMenu: [
+    ["label", "string", "必填", "导航名称与抽屉标题"],
+    [
+      "groups",
+      "{ title, items: SideMenuItem[] }[]",
+      "必填",
+      "每项包含 key、label、icon，可传 count 和 href",
+    ],
+    ["activeKey", "string", "必填", "当前页对应的唯一 key"],
+    [
+      "onSelect",
+      "(key: string) => void",
+      "—",
+      "选择菜单项时触发，未提供 href 的项用此回调切换页面",
+    ],
+    ["collapsed", "boolean", "false", "仅显示图标，悬停和聚焦时显示名称与数量"],
+    [
+      "brand",
+      "ReactNode | ((collapsed: boolean) => ReactNode)",
+      "—",
+      "菜单上方的品牌标识，收起时可只显示图标",
+    ],
+    [
+      "footer",
+      "ReactNode | ((collapsed: boolean) => ReactNode)",
+      "—",
+      "固定在菜单底部的账户或状态",
+    ],
+  ] satisfies Properties<SideMenuProps>,
+  TopBar: [
+    ["leading", "ReactNode", "—", "左侧品牌或当前位置"],
+    [
+      "navigation",
+      "ReactNode",
+      "—",
+      "紧跟品牌的主导航，窄屏下单独成行或移至底部",
+    ],
+    ["actions", "ReactNode", "—", "右侧搜索、账户等操作"],
+  ] satisfies Properties<TopBarProps>,
   GlassSurface: [
     [
       "material",
@@ -71,10 +128,23 @@ const props = {
       "viewer",
       "观看端紧凑卡、肖像卡或管理端资料卡",
     ],
+    [
+      "captionPlacement",
+      "overlay | below",
+      "overlay",
+      "肖像卡可将信息栏放在照片下方，完整展示原图",
+    ],
+    ["id", "string", "—", "卡片操作元素的 ID，用于返回时恢复焦点"],
+    ["href", "string", "—", "资料页链接，支持在新标签页打开"],
     ["name", "string", "必填", "演员姓名"],
     ["portrait", "string", "—", "演员照片地址"],
     ["meta", "ReactNode", "必填", "角色名或关联作品数"],
-    ["onOpen", "() => void", "必填", "打开资料或编辑弹窗"],
+    [
+      "onOpen",
+      "() => void",
+      "必填",
+      "打开资料或编辑弹窗，提供链接时在跳转前调用",
+    ],
   ] satisfies Properties<ActorCardProps>,
   MediaCard: [
     [

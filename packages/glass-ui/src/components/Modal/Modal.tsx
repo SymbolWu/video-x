@@ -14,7 +14,11 @@ export type OverlayProps = {
   footer?: ReactNode;
 };
 
-type ModalProps = OverlayProps & { width?: number };
+type ModalProps = Omit<OverlayProps, "title"> & {
+  title: ReactNode;
+  width?: number;
+  className?: string;
+};
 
 function ModalDialog({
   open,
@@ -23,6 +27,7 @@ function ModalDialog({
   children,
   footer,
   width = 520,
+  className,
   closeDisabled,
   maskClosable = true,
   afterClose,
@@ -34,14 +39,38 @@ function ModalDialog({
   afterOpenChange?: (open: boolean) => void;
 }) {
   const reducedMotion = useReducedMotion();
+  const panel = useRef<HTMLDivElement>(null);
+  // A conditionally mounted dialog can unmount without rc-dialog's exit event.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const origin = document.activeElement;
+    return () => {
+      queueMicrotask(() => {
+        if (
+          document.activeElement === document.body &&
+          origin instanceof HTMLElement &&
+          origin.isConnected
+        )
+          origin.focus({ preventScroll: true });
+      });
+    };
+  }, [open]);
   return (
     <RcDialog
       prefixCls="glass-dialog"
+      className={className}
       visible={open}
       title={title}
       onClose={onClose}
       afterClose={afterClose}
-      afterOpenChange={afterOpenChange}
+      panelRef={panel}
+      afterOpenChange={(visible) => {
+        if (visible)
+          panel.current
+            ?.querySelector<HTMLElement>("[data-autofocus]")
+            ?.focus({ preventScroll: true });
+        afterOpenChange?.(visible);
+      }}
       footer={footer}
       width={width}
       zIndex={60}

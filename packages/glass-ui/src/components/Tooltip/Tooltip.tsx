@@ -1,5 +1,11 @@
 import RcTooltip from "@rc-component/tooltip";
-import { useId, type ReactElement, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { overlayMotion, useReducedMotion } from "../../shared/motion";
 import { popupContainer } from "../../shared/popup";
 
@@ -13,13 +19,24 @@ export function Tooltip({
   side?: "top" | "right" | "bottom" | "left";
 }) {
   const reducedMotion = useReducedMotion();
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!visible) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === "Escape") setVisible(false);
+    }
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [visible]);
   return (
     <RcTooltip
       id={useId()}
       prefixCls="glass-tooltip"
+      visible={visible}
+      onVisibleChange={setVisible}
       trigger={["hover", "focus"]}
       placement={side}
-      overlay={label}
+      overlay={<div className="glass-tooltip-content">{label}</div>}
       classNames={{ container: "glass-tooltip-surface" }}
       motion={reducedMotion ? undefined : overlayMotion}
       mouseEnterDelay={0.12}

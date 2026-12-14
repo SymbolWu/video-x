@@ -12,7 +12,7 @@ export type MediaCardProps = {
   quality?: string;
   rating?: number;
   status?: ReactNode;
-  onOpen: () => void;
+  onOpen?: () => void;
   favorite?: boolean;
   onFavoriteChange?: (next: boolean) => void;
 };
@@ -64,12 +64,14 @@ export function MediaCard({
               </span>
             )}
       </div>
-      <button
-        type="button"
-        className="g2-open"
-        aria-label={(admin ? "编辑" : "查看") + title}
-        onClick={onOpen}
-      />
+      {onOpen && (
+        <button
+          type="button"
+          className="g2-open"
+          aria-label={(admin ? "编辑" : "查看") + title}
+          onClick={onOpen}
+        />
+      )}
       {!admin && onFavoriteChange && (
         <MediaAction
           icon="heart"

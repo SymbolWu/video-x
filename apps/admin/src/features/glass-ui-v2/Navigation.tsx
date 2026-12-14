@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Drawer, Icon } from "@video-x/glass-ui";
+import { useSearchShortcut } from "./useSearchShortcut";
 import { foundations, PreviewRail } from "../glass-ui/PreviewFrame";
 import {
   componentHref,
@@ -13,7 +14,24 @@ const basics = [
     item.id === "glass" ? { id: "materials", title: "玻璃材质" } : item,
   ),
 ];
+export const layoutComponents = [
+  [
+    "AppShell",
+    "应用框架",
+    "组合侧栏、顶栏与独立滚动的内容区，切换管理端和观看端",
+  ],
+  ["SideMenu", "侧边菜单", "分组导航、当前页、计数和收起状态"],
+  ["TopBar", "顶部栏", "放置面包屑、主导航、搜索、播放列表和用户操作"],
+] as const;
 const additions = [
+  {
+    label: "应用布局",
+    links: layoutComponents.map(([name, title, keywords]) => ({
+      id: componentHref(name).slice(1),
+      title: name + " " + title,
+      keywords,
+    })),
+  },
   {
     label: "媒体区块",
     links: [
@@ -40,6 +58,8 @@ const pages = [
     keywords: item.id === "materials" ? "GlassSurface 毛玻璃" : "",
   })),
   ...additions.flatMap((group) => group.links),
+  { id: "layout-admin", title: "管理端布局预览", keywords: "" },
+  { id: "layout-viewer", title: "观看端布局预览", keywords: "" },
   { id: "components", title: "组件目录", keywords: "全部组件 基础组件" },
   { id: "scenarios", title: "组合场景", keywords: "表格 弹窗 文件选择" },
   ...components.map(([name, label, keywords]) => ({
@@ -79,27 +99,7 @@ export function Navigation({
         (item.title + " " + item.keywords).toLowerCase().includes(keyword),
       )
     : [];
-  useEffect(() => {
-    if (close) return;
-    function shortcut(event: KeyboardEvent) {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        event.key.toLowerCase() === "k" &&
-        search.current?.offsetWidth &&
-        !Array.from(
-          document.querySelectorAll<HTMLElement>(
-            '[role="dialog"],dialog[open]',
-          ),
-        ).some((node) => node.getClientRects().length)
-      ) {
-        event.preventDefault();
-        search.current.focus();
-        search.current.select();
-      }
-    }
-    window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
-  }, [close]);
+  useSearchShortcut(search, !close);
   useEffect(() => setQuery(""), [hash]);
   function navLink(item: { id: string; title: string }) {
     const href = "#" + item.id;

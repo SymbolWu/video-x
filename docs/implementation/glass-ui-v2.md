@@ -18,6 +18,22 @@
 | 1174 × 918 浅色 | [组件目录](evidence/glass-ui-v2/frame/directory.jpg) · [玻璃材质](evidence/glass-ui-v2/frame/materials.jpg) · [演员卡片](evidence/glass-ui-v2/frame/actors.jpg) · [资料管理](evidence/glass-ui-v2/frame/library.jpg) |
 | 390 × 844 深色 | [总览](evidence/glass-ui-v2/frame/overview-mobile.jpg) · [家庭影院](evidence/glass-ui-v2/frame/cinema.jpg) · [抽屉目录](evidence/glass-ui-v2/frame/menu.jpg) |
 
+## 应用布局
+
+在[应用框架](http://localhost:5181/glass-ui-v2.html#component-app-shell)切换管理端和观看端。选择「窄屏预览」可在桌面检查抽屉和底部导航。选择「独立预览」可移除组件目录，右上角头像可调整预览外观，关闭按钮返回应用框架。
+
+| 组件 | 用途 | 验收操作 |
+| --- | --- | --- |
+| [AppShell](http://localhost:5181/glass-ui-v2.html#component-app-shell) | 撑满父容器，固定导航，让正文独立滚动 | 在[管理端示例](http://localhost:5181/glass-ui-v2.html#layout-admin)滚动片库，检查顶栏位置。在[观看端示例](http://localhost:5181/glass-ui-v2.html#layout-viewer)选中收藏，缩窄窗口，检查底部当前项 |
+| [SideMenu](http://localhost:5181/glass-ui-v2.html#component-side-menu) | 分组导航，支持链接、选择回调和计数 | 点击展开菜单中的演员资料，检查收起菜单高亮。用 Tab 聚焦图标查看名称。窄屏打开抽屉后按 Esc 回到入口 |
+| [TopBar](http://localhost:5181/glass-ui-v2.html#component-top-bar) | 组合左侧路径或品牌、紧跟品牌的主导航和右侧操作 | 管理端示例搜索片名，清空后恢复列表。观看端悬停时只提亮文字，切换发现、片库和收藏时下划线滑到新选项下方。开启减少动态效果后复查即时定位。检查品牌和右侧操作分别对齐内容两端 |
+
+在两端独立预览中点击头像切换深浅模式和主色，返回组件库后核对背景渐变与同一部样片的环境色。紧凑模式桌面顶栏高度为观看端 56 px、管理端 46 px。
+
+在[观看端独立预览](http://localhost:5181/glass-ui-v2.html#layout-viewer)点击搜索或按 ⌘ K / Ctrl K。搜索「林屿」查看参演作品，搜索「在路上」展开系列。用方向键选择结果，按 Enter 查看详情，按 Esc 返回顶栏。内嵌示例将快捷键留给组件目录。
+
+打开顶栏播放列表，移除「雨夜列车」，核对数量角标和播放器的队列同步变化。在影片详情重新加入后，从列表选片可回到发现页模拟播放。队列仅在本次预览中生效。
+
 ## 基础组件调整
 
 2026-12-14 在共享包和两版预览同步更新。正式观看端、管理端使用的 `@video-x/ui` 保持原状。以下截图来自桌面和手机宽度下的预览页。另在 320、390、1174、1440 px 下检查了示例与页面宽度。
@@ -58,20 +74,20 @@
 
 ## 接入边界
 
-[共享包公开入口](../../packages/glass-ui/src/v2.ts)导出六个组件和对应属性类型。基础控件沿用 `@video-x/glass-ui`。预览在 HTML 根元素设置 `data-glass-version="2"` 以覆盖挂到 body 的菜单和弹窗，并加载 `@video-x/glass-ui/v2.css`。业务页面没有启用此入口。
+[共享包公开入口](../../packages/glass-ui/src/v2.ts)导出布局、材质和媒体组件及对应属性类型。基础控件沿用 `@video-x/glass-ui`。预览在 HTML 根元素设置 `data-glass-version="2"` 以覆盖挂到 body 的菜单和弹窗，并加载 `@video-x/glass-ui/v2.css`。管理端也加载 2.0 样式，将版本标记放在 body 上，使头像浮层和抽屉使用对应材质，同时保留页面原有的根元素颜色变量。观看端保持原样。
 
 | GlassSurface 材质 | 默认模糊 | 默认底色不透明度 | 用途 |
 | --- | ---: | ---: | --- |
 | mist 轻透 | 12 px | 24% | 人物卡片、轻量工具 |
 | frost 磨砂 | 24 px | 54% | 筛选工具栏、导航 |
-| dense 凝霜 | 32 px | 82% | 弹窗、下拉菜单 |
+| dense 凝霜 | 32 px | 82% | 弹窗、用户菜单 |
 | cinema 映像 | 20 px | 54% | 影视图片上的操作和说明 |
 
-底色比例与模糊半径可以单独覆盖。减少透明度或缺少背景模糊支持时退回实底。表格、文字输入和管理资料卡保留实底。
+底色比例与模糊半径可以单独覆盖。`Select` 使用 54% 底色和 16 px 模糊，以细描边和柔和阴影区分列表与背后的表格。减少透明度或缺少背景模糊支持时退回实底。2.0 内容卡片使用与组件演示容器相同的 68% 面板底色，叠加 18 px 背景模糊。表格、文字输入和文件资料保留实底。
 
 - `MediaArtwork` 处理首选图、后备图与缺图。完整展示模式用低亮度模糊图补齐留白。`MediaAction` 提供独立命名的图标按钮。
 - `MediaCard` 与 `ActorCard` 通过 `variant` 区分用途。详情、收藏、编辑均由上层处理。
-- [MediaPlayer](http://localhost:5181/glass-ui-v2.html#player) 使用受控进度、音量和倍速，支持媒体子元素。静帧时钟、队列和全屏展示由[预览应用](../../apps/admin/src/features/glass-ui-v2/PlayerDemo.tsx)管理。样例中的 4K 等标签用于版式检查，不代表实际解码。
+- [MediaPlayer](http://localhost:5181/glass-ui-v2.html#player) 使用受控进度、音量和倍速，支持媒体子元素。[播放器示例](../../apps/admin/src/features/glass-ui-v2/PlayerDemo.tsx)管理静帧时钟和全屏展示。播放器和观看端顶栏通过[预览数据](../../apps/admin/src/features/glass-ui-v2/useSamples.tsx)共享播放列表和当前影片。样例中的 4K 等标签用于版式检查，不代表实际解码。
 - [家庭影院](http://localhost:5181/glass-ui-v2.html#cinema)和[资料管理](http://localhost:5181/glass-ui-v2.html#library)共享内存样例。播放队列切换保留各片进度，编辑取消后回到入口，空名称不能保存。刷新重置业务样例。预览主题和主色使用独立的 `glass-ui-v2` 存储范围。
 
 ## 验收范围与结果

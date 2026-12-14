@@ -6,10 +6,16 @@ export type HeadingProps = {
   actions?: ReactNode;
 };
 
-export function PageHeader({ title, description, actions }: HeadingProps) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  leading,
+}: HeadingProps & { leading?: ReactNode }) {
   return (
     <header className="glass-header">
       <div>
+        {leading}
         <h1>{title}</h1>
         {description && <span>{description}</span>}
       </div>

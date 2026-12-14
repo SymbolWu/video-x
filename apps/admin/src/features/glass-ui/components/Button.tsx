@@ -120,11 +120,14 @@ export default {
           <UI.Button loading variant="primary">
             保存中
           </UI.Button>
+          <UI.Button variant="primary" disabled>
+            保存资料
+          </UI.Button>
           <UI.Button disabled>暂不可用</UI.Button>
           <UI.Button disabledReason="请先选择草稿">发布所选</UI.Button>
         </div>
       ),
-      code: '<>\n  <Button loading variant="primary">\n    保存中\n  </Button>\n  <Button disabled>暂不可用</Button>\n  <Button disabledReason="请先选择草稿">发布所选</Button>\n</>',
+      code: '<>\n  <Button loading variant="primary">\n    保存中\n  </Button>\n  <Button variant="primary" disabled>保存资料</Button>\n  <Button disabled>暂不可用</Button>\n  <Button disabledReason="请先选择草稿">发布所选</Button>\n</>',
     },
   ],
   props: [
