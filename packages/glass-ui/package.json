@@ -10,7 +10,9 @@
     "./button": "./src/components/Button/Button.tsx",
     "./input": "./src/components/Input/Input.tsx",
     "./popover": "./src/components/Popover/Popover.tsx",
-    "./segmented-control": "./src/components/SegmentedControl/SegmentedControl.tsx",
+    "./segmented": "./src/components/Segmented/Segmented.tsx",
+    "./v2": "./src/v2.ts",
+    "./v2.css": "./src/v2.css",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
@@ -26,7 +28,6 @@
     "@rc-component/notification": "2.1.1",
     "@rc-component/pagination": "1.7.0",
     "@rc-component/picker": "1.17.0",
-    "@rc-component/progress": "1.1.0",
     "@rc-component/segmented": "1.4.0",
     "@rc-component/select": "1.12.1",
     "@rc-component/slider": "1.2.2",

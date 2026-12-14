@@ -20,13 +20,19 @@
   display: inline-grid;
   place-items: center;
   padding: 3px 7px;
-  min-width: 27px;
+  min-width: 28px;
+  font: inherit;
   min-height: 27px;
   border: 0;
   border-radius: var(--radius-xs);
   color: inherit;
   background: transparent;
   cursor: pointer;
+}
+.glass-pagination button:not(:disabled):hover,
+.glass-pagination a:not([aria-current]):hover {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .glass-pagination button:disabled {
   opacity: 0.5;

@@ -55,12 +55,12 @@ export const categories = [
       ["Tree", "目录树", "展开、选中与勾选"],
       ["Card", "卡片", "带标题和操作的内容容器"],
       ["Avatar", "头像", "图片与名字首字"],
-      ["Badge", "徽标", "语义色与状态圆点"],
-      ["Tag", "标签", "短信息与可移除标签"],
+      ["Badge", "徽标", "数字计数、溢出上限和消息红点"],
+      ["Tag", "标签", "语义色、状态圆点、媒体属性与可移除标签"],
       ["Descriptions", "描述列表", "查看资料字段"],
       ["Tooltip", "文字提示", "悬浮、焦点和方向"],
       ["Popover", "弹出层", "展示可操作内容"],
-      ["SegmentedControl", "分段选择", "切换列表和视图"],
+      ["Segmented", "分段选择", "切换列表和视图"],
       ["ImagePreview", "图片预览", "查看剧照组"],
       ["Collapse", "折叠面板", "展开次要信息"],
     ],
@@ -100,6 +100,8 @@ export const components = categories.flatMap(({ components }) => [
 export type ComponentName = (typeof components)[number][0];
 
 export function resolvePreviewHash(hash: string) {
+  if (hash === "#component-segmented-control")
+    return componentHref("Segmented");
   if (hash === "#component-icon-button" || hash === "#component-button-link")
     return componentHref("Button");
   if (hash === "#component-combobox") return componentHref("Select");

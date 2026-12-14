@@ -1,10 +1,26 @@
 .glass-progress {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4ch;
   gap: 8px;
+  align-items: center;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
 }
-.glass-progress svg {
-  width: 100%;
-  height: 7px;
+.glass-progress-rail {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-4);
+  overflow: hidden;
+}
+.glass-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass-progress-fill {
+    transition: width var(--duration-base) var(--ease-out);
+  }
 }

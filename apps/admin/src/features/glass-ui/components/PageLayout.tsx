@@ -16,7 +16,9 @@ function LayoutExample() {
       <UI.Card title="结果">
         <UI.SectionHeader title="最近加入" description="按添加时间排列" />
         <UI.Divider decorative />
-        <UI.Badge tone="accent">4K UHD</UI.Badge>
+        <UI.Tag variant="status" tone="accent">
+          4K UHD
+        </UI.Tag>
       </UI.Card>
     </UI.PageLayout>
   );

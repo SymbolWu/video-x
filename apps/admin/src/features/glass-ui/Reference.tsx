@@ -35,7 +35,13 @@ export const referencePages = new Map(
   ]),
 );
 
-function ApiTable({ label, rows }: { label: string; rows: readonly ApiRow[] }) {
+export function ApiTable({
+  label,
+  rows,
+}: {
+  label: string;
+  rows: readonly ApiRow[];
+}) {
   return (
     <div className="glass-doc-api-scroll">
       <table className="glass-doc-api" aria-label={label}>

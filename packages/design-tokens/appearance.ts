@@ -44,7 +44,12 @@ export const themes = [
 ] as const;
 
 export type Theme = (typeof themes)[number];
-type AppearanceScope = "viewer" | "admin" | "gallery" | "glass-ui";
+type AppearanceScope =
+  | "viewer"
+  | "admin"
+  | "gallery"
+  | "glass-ui"
+  | "glass-ui-v2";
 type Appearance = "dark" | "light";
 export type AppearancePreferences = { appearance: Appearance; theme: Theme };
 

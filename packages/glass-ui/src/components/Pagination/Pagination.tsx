@@ -27,10 +27,18 @@ export function Pagination({
         showTotal={(count, [first, last]) =>
           count ? `${first}–${last} / ${count} 条` : "0 条"
         }
-        prevIcon={<span aria-label="上一页">‹</span>}
-        nextIcon={<span aria-label="下一页">›</span>}
-        jumpPrevIcon={<span>…</span>}
-        jumpNextIcon={<span>…</span>}
+        prevIcon={
+          <button type="button" aria-label="上一页">
+            ‹
+          </button>
+        }
+        nextIcon={
+          <button type="button" aria-label="下一页">
+            ›
+          </button>
+        }
+        jumpPrevIcon={<button type="button">…</button>}
+        jumpNextIcon={<button type="button">…</button>}
       />
     </nav>
   );

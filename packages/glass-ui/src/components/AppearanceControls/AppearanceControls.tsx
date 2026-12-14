@@ -2,7 +2,7 @@ import {
   themes,
   type AppearancePreferences,
 } from "@video-x/design-tokens/appearance";
-import { SegmentedControl } from "../SegmentedControl/SegmentedControl";
+import { Segmented } from "../Segmented/Segmented";
 
 export function AppearanceControls({
   value,
@@ -13,7 +13,7 @@ export function AppearanceControls({
 }) {
   return (
     <div className="glass-appearance">
-      <SegmentedControl
+      <Segmented
         variant="pills"
         label="背景模式"
         value={value.appearance}

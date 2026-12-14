@@ -1,6 +1,46 @@
-.glass-badge i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+.glass-badge {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+.glass-badge-mark {
+  --badge-height: 20px;
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--badge-height);
+  height: var(--badge-height);
+  padding-inline: 5px;
+  border-radius: 999px;
+  color: white;
+  background: #d82c40;
+  font-size: var(--glass-ui-font-control);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.glass-badge-mark[data-size="small"] {
+  --badge-height: 16px;
+  padding-inline: 4px;
+  font-size: var(--glass-ui-font-caption);
+}
+.glass-badge-mark[data-dot] {
+  --badge-height: 8px;
+  padding: 0;
+}
+.glass-badge > .glass-badge-mark {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  transform: translate(50%, -50%);
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1.5px var(--panel),
+    0 2px 6px #0002;
+}
+.glass-badge > .glass-badge-mark:dir(rtl) {
+  transform: translate(-50%, -50%);
 }

@@ -34,9 +34,11 @@ export function Foundations({
   appearance,
   onAppearanceChange,
   density,
+  showMaterial = true,
 }: {
   appearance: AppearancePreferences;
   onAppearanceChange: (value: AppearancePreferences) => void;
+  showMaterial?: boolean;
   density: "compact" | "standard";
 }) {
   return (
@@ -104,27 +106,29 @@ export function Foundations({
         </section>
       </div>
 
-      <section className="glass-preview-section" id="glass">
-        <h2>材质</h2>
-        <div className="glass-preview-split glass-preview-materials">
-          <figure>
-            <img src={backdrop} alt="" />
-            <figcaption>原始背景</figcaption>
-          </figure>
-          <figure>
-            <img src={backdrop} alt="" />
-            <div
-              className="glass-ui-surface"
-              role="group"
-              aria-label="毛玻璃示例"
-            >
-              <strong>导航、工具栏与浮层</strong>
-              <small>默认 18 px 模糊 · 60% 底色不透明度</small>
-            </div>
-            <figcaption>共享材质</figcaption>
-          </figure>
-        </div>
-      </section>
+      {showMaterial && (
+        <section className="glass-preview-section" id="glass">
+          <h2>材质</h2>
+          <div className="glass-preview-split glass-preview-materials">
+            <figure>
+              <img src={backdrop} alt="" />
+              <figcaption>原始背景</figcaption>
+            </figure>
+            <figure>
+              <img src={backdrop} alt="" />
+              <div
+                className="glass-ui-surface"
+                role="group"
+                aria-label="毛玻璃示例"
+              >
+                <strong>导航、工具栏与浮层</strong>
+                <small>默认 18 px 模糊 · 60% 底色不透明度</small>
+              </div>
+              <figcaption>共享材质</figcaption>
+            </figure>
+          </div>
+        </section>
+      )}
 
       <section
         className="glass-preview-specimen glass-preview-theme"

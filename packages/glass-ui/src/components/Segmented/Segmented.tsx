@@ -1,7 +1,7 @@
 import RcSegmented from "@rc-component/segmented";
 import { useId, type ReactNode } from "react";
 
-export function SegmentedControl<T extends string>({
+export function Segmented<T extends string>({
   label,
   options,
   value,

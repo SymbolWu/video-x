@@ -1,0 +1,63 @@
+/* Materials are also available on native buttons and labels. Cinema stays dark on light pages. */
+[data-glass-material],
+[data-glass-version="2"] :is(.glass-ui-surface, .glass-tooltip-surface) {
+  --g2-tint: light-dark(#fbfbff, #1c1d2c);
+  --g2-opacity: 82%;
+  --g2-blur: 32px;
+  --g2-highlight: light-dark(#ffffff70, #ffffff14);
+  --g2-sheen: light-dark(#ffffff59, #ffffff10);
+  --g2-shadow: light-dark(#24254a1c, #06051247);
+  background:
+    linear-gradient(
+      145deg,
+      var(--g2-sheen),
+      transparent 52%,
+      rgb(255 255 255 / 3%)
+    ),
+    color-mix(in srgb, var(--g2-tint) var(--g2-opacity), transparent);
+  border: 0;
+  box-shadow:
+    inset 0 1px var(--g2-highlight),
+    0 6px 22px -12px var(--g2-shadow);
+  -webkit-backdrop-filter: blur(var(--g2-blur)) saturate(155%);
+  backdrop-filter: blur(var(--g2-blur)) saturate(155%);
+}
+[data-glass-material] {
+  box-sizing: border-box;
+  border-radius: var(--radius-xl);
+  color: var(--text);
+}
+[data-glass-material="mist"] {
+  --g2-opacity: 24%;
+  --g2-blur: 12px;
+  --g2-sheen: light-dark(#ffffff66, #ffffff14);
+}
+[data-glass-material="frost"] {
+  --g2-opacity: 54%;
+  --g2-blur: 24px;
+}
+[data-glass-material="cinema"] {
+  --g2-tint: #11121f;
+  --g2-opacity: 54%;
+  --g2-blur: 20px;
+  --g2-highlight: #ffffff1f;
+  --g2-sheen: #ffffff1c;
+  --g2-shadow: #05041245;
+  color: white;
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-glass-material],
+  [data-glass-version="2"] :is(.glass-ui-surface, .glass-tooltip-surface) {
+    background: var(--g2-tint);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  [data-glass-material],
+  [data-glass-version="2"] :is(.glass-ui-surface, .glass-tooltip-surface) {
+    background: var(--g2-tint);
+  }
+}

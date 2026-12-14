@@ -19,7 +19,9 @@ pnpm install --frozen-lockfile
 pnpm --filter @video-x/admin dev
 ```
 
-打开 [Glass UI 预览](http://localhost:5181/glass-ui.html)，也可直接进入[组件目录](http://localhost:5181/glass-ui.html#components)或[组合场景](http://localhost:5181/glass-ui.html#scenarios)。
+打开 [Glass UI 2.0 总览](http://localhost:5181/glass-ui-v2.html) 或[组件目录](http://localhost:5181/glass-ui-v2.html#components)。可以在[玻璃材质](http://localhost:5181/glass-ui-v2.html#materials)切换背景、分别调节四种材质并对照默认值，或试用[家庭影院](http://localhost:5181/glass-ui-v2.html#cinema)和[资料管理](http://localhost:5181/glass-ui-v2.html#library)。播放器使用静帧和模拟时间轴，收藏、播放和资料修改只在预览中生效。详见[设计与验收记录](docs/implementation/glass-ui-v2.md)。
+
+对照 1.0 时，打开 [Glass UI 预览](http://localhost:5181/glass-ui.html)，也可直接进入[组件目录](http://localhost:5181/glass-ui.html#components)或[组合场景](http://localhost:5181/glass-ui.html#scenarios)。
 
 预览使用内置样例，启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动前端，直接打开同一地址。
 

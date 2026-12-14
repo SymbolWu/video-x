@@ -30,15 +30,15 @@ export default {
               key: "status",
               label: "状态",
               value: (
-                <UI.Badge tone="success" dot>
+                <UI.Tag variant="status" tone="success" dot>
                   在线
-                </UI.Badge>
+                </UI.Tag>
               ),
             },
           ]}
         />
       ),
-      code: '<Descriptions\n  items={[\n    {\n      key: "path",\n      label: "路径",\n      value: <code>Library/纪录片/海岸线/潮汐来信.mp4</code>,\n    },\n    {\n      key: "status",\n      label: "状态",\n      value: (\n        <Badge tone="success" dot>\n          在线\n        </Badge>\n      ),\n    },\n  ]}\n/>',
+      code: '<Descriptions\n  items={[\n    {\n      key: "path",\n      label: "路径",\n      value: <code>Library/纪录片/海岸线/潮汐来信.mp4</code>,\n    },\n    {\n      key: "status",\n      label: "状态",\n      value: (\n        <Tag variant="status" tone="success" dot>\n          在线\n        </Tag>\n      ),\n    },\n  ]}\n/>',
     },
   ],
   props: [

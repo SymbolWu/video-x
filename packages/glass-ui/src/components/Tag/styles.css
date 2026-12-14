@@ -1,3 +1,37 @@
+.glass-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border: var(--glass-ui-control-border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.glass-tag:where([data-variant="status"]) {
+  min-height: 20px;
+  padding-block: 1px;
+  border-color: var(--line-2);
+  color: var(--muted);
+  font-size: var(--glass-ui-font-label);
+  font-weight: 550;
+}
+.glass-tag:where([data-tone]:not([data-tone="neutral"])) {
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.glass-tag[data-tone="accent"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.glass-tag > i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
 .glass-tag button {
   padding: 0 3px;
   color: inherit;

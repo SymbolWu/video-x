@@ -89,7 +89,11 @@ export function ModalExample({ kind }: { kind: "category" | "group" }) {
       >
         {title}
       </UI.Button>
-      {saved && <UI.Badge tone="success">已保存样例</UI.Badge>}
+      {saved && (
+        <UI.Tag variant="status" tone="success">
+          已保存样例
+        </UI.Tag>
+      )}
       <UI.Modal
         open={open}
         title={title}
@@ -226,9 +230,13 @@ export function TableExample({ viewer = false }: { viewer?: boolean }) {
       width: 115,
       title: "状态",
       render: (row) => (
-        <UI.Badge tone={row.status === "已确认" ? "success" : "warning"} dot>
+        <UI.Tag
+          variant="status"
+          tone={row.status === "已确认" ? "success" : "warning"}
+          dot
+        >
           {row.status}
-        </UI.Badge>
+        </UI.Tag>
       ),
     },
     {
@@ -416,7 +424,7 @@ export function RetryExample() {
   >("failure");
   return (
     <div className="glass-demo-form">
-      <UI.SegmentedControl
+      <UI.Segmented
         label="列表状态"
         options={[
           { value: "pending", label: "加载" },
@@ -451,7 +459,9 @@ export function RetryExample() {
       )}
       {status === "ready" && (
         <UI.Card title="潮汐来信">
-          <UI.Badge tone="success">已加载</UI.Badge>
+          <UI.Tag variant="status" tone="success">
+            已加载
+          </UI.Tag>
         </UI.Card>
       )}
     </div>

@@ -10,7 +10,7 @@ export { type Tone } from "./shared/tone";
 export { Alert } from "./components/Alert/Alert";
 export { AppearanceControls } from "./components/AppearanceControls/AppearanceControls";
 export { Avatar } from "./components/Avatar/Avatar";
-export { Badge } from "./components/Badge/Badge";
+export { Badge, type BadgeProps } from "./components/Badge/Badge";
 export { Breadcrumb } from "./components/Breadcrumb/Breadcrumb";
 export {
   Button,
@@ -46,7 +46,7 @@ export { Radio } from "./components/Radio/Radio";
 export { SearchField } from "./components/SearchField/SearchField";
 export { SectionHeader } from "./components/SectionHeader/SectionHeader";
 export { SectionNav } from "./components/SectionNav/SectionNav";
-export { SegmentedControl } from "./components/SegmentedControl/SegmentedControl";
+export { Segmented } from "./components/Segmented/Segmented";
 export {
   Select,
   type SelectOption,

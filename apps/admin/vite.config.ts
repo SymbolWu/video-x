@@ -10,7 +10,12 @@ export default defineConfig(({ command }) => ({
     command === "build"
       ? {
           rollupOptions: {
-            input: ["index.html", "gallery.html", "glass-ui.html"],
+            input: [
+              "index.html",
+              "gallery.html",
+              "glass-ui.html",
+              "glass-ui-v2.html",
+            ],
           },
         }
       : undefined,

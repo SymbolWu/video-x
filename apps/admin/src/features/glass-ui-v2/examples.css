@@ -1,0 +1,152 @@
+.studio-tools,
+.studio-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.studio-row img {
+  border-radius: 7px;
+  width: 60px;
+  aspect-ratio: 1.5;
+  object-fit: cover;
+}
+.studio-row strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.studio-tools {
+  max-width: 100%;
+}
+@media (max-width: 500px) {
+  .studio-tools {
+    flex-wrap: wrap;
+  }
+}
+.studio-usage {
+  margin-top: var(--studio-gap-y);
+  min-width: 0;
+}
+.studio-usage h2 {
+  margin: 0;
+  font-size: var(--studio-section);
+}
+.studio-usage p {
+  line-height: 1.65;
+  color: var(--muted);
+  margin: 6px 0;
+}
+.studio-usage pre {
+  padding: 14px;
+  margin-bottom: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: var(--panel);
+  border-radius: 12px;
+}
+
+.studio-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.studio-still {
+  position: relative;
+}
+.studio-still > img {
+  display: block;
+  width: 100%;
+  max-height: 32dvh;
+  aspect-ratio: 1.82;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.studio-metadata,
+.studio-metadata span,
+.studio-credit,
+.studio-credit span,
+.studio-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studio-metadata {
+  position: absolute;
+  inset: auto 9px 9px;
+  --g2-opacity: 58%;
+  border-radius: 11px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.studio-metadata span:last-child {
+  margin-left: auto;
+  gap: 4px;
+  font-weight: 600;
+}
+.studio-metadata svg {
+  fill: #ffcf77;
+  color: #ffcf77;
+}
+.studio-details p {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.75;
+  font-size: 13px;
+}
+.studio-credit {
+  gap: 9px 16px;
+  flex-wrap: wrap;
+  color: var(--glass-muted);
+}
+.studio-credit span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio-credit img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+.studio-detail-actions {
+  margin-top: 4px;
+}
+.studio-detail-actions button {
+  min-height: 42px;
+  border-radius: 13px;
+  flex: 1;
+  white-space: nowrap;
+}
+.studio-detail-actions button:first-child {
+  flex: 1.35;
+}
+.studio-detail-actions button[aria-pressed="true"] svg {
+  fill: var(--accent);
+  color: var(--accent);
+}
+@media (max-width: 365px) {
+  .studio-detail-actions button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+.studio-saved {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.studio-saved > svg {
+  color: var(--success);
+  flex: none;
+}
+.studio-saved > div {
+  flex: 1;
+}
+.studio-saved small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
