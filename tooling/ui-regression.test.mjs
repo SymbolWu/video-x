@@ -166,7 +166,35 @@ async function assertFloatingGlass(surface, theme = "深色") {
   );
 }
 
-test("更多状态无边框且文字完整，菜单向内展开并完整显示八项", async (t) => {
+async function assertBorderedSimpleTriggers(controls, count) {
+  const styles = await controls.evaluateAll(async (nodes) => {
+    await Promise.all(
+      nodes.flatMap((node) => node.getAnimations().map((a) => a.finished)),
+    );
+    return nodes.map((node) => {
+      const style = getComputedStyle(node);
+      return {
+        variant: node.closest(".glass-select-frame").dataset.variant,
+        transparent: style.backgroundColor === "rgba(0, 0, 0, 0)",
+        border:
+          style.borderTopWidth === "1px" &&
+          style.borderTopColor !== "rgba(0, 0, 0, 0)",
+        shadow: style.boxShadow,
+      };
+    });
+  });
+  assert.deepEqual(
+    styles,
+    Array(count).fill({
+      variant: "simple",
+      transparent: true,
+      border: true,
+      shadow: "none",
+    }),
+  );
+}
+
+test("更多状态使用有边框的简洁版，文字完整，菜单向内展开并完整显示八项", async (t) => {
   const p = await openPage(t, "/manage/#ingest", {
     viewport: { width: 1440, height: 900 },
   });
@@ -174,6 +202,8 @@ test("更多状态无边框且文字完整，菜单向内展开并完整显示�
   await setAdminAppearance(p, "浅色");
   const more = p.getByRole("combobox", { name: "更多状态" });
   const trigger = p.locator(".glass-select").filter({ has: more });
+  await trigger.waitFor();
+  await assertBorderedSimpleTriggers(trigger, 1);
   const menu = p.locator(".glass-select-dropdown");
   await p.evaluate(() => {
     document.addEventListener("animationstart", (event) => {
@@ -199,7 +229,7 @@ test("更多状态无边框且文字完整，菜单向内展开并完整显示�
       const label = node.querySelector(".glass-select-label");
       const input = node.querySelector("input");
       return (
-        getComputedStyle(node).borderColor === "rgba(0, 0, 0, 0)" &&
+        getComputedStyle(node).borderColor !== "rgba(0, 0, 0, 0)" &&
         label.scrollWidth <= label.clientWidth &&
         input.readOnly &&
         getComputedStyle(input).opacity === "0" &&
@@ -3163,6 +3193,40 @@ test("Glass UI Select 统一普通和搜索形态，选项间距与高亮清晰"
   );
 });
 
+test("Glass UI Select 的触发器外观和边框可以独立设置", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui-v2.html#component-select", {
+    fixtures: new Map(),
+  });
+  const demo = p.locator(".glass-demo-select-variants");
+  await demo.waitFor();
+  for (const mode of ["浅色", "深色"]) {
+    await setGlassPreviewMode(p, mode);
+    const styles = await demo.locator(".glass-select").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const style = getComputedStyle(node);
+        const transparent = "rgba(0, 0, 0, 0)";
+        return {
+          clear: style.backgroundColor === transparent,
+          border:
+            style.borderTopWidth !== "0px" &&
+            style.borderTopColor !== transparent,
+        };
+      }),
+    );
+    assert.deepEqual(styles, [
+      { clear: false, border: true },
+      { clear: false, border: false },
+      { clear: true, border: true },
+      { clear: true, border: false },
+    ]);
+  }
+  const select = demo.getByRole("combobox", { name: "简洁版 · 有边框" });
+  await select.press("ArrowDown");
+  await p.getByRole("listbox").waitFor();
+  await select.press("Escape");
+  await p.getByRole("listbox").waitFor({ state: "hidden" });
+});
+
 test("Glass UI 统一 Button 的图标、外观、原生链接和禁用行为", async (t) => {
   const p = await openPage(t, "/manage/glass-ui.html#component-icon-button", {
     viewport: { width: 1280, height: 820 },
@@ -4476,7 +4540,7 @@ test("管理片库的标题和影片总数与 Glass UI 2.0 页面布局示例一
   );
 });
 
-test("浅色管理片库搜索框有边框，五个下拉统一无边框并保留玻璃与焦点", async (t) => {
+test("浅色管理片库的五个下拉使用有边框的简洁版，与搜索框同高并保留玻璃与焦点", async (t) => {
   const fixtures = new Map(responses);
   const sample = await readFile(
     new URL(
@@ -4535,19 +4599,15 @@ test("浅色管理片库搜索框有边框，五个下拉统一无边框并保�
   const trigger = p.locator(".glass-select").filter({ has: resolution });
   const transparent = "rgba(0, 0, 0, 0)";
   const fields = p.locator(".media-catalog-tools .glass-select");
+  await assertBorderedSimpleTriggers(fields, 5);
   assert.deepEqual(
     await fields.evaluateAll((controls) =>
       controls.map((control) => {
         const style = getComputedStyle(control);
-        return [
-          style.borderTopColor,
-          style.backgroundColor,
-          style.boxShadow,
-          style.height,
-        ];
+        return [style.borderTopColor, style.height];
       }),
     ),
-    Array(5).fill([transparent, transparent, "none", searchDefault.height]),
+    Array(5).fill([searchDefault.border, searchDefault.height]),
   );
   await captureUi(p, "admin-light-catalog-toolbar");
   await search.focus();
@@ -4569,12 +4629,13 @@ test("浅色管理片库搜索框有边框，五个下拉统一无边框并保�
       container.boxShadow,
     ];
   });
+  const focusBorder = "rgb(37, 90, 167)";
   assert.deepEqual(searchFocus, [
     "0px",
     "none",
     "none",
     "1px",
-    "rgb(37, 90, 167)",
+    focusBorder,
     "none",
   ]);
   await captureUi(p, "admin-light-search-focus");
@@ -4594,7 +4655,7 @@ test("浅色管理片库搜索框有边框，五个下拉统一无边框并保�
       style.boxShadow,
     ];
   });
-  assert.deepEqual(triggerFocus, ["1px", transparent, "none", "none"]);
+  assert.deepEqual(triggerFocus, ["1px", focusBorder, "none", "none"]);
   assert.notEqual(
     await trigger.evaluate((el) => getComputedStyle(el).backgroundColor),
     transparent,
@@ -4863,6 +4924,14 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
     [catalogResultBounds.x, catalogResultBounds.x],
   );
   const sort = toolbar.getByRole("group", { name: "排序", exact: true });
+  const sortGap = await sort
+    .locator(".glass-select")
+    .evaluateAll(
+      ([field, direction]) =>
+        direction.getBoundingClientRect().left -
+        field.getBoundingClientRect().right,
+    );
+  assert.equal(sortGap, 8);
   const views = toolbar.getByRole("radiogroup", { name: "影片展示方式" });
   const selects = await toolbar.getByRole("combobox").all();
   assert.equal(selects.length, 5);
@@ -4978,11 +5047,20 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
     `${scroll} → ${restoredScroll}`,
   );
 
-  const title = main.getByRole("heading", { level: 1 });
-  const leadingEdge = (await title.boundingBox()).x;
-  await p.setViewportSize({ width: 2480, height: 900 });
-  assert.equal((await title.boundingBox()).x, leadingEdge);
-  assert.equal((await main.boundingBox()).x, 184);
+  for (const width of [1440, 1920, 2560]) {
+    await p.setViewportSize({ width, height: 900 });
+    const panel = await main.boundingBox();
+    const bar = await p.getByRole("banner").boundingBox();
+    assert.equal(panel.x, 184);
+    assert.equal(bar.x, panel.x);
+    assert.equal(bar.width, panel.width);
+    const contentWidth = Math.min(panel.width - 36, 1536);
+    for (const region of [catalogHeader, toolbar, catalogResults]) {
+      const box = await region.boundingBox();
+      assert.equal(box.width, contentWidth);
+      assert.equal(box.x - panel.x, (panel.width - contentWidth) / 2);
+    }
+  }
 });
 
 test("片库下拉切换时保持网格宽度，点空白处收起时不突出触发按钮", async (t) => {
@@ -5034,6 +5112,19 @@ test("片库下拉切换时保持网格宽度，点空白处收起时不突出�
     () => document.activeElement?.getAttribute("aria-label") === "分辨率",
   );
   assert.ok(await resolution.evaluate((el) => el.matches(":focus-visible")));
+
+  const toolbar = p.locator(".media-catalog-tools");
+  const viewport = p.viewportSize();
+  const margins = viewport.width - (await toolbar.boundingBox()).width;
+  for (const width of [932, 940]) {
+    await p.setViewportSize({
+      ...viewport,
+      width: Math.round(margins + width),
+    });
+    const bounds = await toolbar.boundingBox();
+    const search = await toolbar.getByRole("search").boundingBox();
+    assert.ok(search.x >= bounds.x, "换行前后搜索框都应留在工具栏内");
+  }
 });
 
 test("管理影片按分辨率与中文字幕筛选，清除保留排序", async (t) => {
@@ -5466,8 +5557,20 @@ test("管理演员默认女性，按分类、收藏、性别与搜索组合查�
     const footer = await caption.boundingBox();
     assert.equal(bounds.fit, "contain");
     assert.ok(
-      bounds.width > 0 && Math.abs(bounds.width * 1.25 - bounds.height) < 1,
-      "肖像区应为 4:5",
+      bounds.width > 0 && Math.abs(bounds.width - bounds.height) < 1,
+      "头像应完整显示在正方形内",
+    );
+    assert.ok(
+      await cards.locator(".g2-portrait").evaluateAll((nodes) =>
+        nodes.every((node) => {
+          const { width, height } = node.getBoundingClientRect();
+          const radius = parseFloat(getComputedStyle(node).borderTopLeftRadius);
+          return (
+            Math.abs(width - height) < 1 && radius > 0 && radius < width / 2
+          );
+        }),
+      ),
+      "照片和缺图占位都应使用圆角正方形",
     );
     assert.ok(bounds.bottom <= footer.y + 0.5, "信息栏不得遮挡头像");
   };
@@ -5480,10 +5583,7 @@ test("管理演员默认女性，按分类、收藏、性别与搜索组合查�
     await p.getByRole("option", { name: option, exact: true }).click();
     await first.waitFor();
   };
-  assert.equal(
-    await toolbar.locator(".glass-select-frame[data-borderless]").count(),
-    5,
-  );
+  await assertBorderedSimpleTriggers(toolbar.locator(".glass-select"), 5);
   await select("排序字段").click();
   await p.getByRole("option", { name: "作品数量", exact: true }).waitFor();
   assert.deepEqual(await p.getByRole("option").allTextContents(), [
@@ -5740,13 +5840,31 @@ test("管理演员详情保留完整资料，横图优先并支持翻页、确�
         .evaluateAll((labels) =>
           labels.map((label) => label.getBoundingClientRect().left),
         );
-      assert.ok(count - heading.x <= 330, "馆藏统计应靠近姓名");
+      const textRight = await profile
+        .locator('.actor-identity :is(small, h1, [aria-label="详细名称"])')
+        .evaluateAll((fields) =>
+          Math.max(
+            ...fields.map((field) => {
+              const text = document.createRange();
+              text.selectNodeContents(field);
+              return text.getBoundingClientRect().right;
+            }),
+          ),
+        );
+      const leftGap = facts.x - textRight;
+      const rightGap = count - facts.x - 1;
+      assert.ok(
+        Math.abs(leftGap - rightGap) < 1,
+        "姓名与馆藏之间的分割线应两侧等距",
+      );
+      assert.ok(rightGap >= 20 && rightGap <= 36);
       assert.ok(
         years - count <= 160 && cast - years <= 200,
         "宽屏统计列间距应有上限",
       );
     } else {
       assert.ok(facts.y >= heading.y + heading.height);
+      assert.equal(facts.x, (await profile.boundingBox()).x);
     }
     const { width: w, height: h } = await covers.first().boundingBox();
     assert.ok(Math.abs(w / h - 16 / 9) < 0.01);
@@ -8448,7 +8566,19 @@ test("管理端草稿保存栏随侧栏展开、收起和抽屉模式对齐", as
     assert.equal((await page.getByRole("main").boundingBox()).x, expected);
   }
   await checkOffset(184);
+  await page.setViewportSize({ width: 2560, height: 900 });
+  async function checkSaveAlignment() {
+    const form = await page.locator(".editor-layout").boundingBox();
+    const actions = await footer.locator(".editor-save-inner").boundingBox();
+    assert.equal(form.width, 1536);
+    assert.equal(actions.width, form.width);
+    assert.equal(actions.x, form.x);
+  }
+  await checkSaveAlignment();
   await page.getByRole("button", { name: "收起侧栏" }).click();
+  await checkOffset(60);
+  await checkSaveAlignment();
+  await page.setViewportSize({ width: 710, height: 844 });
   await checkOffset(60);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "打开侧栏" }).waitFor();

@@ -36,7 +36,7 @@ export function MediaCatalogFilters({
   return (
     <>
       <Select
-        borderless
+        variant="simple"
         label="分辨率"
         value={filters.resolution}
         options={resolutions}
@@ -48,7 +48,7 @@ export function MediaCatalogFilters({
         }
       />
       <Select
-        borderless
+        variant="simple"
         label="中文字幕"
         value={filters.chineseSubtitles}
         options={subtitleOptions}
@@ -90,7 +90,7 @@ export function MediaCatalogDisplay({
       <Divider vertical decorative />
       <div className="media-sort-fields" role="group" aria-label="排序">
         <Select
-          borderless
+          variant="simple"
           label="排序字段"
           value={sort}
           options={[
@@ -102,7 +102,7 @@ export function MediaCatalogDisplay({
           onValueChange={(value) => onSort(value as Sort)}
         />
         <Select
-          borderless
+          variant="simple"
           label="排序方向"
           value={direction}
           options={[

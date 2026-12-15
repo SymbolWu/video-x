@@ -376,7 +376,7 @@ export function Intake({
                 />
                 <Select
                   label="更多状态"
-                  borderless
+                  variant="simple"
                   value={status}
                   onValueChange={(v) => {
                     filter(v as keyof typeof tabs);

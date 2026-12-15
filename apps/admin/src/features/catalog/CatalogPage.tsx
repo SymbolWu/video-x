@@ -347,7 +347,7 @@ export function CatalogPage({
           />
           <div className="media-filter-fields" data-kind={kind}>
             <CatalogSelect
-              borderless
+              variant="simple"
               label="分类"
               value={categoryId}
               onValueChange={(value) => {

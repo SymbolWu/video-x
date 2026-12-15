@@ -150,8 +150,8 @@ export default function Blocks({
           }
         >
           观看端显示角色，点击可浏览参演作品。管理端演员列表使用
-          variant="portrait" 和 captionPlacement="below"，在 4:5
-          竖幅区域完整展示头像，文字直接排在照片下方。紧凑编辑入口使用
+          variant="portrait" 和
+          captionPlacement="below"，在圆角正方形内完整展示头像，文字直接排在照片下方。紧凑编辑入口使用
           variant="admin"。未提供头像时显示姓名首字。
         </Usage>
       </>

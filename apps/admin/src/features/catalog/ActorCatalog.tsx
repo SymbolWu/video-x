@@ -32,7 +32,7 @@ export function ActorCatalogFilters({
   return (
     <>
       <Select
-        borderless
+        variant="simple"
         label="收藏状态"
         options={favorites}
         value={filters.favorite}
@@ -41,7 +41,7 @@ export function ActorCatalogFilters({
         }
       />
       <Select
-        borderless
+        variant="simple"
         label="演员性别"
         options={genders}
         value={filters.gender}

@@ -22,7 +22,7 @@
 
 .actor-catalog-grid {
   --g2-card-title: 15px;
-  --g2-actor-portrait-ratio: 4/5;
+  --g2-actor-portrait-ratio: 1;
   --g2-actor-caption-height: 56px;
   --g2-card-meta: 12px;
   display: grid;

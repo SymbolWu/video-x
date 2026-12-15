@@ -10,6 +10,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   padding-right: 0 !important;
 }
 .vx-admin {
+  --admin-content-max: 1536px;
   min-height: 100dvh;
   isolation: isolate;
   color: var(--text);
@@ -66,7 +67,11 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   flex: none;
 }
 .vx-content {
-  padding: 16px var(--admin-content-inset) 40px;
+  padding-block: 16px 40px;
+  padding-inline: max(
+    var(--admin-content-inset),
+    (100% - var(--admin-content-max)) / 2
+  );
   min-width: 0;
 }
 .intake-layout,

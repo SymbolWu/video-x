@@ -23,10 +23,14 @@
   margin: 0 0 12px -4px;
 }
 .actor-overview {
+  --overview-gap: 16px;
+  --stat-gap: clamp(20px, 2.35cqi, 36px);
   display: grid;
-  grid-template-columns: 96px clamp(174px, 17cqi, 272px) minmax(0, 1fr) auto;
+  grid-template-columns:
+    96px fit-content(clamp(174px, 17cqi, 272px))
+    minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
+  gap: var(--overview-gap);
 }
 .actor-overview > .actor-portrait {
   border-radius: 50%;
@@ -54,8 +58,9 @@
   grid-template-columns:
     clamp(80px, 7cqi, 116px) clamp(116px, 9cqi, 152px)
     minmax(0, 1fr);
-  gap: 12px clamp(20px, 2.25cqi, 36px);
-  padding-inline-start: clamp(20px, 2.25cqi, 36px);
+  gap: 12px var(--stat-gap);
+  margin-inline-start: calc(var(--stat-gap) - var(--overview-gap));
+  padding-inline-start: var(--stat-gap);
   border-inline-start: 1px solid var(--line);
 }
 .actor-overview .glass-descriptions > div {
@@ -147,6 +152,7 @@
   }
   .actor-overview .glass-descriptions {
     grid-column: 1 / -1;
+    margin-inline-start: 0;
     padding: 0;
     border: 0;
   }

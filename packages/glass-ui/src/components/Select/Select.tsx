@@ -23,6 +23,7 @@ export type SelectProps = {
   onValueChange?: (value: string) => void;
   searchable?: boolean;
   disabled?: boolean;
+  variant?: "default" | "simple";
   borderless?: boolean;
   size?: ControlSize;
   invalid?: boolean;
@@ -37,6 +38,7 @@ export function Select({
   placeholder = "请选择",
   onValueChange,
   disabled,
+  variant = "default",
   borderless,
   size = "md",
   invalid,
@@ -46,6 +48,7 @@ export function Select({
   return (
     <div
       className="glass-select-frame"
+      data-variant={variant}
       data-borderless={borderless || undefined}
       data-size={size}
       data-invalid={invalid || undefined}

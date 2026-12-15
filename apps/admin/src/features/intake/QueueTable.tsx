@@ -333,6 +333,7 @@ export function QueueTable({
           <div className="draft-glance">
             <Select
               size="xs"
+              variant="simple"
               borderless
               label={r.fields.title + "的分类"}
               value={r.fields.categoryId}

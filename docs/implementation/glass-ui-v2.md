@@ -28,11 +28,18 @@
 
 2026-12-15 在本机 Chrome 运行管理端开发页，拦截 API 请求并使用虚构账号、影片和草稿。1440 × 900 下核对[片库与用户菜单](evidence/glass-ui-v2/admin-shell/menu.jpg)，390 × 844 触屏模拟下核对[浅色头像面板](evidence/glass-ui-v2/admin-shell/touch-menu.jpg)和[导航抽屉](evidence/glass-ui-v2/admin-shell/touch-drawer.jpg)。在 710 px 宽的窗口展开和收起侧栏，草稿保存栏与正文左沿同步从 184 px 移至 60 px，进入抽屉模式后均为 0 px。
 
+### 管理端正文宽度
+
+2026-12-16 在本机 Chrome 使用虚构资料和仓库示例图片，对比 1440、1536、1600 和 1680 px 四种正文宽度。最终将管理端正文上限定为 1536 px，此时影片资料库和演员参演作品每行 6 张，演员列表每行 8 张，默认每页 24 条都能排满整行。全局顶栏继续通栏显示。
+
+- [录入工作台](http://localhost:5181/#ingest)在 2560 × 1080 视口下对照[调整前](evidence/glass-ui-v2/admin-width/ingest-before.jpg)和[居中后](evidence/glass-ui-v2/admin-width/ingest-2560.jpg)，正文宽度从 2325 px 收至 1536 px。侧栏展开、浏览器预留 15 px 滚动条时，两侧各留 412.5 px。[1920 px 视口](evidence/glass-ui-v2/admin-width/ingest-1920.jpg)两侧各留 92.5 px。
+- 在 320 至 2560 px 的 9 档宽度下核对表格、影片网格、演员列表和详情、草稿编辑。[草稿保存栏](evidence/glass-ui-v2/admin-width/draft-2560.jpg)的底色铺满侧栏右侧，内部操作与上方表单对齐。浏览器回归覆盖收起侧栏和窄屏抽屉。
+
 ## 影片资料库接入
 
 2026-12-15 在本机 Chrome 打开[影片资料库](http://localhost:5181/#media)，拦截 API 请求，使用虚构的影片数据和仓库内的示例封面。影片资料库与录入工作台共用页头样式。影片卡片、封面和表格沿用原有组件。
 
-对照 [PageLayout 页面布局示例](http://localhost:5181/glass-ui-v2.html#component-page-layout)与[浅色片库](evidence/glass-ui-v2/catalog/light.jpg)，两处标题实测均为 24 px、字重 700、行高 36 px。影片总数为 12 px，与标题相隔 12 px，文字基线对齐。分类、分辨率、中文字幕、排序字段和排序方向的下拉均为无边框，搜索框保留描边。
+对照 [PageLayout 页面布局示例](http://localhost:5181/glass-ui-v2.html#component-page-layout)与[浅色片库](evidence/glass-ui-v2/catalog/light.jpg)，两处标题实测均为 24 px、字重 700、行高 36 px。影片总数为 12 px，与标题相隔 12 px，文字基线对齐。这版截图中五个下拉均为无边框，搜索框保留描边。
 
 | 视口 | 操作与结果 |
 | --- | --- |
@@ -41,6 +48,14 @@
 | 390 × 844 触屏模拟 | [筛选区](evidence/glass-ui-v2/catalog/phone.jpg)分三行显示。[简洁分页](evidence/glass-ui-v2/catalog/phone-pagination.jpg)可输入页码，下一页与每页条数同行。[无匹配结果](evidence/glass-ui-v2/catalog/phone-empty.jpg)可清除搜索与筛选。 |
 
 构建入口 `/manage/#media` 的离线回归还覆盖 320 px 触屏布局、下拉之间直接切换、Esc 焦点、排序保留、末页禁用和原页重试。从编辑页返回时，分别检查横图的滚动位置和焦点，以及列表的视图、页码和编辑按钮焦点。
+
+### 影片资料库与录入工作台的简洁版选择器
+
+2026-12-16 在本机 Chrome 打开[影片资料库](http://localhost:5181/#media)和[录入工作台](http://localhost:5181/#ingest)，用虚构影片、五条草稿和仓库示例图验收。两个页面沿用演员列表的有边框简洁版 `Select`。
+
+- [影片资料库](evidence/glass-ui-v2/filters/media-light.jpg)顶部的分类、分辨率、中文字幕、排序字段、排序方向都使用透明底和 1 px 描边，两个排序框相距 8 px。内容宽度小于 940 px 时，[排序与视图切换移到下一行](evidence/glass-ui-v2/filters/media-1168.jpg)。
+- [录入工作台](evidence/glass-ui-v2/filters/ingest-dark.jpg)的「更多状态」使用相同描边，表格行内分类保留无边框样式。桌面[展开菜单](evidence/glass-ui-v2/filters/ingest-open.jpg)后可见八个选项，按 Esc 关闭并将焦点还给触发器。
+- 在 [320 px 窄屏](evidence/glass-ui-v2/filters/media-320.jpg)至 1920 px 之间的 69 档宽度下检查两页，默认选项文字完整，搜索框、选择器和分段控件均在各自工具栏内。
 
 ## 影片资料编辑接入
 
@@ -76,13 +91,21 @@
 
 试排时，`captionPlacement="below"` 使用 `frost` 材质，移除信息栏高光、描边和阴影。照片两侧用模糊原图混合主题底色。叠在照片上的 `overlay` 仍使用 `cinema`。
 
-### 竖幅肖像与下置文字（当前方案）
+### 竖幅肖像与下置文字（2026-12-15）
 
 管理端演员列表采用 4:5 竖幅肖像，完整展示原图。模糊填充只出现在图片区内。姓名、收藏、分类和作品数量直接排在照片下方，去掉整卡投影和信息栏玻璃。覆盖在照片上的 `overlay` 样式不变。
 
 2026-12-15 在 Chrome 打开[管理端演员列表](http://localhost:5181/#actors)，沿用上面的 7 条虚构资料。[浅色](evidence/glass-ui-v2/actors/portrait/light.jpg)和[深色](evidence/glass-ui-v2/actors/portrait/dark.jpg)下，1440 × 900 视口每行显示七张卡，照片区约 158 × 198 px，缺图和加载失败的卡片保持同一高度。[320 px 窄屏](evidence/glass-ui-v2/actors/portrait/mobile.jpg)保持双列，长姓名和分类截断后作品数量仍可见。
 
 在 1160 × 550 视口用 24 条虚构资料打开第 18 张卡片，再从详情返回。滚动位置恢复到 924 px，卡片顶部距视口顶部仍为 139.75 px，键盘焦点回到原卡片。
+
+### 方形头像与简洁版选择器（当前方案）
+
+2026-12-16 在 Chrome 打开[管理端演员列表](http://localhost:5181/#actors)，使用虚构演员资料和仓库预览图核对照片、缺图占位和筛选区。[浅色桌面](evidence/glass-ui-v2/actors/square/default-1440.jpg)的头像约为 158 × 158 px，圆角为 13 px。方图铺满容器，非方图按原比例完整显示。姓名、分类和作品数留在图下。[深色桌面](evidence/glass-ui-v2/actors/square/default-1280.jpg)和[320 px 窄屏](evidence/glass-ui-v2/actors/square/all-320.jpg)保持相同比例，窄屏每行两张。
+
+三个筛选和两个排序都使用 `variant="simple"`，默认透明底、细描边。[展开性别筛选](evidence/glass-ui-v2/actors/square/gender-1440.jpg)时描边和箭头使用主题色。清除筛选后，在 320 至 1920 px 的 29 档宽度下检查，五个触发器的文字均完整显示，页面无横向溢出。在 1160 × 550 视口从详情返回，滚动位置保持在 457 px，焦点回到原卡片。
+
+[Select 示例](http://localhost:5181/glass-ui-v2.html#component-select)展示[标准版、简洁版与边框的四种组合](evidence/glass-ui-v2/actors/square/variants.jpg)。两种外观都可用 `borderless` 隐藏描边。录入表格的行内分类使用 `variant="simple" borderless`。
 
 ## 演员详情接入
 
@@ -95,6 +118,10 @@
 - [320 px 编辑弹窗](evidence/glass-ui-v2/actors/detail/editor-320.jpg)检查头像操作、表单和底部按钮。[无关联作品](evidence/glass-ui-v2/actors/detail/empty.jpg)检查姓名首字占位及空状态。
 - 在 320 至 1920 px 的 15 档窗口宽度下使用超长连续英文姓名、详细名称、分类和合作演员姓名，页面和资料区均无横向溢出。
 - 构建版回归检查横图优先、加载出错后回退海报、无图占位、翻页、年份排序、进入影片编辑后返回、取消编辑后焦点恢复。使用拦截的上传和保存请求验证移除头像、版本校验、失败后保留输入与成功后刷新。
+
+### 演员资料分割线
+
+2026-12-16 在 2560 × 1080 视口对比[调整前](evidence/glass-ui-v2/admin-width/detail-before.jpg)和[调整后](evidence/glass-ui-v2/admin-width/detail-2560.jpg)。示例中的姓名区由 272 px 收至约 103 px，分割线距左侧文字和右侧馆藏图标均为 36 px。[中英文长名](evidence/glass-ui-v2/admin-width/long-1920.jpg)按可用宽度换行。[390 px 窄屏](evidence/glass-ui-v2/admin-width/detail-390.jpg)隐藏分割线，统计移到头像下方并与头像左沿对齐。
 
 ## 录入工作台接入
 

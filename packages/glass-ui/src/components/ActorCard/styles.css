@@ -70,7 +70,7 @@
   gap: 0;
 }
 .g2-actor[data-caption="below"] .g2-portrait {
-  aspect-ratio: var(--g2-actor-portrait-ratio, 4/5);
+  aspect-ratio: var(--g2-actor-portrait-ratio, 1);
 }
 .g2-actor[data-caption="below"] .g2-art {
   background: var(--raised);

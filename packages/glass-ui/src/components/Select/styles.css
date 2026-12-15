@@ -23,14 +23,27 @@
 .glass-select-disabled {
   cursor: not-allowed;
 }
-.glass-select-frame[data-borderless]:not([data-invalid]) .glass-select {
+.glass-select-frame[data-variant="simple"] .glass-select {
   background: transparent;
-  border-color: transparent;
-  box-shadow: none;
 }
-.glass-select-frame[data-borderless]:not([data-invalid])
+.glass-select-frame[data-variant="simple"]
   .glass-select:not(.glass-select-disabled):is(:hover, .glass-select-open) {
   background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.glass-select-frame[data-variant="simple"]:not(
+    [data-borderless],
+    [data-invalid]
+  )
+  .glass-select:not(
+    .glass-select-disabled,
+    .glass-select-open,
+    :focus-within
+  ):hover {
+  border-color: var(--accent-border);
+}
+.glass-select-frame[data-borderless]:not([data-invalid]) .glass-select {
+  border-color: transparent;
+  box-shadow: none;
 }
 .glass-select-frame[data-borderless]
   .glass-select:has(:focus-visible):not(.glass-select-open) {

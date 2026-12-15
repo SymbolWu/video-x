@@ -16,6 +16,33 @@ function SearchExample() {
   );
 }
 
+function TriggerExamples() {
+  return (
+    <div className="glass-demo-select-variants">
+      {(["default", "simple"] as const).map((variant) =>
+        [false, true].map((borderless) => {
+          const id = `trigger-${variant}-${borderless ? "plain" : "bordered"}`;
+          const label =
+            (variant === "simple" ? "简洁版" : "标准版") +
+            (borderless ? " · 无边框" : " · 有边框");
+          return (
+            <UI.Field key={id} label={label} htmlFor={id}>
+              <UI.Select
+                id={id}
+                label={label}
+                variant={variant}
+                borderless={borderless}
+                options={categoriesExample}
+                defaultValue="drama"
+              />
+            </UI.Field>
+          );
+        }),
+      )}
+    </div>
+  );
+}
+
 export default {
   examples: [
     {
@@ -36,7 +63,14 @@ export default {
       code: '<Select\n  searchable\n  label="搜索主分类"\n  options={options}\n  value={value}\n  onValueChange={setValue}\n/>',
     },
     {
-      title: "尺寸与外观",
+      title: "触发器外观与边框",
+      description:
+        "标准版使用实色底，简洁版平时透明，悬停或展开时显示浅底。两种外观都可以隐藏边框。",
+      preview: <TriggerExamples />,
+      code: '<>\n  <Select label="标准版" options={options} />\n  <Select label="标准版无边框" options={options} borderless />\n  <Select label="简洁版" options={options} variant="simple" />\n  <Select label="简洁版无边框" options={options} variant="simple" borderless />\n</>',
+    },
+    {
+      title: "尺寸与状态",
       preview: (
         <div className="glass-demo-form">
           <UI.Select
@@ -58,12 +92,6 @@ export default {
             placeholder="大尺寸"
           />
           <UI.Select
-            borderless
-            label="无边框选择器"
-            options={categoriesExample}
-            placeholder="无边框"
-          />
-          <UI.Select
             invalid
             label="错误选择器"
             options={categoriesExample}
@@ -77,7 +105,7 @@ export default {
           />
         </div>
       ),
-      code: '<>\n  <Select size="xs" options={options} label="超小选择器" />\n  <Select borderless options={options} label="无边框" />\n  <Select disabled options={options} label="禁用" />\n</>',
+      code: '<>\n  <Select size="xs" options={options} label="超小选择器" />\n  <Select invalid options={options} label="错误选择器" />\n  <Select disabled options={options} label="禁用" />\n</>',
     },
   ],
   props: [
@@ -88,7 +116,13 @@ export default {
     ["onValueChange", "(value: string) => void", "—", "返回当前选中项的 value"],
     ["placeholder", "string", '"请选择"', "暂无选中时的提示"],
     ["disabled", "boolean", "false", "禁用选择和键盘操作"],
-    ["borderless", "boolean", "false", "隐藏默认描边"],
+    ["variant", '"default" | "simple"', '"default"', "标准版或简洁版触发器"],
+    [
+      "borderless",
+      "boolean",
+      "false",
+      "隐藏触发器描边，保留底色、键盘焦点和错误提示",
+    ],
     ["size", "ControlSize", '"md"', "支持 xs、sm、md、lg"],
     ["invalid", "boolean", "false", "错误描边和无障碍错误标记"],
     ["searchable", "boolean", "false", "启用按选项名称搜索"],

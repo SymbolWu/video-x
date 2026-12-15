@@ -186,6 +186,14 @@
   gap: 10px;
   min-width: 0;
 }
+.glass-demo-select-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
 .glass-demo-file {
   display: flex;
   align-items: center;

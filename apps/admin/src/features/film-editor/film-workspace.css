@@ -108,6 +108,10 @@
   padding: 8px var(--admin-content-inset)
     calc(8px + env(safe-area-inset-bottom));
 }
+.editor-save-inner {
+  max-width: var(--admin-content-max);
+  margin-inline: auto;
+}
 .editor-save-inner,
 .edition-source-field,
 .edition-filename {

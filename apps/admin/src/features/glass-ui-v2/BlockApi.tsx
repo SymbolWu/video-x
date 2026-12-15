@@ -132,7 +132,7 @@ const props = {
       "captionPlacement",
       "overlay | below",
       "overlay",
-      "below 完整显示原图，文字放在 4:5 肖像下方，无玻璃底",
+      "below 在圆角正方形内完整显示原图，文字放在下方，无玻璃底",
     ],
     ["id", "string", "—", "卡片操作元素的 ID，用于返回时恢复焦点"],
     ["href", "string", "—", "资料页链接，支持在新标签页打开"],
