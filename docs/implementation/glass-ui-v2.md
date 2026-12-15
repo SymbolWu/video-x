@@ -56,9 +56,23 @@
 
 ### 肖像与信息栏分开显示
 
-同一批样例在[改动前](evidence/glass-ui-v2/actors/all-1440.jpg)和[改动后](evidence/glass-ui-v2/actors/below/all-1440.jpg)保持每行七张卡。管理端使用 `ActorCard` 的 `captionPlacement="below"`，方形照片区完整显示原图，下方保留独立的深色玻璃栏。观看端继续使用原布局。
+同一批样例在[改动前](evidence/glass-ui-v2/actors/all-1440.jpg)和[改动后](evidence/glass-ui-v2/actors/below/all-1440.jpg)保持每行七张卡。管理端使用 `ActorCard` 的 `captionPlacement="below"`，方形照片区完整显示原图，初版在下方保留独立的深色玻璃栏。观看端继续使用原布局。
 
 在[深色桌面](evidence/glass-ui-v2/actors/below/default-1280.jpg)延迟请求后，首张骨架和实卡的位置、宽高一致。[320 px 触屏](evidence/glass-ui-v2/actors/below/all-320.jpg)保留双列。1160 × 550 下从详情返回，滚动位置恢复到 457 px，焦点回到原卡片。构建版回归用竖图检查悬停和不同视口下的前景图边界，确保信息栏不覆盖照片。
+
+### 跟随外观的玻璃栏（试排）
+
+2026-12-15 在 Chrome 打开管理端 `#actors`，使用 7 条虚构资料和仓库预览图模拟竖幅照片、缺图、加载失败、长姓名、长分类和零部作品。[浅色桌面](evidence/glass-ui-v2/actors/theme/light.jpg)与[深色桌面](evidence/glass-ui-v2/actors/theme/dark.jpg)均为 1440 × 900，照片和信息栏尺寸保持一致。[320 px 窄屏](evidence/glass-ui-v2/actors/theme/mobile.jpg)仍为双列，长分类截断后作品数可见。
+
+试排时，`captionPlacement="below"` 使用 `frost` 材质，移除信息栏高光、描边和阴影。照片两侧用模糊原图混合主题底色。叠在照片上的 `overlay` 仍使用 `cinema`。
+
+### 竖幅肖像与下置文字（当前方案）
+
+管理端演员列表采用 4:5 竖幅肖像，完整展示原图。模糊填充只出现在图片区内。姓名、收藏、分类和作品数量直接排在照片下方，去掉整卡投影和信息栏玻璃。覆盖在照片上的 `overlay` 样式不变。
+
+2026-12-15 在 Chrome 打开[管理端演员列表](http://localhost:5181/#actors)，沿用上面的 7 条虚构资料。[浅色](evidence/glass-ui-v2/actors/portrait/light.jpg)和[深色](evidence/glass-ui-v2/actors/portrait/dark.jpg)下，1440 × 900 视口每行显示七张卡，照片区约 158 × 198 px，缺图和加载失败的卡片保持同一高度。[320 px 窄屏](evidence/glass-ui-v2/actors/portrait/mobile.jpg)保持双列，长姓名和分类截断后作品数量仍可见。
+
+在 1160 × 550 视口用 24 条虚构资料打开第 18 张卡片，再从详情返回。滚动位置恢复到 924 px，卡片顶部距视口顶部仍为 139.75 px，键盘焦点回到原卡片。
 
 ## 演员详情接入
 

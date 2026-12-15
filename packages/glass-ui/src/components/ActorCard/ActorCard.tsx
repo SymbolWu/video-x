@@ -49,7 +49,7 @@ export function ActorCard({
       </div>
       <div
         className="g2-actor-copy"
-        data-glass-material={large ? "cinema" : undefined}
+        data-glass-material={large && !below ? "cinema" : undefined}
       >
         <strong title={name}>{name}</strong>
         <span>{meta}</span>

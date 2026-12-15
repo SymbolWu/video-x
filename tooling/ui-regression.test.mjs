@@ -5414,9 +5414,7 @@ test("管理演员默认女性，按分类、收藏、性别与搜索组合查�
   const cards = p.getByRole("group", { name: "演员资料卡片" });
   const first = cards.getByRole("link", { name: "查看林夏" });
   assert.equal(await first.getAttribute("href"), "#actors/" + person.id);
-  const caption = cards
-    .locator('.g2-actor-copy[data-glass-material="cinema"]')
-    .first();
+  const caption = cards.locator(".g2-actor-copy").first();
   await caption.getByText("剧情").waitFor();
   await caption.getByText("23 部").waitFor();
   await caption.getByRole("img", { name: "已收藏" }).waitFor();
@@ -5428,10 +5426,33 @@ test("管理演员默认女性，按分类、收藏、性别与搜索组合查�
       "骨架与肖像卡未对齐 " + key,
     );
   }
-  assert.match(
-    await caption.evaluate((el) => getComputedStyle(el).backdropFilter),
-    /blur\(/,
-  );
+  for (const mode of ["浅色", "深色"]) {
+    await setAdminAppearance(p, mode);
+    const light = mode === "浅色";
+    const style = await caption.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return {
+        background: css.backgroundColor,
+        image: css.backgroundImage,
+        filter: css.backdropFilter,
+        cardShadow: getComputedStyle(el.parentElement).boxShadow,
+        border: css.borderWidth,
+        shadow: css.boxShadow,
+        title: getComputedStyle(el.querySelector("strong")).color,
+        meta: getComputedStyle(el.querySelector(".actor-summary span")).color,
+      };
+    });
+    assert.deepEqual(style, {
+      background: "rgba(0, 0, 0, 0)",
+      image: "none",
+      filter: "none",
+      cardShadow: "none",
+      border: "0px",
+      shadow: "none",
+      title: light ? "rgb(35, 41, 56)" : "rgb(244, 245, 248)",
+      meta: light ? "rgb(78, 89, 107)" : "rgb(188, 194, 206)",
+    });
+  }
   const checkPortrait = async () => {
     const photo = cards.locator(".g2-portrait .g2-art img:last-child").first();
     const bounds = await photo.evaluate(async (img) => {
@@ -5444,7 +5465,10 @@ test("管理演员默认女性，按分类、收藏、性别与搜索组合查�
     });
     const footer = await caption.boundingBox();
     assert.equal(bounds.fit, "contain");
-    assert.ok(bounds.width > 0 && Math.abs(bounds.width - bounds.height) < 1);
+    assert.ok(
+      bounds.width > 0 && Math.abs(bounds.width * 1.25 - bounds.height) < 1,
+      "肖像区应为 4:5",
+    );
     assert.ok(bounds.bottom <= footer.y + 0.5, "信息栏不得遮挡头像");
   };
   await first.hover();

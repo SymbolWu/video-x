@@ -9,8 +9,6 @@
 }
 .g2-actor[data-variant="portrait"] {
   padding: 0;
-  border-radius: var(--radius-xl);
-  box-shadow: 0 6px 22px -6px #0003;
 }
 .g2-actor[data-variant="portrait"] .g2-portrait {
   width: 100%;
@@ -33,6 +31,8 @@
 }
 .g2-actor[data-caption="overlay"] {
   aspect-ratio: 4/5;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 6px 22px -6px #0003;
 }
 .g2-actor[data-caption="overlay"] .g2-portrait {
   height: 100%;
@@ -52,9 +52,8 @@
   border-radius: 14px;
   --g2-opacity: 59%;
 }
-.g2-actor-copy[data-glass-material] span {
+.g2-actor-copy[data-glass-material="cinema"] span {
   color: #fffd;
-  margin-top: 2px;
 }
 @container (max-width:195px) {
   .g2-actor[data-caption="overlay"] .g2-actor-copy {
@@ -65,32 +64,26 @@
     border-radius: 11px;
   }
 }
-/* The blurred backdrop spans both rows. The foreground stays inside the square. */
 .g2-actor[data-caption="below"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
-  background: var(--raised);
 }
 .g2-actor[data-caption="below"] .g2-portrait {
-  position: static;
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
+  aspect-ratio: var(--g2-actor-portrait-ratio, 4/5);
 }
 .g2-actor[data-caption="below"] .g2-art {
-  border-radius: var(--radius-xl);
+  background: var(--raised);
 }
-.g2-actor[data-caption="below"] .g2-art img:last-child {
-  height: 100cqi;
+.g2-actor[data-caption="below"] .g2-art-fill {
+  filter: blur(16px);
+  opacity: 0.55;
 }
 .g2-actor[data-caption="below"] .g2-actor-copy {
-  position: relative;
   display: grid;
   align-content: center;
   min-height: var(--g2-actor-caption-height, 56px);
-  padding: 5px 12px;
-  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
-  --g2-opacity: 58%;
+  padding: 5px 2px;
 }
 .g2-actor[data-variant="admin"] {
   background: var(--panel);
