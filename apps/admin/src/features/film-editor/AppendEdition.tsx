@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Button, Checkbox, ErrorNotice, Field, Input } from "@video-x/ui";
+import { Modal, Button, Checkbox, Field, Input } from "@video-x/glass-ui";
+import { EditorError } from "./EditorParts";
 import { useStorage } from "../storage/StoragePicker";
 import { EditionDownloadPicker } from "./EditionDownloadPicker";
-import { FilmEditorModal } from "./EditorParts";
 import { ReviewedEdition } from "./ReviewedEdition";
 
 type Media = Schemas["MediaDetail"];
@@ -99,9 +99,11 @@ function AppendDownload({
   }
 
   return (
-    <FilmEditorModal
+    <Modal
+      open
+      width={picking ? 860 : 640}
       title="追加播放版本"
-      close={() => !busy && (picking ? back() : close())}
+      onClose={() => !busy && (picking ? back() : close())}
     >
       {picking && inbox && volumeId ? (
         <EditionDownloadPicker
@@ -163,7 +165,7 @@ function AppendDownload({
             label="设为默认播放版本"
             checked={makeDefault}
             disabled={busy}
-            onChange={(event) => setMakeDefault(event.target.checked)}
+            onCheckedChange={setMakeDefault}
           />
           {candidate && (
             <div className="edition-target-path">
@@ -173,10 +175,10 @@ function AppendDownload({
             </div>
           )}
           {!inbox && !storage.isPending && (
-            <a href="#settings">前往系统状态设置下载目录</a>
+            <Button href="#settings">前往系统状态设置下载目录</Button>
           )}
-          <ErrorNotice error={storage.error || error} />
-          <footer className="edition-actions">
+          <EditorError error={storage.error || error} />
+          <footer className="glass-actions">
             <Button variant="ghost" onClick={showReviewed} disabled={busy}>
               使用已核对文件
             </Button>
@@ -193,6 +195,6 @@ function AppendDownload({
           </footer>
         </form>
       )}
-    </FilmEditorModal>
+    </Modal>
   );
 }

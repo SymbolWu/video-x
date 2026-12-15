@@ -4,10 +4,12 @@ export function SectionNav({
   label,
   items,
   current,
+  onSelect,
 }: {
   label: string;
   items: readonly { href: string; label: ReactNode }[];
   current?: string;
+  onSelect?: (href: string) => void;
 }) {
   return (
     <nav className="glass-section-nav" aria-label={label}>
@@ -15,6 +17,14 @@ export function SectionNav({
         <a
           key={href}
           href={href}
+          onClick={
+            onSelect
+              ? (event) => {
+                  event.preventDefault();
+                  onSelect(href);
+                }
+              : undefined
+          }
           aria-current={href === current ? "location" : undefined}
         >
           {text}

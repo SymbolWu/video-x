@@ -7,11 +7,13 @@ export function Tag({
   variant = "default",
   dot = false,
   onRemove,
+  removeLabel = "移除标签",
 }: {
   children: ReactNode;
   tone?: Tone;
   variant?: "default" | "status";
   dot?: boolean;
+  removeLabel?: string;
   onRemove?: () => void;
 }) {
   return (
@@ -19,7 +21,7 @@ export function Tag({
       {dot && <i aria-hidden="true" />}
       {children}
       {onRemove && (
-        <button type="button" aria-label="移除标签" onClick={onRemove}>
+        <button type="button" aria-label={removeLabel} onClick={onRemove}>
           ×
         </button>
       )}

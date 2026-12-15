@@ -1,16 +1,16 @@
 import { useState } from "react";
 import {
-  Badge,
-  ChoiceChipGroup,
+  Button,
   DatePicker,
   Field,
   Input,
+  Segmented,
   Select,
   Textarea,
-  validReleaseDate,
-} from "@video-x/ui";
+} from "@video-x/glass-ui";
+import { normalizeReleaseDate, validReleaseDate } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Section, type FieldIssue, type Fields } from "./FilmWorkspace";
+import type { FieldIssue, Fields } from "./FilmWorkspace";
 import { FilmArtwork } from "./FilmArtwork";
 import {
   RelationList,
@@ -26,13 +26,12 @@ const relationFields = {
   studios: "studioIds",
 } as const;
 
-export function CommonFields({
+export function useCommonSections({
   d,
   patch,
   categories,
   initialItems,
   legacyYear,
-  variant,
   issue,
   onUploading,
 }: {
@@ -41,7 +40,6 @@ export function CommonFields({
   categories: Schemas["Category"][];
   initialItems: Record<string, RelationItem>;
   legacyYear?: number | null;
-  variant?: "v2";
   issue?: FieldIssue | null;
   onUploading: (uploading: boolean) => void;
 }) {
@@ -69,7 +67,8 @@ export function CommonFields({
           <div className="source-pending">
             <small>来源候选</small>
             {ns[kind].map((n) => (
-              <button
+              <Button
+                size="sm"
                 type="button"
                 key={n}
                 aria-label={"移除候选 " + n}
@@ -83,7 +82,7 @@ export function CommonFields({
                 }
               >
                 {n} ×
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -91,153 +90,146 @@ export function CommonFields({
     );
   }
   const titleError = issue?.field === "title" ? issue.message : undefined;
-  return (
-    <>
-      <Section
-        variant={variant}
-        tab="basic"
-        badge={variant === "v2" ? <Badge>必填 2</Badge> : undefined}
-      >
-        <div className="editor-form editor-form-grid">
-          <Field
-            className="editor-span-3"
-            label="作品标题"
-            htmlFor="film-title"
+  const dateError = issue?.field === "releaseDate" ? issue.message : undefined;
+  function changeDate(date: string) {
+    patch({
+      releaseDate: date || null,
+      releaseYear: validReleaseDate(date)
+        ? Number(date.slice(0, 4))
+        : (legacyYear ?? null),
+    });
+  }
+  return {
+    basic: (
+      <div className="editor-form-grid">
+        <Field
+          label="作品标题"
+          htmlFor="film-title"
+          required
+          error={titleError}
+        >
+          <Input
+            id="film-title"
             required
-            error={titleError}
-          >
-            <Input
-              id="film-title"
-              required
-              maxLength={1000}
-              data-editor-field="title"
-              aria-invalid={titleError ? true : undefined}
-              placeholder="输入作品标题"
-              value={d.title}
-              onChange={(e) => patch({ title: e.target.value })}
-            />
-          </Field>
-          <Field label="主编号 / 番号" htmlFor="film-identifier">
-            <Input
-              id="film-identifier"
-              maxLength={160}
-              placeholder="如 NSPS-194"
-              value={d.identifier ?? ""}
-              onChange={(e) => patch({ identifier: e.target.value || null })}
-            />
-          </Field>
+            maxLength={1000}
+            aria-describedby={titleError ? "film-title-description" : undefined}
+            aria-invalid={titleError ? true : undefined}
+            placeholder="输入作品标题"
+            value={d.title}
+            onChange={(e) => patch({ title: e.target.value })}
+          />
+        </Field>
+        <Field label="主编号 / 番号" htmlFor="film-identifier">
+          <Input
+            id="film-identifier"
+            maxLength={160}
+            placeholder="如 NSPS-194"
+            value={d.identifier ?? ""}
+            onChange={(e) => patch({ identifier: e.target.value || null })}
+          />
+        </Field>
+        <Field
+          label="发行日期"
+          htmlFor="film-release-date"
+          required
+          error={dateError}
+          hint={
+            legacyYear && !d.releaseDate
+              ? "原记录仅有 " + legacyYear + " 年，保存时需填完整年月日。"
+              : undefined
+          }
+        >
           <DatePicker
-            label="发行日期"
-            required
+            id="film-release-date"
+            label="发行日期（必填）"
             value={d.releaseDate ?? ""}
-            legacyYear={legacyYear}
-            dataField="releaseDate"
-            error={issue?.field === "releaseDate" ? issue.message : undefined}
-            onChange={(date) =>
+            invalid={!!dateError}
+            defaultPickerValue={legacyYear ? legacyYear + "-01-01" : undefined}
+            onValueChange={changeDate}
+            onTextChange={changeDate}
+            onTextBlur={(text) => {
+              const date = normalizeReleaseDate(text);
+              if (date !== text) changeDate(date);
+            }}
+          />
+        </Field>
+        <Field label="中文资料标记" htmlFor="film-chinese" hint="人工标记">
+          <Select
+            id="film-chinese"
+            label="中文资料标记"
+            value={
+              d.supportsChinese == null ? "unknown" : String(d.supportsChinese)
+            }
+            options={[
+              { value: "unknown", label: "未标注" },
+              { value: "true", label: "支持" },
+              { value: "false", label: "不支持" },
+            ]}
+            onValueChange={(v) =>
               patch({
-                releaseDate: date || null,
-                releaseYear: validReleaseDate(date)
-                  ? Number(date.slice(0, 4))
-                  : (legacyYear ?? null),
+                supportsChinese: v === "unknown" ? null : v === "true",
               })
             }
           />
-          <Field label="中文资料标记" hint="人工标记">
-            <Select
-              label="中文资料标记"
-              value={
-                d.supportsChinese == null
-                  ? "unknown"
-                  : String(d.supportsChinese)
-              }
-              options={[
-                { value: "unknown", label: "未标注" },
-                { value: "true", label: "支持" },
-                { value: "false", label: "不支持" },
-              ]}
-              onValueChange={(v) =>
-                patch({
-                  supportsChinese: v === "unknown" ? null : v === "true",
-                })
-              }
-            />
-          </Field>
-          <Field className="editor-span-3" label="简介" htmlFor="film-summary">
-            <Textarea
-              id="film-summary"
-              rows={4}
-              maxLength={50000}
-              placeholder="填写故事简介；观看端详情页会显示这段内容。"
-              value={d.summary ?? ""}
-              onChange={(e) => patch({ summary: e.target.value || null })}
-            />
-          </Field>
-          <Field
-            className="editor-span-3"
-            label="我的资料备注"
-            htmlFor="film-notes"
-          >
-            <Textarea
-              id="film-notes"
-              rows={2}
-              maxLength={10000}
-              placeholder="记录来源、判断或待办，仅管理端可见。"
-              value={d.notes ?? ""}
-              onChange={(e) => patch({ notes: e.target.value || null })}
-            />
-          </Field>
+        </Field>
+        <Field label="简介" htmlFor="film-summary">
+          <Textarea
+            id="film-summary"
+            rows={4}
+            maxLength={50000}
+            placeholder="填写故事简介；观看端详情页会显示这段内容。"
+            value={d.summary ?? ""}
+            onChange={(e) => patch({ summary: e.target.value || null })}
+          />
+        </Field>
+        <Field label="我的资料备注" htmlFor="film-notes">
+          <Textarea
+            id="film-notes"
+            rows={2}
+            maxLength={10000}
+            placeholder="记录来源、判断或待办，仅管理端可见。"
+            value={d.notes ?? ""}
+            onChange={(e) => patch({ notes: e.target.value || null })}
+          />
+        </Field>
+      </div>
+    ),
+    cover: (
+      <FilmArtwork mode="cover" d={d} patch={patch} onUploading={onUploading} />
+    ),
+    stills: (
+      <FilmArtwork
+        mode="stills"
+        d={d}
+        patch={patch}
+        onUploading={onUploading}
+      />
+    ),
+    credits: (
+      <div className="editor-relations">
+        {relation("actors")}
+        {relation("directors")}
+      </div>
+    ),
+    taxonomy: (
+      <div className="meta-properties">
+        <div className="meta-property">
+          <span className="meta-label">主分类</span>
+          <Segmented
+            label="主分类"
+            wrap
+            value={d.categoryId}
+            options={categories.map((category) => ({
+              value: category.id,
+              label: category.name,
+            }))}
+            onValueChange={(categoryId) => patch({ categoryId })}
+          />
         </div>
-      </Section>
-
-      <Section variant={variant} tab="cover">
-        <FilmArtwork
-          mode="cover"
-          d={d}
-          patch={patch}
-          onUploading={onUploading}
-        />
-      </Section>
-
-      <Section
-        variant={variant}
-        tab="stills"
-        badge={<Badge>{d.stillIds?.length ?? 0} 张</Badge>}
-      >
-        <FilmArtwork
-          mode="stills"
-          d={d}
-          patch={patch}
-          onUploading={onUploading}
-        />
-      </Section>
-
-      <Section variant={variant} tab="credits">
-        <div className="editor-relations">
-          {relation("actors")}
-          {relation("directors")}
-        </div>
-      </Section>
-
-      <Section variant={variant} tab="taxonomy">
-        <div className="meta-properties">
-          <div className="meta-property">
-            <span className="meta-label">主分类</span>
-            <ChoiceChipGroup
-              className="meta-value meta-category"
-              label="主分类"
-              value={d.categoryId}
-              items={categories.map((category) => ({
-                value: category.id,
-                label: category.name,
-              }))}
-              onValueChange={(categoryId) => patch({ categoryId })}
-            />
-          </div>
-          {relation("series")}
-          {relation("tags")}
-          {relation("studios")}
-        </div>
-      </Section>
-    </>
-  );
+        {relation("series")}
+        {relation("tags")}
+        {relation("studios")}
+      </div>
+    ),
+  };
 }

@@ -24,6 +24,9 @@ export function Tabs({
   return (
     <RcTabs
       prefixCls="glass-tabs"
+      more={{ icon: "更多", trigger: ["click"] }}
+      locale={{ dropdownAriaLabel: "更多页签" }}
+      classNames={{ popup: "glass-ui-surface glass-menu-panel" }}
       items={items}
       activeKey={value}
       defaultActiveKey={defaultValue}

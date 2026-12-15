@@ -58,6 +58,7 @@ export default {
     ],
     ["value", "T", "必填", "受控的当前值"],
     ["onValueChange", "(value: T) => void", "必填", "选择其他项时通知"],
+    ["wrap", "boolean", "false", "空间不足时选项和长文本换行，滑块可跨行移动"],
     [
       "variant",
       '"segmented" | "pills"',

@@ -1,3 +1,4 @@
+import { Alert, Button, Card, Descriptions, Tag } from "@video-x/glass-ui";
 import { useState } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 
@@ -16,29 +17,25 @@ function duration(ms: number | null | undefined) {
     .join(":");
 }
 
-export function VideoFacts({ data }: { data: FileFacts }) {
+export function VideoFacts({ data, path }: { data: FileFacts; path?: string }) {
   return (
-    <>
-      <div>
-        <dt>画面</dt>
-        <dd>
-          {data.width && data.height
-            ? data.width + " × " + data.height
-            : "未知"}
-        </dd>
-      </div>
-      <div>
-        <dt>时长</dt>
-        <dd>{duration(data.durationMs)}</dd>
-      </div>
-      <div>
-        <dt>编码</dt>
-        <dd>{data.videoCodec || "未知"}</dd>
-      </div>
-    </>
+    <Descriptions
+      items={[
+        {
+          key: "dimensions",
+          label: "画面",
+          value:
+            data.width && data.height
+              ? data.width + " × " + data.height
+              : "未知",
+        },
+        { key: "duration", label: "时长", value: duration(data.durationMs) },
+        { key: "codec", label: "编码", value: data.videoCodec || "未知" },
+        ...(path ? [{ key: "path", label: "媒体相对路径", value: path }] : []),
+      ]}
+    />
   );
 }
-
 export function EditionComparison({
   previous,
   candidate,
@@ -63,30 +60,28 @@ export function EditionComparison({
   return (
     <section className="edition-comparison" aria-label="新旧文件对照">
       <div className="edition-comparison-grid">
-        <div>
-          <h3>原文件 {previous.isDefault && <small>默认播放</small>}</h3>
+        <Card
+          solid
+          title="原文件"
+          actions={previous.isDefault && <Tag>默认播放</Tag>}
+        >
           <p>{previous.filename}</p>
-          <dl>
-            <VideoFacts data={previous} />
-          </dl>
-        </div>
-        <div>
-          <h3>候选文件</h3>
+          <VideoFacts data={previous} />
+        </Card>
+        <Card solid title="候选文件">
           <p>
             {candidate.volume} / {candidate.relativePath}
           </p>
-          <dl>
-            <VideoFacts data={candidate} />
-          </dl>
-        </div>
+          <VideoFacts data={candidate} />
+        </Card>
       </div>
       {(durationChanged || lowerResolution) && (
-        <p className="editor-notice" data-tone="attention" role="status">
+        <Alert tone="warning">
           {durationChanged
             ? "时长差异较大，可能是不同剪辑，请先试播核对。 "
             : ""}
           {lowerResolution ? "候选文件的分辨率低于原文件。" : ""}
-        </p>
+        </Alert>
       )}
       <CandidatePreview key={previewUrl} url={previewUrl} />
       <p className="edition-comparison-note">
@@ -109,21 +104,23 @@ function CandidatePreview({ url }: { url: string }) {
         preload="metadata"
         onError={() => setFailed(true)}
       />
-      {failed && <p role="status">浏览器无法试播此文件，请核对格式和编码。</p>}
-      <button
+      {failed && (
+        <Alert tone="warning">浏览器无法试播此文件，请核对格式和编码。</Alert>
+      )}
+      <Button
         type="button"
-        className="editor-quiet"
+        variant="ghost"
         onClick={() => {
           setOpen(false);
           setFailed(false);
         }}
       >
         收起试播
-      </button>
+      </Button>
     </div>
   ) : (
-    <button type="button" onClick={() => setOpen(true)}>
+    <Button type="button" onClick={() => setOpen(true)}>
       试播候选文件
-    </button>
+    </Button>
   );
 }

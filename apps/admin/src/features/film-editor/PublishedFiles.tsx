@@ -1,10 +1,18 @@
 import { useRef, useState } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, ErrorNotice, SectionHeader } from "@video-x/ui";
+import {
+  Modal,
+  Alert,
+  Card,
+  Empty,
+  Icon,
+  Tag,
+  Button,
+  SectionHeader,
+} from "@video-x/glass-ui";
+import { EditorError } from "./EditorParts";
 import { VideoFacts } from "./EditionComparison";
-import { FilmEditorModal } from "./EditorParts";
-import { StudioIcon } from "../../shared/StudioIcon";
 
 type Edition = Schemas["EditionInfo"];
 const checks: Record<Schemas["EditionCheck"]["status"], string> = {
@@ -135,12 +143,13 @@ export function PublishedFiles({
     <div className="editor-versions">
       <SectionHeader
         title="播放版本"
-        count={editions.length}
-        action={
+        description={String(editions.length)}
+        actions={
           <Button
             size="sm"
             variant="primary"
-            icon={<StudioIcon name="plus" />}
+            id="append-version"
+            icon={<Icon name="plus" />}
             disabled={dirty || dateRequired || publishing || !!activity}
             onClick={append}
           >
@@ -149,7 +158,7 @@ export function PublishedFiles({
         }
       />
       {(dateRequired || dirty) && (
-        <div className="editor-notice" data-tone="attention">
+        <Alert tone="warning">
           {dateRequired
             ? "追加版本前请补齐发行日期并保存。"
             : "先保存资料变更，再维护播放版本。"}
@@ -158,21 +167,13 @@ export function PublishedFiles({
               补全发行日期
             </Button>
           )}
-        </div>
+        </Alert>
       )}
-      {restored && (
-        <p className="editor-notice" role="status" data-tone="positive">
-          已恢复原播放文件。
-        </p>
-      )}
+      {restored && <Alert tone="success">已恢复原播放文件。</Alert>}
       {defaultFeedback && (
-        <p
-          className="editor-notice"
-          role={defaultFeedback.error ? "alert" : "status"}
-          data-tone={defaultFeedback.error ? "attention" : "positive"}
-        >
+        <Alert tone={defaultFeedback.error ? "danger" : "success"}>
           {defaultFeedback.text}
-        </p>
+        </Alert>
       )}
       {editions.length ? (
         <ul className="editor-version-list" aria-label="播放版本">
@@ -215,12 +216,13 @@ export function PublishedFiles({
           })}
         </ul>
       ) : (
-        <p className="editor-list-empty">尚未绑定播放文件</p>
+        <Empty title="尚未绑定播放文件" />
       )}
       {restoring?.replacedEdition && (
-        <FilmEditorModal
+        <Modal
+          open
           title="恢复原播放文件"
-          close={() => !activity && setRestoring(undefined)}
+          onClose={() => !activity && setRestoring(undefined)}
         >
           <div className="edition-restore">
             <p>
@@ -234,8 +236,8 @@ export function PublishedFiles({
               当前版本的文件和进度会保留
               {restoring.isDefault ? "，默认播放会切回原版本" : ""}。
             </p>
-            <ErrorNotice error={restoreError} />
-            <footer className="edition-actions">
+            <EditorError error={restoreError} />
+            <footer className="glass-actions">
               <Button
                 variant="ghost"
                 disabled={!!activity}
@@ -252,7 +254,7 @@ export function PublishedFiles({
               </Button>
             </footer>
           </div>
-        </FilmEditorModal>
+        </Modal>
       )}
     </div>
   );
@@ -302,102 +304,94 @@ function EditionCard({
   const showResolution = !dimensions || edition.name !== resolution;
   const heading = useRef<HTMLHeadingElement>(null);
   return (
-    <li className="editor-version-card">
-      <div className="editor-version-summary">
-        <div className="editor-version-title">
-          <h3 tabIndex={-1} ref={heading}>
-            {edition.name}
-          </h3>
-          {edition.isDefault && <Badge tone="accent">默认播放</Badge>}
-          <Badge tone={badgeTone(status.tone)} dot>
-            {status.label}
-          </Badge>
-          {showResolution && <span>{resolution}</span>}
-          {dimensions && (
-            <span className="editor-version-dimensions">{dimensions}</span>
-          )}
-        </div>
-        <div className="editor-version-actions">
-          {!edition.isDefault && (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={!canDefault}
-              aria-label={edition.name + "设为默认播放"}
-              onClick={async () => {
-                if (await makeDefault()) heading.current?.focus();
-              }}
-            >
-              设为默认
-            </Button>
-          )}
-          {path && (
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={edition.name + "文件详情"}
-              aria-expanded={open}
-              onClick={toggle}
-            >
-              {open ? "收起" : "详情"}
-            </Button>
-          )}
-        </div>
-      </div>
-      <p className="editor-version-file">{name || "—"}</p>
-      {open && (
-        <div className="editor-version-path">
-          <div className="edition-maintenance">
-            <dl>
-              <VideoFacts data={edition} />
-              <div className="edition-file-path">
-                <dt>媒体相对路径</dt>
-                <dd>{path}</dd>
-              </div>
-            </dl>
-            <div className="edition-maintenance-actions">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!canMaintain}
-                onClick={check}
-              >
-                {busy ? "处理中…" : "重新检测"}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!canMaintain || !canReplace}
-                onClick={replace}
-              >
-                替换文件
-              </Button>
-              {edition.replacedEdition && (
+    <li>
+      <Card solid>
+        <div className="editor-stack">
+          <div className="editor-version-summary">
+            <div className="editor-version-title">
+              <h3 tabIndex={-1} ref={heading}>
+                {edition.name}
+              </h3>
+              {edition.isDefault && <Tag tone="accent">默认播放</Tag>}
+              <Tag tone={badgeTone(status.tone)} dot>
+                {status.label}
+              </Tag>
+              {showResolution && <span>{resolution}</span>}
+              {dimensions && (
+                <span className="editor-version-dimensions">{dimensions}</span>
+              )}
+            </div>
+            <div className="editor-version-actions">
+              {!edition.isDefault && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!canDefault}
+                  aria-label={edition.name + "设为默认播放"}
+                  onClick={async () => {
+                    if (await makeDefault()) heading.current?.focus();
+                  }}
+                >
+                  设为默认
+                </Button>
+              )}
+              {path && (
                 <Button
                   size="sm"
                   variant="ghost"
-                  disabled={!canMaintain || !canReplace}
-                  onClick={restore}
+                  aria-label={edition.name + "文件详情"}
+                  aria-expanded={open}
+                  onClick={toggle}
                 >
-                  恢复原文件
+                  {open ? "收起" : "详情"}
                 </Button>
               )}
             </div>
-            {(edition.partCount ?? 1) > 1 && (
-              <p>该版本包含多个文件，暂不可执行单文件维护。</p>
-            )}
-            {message && (
-              <p
-                role="status"
-                className="editor-notice"
-                data-tone={message.tone}
-              >
-                {message.text}
-              </p>
-            )}
           </div>
+          <p className="editor-version-file">{name || "—"}</p>
+          {open && (
+            <div className="editor-version-path">
+              <div className="editor-stack">
+                <VideoFacts data={edition} path={path} />
+                <div className="glass-actions">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!canMaintain}
+                    onClick={check}
+                  >
+                    {busy ? "处理中…" : "重新检测"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!canMaintain || !canReplace}
+                    onClick={replace}
+                  >
+                    替换文件
+                  </Button>
+                  {edition.replacedEdition && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={!canMaintain || !canReplace}
+                      onClick={restore}
+                    >
+                      恢复原文件
+                    </Button>
+                  )}
+                </div>
+                {(edition.partCount ?? 1) > 1 && (
+                  <p>该版本包含多个文件，暂不可执行单文件维护。</p>
+                )}
+                {message && (
+                  <Alert tone={badgeTone(message.tone)}>{message.text}</Alert>
+                )}
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </Card>
     </li>
   );
 }

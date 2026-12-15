@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Button } from "@video-x/ui";
+import { Modal, Button, Tag } from "@video-x/glass-ui";
 import { BindForm, SourceReview, fetching } from "../intake/SourceReview";
 import {
   Frame,
-  Section,
-  commonTabs,
   useLeaveGuard,
   checkFields,
   type FieldIssue,
@@ -14,11 +12,10 @@ import {
   type Tab,
   type Fields,
 } from "./FilmWorkspace";
-import { CommonFields } from "./CommonFields";
+import { useCommonSections } from "./CommonFields";
 import { EditorAside } from "./EditorAside";
-import { FilmEditorModal } from "./EditorParts";
 type Row = Schemas["ImportRow"];
-const tabs: Tab[] = [...commonTabs, "versions", "source"];
+
 export function DraftWorkspace({
   row,
   categories,
@@ -168,106 +165,113 @@ export function DraftWorkspace({
   ]
     .filter(Boolean)
     .join(" · ");
+  const common = useCommonSections({
+    d,
+    categories,
+    initialItems: items,
+    issue,
+    onUploading: setUploading,
+    legacyYear: !baseline.fields.releaseDate
+      ? baseline.fields.releaseYear
+      : null,
+    patch: (p) => {
+      fail("");
+      didSave(false);
+      setIssue((previous) =>
+        previous && previous.field in p ? null : previous,
+      );
+      set((old) => ({ ...old, ...p }));
+    },
+  });
   return (
-    <Frame
-      tabs={tabs}
-      tab={section}
-      select={tab}
-      title={d.title || "未命名草稿"}
-      backLabel="返回录入队列"
-      back={leave}
-      identifier={d.identifier}
-      metaDetail={metaDetail}
-      poster={d.posterId || d.backdropId}
-      meta="入库草稿"
-      aside={
-        <EditorAside
-          poster={d.posterId}
-          backdrop={d.backdropId}
-          facts={facts}
-        />
-      }
-      status={status}
-      issue={issue}
-      locked={locked}
-      error={error}
-      actions={
-        <>
-          {saveButton}
-          <Button
-            variant="primary"
-            disabled={
-              locked ||
-              !!row.publishedMediaId ||
-              (!dirty && baseline.reviewed) ||
-              fetching(row.lookup) ||
-              row.probeStatus !== "succeeded" ||
-              row.availability !== "present"
-            }
-            onClick={() => {
-              if (validate()) askReview(true);
-            }}
-          >
-            核对并确认
-          </Button>
-        </>
-      }
-    >
-      <CommonFields
-        d={d}
-        patch={(p) => {
-          fail("");
-          didSave(false);
-          setIssue((previous) =>
-            previous && previous.field in p ? null : previous,
-          );
-          set((old) => ({ ...old, ...p }));
-        }}
-        categories={categories}
-        initialItems={items}
-        issue={issue}
-        onUploading={setUploading}
-        legacyYear={
-          !baseline.fields.releaseDate ? baseline.fields.releaseYear : null
+    <>
+      <Frame
+        stillCount={d.stillIds?.length ?? 0}
+        tab={section}
+        select={tab}
+        title={d.title || "未命名草稿"}
+        backLabel="返回录入队列"
+        back={leave}
+        identifier={d.identifier}
+        metaDetail={metaDetail}
+        poster={d.posterId || d.backdropId}
+        aside={
+          <EditorAside
+            poster={d.posterId}
+            backdrop={d.backdropId}
+            facts={facts}
+          />
         }
-      />
-      <Section tab="versions">
-        {row.availability === "unbound" ? (
+        status={status}
+        issue={issue}
+        locked={locked}
+        error={error}
+        actions={
           <>
-            <p className="wb-help">
-              草稿已独立保存。绑定视频后即可核对播放文件。
-            </p>
-            <BindForm row={row} changed={adopt} locked={dirty} />
+            {saveButton}
+            <Button
+              variant="primary"
+              disabled={
+                locked ||
+                !!row.publishedMediaId ||
+                (!dirty && baseline.reviewed) ||
+                fetching(row.lookup) ||
+                row.probeStatus !== "succeeded" ||
+                row.availability !== "present"
+              }
+              onClick={() => {
+                if (validate()) askReview(true);
+              }}
+            >
+              核对并确认
+            </Button>
           </>
-        ) : (
-          <div className="wb-file">
-            <strong>{row.relativePath.split("/").at(-1)}</strong>
-            <code>{row.relativePath}</code>
-            <p>
-              {[
-                row.format?.toUpperCase(),
-                row.videoCodec,
-                (Number(row.sizeBytes) / 1048576).toFixed(1) + " MiB",
-                row.durationMs == null
-                  ? null
-                  : (row.durationMs / 1000).toFixed(1) + " 秒",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <span className="badge">
-              {row.availability === "present" ? "文件在线" : "文件离线"}
-            </span>
-          </div>
-        )}
-      </Section>
-      <Section tab="source">
-        <SourceReview row={baseline} changed={adopt} locked={dirty || busy} />
-      </Section>
+        }
+        sections={{
+          ...common,
+          versions:
+            row.availability === "unbound" ? (
+              <>
+                <p className="wb-help">
+                  草稿已独立保存。绑定视频后即可核对播放文件。
+                </p>
+                <BindForm row={row} changed={adopt} locked={dirty} />
+              </>
+            ) : (
+              <div className="wb-file">
+                <strong>{row.relativePath.split("/").at(-1)}</strong>
+                <code>{row.relativePath}</code>
+                <p>
+                  {[
+                    row.format?.toUpperCase(),
+                    row.videoCodec,
+                    (Number(row.sizeBytes) / 1048576).toFixed(1) + " MiB",
+                    row.durationMs == null
+                      ? null
+                      : (row.durationMs / 1000).toFixed(1) + " 秒",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <Tag>
+                  {row.availability === "present" ? "文件在线" : "文件离线"}
+                </Tag>
+              </div>
+            ),
+          source: (
+            <SourceReview
+              row={baseline}
+              changed={adopt}
+              locked={dirty || busy}
+            />
+          ),
+        }}
+      />
       {review && (
-        <FilmEditorModal
+        <Modal
+          open
           title="核对当前草稿"
-          close={() => !busy && askReview(false)}
+          onClose={() => !busy && askReview(false)}
         >
           <div className="ig-review-list">
             <article>
@@ -278,7 +282,7 @@ export function DraftWorkspace({
               </div>
             </article>
           </div>
-          <div className="actions">
+          <div className="glass-actions">
             <Button
               size="sm"
               variant="ghost"
@@ -296,8 +300,8 @@ export function DraftWorkspace({
               确认这份资料
             </Button>
           </div>
-        </FilmEditorModal>
+        </Modal>
       )}
-    </Frame>
+    </>
   );
 }

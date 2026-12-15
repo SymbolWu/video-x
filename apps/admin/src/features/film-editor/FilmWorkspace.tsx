@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -9,109 +7,39 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Badge,
   Button,
-  ButtonLink,
   Card,
-  ErrorNotice,
-  IconButton,
+  Icon,
+  PageHeader,
+  PageLayout,
   SectionNav,
   Tabs,
-  TabsList,
-  TabsTrigger,
-  validReleaseDate,
-} from "@video-x/ui";
+  Tag,
+} from "@video-x/glass-ui";
+import { MediaArtwork } from "@video-x/glass-ui/v2";
+import { validReleaseDate } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
-import { StudioIcon } from "../../shared/StudioIcon";
-import { EditorIdentity, EditorSection } from "./EditorParts";
+import { QueueContext } from "../intake/QueueContext";
+import { queueControls } from "../intake/QueueControls";
+import { EditorError } from "./EditorParts";
 import "./film-workspace.css";
-import "./film-workspace-v2.css";
 
 export type Fields = Schemas["ImportFields"];
 const editorSections = {
-  basic: { label: "基本资料", icon: "edit" },
-  cover: { label: "封面", icon: "landscape" },
-  stills: { label: "剧照", icon: "filmGrid" },
-  credits: { label: "演职员", icon: "users" },
-  taxonomy: { label: "归类与关联", icon: "tag" },
-  episodes: { label: "分集", icon: "list" },
-  versions: { label: "版本与文件", icon: "layers" },
-  source: { label: "来源核对", icon: "refresh" },
-} as const satisfies Record<
-  string,
-  { label: string; icon: Parameters<typeof StudioIcon>[0]["name"] }
->;
+  basic: "基本资料",
+  cover: "封面",
+  stills: "剧照",
+  credits: "演职员",
+  taxonomy: "归类与关联",
+  episodes: "分集",
+  versions: "版本与文件",
+  source: "来源核对",
+};
 export type Tab = keyof typeof editorSections;
-export const commonTabs: Tab[] = [
-  "basic",
-  "cover",
-  "stills",
-  "credits",
-  "taxonomy",
-];
 export function sectionId(tab: Tab) {
   return "film-section-" + tab;
 }
 
-const EditorFocusContext = createContext<Tab | null>(null);
-
-export function Section({
-  tab,
-  variant,
-  badge,
-  children,
-}: {
-  tab: Tab;
-  variant?: "v2";
-  badge?: ReactNode;
-  children: ReactNode;
-}) {
-  if (variant === "v2")
-    return (
-      <V2Section tab={tab} badge={badge}>
-        {children}
-      </V2Section>
-    );
-  return (
-    <Card
-      className="editor-section"
-      id={sectionId(tab)}
-      ariaLabel={editorSections[tab].label}
-      actions={badge}
-      title={
-        <>
-          <StudioIcon name={editorSections[tab].icon} />
-          <span>{editorSections[tab].label}</span>
-        </>
-      }
-    >
-      {children}
-    </Card>
-  );
-}
-
-function V2Section({
-  tab,
-  badge,
-  children,
-}: {
-  tab: Tab;
-  badge?: ReactNode;
-  children: ReactNode;
-}) {
-  const focused = useContext(EditorFocusContext);
-  return (
-    <EditorSection
-      id={sectionId(tab)}
-      label={editorSections[tab].label}
-      icon={editorSections[tab].icon}
-      active={focused === tab}
-      badge={badge}
-    >
-      {children}
-    </EditorSection>
-  );
-}
 export type FieldIssue = { field: "title" | "releaseDate"; message: string };
 export type SaveStatus = {
   text: string;
@@ -127,7 +55,7 @@ export function checkFields(d: Fields): FieldIssue | null {
 }
 
 export function Frame({
-  tabs,
+  sections,
   tab,
   select,
   title,
@@ -136,22 +64,18 @@ export function Frame({
   poster,
   backLabel,
   back,
-  meta,
-  published,
   aside,
   actions,
   status,
   error,
   issue,
   locked,
-  variant,
-  preview,
   previewHref,
   onReset,
   canReset,
-  children,
+  stillCount,
 }: {
-  tabs: Tab[];
+  sections: Partial<Record<Tab, ReactNode>>;
   tab: Tab;
   select: (t: Tab) => void;
   title: string;
@@ -160,244 +84,202 @@ export function Frame({
   poster?: string | null;
   backLabel: string;
   back: () => void;
-  meta: string;
-  published?: boolean;
-  aside?: ReactNode;
+  aside: ReactNode;
   actions: ReactNode;
   status: SaveStatus;
   error: unknown;
   issue?: FieldIssue | null;
   locked?: boolean;
-  variant?: "v2";
-  preview?: ReactNode;
   previewHref?: string;
   onReset?: () => void;
   canReset?: boolean;
-  children: ReactNode;
+  stillCount: number;
 }) {
-  const panel = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<Tab>(tab);
+  const tabs = (Object.keys(sections) as Tab[]).filter((key) => sections[key]);
+  const draft = !!sections.source;
+  const [active, setActive] = useState(tab);
   useLayoutEffect(() => {
-    if (tab === "basic" && issue && active === tab) {
-      panel.current
-        ?.querySelector<HTMLInputElement>(
-          '[data-editor-field="' + issue.field + '"]',
+    if (tab !== "basic" || !issue) return;
+    // Tabs reveals a previously hidden panel after the active key changes.
+    const frame = requestAnimationFrame(() => {
+      document
+        .getElementById(
+          issue.field === "title" ? "film-title" : "film-release-date",
         )
         ?.focus();
-    }
-  }, [tab, issue, active]);
-  useEffect(() => setActive(tab), [tab]);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tab, issue]);
   useEffect(() => {
-    if (variant === "v2") return;
+    if (!draft) return;
     function onScroll() {
-      let current = tabs[0];
+      let current: Tab = "basic";
       for (const candidate of tabs) {
         const element = document.getElementById(sectionId(candidate));
-        if (element && element.getBoundingClientRect().top <= 150) {
+        if (element && element.getBoundingClientRect().top <= 150)
           current = candidate;
-        }
       }
-      if (current) setActive(current);
+      setActive(current);
     }
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [tabs.join("|"), variant]);
-  function navigate(next: Tab) {
-    select(next);
-    setActive(next);
-    if (variant === "v2") return;
-    requestAnimationFrame(() => {
-      document
-        .getElementById(sectionId(next))
-        ?.scrollIntoView({ block: "start", behavior: "auto" });
-    });
-  }
-  const navItems = tabs.map((t) => ({
-    id: sectionId(t),
-    label: editorSections[t].label,
-    icon: <StudioIcon name={editorSections[t].icon} />,
+  }, [tabs.join("|"), draft]);
+  const description = [identifier, metaDetail].filter(Boolean).join(" · ");
+  const feedback = !status.idle && (
+    <div role="status">
+      <Tag
+        variant="status"
+        dot
+        tone={
+          status.tone === "positive"
+            ? "success"
+            : status.tone === "attention"
+              ? "warning"
+              : "neutral"
+        }
+      >
+        {status.text}
+      </Tag>
+    </div>
+  );
+  const items = tabs.map((key) => ({
+    key,
+    label: editorSections[key],
+    disabled: locked,
+    children: (
+      <div key={key} className="editor-section" id={sectionId(key)}>
+        <Card
+          title={editorSections[key]}
+          ariaLabel={editorSections[key]}
+          actions={
+            key === "stills" ? (
+              <Tag>{stillCount} 张</Tag>
+            ) : key === "basic" ? (
+              <Tag>必填 2</Tag>
+            ) : undefined
+          }
+        >
+          {sections[key]}
+        </Card>
+      </div>
+    ),
   }));
-  if (variant === "v2") {
-    return (
-      <section className="film-editor film-editor-v2">
-        <header className="v2-command">
-          <IconButton
-            className="editor-back"
-            size="sm"
-            label={"← " + backLabel}
-            icon={<StudioIcon name="chevronLeft" />}
-            onClick={back}
-            disabled={locked}
-          />
-          {poster && (
-            <span className="editor-head-art" aria-hidden="true">
-              <img
-                src={"/api/art/" + poster}
-                alt=""
-                onError={(event) => {
-                  event.currentTarget.parentElement!.hidden = true;
-                }}
-              />
-            </span>
-          )}
-          <EditorIdentity
-            title={title}
-            identifier={identifier}
-            metaDetail={metaDetail}
-          />
-          <div className="v2-command-actions">
-            {!status.idle && (
-              <span
-                className="v2-command-status"
-                data-tone={status.tone}
-                role="status"
-              >
-                <i aria-hidden="true" />
-                {status.text}
-              </span>
-            )}
-            {previewHref && (
-              <ButtonLink
-                className="v2-command-button"
-                size="sm"
-                variant="secondary"
-                href={previewHref}
-                target="_blank"
-                rel="noreferrer"
-                icon={<StudioIcon name="eye" />}
-              >
-                预览
-              </ButtonLink>
-            )}
-            {onReset && (
-              <Button
-                className="v2-command-button"
-                size="sm"
-                variant="secondary"
-                icon={<StudioIcon name="refresh" />}
-                onClick={onReset}
-                disabled={locked || !canReset}
-              >
-                重置
-              </Button>
-            )}
-            {actions}
-          </div>
-        </header>
-        <div className="v2-tabs">
-          <Tabs
-            value={sectionId(active)}
-            onValueChange={(id) => {
-              const next = tabs.find(
-                (candidate) => sectionId(candidate) === id,
-              );
-              if (next && !locked) navigate(next);
-            }}
-          >
-            <TabsList label="影片编辑分区">
-              {tabs.map((t) => (
-                <TabsTrigger key={t} value={sectionId(t)}>
-                  <StudioIcon name={editorSections[t].icon} />
-                  <span>{editorSections[t].label}</span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
-        <div className="v2-body">
-          <EditorFocusContext.Provider value={active}>
-            <main className="v2-form" ref={panel} inert={locked}>
-              <ErrorNotice error={error} />
-              {children}
-            </main>
-          </EditorFocusContext.Provider>
-          {preview && (
-            <aside className="v2-preview" aria-label="观看端预览">
-              {preview}
-            </aside>
-          )}
-        </div>
-      </section>
-    );
-  }
   return (
-    <section className="film-editor">
-      <header className="editor-heading">
-        <IconButton
-          className="editor-back"
-          size="sm"
-          label={"← " + backLabel}
-          icon={<StudioIcon name="chevronLeft" />}
-          onClick={back}
-          disabled={locked}
-        />
-        {poster && (
-          <span className="editor-head-art" aria-hidden="true">
-            <img
-              src={"/api/art/" + poster}
-              alt=""
-              onError={(event) => {
-                event.currentTarget.parentElement!.hidden = true;
+    <QueueContext.Provider value={queueControls}>
+      <section className="film-editor" data-draft={draft || undefined}>
+        <PageLayout
+          header={
+            <PageHeader
+              leading={
+                <>
+                  <Button
+                    aria-label={"← " + backLabel}
+                    icon={<Icon name="chevronLeft" />}
+                    onClick={back}
+                    disabled={locked}
+                  />
+                  {poster && (
+                    <div className="editor-head-art">
+                      <MediaArtwork src={"/api/art/" + poster} alt="" />
+                    </div>
+                  )}
+                </>
+              }
+              title={
+                <bdi className="editor-title" title={title}>
+                  {title}
+                </bdi>
+              }
+              description={
+                description && (
+                  <bdi className="editor-description" title={description}>
+                    {description}
+                  </bdi>
+                )
+              }
+              actions={
+                draft ? (
+                  <Tag>入库草稿</Tag>
+                ) : (
+                  <div className="glass-actions">
+                    {feedback}
+                    <div className="glass-actions">
+                      {previewHref && (
+                        <Button
+                          variant="secondary"
+                          href={previewHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          icon={<Icon name="eye" />}
+                        >
+                          预览
+                        </Button>
+                      )}
+                      <Button
+                        icon={<Icon name="refresh" />}
+                        onClick={onReset}
+                        disabled={locked || !canReset}
+                      >
+                        重置
+                      </Button>
+                      {actions}
+                    </div>
+                  </div>
+                )
+              }
+            />
+          }
+        >
+          <EditorError error={error} />
+          {draft && (
+            <SectionNav
+              label="影片编辑分区"
+              current={"#" + sectionId(active)}
+              items={tabs.map((key) => ({
+                href: "#" + sectionId(key),
+                label: editorSections[key],
+              }))}
+              onSelect={(href) => {
+                const next = tabs.find((key) => "#" + sectionId(key) === href);
+                if (!next || locked) return;
+                select(next);
+                document
+                  .getElementById(sectionId(next))
+                  ?.scrollIntoView({ block: "start" });
               }}
             />
-          </span>
-        )}
-        <EditorIdentity
-          title={title}
-          identifier={identifier}
-          metaDetail={metaDetail}
-        />
-        <Badge
-          className="editor-kind"
-          tone={published ? "success" : "neutral"}
-          dot={published}
-        >
-          {meta}
-        </Badge>
-      </header>
-      <SectionNav
-        items={navItems}
-        active={sectionId(active)}
-        disabled={locked}
-        onSelect={(id) => {
-          const next = tabs.find((candidate) => sectionId(candidate) === id);
-          if (next && !locked) navigate(next);
-        }}
-      />
-      <div className="editor-layout">
-        <div className="editor-main">
-          <ErrorNotice error={error} />
-          <div className="editor-sections-stack" inert={locked} ref={panel}>
-            {children}
-          </div>
-        </div>
-        {aside && (
-          <aside className="editor-aside" aria-label="影片概况">
-            {aside}
-          </aside>
-        )}
-      </div>
-      <footer className="editor-save-bar">
-        <div className="editor-save-inner">
-          <span className="editor-save-status" role="status">
-            <Badge
-              tone={
-                status.tone === "positive"
-                  ? "success"
-                  : status.tone === "attention"
-                    ? "warning"
-                    : "neutral"
-              }
-              dot={Boolean(status.tone)}
+          )}
+          <div className="editor-layout" inert={locked}>
+            {draft ? (
+              <div className="editor-panels">
+                {items.map((item) => item.children)}
+              </div>
+            ) : (
+              <Tabs
+                items={items}
+                value={tab}
+                onValueChange={(key) => select(key as Tab)}
+              />
+            )}
+            <aside
+              className="editor-aside"
+              aria-label={draft ? "影片概况" : "观看端预览"}
             >
-              {status.text}
-            </Badge>
-          </span>
-          <div className="editor-actions">{actions}</div>
-        </div>
-      </footer>
-    </section>
+              {aside}
+            </aside>
+          </div>
+          {draft && (
+            <footer className="editor-save-bar">
+              <div className="editor-save-inner">
+                {feedback}
+                <div className="glass-actions">{actions}</div>
+              </div>
+            </footer>
+          )}
+        </PageLayout>
+      </section>
+    </QueueContext.Provider>
   );
 }
 export function useLeaveGuard(dirty: boolean, locked = false) {
@@ -423,6 +305,7 @@ export function useLeaveGuard(dirty: boolean, locked = false) {
           : null;
       if (
         a &&
+        !a.hash.startsWith("#film-section-") &&
         a.href !== original &&
         a.target !== "_blank" &&
         !e.metaKey &&

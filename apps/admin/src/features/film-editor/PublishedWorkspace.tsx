@@ -1,17 +1,16 @@
 import { useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Button, ErrorNotice, validReleaseDate } from "@video-x/ui";
+import { Alert, Button, Icon, Spinner, Modal } from "@video-x/glass-ui";
+import { EditorError } from "./EditorParts";
+import { validReleaseDate } from "@video-x/ui";
 import { ReplaceEdition } from "./ReplaceEdition";
 import { AppendEdition } from "./AppendEdition";
-import { CommonFields } from "./CommonFields";
-import { EditorAside } from "./EditorAside";
+import { useCommonSections } from "./CommonFields";
 import { EpisodeList, type EpisodeOrigin } from "./EpisodeList";
 import {
   checkFields,
-  commonTabs,
   Frame,
-  Section,
   sectionId,
   useLeaveGuard,
   type FieldIssue,
@@ -23,7 +22,6 @@ import { PublishedFiles } from "./PublishedFiles";
 import { FilmPreview } from "./FilmPreview";
 import { useEditionPublication } from "./useEditionPublication";
 import { viewerFilmHref } from "../../app/viewer-link";
-import { StudioIcon } from "../../shared/StudioIcon";
 
 type Media = Schemas["MediaDetail"];
 type EditorNavigation = {
@@ -60,13 +58,11 @@ export function PublishedWorkspace({
   categories,
   back,
   navigation,
-  variant,
 }: {
   id: string;
   categories: Schemas["Category"][];
   back: () => void;
   navigation: EditorNavigation;
-  variant?: "v2";
 }) {
   const result = useQuery({
     queryKey: ["editor", id],
@@ -76,21 +72,21 @@ export function PublishedWorkspace({
   if (!result.data) {
     return (
       <>
-        <button onClick={back}>
+        <Button onClick={back}>
           ← {navigation.inEpisode ? "返回分集列表" : "返回资料列表"}
-        </button>
+        </Button>
         {result.isPending ? (
-          <p role="status">正在读取作品…</p>
+          <Spinner label="正在读取作品…" />
         ) : (
           <>
-            <ErrorNotice error={result.error} />
-            <button
+            <EditorError error={result.error} />
+            <Button
               type="button"
               disabled={result.isFetching}
               onClick={() => void result.refetch()}
             >
               重新读取影片
-            </button>
+            </Button>
           </>
         )}
       </>
@@ -103,7 +99,6 @@ export function PublishedWorkspace({
       categories={categories}
       back={back}
       navigation={navigation}
-      variant={variant}
     />
   );
 }
@@ -113,13 +108,11 @@ function Editor({
   categories,
   back,
   navigation,
-  variant,
 }: {
   m: Media;
   categories: Schemas["Category"][];
   back: () => void;
   navigation: EditorNavigation;
-  variant?: "v2";
 }) {
   const cache = useQueryClient();
   const [base, setBase] = useState(m);
@@ -139,7 +132,7 @@ function Editor({
   const [filePicker, setFilePicker] = useState<true | Schemas["EditionInfo"]>();
   const [episodeIds, reorder] = useState((m.episodes ?? []).map((e) => e.id));
   const group = m.kind === "group";
-  const tabs: Tab[] = [...commonTabs, group ? "episodes" : "versions"];
+
   const episodeChanges =
     episodeIds.join(",") !== (base.episodes ?? []).map((e) => e.id).join(",");
   const original = fields(base);
@@ -165,9 +158,7 @@ function Editor({
       section === "versions"
     ) {
       document
-        .querySelector<HTMLButtonElement>(
-          ".editor-versions .vx-section-header-action button:enabled",
-        )
+        .querySelector<HTMLButtonElement>("#append-version:enabled")
         ?.focus({ preventScroll: true });
       restored.current = true;
     }
@@ -219,12 +210,19 @@ function Editor({
   }
   function reset() {
     if (locked || !dirty) return;
-    if (!window.confirm("重置为上次保存的内容？")) return;
-    set(fields(base));
-    reorder((base.episodes ?? []).map((e) => e.id));
-    didSave(false);
-    fail("");
-    setIssue(null);
+    Modal.confirm({
+      title: "重置影片资料？",
+      content: "将放弃当前修改，恢复为上次保存的内容。",
+      okText: "确认重置",
+      danger: true,
+      onOk: () => {
+        set(fields(base));
+        reorder((base.episodes ?? []).map((e) => e.id));
+        didSave(false);
+        fail("");
+        setIssue(null);
+      },
+    });
   }
   async function save() {
     if (locked || !dirty) return;
@@ -310,7 +308,7 @@ function Editor({
             : "不支持",
     },
     {
-      label: group ? "episodes" : "播放版本",
+      label: group ? "分集" : "播放版本",
       value: group ? episodeCount + " 集" : editionCount + " 个",
     },
     { label: "演员", value: d.actorIds.length + " 位" },
@@ -318,16 +316,25 @@ function Editor({
   ];
   const kindLabel = group ? "分集容器" : m.kind === "episode" ? "单集" : null;
   const metaDetail = [
-    variant === "v2" ? kindLabel : null,
+    kindLabel,
     d.releaseDate ?? base.releaseYear,
     group ? episodeCount + " 集" : editionCount + " 个版本",
   ]
     .filter(Boolean)
     .join(" · ");
+  const common = useCommonSections({
+    d,
+    patch,
+    categories,
+    initialItems,
+    legacyYear: base.releaseDate ? null : base.releaseYear,
+    issue,
+    onUploading: setUploading,
+  });
   return (
     <Frame
       tab={section}
-      tabs={tabs}
+      stillCount={d.stillIds?.length ?? 0}
       select={(next) => {
         initialRestore.current = undefined;
         tab(next);
@@ -340,26 +347,14 @@ function Editor({
       back={() => {
         if (canLeave()) back();
       }}
-      meta={kindLabel ?? "已发布影片"}
-      published
-      aside={
-        <EditorAside
-          poster={d.posterId}
-          backdrop={d.backdropId}
-          facts={facts}
-        />
-      }
       status={status}
       error={error}
       issue={issue}
       locked={locked}
-      variant={variant}
-      previewHref={
-        variant === "v2" && !group ? viewerFilmHref(m.id) : undefined
-      }
-      onReset={variant === "v2" ? reset : undefined}
+      previewHref={!group ? viewerFilmHref(m.id) : undefined}
+      onReset={reset}
       canReset={dirty}
-      preview={
+      aside={
         <FilmPreview
           title={d.title || m.title}
           identifier={d.identifier}
@@ -370,33 +365,22 @@ function Editor({
           category={categoryName}
           tagCount={(d.tagIds ?? []).length}
           facts={facts}
-          published
         />
       }
       actions={
         <Button
           variant="primary"
-          size={variant === "v2" ? "sm" : "md"}
-          icon={variant === "v2" ? <StudioIcon name="check" /> : undefined}
+          icon={<Icon name="check" />}
+          loading={saving}
           disabled={locked || !dirty}
           onClick={() => void save()}
         >
           {saving ? "保存中…" : "保存资料"}
         </Button>
       }
-    >
-      <CommonFields
-        d={d}
-        patch={patch}
-        categories={categories}
-        initialItems={initialItems}
-        legacyYear={base.releaseDate ? null : base.releaseYear}
-        variant={variant}
-        issue={issue}
-        onUploading={setUploading}
-      />
-      {group && (
-        <Section variant={variant} tab="episodes">
+      sections={{
+        ...common,
+        episodes: group && (
           <EpisodeList
             episodes={base.episodes ?? []}
             ids={episodeIds}
@@ -410,83 +394,85 @@ function Editor({
               reorder(ids);
             }}
           />
-        </Section>
-      )}
-      {!group && (
-        <Section variant={variant} tab="versions">
-          {publication?.state === "running" && (
-            <div className="editor-notice" role="status">
-              {publication.replacement
-                ? "正在核验并替换文件…"
-                : "正在整理并发布新版本…"}{" "}
-              <a href="#jobs">查看后台任务</a>
-            </div>
-          )}
-          {progress.isError && publication?.state === "running" && (
-            <div className="editor-notice" data-tone="attention">
-              读取整理进度失败。{" "}
-              <button type="button" onClick={() => void progress.refetch()}>
-                重试
-              </button>
-            </div>
-          )}
-          {publication?.state === "done" && (
-            <div className="editor-notice" data-tone="positive" role="status">
-              {publication.replacement ? "播放文件已替换" : "新版本已发布"}
-            </div>
-          )}
-          {publication?.state === "failed" && (
-            <div className="editor-notice" role="alert" data-tone="attention">
-              <span>
-                {publication.replacement && "替换未完成，原绑定已保留。"}
-                {retryError || publication.error}
-              </span>
-              {publication.retryable && (
-                <button
-                  type="button"
-                  disabled={retrying || dirty}
-                  onClick={() => void retry()}
-                >
-                  {retrying ? "正在重试…" : "重试整理"}
-                </button>
-              )}
-              {!publication.replacement && <a href="#jobs">查看后台任务</a>}
-            </div>
-          )}
-          <PublishedFiles
-            media={m}
-            dirty={dirty}
-            dateRequired={!validReleaseDate(d.releaseDate)}
-            publishing={publication?.state === "running"}
-            fixDate={goToDate}
-            append={() => setFilePicker(true)}
-            replace={setFilePicker}
-          />
-          {filePicker === true && (
-            <AppendEdition
+        ),
+        versions: !group && (
+          <>
+            {publication?.state === "running" && (
+              <Alert>
+                {publication.replacement
+                  ? "正在核验并替换文件…"
+                  : "正在整理并发布新版本…"}{" "}
+                <Button href="#jobs">查看后台任务</Button>
+              </Alert>
+            )}
+            {progress.isError && publication?.state === "running" && (
+              <Alert tone="warning">
+                读取整理进度失败。{" "}
+                <Button type="button" onClick={() => void progress.refetch()}>
+                  重试
+                </Button>
+              </Alert>
+            )}
+            {publication?.state === "done" && (
+              <Alert tone="success">
+                {publication.replacement ? "播放文件已替换" : "新版本已发布"}
+              </Alert>
+            )}
+            {publication?.state === "failed" && (
+              <Alert tone="danger">
+                <span>
+                  {publication.replacement && "替换未完成，原绑定已保留。"}
+                  {retryError || publication.error}
+                </span>
+                {publication.retryable && (
+                  <Button
+                    type="button"
+                    disabled={retrying || dirty}
+                    onClick={() => void retry()}
+                  >
+                    {retrying ? "正在重试…" : "重试整理"}
+                  </Button>
+                )}
+                {!publication.replacement && (
+                  <Button href="#jobs">查看后台任务</Button>
+                )}
+              </Alert>
+            )}
+            <PublishedFiles
               media={m}
-              close={() => setFilePicker(undefined)}
-              openIntake={navigation.openIntake}
-              done={(row) => {
-                setFilePicker(undefined);
-                track(row);
-              }}
+              dirty={dirty}
+              dateRequired={!validReleaseDate(d.releaseDate)}
+              publishing={publication?.state === "running"}
+              fixDate={goToDate}
+              append={() => setFilePicker(true)}
+              replace={setFilePicker}
             />
-          )}
-          {filePicker && filePicker !== true && (
-            <ReplaceEdition
-              key={filePicker.id}
-              mediaId={m.id}
-              previous={filePicker}
-              close={() => setFilePicker(undefined)}
-              done={(row) => {
-                setFilePicker(undefined);
-                track(row);
-              }}
-            />
-          )}
-        </Section>
-      )}
-    </Frame>
+            {filePicker === true && (
+              <AppendEdition
+                media={m}
+                close={() => setFilePicker(undefined)}
+                openIntake={navigation.openIntake}
+                done={(row) => {
+                  setFilePicker(undefined);
+                  track(row);
+                }}
+              />
+            )}
+            {filePicker && filePicker !== true && (
+              <ReplaceEdition
+                key={filePicker.id}
+                mediaId={m.id}
+                previous={filePicker}
+                close={() => setFilePicker(undefined)}
+                done={(row) => {
+                  setFilePicker(undefined);
+                  track(row);
+                }}
+              />
+            )}
+          </>
+        ),
+      }}
+    />
   );
 }

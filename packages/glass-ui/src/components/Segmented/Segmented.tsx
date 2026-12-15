@@ -1,5 +1,11 @@
 import RcSegmented from "@rc-component/segmented";
-import { useId, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+
+function rowInsets(item: HTMLElement) {
+  const top = item.offsetTop;
+  const bottom = item.parentElement!.clientHeight - top - item.offsetHeight;
+  return top + "px " + bottom + "px";
+}
 
 export function Segmented<T extends string>({
   label,
@@ -7,20 +13,38 @@ export function Segmented<T extends string>({
   value,
   onValueChange,
   variant = "segmented",
+  wrap = false,
 }: {
   label: string;
   options: { value: T; label: ReactNode; disabled?: boolean }[];
   value: T;
   onValueChange: (value: T) => void;
   variant?: "segmented" | "pills";
+  wrap?: boolean;
 }) {
   const name = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const selected = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!wrap || variant !== "segmented" || !root.current) return;
+    // rc-segmented handles horizontal motion. Measure both rows after reflow.
+    const from = selected.current;
+    const to = root.current.querySelector<HTMLElement>(
+      ".glass-segmented-item:has(:checked)",
+    );
+    selected.current = to;
+    if (!from?.isConnected || !to || from === to) return;
+    root.current.style.setProperty("--glass-thumb-from", rowInsets(from));
+    root.current.style.setProperty("--glass-thumb-to", rowInsets(to));
+  }, [value, wrap, variant]);
   return (
     <RcSegmented
+      ref={root}
       prefixCls="glass-segmented"
       aria-label={label}
       name={name}
       data-variant={variant}
+      data-wrap={wrap || undefined}
       options={options}
       value={value}
       onChange={onValueChange}

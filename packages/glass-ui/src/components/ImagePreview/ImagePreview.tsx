@@ -3,12 +3,14 @@ import { Icon } from "../Icon/Icon";
 import { Button } from "../Button/Button";
 
 export function ImagePreview({
+  title = "图片预览",
   images,
   index,
   onIndexChange,
   onClose,
   open,
 }: {
+  title?: string;
   images: readonly { src: string; alt: string }[];
   index: number;
   onIndexChange: (index: number) => void;
@@ -19,7 +21,7 @@ export function ImagePreview({
   return (
     <Modal
       open={open && !!image}
-      title="图片预览"
+      title={title}
       width={860}
       onClose={onClose}
       footer={

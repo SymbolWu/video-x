@@ -1,265 +1,47 @@
-.dialog:has(.relation-picker:not(.catalog-relation-picker)) {
-  width: min(640px, calc(100vw - 24px));
-  border-color: light-dark(rgb(35 41 56 / 10%), rgb(255 255 255 / 10%));
-  border-radius: 13px;
-  box-shadow: 0 24px 70px -30px rgb(0 0 0 / 90%);
-}
-.dialog:has(.relation-picker:not(.catalog-relation-picker)) h2 {
-  font-size: 18px;
-}
-.relation-picker {
+.relation-picker,
+.picker-toolbar,
+.picker-footer,
+.picker-results,
+.picker-tag-groups,
+.picker-tag-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  min-width: 0;
-}
-.picker-results {
-  overflow: auto;
-  max-height: min(34vh, 330px);
-  min-height: 115px;
-  border: 1px solid var(--editor-control-line);
-  border-radius: 6px;
-  scrollbar-gutter: stable;
-}
-.picker-empty,
-.picker-results > p {
-  margin: 0;
-  padding: 12px;
-  color: var(--editor-muted);
-}
-.picker-empty p {
-  margin: 0 0 4px;
-}
-.relation-picker .pager {
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-}
-.relation-picker footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.edition-actions button:first-child {
-  margin-right: auto;
-}
-.edition-destination {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 5px 12px;
-  margin: 0;
-  padding: 10px;
-  border: 1px solid var(--editor-line);
-  border-radius: 6px;
-  font-size: 12px;
-}
-.edition-destination dt {
-  color: var(--editor-muted);
-}
-.edition-destination dd {
-  margin: 0;
   overflow-wrap: anywhere;
 }
-.dialog.catalog-relation-dialog {
-  display: flex;
-  width: min(640px, calc(100vw - 24px));
-  max-height: min(700px, calc(100dvh - 40px));
-  flex-direction: column;
-  padding: 0;
-  overflow: hidden;
+.picker-results {
+  max-height: 38dvh;
+  overflow: auto;
+  padding: 4px;
 }
-.catalog-relation-dialog:has([data-kind="tags"]) {
-  width: min(780px, calc(100vw - 24px));
-}
-.catalog-relation-dialog:has([data-kind="series"]) {
-  width: min(720px, calc(100vw - 24px));
-}
-.dialog.catalog-relation-dialog > header {
-  margin: 0;
-  padding: 14px 20px 12px;
-}
-.catalog-relation-picker {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  gap: 0;
-}
-.catalog-relation-picker .picker-toolbar {
-  flex: none;
+.picker-choice-list,
+.picker-series-grid {
   display: grid;
-  gap: 10px;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--editor-line);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
 }
-.picker-category-row {
+.picker-choice-content,
+.picker-category-row,
+.picker-summary {
   display: flex;
-  align-items: baseline;
-  gap: 9px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .picker-category-row > span {
   flex: none;
-  color: var(--editor-muted);
-  font-size: 12px;
-}
-.picker-categories {
-  min-width: 0;
-}
-.picker-categories .vx-choice-chip {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.catalog-relation-picker .picker-results {
-  min-height: min(132px, 24dvh);
-  max-height: none;
-  border: 0;
-  border-radius: 0;
-  padding: 4px 16px 4px 20px;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-.picker-choice {
-  display: flex;
-  align-items: center;
-  min-height: 52px;
-  padding: 6px 8px;
-}
-.picker-choice-list .picker-choice + .picker-choice {
-  border-top: 1px solid var(--line);
-}
-.picker-choice .vx-choice-text {
-  min-width: 0;
-}
-.picker-choice-content {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 .picker-choice-copy {
   display: grid;
   gap: 2px;
-  overflow-wrap: anywhere;
-}
-.picker-series-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px 0;
-}
-.picker-series-grid .picker-choice {
-  min-width: 0;
-  min-height: 62px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-.picker-series-grid .picker-choice:has(input:checked:not(:disabled)) {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-}
-.catalog-relation-picker .picker-avatar {
-  width: 36px;
-  height: 40px;
-}
-.picker-series-grid .picker-avatar {
-  width: 42px;
-  height: 46px;
-}
-.picker-series-grid .picker-avatar img {
-  object-fit: contain;
-}
-.picker-tag-group {
-  padding-block: 10px 13px;
-}
-.picker-tag-group + .picker-tag-group {
-  border-top: 1px solid var(--editor-line);
-}
-.picker-tag-group h3 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 650;
-}
-.picker-tag-group h3 small {
-  margin-inline-start: 5px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-}
-.picker-tag-cloud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.picker-tag {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.picker-tag small {
-  margin-inline-start: 6px;
-}
-.catalog-relation-picker .picker-empty {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 24px 8px;
-  text-align: center;
-}
-.catalog-relation-picker .picker-footer {
-  flex: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-content: stretch;
-  gap: 9px;
-  padding: 11px 20px 14px;
-  border-top: 1px solid var(--editor-line);
-}
-.picker-summary,
-.catalog-relation-picker .picker-footer .pager span {
-  margin: 0;
-  color: var(--editor-muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.catalog-relation-picker .picker-actions {
-  display: flex;
-  align-items: center;
-  gap: 7px;
 }
 .picker-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 10px;
-  margin-right: auto;
-}
-.picker-summary strong {
-  color: var(--text);
-  font-weight: 550;
+  margin-inline-end: auto;
 }
 .picker-selected-list {
-  max-height: min(66px, 12dvh);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  padding: 2px;
-}
-.catalog-relation-picker .picker-selected-list button {
-  min-height: 24px;
-  padding: 2px 5px;
-  border-color: transparent;
-}
-@media (max-width: 580px) {
-  .picker-series-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .dialog.catalog-relation-dialog {
-    max-height: calc(100dvh - 28px);
-  }
-  .catalog-relation-picker :is(.picker-toolbar, .picker-footer),
-  .dialog.catalog-relation-dialog > header {
-    padding-inline: 14px;
-  }
-  .catalog-relation-picker .picker-results {
-    padding-inline: 14px 12px;
-  }
+  max-height: 12dvh;
+  overflow: auto;
+  list-style: none;
+  padding: 4px;
+  margin: 0;
 }

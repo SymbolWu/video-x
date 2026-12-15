@@ -4,14 +4,13 @@ import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import {
   Avatar,
   Button,
-  Chip,
-  ChipAdd,
-  ErrorNotice,
+  Tag,
+  Empty,
   Icon,
-  IconButton,
   SectionHeader,
   useSortable,
-} from "@video-x/ui";
+} from "@video-x/glass-ui";
+import { EditorError } from "./EditorParts";
 import { moveItem } from "./moveItem";
 import { RelationPicker } from "./RelationPicker";
 import {
@@ -91,7 +90,7 @@ export function RelationList({
   ) : null;
   const errorNotice = (
     <>
-      <ErrorNotice error={resolved.error} />
+      <EditorError error={resolved.error} />
       {resolved.isError && (
         <Button
           size="sm"
@@ -107,10 +106,9 @@ export function RelationList({
     return (
       <section className="editor-relation credit-relation">
         <SectionHeader
-          className="credit-relation-head"
           title={label}
-          count={ids.length}
-          action={
+          description={String(ids.length)}
+          actions={
             <Button
               size="sm"
               variant="secondary"
@@ -131,9 +129,10 @@ export function RelationList({
                 className="credit-tile"
                 {...sortable.getItemProps(i)}
               >
-                <IconButton
+                <Button
+                  size="xs"
                   className="credit-drag"
-                  label={"调整" + name(id) + "顺序"}
+                  aria-label={"调整" + name(id) + "顺序"}
                   icon={<span aria-hidden="true">⠿</span>}
                   onKeyDown={(event) => {
                     if (event.key === "ArrowUp" && i > 0) {
@@ -154,9 +153,10 @@ export function RelationList({
                 <span className="credit-name" title={name(id)}>
                   {name(id)}
                 </span>
-                <IconButton
+                <Button
+                  size="xs"
                   className="credit-remove"
-                  label={"移除 " + name(id)}
+                  aria-label={"移除 " + name(id)}
                   icon={<Icon name="close" size={12} />}
                   onClick={() => change(ids.filter((item) => item !== id))}
                 />
@@ -164,7 +164,7 @@ export function RelationList({
             ))}
           </ul>
         ) : (
-          <p className="editor-list-empty">尚未关联{label}</p>
+          <Empty title={"尚未关联" + label} />
         )}
         {picker}
       </section>
@@ -177,20 +177,40 @@ export function RelationList({
       </span>
       <div className="meta-value">
         {children}
-        <div className="chip-list">
-          {ids.map((id) => (
-            <Chip
-              key={id}
-              tone={kind === "tags" ? "accent" : "neutral"}
-              removeLabel={"移除 " + name(id)}
-              onRemove={() => change(ids.filter((item) => item !== id))}
-            >
-              {name(id)}
-            </Chip>
-          ))}
-          <ChipAdd label={"添加" + label} onClick={() => setPicking(true)}>
+        <div className="editor-options">
+          {ids.map((id) => {
+            const text = name(id);
+            const removeLabel = "移除 " + text;
+            const remove = () => change(ids.filter((item) => item !== id));
+            return kind === "tags" ? (
+              <Tag
+                key={id}
+                tone="accent"
+                removeLabel={removeLabel}
+                onRemove={remove}
+              >
+                {text}
+              </Tag>
+            ) : (
+              <span key={id} className="meta-relation">
+                <span>{text}</span>
+                <Button
+                  size="xs"
+                  aria-label={removeLabel}
+                  icon={<Icon name="close" size={12} />}
+                  onClick={remove}
+                />
+              </span>
+            );
+          })}
+          <Button
+            icon={<Icon name="plus" size={12} />}
+            size="xs"
+            aria-label={"添加" + label}
+            onClick={() => setPicking(true)}
+          >
             {label}
-          </ChipAdd>
+          </Button>
         </div>
         {errorNotice}
       </div>

@@ -1,17 +1,19 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import {
-  Badge,
+  Tag,
+  Empty,
+  ImagePreview,
+  Modal,
   Button,
-  ErrorNotice,
   Field,
+  FilePicker,
   Icon,
-  IconButton,
   Input,
   useSortable,
-} from "@video-x/ui";
+} from "@video-x/glass-ui";
 import { uploadArtwork } from "../../shared/Artwork";
-import { StudioIcon } from "../../shared/StudioIcon";
-import { FilmEditorModal } from "./EditorParts";
+import { MediaArtwork } from "@video-x/glass-ui/v2";
+import { EditorError } from "./EditorParts";
 import { moveItem } from "./moveItem";
 import type { Fields } from "./FilmWorkspace";
 import "./film-artwork.css";
@@ -34,41 +36,6 @@ const coverTypes: {
 ];
 const stillLimit = 100;
 
-function ArtworkImage({ id, label }: { id: string; label: string }) {
-  const [failed, setFailed] = useState(false);
-  return failed ? (
-    <span className="editor-image-empty">图片读取失败</span>
-  ) : (
-    <img
-      src={"/api/art/" + id}
-      alt={label}
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  );
-}
-
-function CoverImage({ id, label }: { id: string; label: string }) {
-  const [failed, setFailed] = useState(false);
-  return failed ? (
-    <span className="editor-image-empty">图片读取失败</span>
-  ) : (
-    <>
-      <span
-        className="editor-cover-fill"
-        style={{ backgroundImage: "url(/api/art/" + id + ")" }}
-        aria-hidden="true"
-      />
-      <img
-        src={"/api/art/" + id}
-        alt={label}
-        loading="lazy"
-        onError={() => setFailed(true)}
-      />
-    </>
-  );
-}
-
 function PositionDialog({
   current,
   total,
@@ -85,8 +52,9 @@ function PositionDialog({
   const valid =
     Number.isInteger(next) && next > 0 && next <= total && next !== current + 1;
   return (
-    <FilmEditorModal title="调整剧照位置" close={close}>
+    <Modal open title="调整剧照位置" onClose={close}>
       <form
+        className="editor-stack"
         onSubmit={(event) => {
           event.preventDefault();
           if (valid) move(next - 1);
@@ -103,12 +71,13 @@ function PositionDialog({
             min={1}
             max={total}
             value={value}
+            data-autofocus
             autoFocus
             onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => setValue(event.target.value)}
           />
         </Field>
-        <div className="actions">
+        <div className="glass-actions">
           <Button variant="ghost" onClick={close}>
             取消
           </Button>
@@ -117,7 +86,7 @@ function PositionDialog({
           </Button>
         </div>
       </form>
-    </FilmEditorModal>
+    </Modal>
   );
 }
 
@@ -132,26 +101,16 @@ export function FilmArtwork({
   patch: (p: Partial<Fields>) => void;
   onUploading: (uploading: boolean) => void;
 }) {
-  const imageInput = useRef<HTMLInputElement>(null);
   const coverPickerId = useId();
-  const target = useRef<Target>("posterId");
   const [error, setError] = useState("");
   const [ordering, setOrdering] = useState(false);
   const [preview, setPreview] = useState<CoverKey | number>();
-  const [removeCover, setRemoveCover] = useState<CoverKey>();
+
   const [position, setPosition] = useState<number>();
   const stills = d.stillIds ?? [];
 
-  function choose(key: Target) {
-    target.current = key;
-    if (imageInput.current) {
-      imageInput.current.multiple = key === "stillIds";
-      imageInput.current.click();
-    }
-  }
-  async function upload(files: File[]) {
+  async function upload(current: Target, files: File[]) {
     if (!files.length) return;
-    const current = target.current;
     const remaining = current === "stillIds" ? stillLimit - stills.length : 1;
     if (files.length > remaining) {
       setError("最多保留 " + stillLimit + " 张剧照，请减少本次选择的图片。");
@@ -180,34 +139,12 @@ export function FilmArtwork({
     }
   }
 
-  const selectFile = (
-    <input
-      ref={imageInput}
-      type="file"
-      accept="image/jpeg,image/png"
-      hidden
-      onChange={(event) => {
-        const files = Array.from(event.currentTarget.files ?? []);
-        event.currentTarget.value = "";
-        void upload(files);
-      }}
-    />
-  );
   function move(from: number, to: number) {
     patch({ stillIds: moveItem(stills, from, to) });
   }
   const sortable = useSortable({ onReorder: move });
-  function emptyImage(content: ReactNode) {
-    return (
-      <div className="editor-image-empty">
-        <StudioIcon name="landscape" />
-        {content}
-      </div>
-    );
-  }
-
   const stillActions = (
-    <div className="editor-inline-actions editor-still-actions">
+    <div className="glass-actions editor-still-actions">
       {stills.length > 0 && (
         <Button
           size="sm"
@@ -218,33 +155,34 @@ export function FilmArtwork({
           {ordering ? "完成整理" : "调整顺序"}
         </Button>
       )}
-      <Button
-        size="sm"
-        variant="primary"
-        icon={<Icon name="plus" size={14} />}
+      <FilePicker
+        label="添加剧照"
+        accept="image/jpeg,image/png"
+        multiple
         disabled={stills.length >= stillLimit}
-        onClick={() => choose("stillIds")}
-      >
-        添加剧照
-      </Button>
+        buttonProps={{
+          size: "sm",
+          variant: "primary",
+          icon: <Icon name="plus" size={14} />,
+        }}
+        onFiles={(files) => void upload("stillIds", files)}
+      />
     </div>
   );
 
   const currentCover = coverTypes.find((type) => type.key === preview);
-  const pendingRemoval = coverTypes.find((type) => type.key === removeCover);
-  const currentImage =
+  const images =
     typeof preview === "number"
-      ? stills[preview]
-      : currentCover && d[currentCover.key];
-  const title =
-    currentCover?.title ??
-    (typeof preview === "number"
-      ? "剧照 · " + (preview + 1) + " / " + stills.length
-      : "");
+      ? stills.map((id, index) => ({
+          src: "/api/art/" + id,
+          alt: "剧照 " + (index + 1),
+        }))
+      : currentCover
+        ? [{ src: "/api/art/" + d[currentCover.key], alt: currentCover.title }]
+        : [];
   return (
     <>
-      {selectFile}
-      <ErrorNotice error={error} />
+      <EditorError error={error} />
       {mode === "cover" ? (
         <div className="cover-studio">
           <div
@@ -259,9 +197,9 @@ export function FilmArtwork({
               return (
                 <section className="cover-asset" key={key} aria-label={title}>
                   <header className="cover-meta">
-                    <h3 className="cover-title">{title}</h3>
-                    <Badge>{ratio} 预览</Badge>
-                    <p className="cover-use">{use}</p>
+                    <strong>{title}</strong>
+                    <Tag>{ratio} 预览</Tag>
+                    <small className="cover-use">{use}</small>
                   </header>
                   <div
                     className="cover-media"
@@ -270,29 +208,47 @@ export function FilmArtwork({
                   >
                     {image ? (
                       <>
-                        <CoverImage
-                          key={image}
-                          id={image}
-                          label={isFallback ? "暂用的竖版海报" : title}
+                        <MediaArtwork
+                          src={"/api/art/" + image}
+                          fit={poster ? "cover" : "contain"}
+                          alt={isFallback ? "暂用的竖版海报" : title}
                         />
                         {isFallback && (
-                          <span className="cover-badge">
+                          <span
+                            className="cover-badge"
+                            data-glass-material="cinema"
+                          >
                             未设置横图，暂用竖版海报
                           </span>
                         )}
                       </>
                     ) : (
-                      emptyImage("未设置")
+                      <Empty title="未设置" />
                     )}
                   </div>
-                  <footer className="cover-actions">
+                  <footer className="glass-actions">
                     {artwork && (
                       <>
                         <Button
                           size="sm"
                           variant="danger"
                           aria-label={"移除" + title}
-                          onClick={() => setRemoveCover(key)}
+                          onClick={() =>
+                            Modal.confirm({
+                              title: "移除" + title + "？",
+                              content: "保存后生效，原图片素材会保留。",
+                              danger: true,
+                              okText: "确认移除",
+                              onOk: () => {
+                                patch({ [key]: null });
+                                requestAnimationFrame(() =>
+                                  document
+                                    .getElementById(coverPickerId + key)
+                                    ?.focus(),
+                                );
+                              },
+                            })
+                          }
                         >
                           移除
                         </Button>
@@ -306,15 +262,17 @@ export function FilmArtwork({
                         </Button>
                       </>
                     )}
-                    <Button
-                      id={coverPickerId + key}
-                      size="sm"
-                      variant="secondary"
-                      aria-label={(artwork ? "替换" : "选择") + title}
-                      onClick={() => choose(key)}
-                    >
-                      {artwork ? "替换" : "选择图片"}
-                    </Button>
+                    <FilePicker
+                      label={artwork ? "替换" : "选择图片"}
+                      accept="image/jpeg,image/png"
+                      onFiles={(files) => void upload(key, files)}
+                      buttonProps={{
+                        id: coverPickerId + key,
+                        size: "sm",
+                        variant: "secondary",
+                        "aria-label": (artwork ? "替换" : "选择") + title,
+                      }}
+                    />
                   </footer>
                 </section>
               );
@@ -330,6 +288,7 @@ export function FilmArtwork({
                 <li key={id} {...sortable.getItemProps(index)}>
                   <span
                     className="editor-still-drag"
+                    data-glass-material="cinema"
                     title="拖动排序"
                     aria-hidden="true"
                   >
@@ -341,7 +300,7 @@ export function FilmArtwork({
                     aria-label={"预览第 " + (index + 1) + " 张剧照"}
                     onClick={() => setPreview(index)}
                   >
-                    <ArtworkImage id={id} label="" />
+                    <MediaArtwork src={"/api/art/" + id} fit="contain" alt="" />
                   </Button>
                   {ordering && (
                     <div className="editor-still-order">
@@ -353,24 +312,24 @@ export function FilmArtwork({
                       >
                         第 {index + 1} 位
                       </Button>
-                      <div className="editor-inline-actions">
-                        <IconButton
+                      <div className="glass-actions">
+                        <Button
                           size="sm"
-                          label={"前移第 " + (index + 1) + " 张剧照"}
+                          aria-label={"前移第 " + (index + 1) + " 张剧照"}
                           icon={<Icon name="arrow" size={14} />}
                           disabled={!index}
                           onClick={() => move(index, index - 1)}
                         />
-                        <IconButton
+                        <Button
                           size="sm"
-                          label={"后移第 " + (index + 1) + " 张剧照"}
+                          aria-label={"后移第 " + (index + 1) + " 张剧照"}
                           icon={<Icon name="arrowRight" size={14} />}
                           disabled={index === stills.length - 1}
                           onClick={() => move(index, index + 1)}
                         />
-                        <IconButton
+                        <Button
                           size="sm"
-                          label={"移除第 " + (index + 1) + " 张剧照"}
+                          aria-label={"移除第 " + (index + 1) + " 张剧照"}
                           icon={<Icon name="close" size={14} />}
                           onClick={() =>
                             patch({
@@ -385,68 +344,19 @@ export function FilmArtwork({
               ))}
             </ol>
           ) : (
-            emptyImage("还没有剧照")
+            <Empty title="还没有剧照" />
           )}
         </>
       )}
-      {pendingRemoval && (
-        <FilmEditorModal
-          className="cover-remove-dialog"
-          title={"移除" + pendingRemoval.title + "？"}
-          close={() => setRemoveCover(undefined)}
-        >
-          <p>保存后生效，原图片素材会保留。</p>
-          <div className="actions">
-            <Button
-              variant="ghost"
-              autoFocus
-              onClick={() => setRemoveCover(undefined)}
-            >
-              取消
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                const { key } = pendingRemoval;
-                patch({ [key]: null });
-                setRemoveCover(undefined);
-                requestAnimationFrame(() => {
-                  document.getElementById(coverPickerId + key)?.focus();
-                });
-              }}
-            >
-              确认移除
-            </Button>
-          </div>
-        </FilmEditorModal>
-      )}
-      {currentImage && (
-        <FilmEditorModal title={title} close={() => setPreview(undefined)}>
-          <div
-            className="film-image-preview"
-            data-portrait={currentCover?.key === "posterId" || undefined}
-          >
-            <ArtworkImage key={currentImage} id={currentImage} label={title} />
-          </div>
-          {typeof preview === "number" && (
-            <div className="actions editor-preview-actions">
-              <Button
-                variant="secondary"
-                disabled={preview === 0}
-                onClick={() => setPreview(preview - 1)}
-              >
-                上一张
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={preview === stills.length - 1}
-                onClick={() => setPreview(preview + 1)}
-              >
-                下一张
-              </Button>
-            </div>
-          )}
-        </FilmEditorModal>
+      {preview !== undefined && (
+        <ImagePreview
+          open
+          images={images}
+          title={currentCover?.title ?? "剧照"}
+          index={typeof preview === "number" ? preview : 0}
+          onIndexChange={setPreview}
+          onClose={() => setPreview(undefined)}
+        />
       )}
       {position !== undefined && (
         <PositionDialog

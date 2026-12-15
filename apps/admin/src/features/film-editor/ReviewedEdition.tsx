@@ -2,17 +2,18 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import {
+  Modal,
   Button,
   Checkbox,
-  DescriptionList,
-  ErrorNotice,
+  Descriptions,
   Field,
   Input,
-  Pager,
-  RadioCard,
+  Pagination,
+  ChoiceCard,
   SearchField,
-} from "@video-x/ui";
-import { FilmEditorModal } from "./EditorParts";
+  Spinner,
+} from "@video-x/glass-ui";
+import { EditorError } from "./EditorParts";
 type Media = Schemas["MediaDetail"];
 type Row = Schemas["ImportRow"];
 
@@ -87,12 +88,12 @@ export function ReviewedEdition({
     list.data?.items.filter((row) => !row.publishedMediaId) ?? [];
   const empty = !list.isPending && !list.isError && candidates.length === 0;
   return (
-    <FilmEditorModal title="追加播放版本" close={() => !busy && close()}>
+    <Modal open title="追加播放版本" onClose={() => !busy && close()}>
       <div className="relation-picker">
         <SearchField
           label="查找已核对文件"
           placeholder="搜索片名、编号或文件名"
-          shortcut="⌘K"
+          autoFocus
           value={q}
           disabled={busy}
           onValueChange={(value) => {
@@ -100,9 +101,9 @@ export function ReviewedEdition({
             setPage(1);
           }}
         />
-        <ErrorNotice error={list.error || error} />
+        <EditorError error={list.error || error} />
         <div className="picker-results" aria-busy={list.isFetching}>
-          {list.isPending && <p role="status">正在读取已核对文件…</p>}
+          {list.isPending && <Spinner label="正在读取已核对文件…" />}
           {list.isError && (
             <Button
               size="sm"
@@ -115,7 +116,7 @@ export function ReviewedEdition({
           {candidates.map((row) => {
             const reason = unavailable(row);
             return (
-              <RadioCard
+              <ChoiceCard
                 key={row.id}
                 name="version-file"
                 value={row.id}
@@ -123,8 +124,11 @@ export function ReviewedEdition({
                 disabled={busy || !!reason}
                 onSelect={() => select(row)}
                 title={row.fields.title || row.relativePath}
-                description={row.relativePath}
-                meta={reason || "可发布"}
+                description={
+                  <>
+                    {row.relativePath} · {reason || "可发布"}
+                  </>
+                }
               />
             );
           })}
@@ -158,7 +162,7 @@ export function ReviewedEdition({
           <small>当前候选文件均不可发布，请按列表中的原因处理后重试。</small>
         )}
         {list.data && list.data.total > list.data.pageSize && (
-          <Pager {...list.data} onChange={setPage} />
+          <Pagination {...list.data} onPageChange={setPage} />
         )}
         <Field label="版本名称" htmlFor="append-edition-name">
           <Input
@@ -174,22 +178,26 @@ export function ReviewedEdition({
           label="设为默认播放版本"
           checked={makeDefault}
           disabled={busy}
-          onChange={(event) => setMakeDefault(event.target.checked)}
+          onCheckedChange={setMakeDefault}
         />
         {selected && (
-          <DescriptionList
-            divided
+          <Descriptions
             items={[
-              { term: "目标作品", description: media.title },
-              { term: "来源文件", description: selected.relativePath },
+              { key: "target", label: "目标作品", value: media.title },
               {
-                term: "发布位置",
-                description: selected.move?.directory || selected.relativePath,
+                key: "source",
+                label: "来源文件",
+                value: selected.relativePath,
+              },
+              {
+                key: "location",
+                label: "发布位置",
+                value: selected.move?.directory || selected.relativePath,
               },
             ]}
           />
         )}
-        <footer className="edition-actions">
+        <footer className="glass-actions">
           <Button variant="ghost" disabled={busy} onClick={openIntake}>
             录入工作台
           </Button>
@@ -205,6 +213,6 @@ export function ReviewedEdition({
           </Button>
         </footer>
       </div>
-    </FilmEditorModal>
+    </Modal>
   );
 }

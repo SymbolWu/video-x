@@ -1,5 +1,5 @@
 import type { Schemas } from "@video-x/sdk-ts";
-import { ChoiceChip, Icon } from "@video-x/ui";
+import { Button, Icon, SectionHeader } from "@video-x/glass-ui";
 import type { RelationItem } from "./relationChoices";
 
 const groups = new Map([
@@ -106,32 +106,30 @@ export function TagChoiceGroups({
           className="picker-tag-group"
           key={group}
         >
-          <h3>
-            {groups.get(group) ?? group} <small>{members.length}</small>
-          </h3>
-          <div className="picker-tag-cloud">
+          <SectionHeader
+            title={groups.get(group) ?? group}
+            description={String(members.length)}
+          />
+          <div className="editor-options">
             {members.map((item) => {
               const linked = ids.has(item.id);
               const checked = linked || selected.has(item.id);
               return (
-                <ChoiceChip
-                  className="picker-tag"
+                <Button
+                  size="sm"
                   key={item.id}
-                  shape="rounded"
+                  variant={checked ? "primary" : "secondary"}
                   disabled={linked}
-                  selected={checked}
-                  onSelect={() => toggle(item)}
+                  aria-pressed={checked}
+                  onClick={() => toggle(item)}
                   icon={<Icon name={checked ? "check" : "plus"} size={13} />}
-                  label={
-                    <>
-                      {item.name}
-                      {showCategories && item.category && (
-                        <small> {item.category}</small>
-                      )}
-                      {linked && <small> 已关联</small>}
-                    </>
-                  }
-                />
+                >
+                  {item.name}
+                  {showCategories && item.category && (
+                    <small> {item.category}</small>
+                  )}
+                  {linked && <small> 已关联</small>}
+                </Button>
               );
             })}
           </div>

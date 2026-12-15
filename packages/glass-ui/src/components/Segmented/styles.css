@@ -56,7 +56,25 @@
 .glass-segmented-thumb-motion-appear-active {
   transition:
     transform var(--duration-base) var(--ease-out),
-    width var(--duration-base) var(--ease-out);
+    width var(--duration-base) var(--ease-out),
+    inset-block var(--duration-base) var(--ease-out);
+}
+
+.glass-segmented[data-wrap] .glass-segmented-thumb {
+  inset-block: var(--glass-thumb-from, 3px);
+}
+.glass-segmented[data-wrap] .glass-segmented-thumb-motion-appear-active {
+  inset-block: var(--glass-thumb-to, 3px);
+}
+.glass-segmented[data-wrap] .glass-segmented-group {
+  --glass-segmented-radius: 18px;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.glass-segmented[data-wrap] .glass-segmented-item {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .glass-segmented[data-variant="pills"] .glass-segmented-group {

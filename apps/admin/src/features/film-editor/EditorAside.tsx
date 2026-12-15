@@ -1,30 +1,8 @@
-import { useState, type ReactNode } from "react";
-import { DescriptionList } from "@video-x/ui";
-import { StudioIcon } from "../../shared/StudioIcon";
-import { EditorSideCard } from "./EditorParts";
+import type { ReactNode } from "react";
+import { Card, Descriptions } from "@video-x/glass-ui";
+import { MediaArtwork } from "@video-x/glass-ui/v2";
 
 export type AsideFact = { label: string; value: ReactNode };
-
-function Art({
-  id,
-  alt,
-  fallback,
-}: {
-  id?: string | null;
-  alt: string;
-  fallback: ReactNode;
-}) {
-  const [failed, setFailed] = useState(false);
-  if (!id || failed) return <>{fallback}</>;
-  return (
-    <img
-      src={"/api/art/" + id}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  );
-}
 
 export function EditorAside({
   poster,
@@ -35,58 +13,31 @@ export function EditorAside({
   backdrop?: string | null;
   facts: AsideFact[];
 }) {
-  const cover = backdrop || poster;
+  const portrait = poster ? "/api/art/" + poster : undefined;
   return (
-    <div className="editor-aside-inner">
-      <EditorSideCard
-        className="aside-card"
-        ariaLabel="封面与剧照"
-        title="封面与剧照"
-        icon="landscape"
-      >
-        <div className="aside-cover-art">
-          <Art
-            key={cover ?? "empty"}
-            id={cover}
-            alt="横版封面"
-            fallback={
-              <span className="aside-art-empty">
-                <StudioIcon name="landscape" />
-                未设置封面
-              </span>
-            }
-          />
-        </div>
-        <div className="aside-cover-row">
-          <div className="aside-poster">
-            <Art
-              key={poster ?? "empty"}
-              id={poster}
-              alt="竖版海报"
-              fallback={<span>无海报</span>}
+    <>
+      <Card ariaLabel="封面与剧照" title="封面与剧照">
+        <div className="editor-stack">
+          <div className="aside-cover-art">
+            <MediaArtwork
+              src={backdrop ? "/api/art/" + backdrop : undefined}
+              fallbackSrc={portrait}
+              alt="横版封面"
             />
           </div>
-          <div className="aside-cover-meta">
-            <span>竖版海报</span>
-            <small>2∶3 海报卡片</small>
+          <div className="editor-options">
+            {poster && (
+              <div className="editor-head-art">
+                <MediaArtwork src={portrait} alt="竖版海报" />
+              </div>
+            )}
+            {poster ? "竖版海报 · 2∶3 海报卡片" : "无海报"}
           </div>
         </div>
-      </EditorSideCard>
-
-      <EditorSideCard
-        className="aside-card"
-        ariaLabel="资料概况"
-        title="资料概况"
-        icon="film"
-      >
-        <DescriptionList
-          divided
-          items={facts.map((fact) => ({
-            term: fact.label,
-            description: fact.value,
-          }))}
-        />
-      </EditorSideCard>
-    </div>
+      </Card>
+      <Card ariaLabel="资料概况" title="资料概况">
+        <Descriptions items={facts.map((f) => ({ ...f, key: f.label }))} />
+      </Card>
+    </>
   );
 }

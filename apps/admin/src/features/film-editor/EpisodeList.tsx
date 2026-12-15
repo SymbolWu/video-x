@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
-import { StudioIcon } from "../../shared/StudioIcon";
+import { Button, Empty, SectionHeader } from "@video-x/glass-ui";
+import { MediaArtwork } from "@video-x/glass-ui/v2";
 import { moveItem } from "./moveItem";
 
 export type EpisodeOrigin = { id: string; scroll: number };
@@ -28,11 +29,7 @@ export function EpisodeList({
   const byId = new Map(episodes.map((episode) => [episode.id, episode]));
   return (
     <div className="editor-episode-list">
-      <header className="editor-section-heading">
-        <h2>
-          容器内作品 <small>{ids.length}</small>
-        </h2>
-      </header>
+      <SectionHeader title="容器内作品" description={String(ids.length)} />
       {ids.length ? (
         <ul className="editor-data-list">
           {ids.map((id, index) => {
@@ -44,23 +41,16 @@ export function EpisodeList({
                   第 {episodes[index]?.episodeNumber ?? index + 1} 集
                 </span>
                 <span className="editor-episode-art" aria-hidden="true">
-                  <StudioIcon name="film" />
-                  {art && (
-                    <img
-                      src={"/api/art/" + art}
-                      alt=""
-                      loading="lazy"
-                      onError={(event) => {
-                        event.currentTarget.hidden = true;
-                      }}
-                    />
-                  )}
+                  <MediaArtwork
+                    src={art ? "/api/art/" + art : undefined}
+                    alt=""
+                  />
                 </span>
-                <a
+                <Button
                   className="editor-row-name"
                   ref={restored?.id === id ? focused : undefined}
                   href={"#media/" + id}
-                  onClick={(event) => {
+                  onClick={(event: React.MouseEvent<HTMLAnchorElement>) => {
                     if (
                       event.metaKey ||
                       event.ctrlKey ||
@@ -73,33 +63,35 @@ export function EpisodeList({
                   }}
                 >
                   {episode.title}
-                </a>
-                <div className="editor-inline-actions">
-                  <button
+                </Button>
+                <div className="glass-actions">
+                  <Button
                     type="button"
-                    className="editor-quiet"
+                    variant="ghost"
+                    size="sm"
                     aria-label={"上移 " + episode.title}
                     disabled={!index}
                     onClick={() => onReorder(moveItem(ids, index, index - 1))}
                   >
                     ↑
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className="editor-quiet"
+                    variant="ghost"
+                    size="sm"
                     aria-label={"下移 " + episode.title}
                     disabled={index === ids.length - 1}
                     onClick={() => onReorder(moveItem(ids, index, index + 1))}
                   >
                     ↓
-                  </button>
+                  </Button>
                 </div>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="editor-list-empty">暂无分集</p>
+        <Empty title="暂无分集" />
       )}
     </div>
   );

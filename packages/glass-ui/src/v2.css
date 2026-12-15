@@ -27,11 +27,11 @@
 [data-glass-version="2"] .glass-dialog-title {
   overflow-wrap: anywhere;
 }
-/* rc-dialog only forwards motionName. A fresh animation has an end event
+/* rc-dialog and rc-picker only forward motionName. A fresh animation has an end event
    even if closing interrupts the first frame of opening. */
 @media (prefers-reduced-motion: no-preference) {
   [data-glass-version="2"]
-    :is(.glass-dialog, .glass-dialog-mask):is(
+    :is(.glass-dialog, .glass-dialog-mask, .glass-picker-dropdown):is(
       .glass-overlay-motion-appear-active,
       .glass-overlay-motion-enter-active,
       .glass-overlay-motion-leave-active
@@ -40,7 +40,11 @@
     animation: g2-show var(--duration-base) var(--ease-out) both;
   }
   [data-glass-version="2"]
-    :is(.glass-dialog, .glass-dialog-mask).glass-overlay-motion-leave-active {
+    :is(
+      .glass-dialog,
+      .glass-dialog-mask,
+      .glass-picker-dropdown
+    ).glass-overlay-motion-leave-active {
     animation-name: g2-hide;
   }
 }

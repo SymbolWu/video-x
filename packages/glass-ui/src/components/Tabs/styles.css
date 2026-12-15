@@ -2,17 +2,26 @@
 .glass-tabs-nav-list {
   display: flex;
   align-items: stretch;
-  gap: 12px;
 }
 .glass-tabs-nav {
   border-bottom: var(--glass-ui-control-border);
+  margin-bottom: 10px;
 }
 .glass-tabs-nav-wrap {
   min-width: 0;
   overflow: hidden;
 }
 .glass-tabs-nav-list {
+  gap: 12px;
+  width: max-content;
   position: relative;
+}
+.glass-tabs-nav-operations {
+  flex: none;
+}
+.glass-tabs-tab,
+.glass-tabs-nav-more {
+  white-space: nowrap;
 }
 .glass-tabs-tab {
   padding: 6px 2px;
@@ -42,19 +51,16 @@
     right var(--duration-base) var(--ease-out),
     width var(--duration-base) var(--ease-out);
 }
-.glass-tabs-tabpane-hidden,
+.glass-tabs-content-hidden,
 .glass-tabs-nav-operations-hidden {
   display: none;
 }
-.glass-tabs-content-holder {
-  padding-block: 10px;
+.glass-tabs-body-holder {
+  padding-bottom: 10px;
 }
 .glass-tabs-dropdown {
   position: absolute;
   z-index: 75;
-  border: 1px solid var(--glass-line);
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
 }
 .glass-tabs-dropdown-hidden {
   display: none;

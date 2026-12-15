@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Button, ErrorNotice, Field, Input } from "@video-x/ui";
+import { Modal, Button, Field, Input } from "@video-x/glass-ui";
+import { EditorError } from "./EditorParts";
 import { useStorage } from "../storage/StoragePicker";
 import { EditionDownloadPicker } from "./EditionDownloadPicker";
 import { EditionComparison } from "./EditionComparison";
-import { FilmEditorModal } from "./EditorParts";
 
 export function ReplaceEdition({
   mediaId,
@@ -142,7 +142,12 @@ export function ReplaceEdition({
       ? name.data?.error || (name.error as Error | null)?.message
       : "";
   return (
-    <FilmEditorModal title="替换播放文件" close={() => !busy && close()}>
+    <Modal
+      open
+      width={picking ? 860 : 640}
+      title="替换播放文件"
+      onClose={() => !busy && close()}
+    >
       {picking && inbox && volumeId ? (
         <EditionDownloadPicker
           inbox={inbox}
@@ -189,9 +194,9 @@ export function ReplaceEdition({
             </Button>
           </div>
           {!inbox && !storage.isPending && (
-            <a href="#settings">前往系统状态设置下载目录</a>
+            <Button href="#settings">前往系统状态设置下载目录</Button>
           )}
-          <ErrorNotice error={storage.error || error} />
+          <EditorError error={storage.error || error} />
           {candidate && (
             <>
               <Field label="入库文件名" htmlFor="replacement-name">
@@ -233,7 +238,7 @@ export function ReplaceEdition({
               />
             </>
           )}
-          <footer className="edition-actions">
+          <footer className="glass-actions">
             <Button variant="ghost" onClick={close} disabled={busy}>
               取消
             </Button>
@@ -243,6 +248,6 @@ export function ReplaceEdition({
           </footer>
         </form>
       )}
-    </FilmEditorModal>
+    </Modal>
   );
 }

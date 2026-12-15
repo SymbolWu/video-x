@@ -1,7 +1,7 @@
+import { EditorError } from "./EditorParts";
 import { Suspense } from "react";
-import { Button, ErrorNotice } from "@video-x/ui";
+import { Button, Icon, Spinner } from "@video-x/glass-ui";
 import { DirectoryTree } from "../storage/StoragePicker";
-import { StudioIcon } from "../../shared/StudioIcon";
 
 export function EditionDownloadPicker({
   inbox,
@@ -34,13 +34,13 @@ export function EditionDownloadPicker({
       disabled={busy}
     >
       <div className="vx-device">
-        <StudioIcon name="folder" />
+        <Icon name="folder" />
         <div>
           <strong>{volume}</strong>
           <small>{inbox}</small>
         </div>
       </div>
-      <Suspense fallback={<p role="status">读取下载目录…</p>}>
+      <Suspense fallback={<Spinner label="读取下载目录…" />}>
         <DirectoryTree
           location={{ area: "inbox", volumeId, inbox }}
           title={inbox.split("/").at(-1) ?? inbox}
@@ -55,8 +55,8 @@ export function EditionDownloadPicker({
           }}
         />
       </Suspense>
-      <ErrorNotice error={error} />
-      <footer className="edition-actions">
+      <EditorError error={error} />
+      <footer className="glass-actions">
         <Button variant="ghost" onClick={back}>
           返回
         </Button>

@@ -22,7 +22,7 @@
 
 正式管理端从[录入工作台](http://localhost:5181/#ingest)和[影片资料库](http://localhost:5181/#media)进入。构建版路径为 `/manage/`。[AdminShell](../../apps/admin/src/app/AdminShell.tsx) 将现有分组、链接、当前路由和待核对计数交给 AppShell。背景和品牌与示例共用，正式管理端只使用主题渐变，不加载预览样片。侧栏独立滚动，顶栏和侧栏固定可见，正文保留浏览器滚动以兼容片库、草稿和分集的返回位置。
 
-- 桌面顶栏保留当前位置和头像。侧栏右下角的按钮收起导航，收起后可在底部重新展开。窄屏保留顶栏的导航抽屉入口。管理端示例中演示的搜索框仅用于预览，正式页面在原有工具栏搜索。
+- 桌面顶栏保留当前位置和头像。侧栏右下角的按钮收起导航，[收起后](evidence/glass-ui-v2/film-editor/collapsed.jpg)可在底部重新展开。窄屏保留顶栏的导航抽屉入口。管理端示例中演示的搜索框仅用于预览，正式页面在原有工具栏搜索。
 - 从右上角头像打开[用户菜单](../../apps/admin/src/app/AdminUserMenu.tsx)。切换深浅模式和主色后按 Esc，焦点回到头像。刷新后核对管理端外观，进入观看端确认两端偏好独立。
 - 在窄屏抽屉切换页面，关闭后检查路径和开关焦点。退出登录出错时在面板中重试，成功后回到登录页。
 
@@ -41,6 +41,16 @@
 | 390 × 844 触屏模拟 | [筛选区](evidence/glass-ui-v2/catalog/phone.jpg)分三行显示。[简洁分页](evidence/glass-ui-v2/catalog/phone-pagination.jpg)可输入页码，下一页与每页条数同行。[无匹配结果](evidence/glass-ui-v2/catalog/phone-empty.jpg)可清除搜索与筛选。 |
 
 构建入口 `/manage/#media` 的离线回归还覆盖 320 px 触屏布局、下拉之间直接切换、Esc 焦点、排序保留、末页禁用和原页重试。从编辑页返回时，分别检查横图的滚动位置和焦点，以及列表的视图、页码和编辑按钮焦点。
+
+## 影片资料编辑接入
+
+2026-12-15 在本机 Chrome 从[影片资料库](http://localhost:5181/#media)打开虚构影片「云海之上」，使用仓库示例图片和拦截的 API 响应。版本维护只检查界面交互与请求内容，未操作真实文件或发布服务。
+
+- 1440 × 900 下检查[深色编辑页](evidence/glass-ui-v2/film-editor/desktop.jpg)、[浅色编辑页](evidence/glass-ui-v2/film-editor/light.jpg)和[封面编辑](evidence/glass-ui-v2/film-editor/cover.jpg)。标题沿用共享页头的 24 px 字号，基本资料使用字段、输入框、日期、下拉和文本域。右侧预览使用只读的 `MediaCard`，资料概况使用 `Descriptions`。双栏时预览与当前分区卡片顶部对齐。
+- 六种主色分别测试深浅模式。禁用的「保存资料」文字对比度在浅色下为 6.01∶1 至 6.14∶1，深色下为 9.06∶1 至 9.48∶1。[修改片名后](evidence/glass-ui-v2/film-editor/active.jpg)按钮恢复主色，预览同步更新。
+- 390 × 844 触屏模拟下检查[单列表单](evidence/glass-ui-v2/film-editor/phone.jpg)、[演员选择](evidence/glass-ui-v2/film-editor/phone-picker.jpg)和[双版本](evidence/glass-ui-v2/film-editor/phone-files.jpg)。在 [320 px 窄屏](evidence/glass-ui-v2/film-editor/overflow.jpg)从「更多」切换到版本与文件，再回到基本资料，超长片名与编号不撑宽页面。
+- [归类与关联](evidence/glass-ui-v2/film-editor/taxonomy.jpg)使用分段选择器，系列和片商以普通文本显示。四行间距为 20 px，系列、标签、片商的添加按钮与可移除标签实测均为 24 px 高。[390 px 窄屏](evidence/glass-ui-v2/film-editor/taxonomy-mobile.jpg)下主分类和标签自动换行。录屏对照[桌面端单行选择与侧栏收放](evidence/glass-ui-v2/film-editor/film-editor-desktop.mp4)和[窄屏跨行选择](evidence/glass-ui-v2/film-editor/film-editor-phone.mp4)。逐帧验证滑块移动到新选项，开启减少动态效果时直接切换。
+- 离线回归检查日期键入、无效日期定位、保存失败重试、封面移除确认、图片选择、剧照重排、演职员跨页勾选、分类重置、版本追加与替换、分集和片库返回焦点。
 
 ## 演员列表接入
 
@@ -186,7 +196,7 @@
 | dense 凝霜 | 32 px | 82% | 弹窗、用户菜单 |
 | cinema 映像 | 20 px | 54% | 影视图片上的操作和说明 |
 
-底色比例与模糊半径可以单独覆盖。`Select` 使用 54% 底色和 16 px 模糊，以细描边和柔和阴影区分列表与背后的表格。减少透明度或缺少背景模糊支持时退回实底。2.0 内容卡片使用与组件演示容器相同的 68% 面板底色，叠加 18 px 背景模糊。表格、文字输入和文件资料保留实底。
+底色比例与模糊半径可以单独覆盖。`Select` 使用 54% 底色和 16 px 模糊，以细描边和柔和阴影区分列表与背后的表格。减少透明度或缺少背景模糊支持时退回实底。[2.0 内容卡片](evidence/glass-ui-v2/film-editor/card.jpg)使用与组件演示容器相同的 68% 面板底色，叠加 18 px 背景模糊。表格、文字输入和[播放版本的文件资料](evidence/glass-ui-v2/film-editor/files.jpg)保留实底。
 
 - `MediaArtwork` 处理首选图、后备图与缺图。完整展示模式用低亮度模糊图补齐留白。`MediaAction` 提供独立命名的图标按钮。
 - `MediaCard` 与 `ActorCard` 通过 `variant` 区分用途。详情、收藏、编辑均由上层处理。

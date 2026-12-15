@@ -67,7 +67,6 @@ export function Admin({
           <PublishedWorkspace
             key={filmId}
             id={filmId}
-            variant="v2"
             categories={options}
             back={returnFromFilm}
             navigation={{
