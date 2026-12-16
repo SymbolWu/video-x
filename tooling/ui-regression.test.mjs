@@ -3345,10 +3345,7 @@ test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确
   await trigger.click();
   const confirm = p.getByRole("dialog", { name: "移除封面" });
   const cancel = confirm.getByRole("button", { name: "取消" });
-  await cancel.waitFor();
-  assert.ok(
-    await cancel.evaluate((button) => button === document.activeElement),
-  );
+  await cancel.and(p.locator(":focus")).waitFor();
   assert.ok(
     (await confirm.locator(".glass-dialog-header").boundingBox()).height <= 40,
   );
@@ -3357,9 +3354,7 @@ test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确
   );
   await p.keyboard.press("Escape");
   await confirm.waitFor({ state: "hidden" });
-  assert.ok(
-    await trigger.evaluate((button) => button === document.activeElement),
-  );
+  await trigger.and(p.locator(":focus")).waitFor();
   assert.equal(await p.getByText("已移除样例封面").count(), 0);
   await trigger.click();
   await confirm.getByRole("button", { name: "移除封面" }).click();
@@ -3370,10 +3365,10 @@ test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确
   const asyncDialog = p.getByRole("dialog", { name: "重新检测" });
   const run = asyncDialog.getByRole("button", { name: "开始检测" });
   await run.click();
-  assert.ok(await run.isDisabled());
-  assert.ok(
-    await asyncDialog.getByRole("button", { name: "取消" }).isDisabled(),
-  );
+  await run.and(p.locator(":disabled")).waitFor();
+  await asyncDialog
+    .getByRole("button", { name: "取消", disabled: true })
+    .waitFor();
   await p.keyboard.press("Escape");
   await asyncDialog
     .getByRole("alert")
@@ -7722,6 +7717,11 @@ test("影片详情只有一条区块分割线，横竖剧照在毛玻璃弹窗�
   await assertGlassMaterial(preview);
   async function checkImage(index, width, height) {
     const image = preview.getByRole("img", { name: `第 ${index} 张剧照` });
+    await image.waitFor();
+    await p.waitForFunction(
+      (node) => node.complete && node.naturalWidth > 0,
+      await image.elementHandle(),
+    );
     const result = await image.evaluate(async (node) => {
       await node.decode();
       const { width, height } = node.getBoundingClientRect();
