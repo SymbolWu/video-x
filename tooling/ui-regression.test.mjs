@@ -6298,8 +6298,16 @@ test("管理系列拼图与文字上下分区，缺图、长标题和窄屏两�
     ),
     [3, 1, 0, 2],
   );
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.evaluate(() => document.fonts.ready);
   for (const width of [1440, 390, 320]) {
     await p.setViewportSize({ width, height: 844 });
+    await p.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
     const cards = await tiles.evaluateAll((nodes) =>
       nodes.map((node) => {
         const cover = node.querySelector(".record-art").getBoundingClientRect();
