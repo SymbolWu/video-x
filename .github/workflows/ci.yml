@@ -52,9 +52,19 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm check
       - name: Verify browser workflows using the production build
+        shell: bash
         run: |
           pnpm exec playwright install --with-deps chromium
-          pnpm test:ui:built
+          log="$RUNNER_TEMP/browser-tests.log"
+          if ! pnpm test:ui:built 2>&1 | tee "$log"; then
+            awk '/^test at tooling\/ui-regression.test.mjs:/ {
+              split($3, file, ":")
+              getline name
+              getline reason
+              print "::error file=" file[1] ",line=" file[2] "::" name " " reason
+            }' "$log"
+            exit 1
+          fi
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
