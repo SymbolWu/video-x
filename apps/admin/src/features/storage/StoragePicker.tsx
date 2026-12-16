@@ -172,7 +172,7 @@ export function StoragePicker({
         {configure && !!volumes.length && (
           <section className="storage-volume-selection" aria-label="选择媒体盘">
             {volumes.map((disk) => (
-              <button
+              <FormAction
                 type="button"
                 key={disk.id}
                 aria-pressed={chosenVolume === disk.id}
@@ -182,7 +182,7 @@ export function StoragePicker({
                   fail("");
                 }}
               >
-                <StudioIcon name="folder" />
+                <Icon name="folder" size={16} />
                 <span>{disk.name}</span>
                 <small>
                   {disk.status === "offline" ||
@@ -190,7 +190,7 @@ export function StoragePicker({
                     ? "检查连接"
                     : "浏览目录"}
                 </small>
-              </button>
+              </FormAction>
             ))}
           </section>
         )}

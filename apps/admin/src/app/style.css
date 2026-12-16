@@ -433,27 +433,23 @@ legend {
   grid-template-columns: repeat(auto-fill, minmax(210px, 270px));
 }
 .studio-card,
-.ops-panel,
-.ops-deck > article {
+.ops-panel {
   background: light-dark(var(--surface-2), #1c1c23);
   border: 1px solid light-dark(var(--line-2), #302e36);
   border-radius: 9px;
   overflow: hidden;
 }
 .studio-card-copy,
-.ops-panel,
-.ops-deck > article {
+.ops-panel {
   padding: 20px;
 }
 .studio-card-copy h3,
-.ops-panel h3,
-.ops-deck h3 {
+.ops-panel h3 {
   font-size: 17px;
   margin: 8px 0 12px;
 }
 .studio-card-copy p,
-.ops-panel p,
-.ops-deck p {
+.ops-panel p {
   color: light-dark(var(--muted), #aaa6b0);
   font-size: 13px;
   line-height: 1.7;
@@ -464,8 +460,7 @@ legend {
   font-size: 11px;
 }
 .studio-card button,
-.ops-panel button,
-.ops-deck button {
+.ops-panel button {
   padding: 6px 10px;
   font-size: 12px;
 }
@@ -492,30 +487,8 @@ legend {
     light-dark(var(--panel), #1c1c23)
   );
 }
-.ops-deck {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-.ops-panel,
-.ops-deck {
+.ops-panel {
   margin: 18px 0;
-}
-.ops-deck dl {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0;
-}
-.ops-deck dt,
-.ops-deck dd,
-.ops-deck details {
-  margin: 0;
-  padding: 12px 0;
-  border-bottom: 1px solid light-dark(var(--line-2), #322f36);
-  font-size: 13px;
-}
-.ops-deck dd {
-  color: light-dark(var(--success), #b8cdbd);
 }
 .source-stages,
 .people-pills {
@@ -543,8 +516,7 @@ legend {
   }
 }
 @media (max-width: 650px) {
-  .studio-cards,
-  .ops-deck {
+  .studio-cards {
     grid-template-columns: 1fr;
   }
 }
@@ -568,13 +540,8 @@ legend {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-.dictionary-page .studio-tools input {
-  width: min(320px, 100%);
-  margin-left: auto;
-}
 .studio-card,
-.ops-panel,
-.ops-deck > article {
+.ops-panel {
   background: var(--panel);
   border-color: var(--line);
   border-radius: var(--admin-radius);
@@ -640,33 +607,8 @@ legend {
   color: var(--muted);
   font-size: 13px;
 }
-.jobs-page .ops-deck {
-  grid-template-columns: minmax(185px, 1fr) minmax(0, 2.5fr);
-  align-items: start;
-}
-.jobs-page .ops-deck h3 {
-  margin: 0 0 9px;
-}
-.jobs-page .ops-deck :is(dt, dd, details) {
-  border-bottom-color: var(--line);
-}
-.jobs-page .ops-deck summary {
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.ops-empty {
-  padding: 18px 10px;
-  border: 1px dashed var(--line);
-  border-radius: 8px;
-  text-align: center;
-}
 .catalog-utility .people-pills button {
   display: inline-flex;
   gap: 8px;
   align-items: baseline;
-}
-@media (max-width: 700px) {
-  .jobs-page .ops-deck {
-    grid-template-columns: 1fr;
-  }
 }

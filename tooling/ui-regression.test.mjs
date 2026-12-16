@@ -6938,6 +6938,58 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   await detail.getByRole("combobox", { name: "播放版本" }).waitFor();
 });
 
+test("后台任务展示扫描、探测和录入状态，翻页及刷新保留页码", async (t) => {
+  const fixtures = new Map(responses),
+    pages = [];
+  fixtures.set("/api/imports", (route) => {
+    const q = new URL(route.request().url()).searchParams;
+    const page = Number(q.get("page"));
+    if (q.get("pageSize") === "25") pages.push(page);
+    const items =
+      page === 2
+        ? [
+            {
+              id: "last",
+              relativePath: "最后一条.mkv",
+              probeStatus: "failed",
+              reviewed: true,
+            },
+          ]
+        : [
+            {
+              id: "first",
+              relativePath: "示例".repeat(45) + ".mkv",
+              probeStatus: "succeeded",
+              publishedMediaId: "abc",
+            },
+          ];
+    return route.fulfill({
+      json: { items, page, total: 26, pageSize: 25, scanning: true },
+    });
+  });
+  const p = await openPage(t, "/manage/#jobs", {
+    fixtures,
+    viewport: { width: 390, height: 844 },
+  });
+  const table = p.getByRole("table", { name: "最近文件探测" });
+  await p.getByText("文件扫描 · 执行中").waitFor();
+  await table.getByText("探测成功").waitFor();
+  await table.getByText("已发布").waitFor();
+  await p.getByRole("button", { name: "下一页" }).click();
+  await table.getByText("探测失败").waitFor();
+  await table.getByText("已确认").waitFor();
+  assert.equal(pages.at(-1), 2);
+  const refreshed = p.waitForResponse(
+    (r) => r.url().includes("/api/imports?") && r.url().includes("pageSize=25"),
+  );
+  await p.getByRole("button", { name: "刷新", exact: true }).click();
+  await refreshed;
+  assert.equal(pages.at(-1), 2);
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+});
+
 test("系统状态分开显示录入工作区、图片仓库与已登记的影片盘", async (t) => {
   const fixtures = new Map(responses);
   fixtures.set("/api/system/status", {
@@ -6987,11 +7039,16 @@ test("系统状态分开显示录入工作区、图片仓库与已登记的影�
   const page = await openPage(t, "/manage/#settings", { fixtures });
   await page.getByText("录入工作区", { exact: true }).waitFor();
   await page.getByText("图片存储", { exact: true }).waitFor();
+  await page.locator(".sys-page .glass-page-layout").waitFor();
   const disks = page.getByRole("region", { name: "影片盘" });
   assert.equal(await disks.getByRole("listitem").count(), 3);
   assert.equal(
     await disks.getByRole("progressbar", { name: "样本盘 A已用空间" }).count(),
     1,
+  );
+  assert.equal(
+    await disks.getByRole("progressbar").getAttribute("aria-valuenow"),
+    "75",
   );
   assert.ok(await disks.getByText("暂无可信的容量读数").isVisible());
   const playbackDisk = disks
@@ -7062,7 +7119,7 @@ test("系统状态检测 JavDB 登录并在验证后保存新 Cookie", async (t)
   const update = page.getByRole("button", { name: "更新 Cookie" });
   await update.click();
   const dialog = page.getByRole("dialog", { name: "配置 JavDB Cookie" });
-  await assertGlassMaterial(dialog);
+  await assertQueueGlass(dialog.locator(".glass-dialog-container"));
   const field = dialog.getByLabel("JavDB Cookie", { exact: true });
   const save = dialog.getByRole("button", { name: "验证并保存" });
   assert.equal(await field.getAttribute("type"), "password");

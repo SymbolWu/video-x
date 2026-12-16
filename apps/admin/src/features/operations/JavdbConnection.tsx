@@ -1,14 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import {
-  Button,
-  ButtonLink,
-  ErrorNotice,
-  Field,
-  Input,
-  Modal,
-} from "@video-x/ui";
+import { Button, Alert, Tag, Field, Input, Modal } from "@video-x/glass-ui";
 
 const sessionKey = ["operations", "javdb-session"];
 const labels: Record<Schemas["JavdbSessionStatus"]["state"], string> = {
@@ -27,7 +20,7 @@ export function JavdbConnection() {
   const cache = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  const [error, setError] = useState("");
   const query = useQuery({
     queryKey: sessionKey,
     queryFn: () => unwrap(api.GET("/api/sources/javdb/session")),
@@ -38,7 +31,7 @@ export function JavdbConnection() {
   const session = query.data;
   async function check() {
     setChecking(true);
-    setError(null);
+    setError("");
     try {
       await cache.cancelQueries({ queryKey: sessionKey });
       cache.setQueryData(
@@ -46,30 +39,30 @@ export function JavdbConnection() {
         await unwrap(api.POST("/api/sources/javdb/session/check")),
       );
     } catch (error) {
-      setError(error);
+      setError(error instanceof Error ? error.message : "请求失败，请重试");
     } finally {
       setChecking(false);
     }
   }
   const tone =
     session?.state === "authenticated"
-      ? "ok"
+      ? "success"
       : session?.state === "unchecked"
-        ? "info"
-        : "warn";
+        ? "neutral"
+        : "warning";
   return (
     <>
       <div className="sys-line sys-source">
         <div>
           <strong>JavDB 登录</strong>
           <p role="status">
-            <span className={"sys-tag " + tone}>
+            <Tag variant="status" tone={tone} dot>
               {session
                 ? labels[session.state]
                 : query.isError
                   ? "状态读取失败"
                   : "正在读取"}
-            </span>
+            </Tag>
             {session?.checkedAt && (
               <>
                 {" "}
@@ -101,7 +94,7 @@ export function JavdbConnection() {
               size="sm"
               disabled={checking || !session.canSave}
               onClick={() => {
-                setError(null);
+                setError("");
                 setEditing(true);
               }}
             >
@@ -110,7 +103,9 @@ export function JavdbConnection() {
           </div>
         )}
       </div>
-      <ErrorNotice error={error ?? query.error} />
+      {(error || query.error) && (
+        <Alert tone="danger">{error || query.error?.message}</Alert>
+      )}
       {editing && session && (
         <CookieDialog
           loginUrl={session.loginUrl}
@@ -137,11 +132,11 @@ function CookieDialog({
   const cache = useQueryClient();
   const [cookie, setCookie] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  const [error, setError] = useState("");
   async function save() {
     if (busy || !cookie.trim()) return;
     setBusy(true);
-    setError(null);
+    setError("");
     try {
       await cache.cancelQueries({ queryKey: sessionKey });
       const result = await unwrap(
@@ -149,19 +144,21 @@ function CookieDialog({
       );
       saved(result);
     } catch (error) {
-      setError(error);
+      setError(error instanceof Error ? error.message : "请求失败，请重试");
       setBusy(false);
     }
   }
   return (
     <Modal
       title="配置 JavDB Cookie"
-      close={() => {
+      open
+      width={480}
+      onClose={() => {
         if (!busy) close();
       }}
     >
       <form
-        className="sys-source-form"
+        className="sys-source-form glass-ui-controls"
         onSubmit={(event) => {
           event.preventDefault();
           void save();
@@ -183,9 +180,9 @@ function CookieDialog({
             onChange={(event) => setCookie(event.target.value)}
           />
         </Field>
-        <ErrorNotice error={error} />
+        {error && <Alert tone="danger">{error}</Alert>}
         <div className="sys-source-footer">
-          <ButtonLink
+          <Button
             size="sm"
             variant="ghost"
             href={loginUrl}
@@ -193,7 +190,7 @@ function CookieDialog({
             rel="noreferrer"
           >
             打开 JavDB 登录
-          </ButtonLink>
+          </Button>
           <div className="sys-source-actions">
             <Button variant="ghost" disabled={busy} onClick={close}>
               取消

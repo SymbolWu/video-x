@@ -1,0 +1,29 @@
+.jobs-page {
+  container-type: inline-size;
+}
+.job-records {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.job-records .glass-header {
+  align-items: center;
+}
+.job-file {
+  overflow-wrap: anywhere;
+}
+.jobs-page .glass-table th:nth-child(2),
+.jobs-page .glass-table th:last-child {
+  width: clamp(128px, 20cqi, 220px);
+}
+@container (width < 580px) {
+  .jobs-page .glass-table :is(th, td) {
+    padding: 10px 4px;
+  }
+  .jobs-page .glass-table th:nth-child(2) {
+    width: 90px;
+  }
+  .jobs-page .glass-table th:last-child {
+    width: 68px;
+  }
+}
