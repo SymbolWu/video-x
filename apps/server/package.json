@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/entrypoints/http.ts",
+    "dev": "node ../../tooling/dev-preflight.mjs && tsx watch ../../tooling/dev-server.mjs",
     "worker": "tsx src/entrypoints/worker.ts",
     "build": "node ../../tooling/build-server.mjs",
     "typecheck": "tsc --noEmit",

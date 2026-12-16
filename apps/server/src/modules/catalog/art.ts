@@ -1,6 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile, unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import type { FastifyInstance } from "fastify";
 import { Database, AppError, sql, notFound } from "../../platform/db.js";
@@ -81,7 +79,7 @@ export function registerArt(app: FastifyInstance, db: Database) {
       );
       if (!asset || !/^[a-f0-9]{64}$/.test(asset.storage_key)) throw notFound();
       try {
-        const bytes = await readFile(join(config.artRoot, asset.storage_key));
+        const bytes = await config.artwork.read(asset.storage_key);
         return reply
           .header("Cache-Control", "private, max-age=86400")
           .header("X-Content-Type-Options", "nosniff")
@@ -110,14 +108,7 @@ export function registerArt(app: FastifyInstance, db: Database) {
 export async function saveArtwork(db: Database, bytes: Buffer, mime: string) {
   const hash = createHash("sha256").update(bytes).digest("hex"),
     { width, height } = await dimensions(bytes, mime!);
-  await mkdir(config.artRoot, { recursive: true });
-  const tmp = join(config.artRoot, randomUUID() + ".tmp");
-  try {
-    await writeFile(tmp, bytes, { flag: "wx", mode: 0o600 });
-    await rename(tmp, join(config.artRoot, hash));
-  } finally {
-    await unlink(tmp).catch(() => {});
-  }
+  await config.artwork.write(hash, bytes);
   const [row] = await db.query(
     sql`INSERT INTO video_x.assets(storage_key,sha256,mime_type,size_bytes,width,height,state) VALUES(${hash},decode(${hash},'hex'),${mime},${bytes.length},${width},${height},'ready') ON CONFLICT(storage_key) DO UPDATE SET state='ready' RETURNING id`,
   );

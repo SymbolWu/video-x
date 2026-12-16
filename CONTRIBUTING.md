@@ -19,7 +19,7 @@
 
 测试和生产发布均须有产品负责人对目标环境的明确指令。日常改动先在本地开发版和浏览器回归中验证。获得测试环境的发布指令后，再从 8280 实际入口验收受影响的流程。管理端和观看端使用 `http://localhost:8280`，安卓模拟器连接 `http://10.0.2.2:8280/`。测试发布记录注明 test 所运行的提交和实际验收结果。需要写入媒体的验收使用 test 自有目录中的样片。容器操作见 [部署、备份与恢复操作手册](docs/implementation/deployment-runbook.md)。
 
-前端迭代用 `pnpm dev` 启动 5180 观看端和 5181 管理端，两端默认走 8280 的测试 API。直接开发后端时可显式切换 API 地址。 [本地启动](README.md#本地启动)
+日常用 `pnpm dev` 启动 5180 观看端、5181 管理端和 5120 源码 API。API 连接共享测试库，保存会影响测试数据。迁移、文件操作和 Worker 验收用独立开发库与 `pnpm dev:isolated`。 [本地启动](README.md#本地启动)
 
 在当前工作区用 `pnpm deploy:test --scope gateway` 发布管理端和 Web 观看端，或用 `--scope api`、`--scope worker`、`--scope backend` 发布对应服务。`pnpm deploy:test` 发布网关、API 和 Worker。播放读取服务有改动时单独执行 `pnpm deploy:test --scope reader`。数据库迁移单独执行，文件操作使用 test 的独立样片目录。发布与回滚命令见[发布测试](docs/implementation/deployment-runbook.md#发布测试)。
 

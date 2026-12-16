@@ -89,7 +89,7 @@ Android 使用原生 Material 3 ModalBottomSheet，取消桌面式 DropdownMenu�
 
 ## 当时的本机试用
 
-本节保留当时的验收环境。当前以前端默认连接 8280 的启动步骤为准。 [本地启动](../../README.md#本地启动)
+本节保留当时的验收环境。当前默认启动本机源码 API 并连接测试库，复现下方独立开发库请使用 `pnpm dev:isolated`。 [本地启动](../../README.md#本地启动)
 
 当前观看地址：<http://127.0.0.1:5180>；管理地址：<http://127.0.0.1:5181>。API 为 `127.0.0.1:5120`，项目 PostgreSQL 为 `127.0.0.1:54339`。
 
@@ -100,7 +100,7 @@ Android 使用原生 Material 3 ModalBottomSheet，取消桌面式 DropdownMenu�
 ```sh
 pnpm db:local
 pnpm db:migrate
-pnpm dev
+pnpm dev:isolated
 # 另开一个终端运行独立 worker
 pnpm dev:worker
 ```

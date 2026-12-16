@@ -7,10 +7,15 @@ export class Database {
   readonly pool: pg.Pool;
   readonly orm: ReturnType<typeof drizzle>;
   readonly boss: PgBoss;
-  constructor(url: string, supervise = false) {
+  constructor(
+    url: string,
+    supervise = false,
+    options: { schedule?: boolean; registerInstance?: boolean } = {},
+  ) {
     this.pool = new pg.Pool({ connectionString: url, max: 8 });
     this.orm = drizzle(this.pool);
     this.boss = new PgBoss({
+      ...options,
       connectionString: url,
       migrate: false,
       supervise,

@@ -1,3 +1,4 @@
+import { artworkDirectory } from "./artwork.js";
 import { config as dotenv } from "dotenv";
 import { fileURLToPath } from "node:url";
 dotenv({
@@ -6,9 +7,10 @@ dotenv({
 });
 export const config = {
   databaseUrl: process.env.DATABASE_URL ?? "",
-  artRoot:
+  artwork: artworkDirectory(
     process.env.VIDEO_X_ART_ROOT ??
-    fileURLToPath(new URL("../../../../.runtime/artwork/", import.meta.url)),
+      fileURLToPath(new URL("../../../../.runtime/artwork/", import.meta.url)),
+  ),
   mediaRoot:
     process.env.VIDEO_X_MEDIA_ROOT ??
     fileURLToPath(new URL("../../../../.runtime/media-inbox", import.meta.url)),

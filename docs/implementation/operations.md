@@ -4,13 +4,24 @@
 
 2026-11-18：用户已安装 Docker，本机已完成 Compose 镜像构建、独立数据库迁移、启动、内置 FFprobe、账号登录与整栈重启验收。原来的本地开发服务也保留运行。Mac 登录后自动恢复、媒体盘挂载检查、备份恢复和升级回滚属于 M5，还没有安装登录项或替换旧服务。
 
+## 日常开发
+
+`pnpm dev` 同时运行观看端、管理端和本地源码 API。两个 Vite 入口将 `/api` 转给 `127.0.0.1:5120`，保留浏览器的 Origin。开发服务不访问测试网关、测试 API 或测试媒体读取服务。
+
+- 启动前先检查 5120。若已有独立运行的开发 API，在原终端用 Ctrl+C 结束后再执行 `pnpm dev`，避免两个进程争用同一端口。
+- `tooling/dev-config.mjs` 从本机 `~/Library/Application Support/video-x/deploy/test/` 读取 `compose.json` 和 `playback-reader/active-host.json`，核对项目、卷、数据库与转发地址。数据库连接仅在源码 API 进程内生效，凭据不落入仓库或前端。不要把共享库地址写入 `.env`、`TEST_DATABASE_URL` 或迁移脚本。
+- API 连接 `127.0.0.1:15432`。开发进程用本次生成的令牌和动态回环端口启动只读媒体读取器。封面和剧照与测试库的图片索引配套，开发进程用本机已有镜像运行一个无网络的临时容器，通过标准输入输出读写 `video-x-test_artwork`。退出时容器随进程关闭，卷保留。
+- 开发 API 启动时只读比对仓库迁移清单和 test 库已执行的迁移。终端出现缺失项时，相关接口可能不可用，即使就绪探针返回成功。测试库迁移按[贡献指南](../../CONTRIBUTING.md#交付前怎么验)单独确认和执行。
+- 开发进程不接管队列调度和消费。保存的业务数据、图片及提交的队列任务会影响 test。开发启动不自动执行迁移或样例初始化。调试后台任务使用下方独立开发库。
+- 访问 `http://127.0.0.1:5120/api/health/ready` 和两端同一路径应返回 `{"status":"ok"}`。若无法启动，按[操作手册](deployment-runbook.md#先确认目标)核对 test 项目的 `db`、`media-db-relay`、图片卷和本机镜像。连接配置不匹配时启动会失败。没有 test 安装目录时可使用独立开发库。
+
 ## 本地隔离
 
 `pnpm db:local` 启动项目自带的本地 PostgreSQL，监听 `127.0.0.1:54339`，数据在工程的 `.runtime/postgres`，本地套接字在 `.runtime/pgsocket`。它生成随机 SCRAM 密码和 600 权限配置，遇到已有 `.env` 不覆盖。`.env` 中的 `DATABASE_URL` 默认连接 `video_x_dev`，`TEST_DATABASE_URL` 默认连接 `video_x_test`。本地 API、观看端、管理端默认分别使用 5120、5180、5181。
 
 源码开发、自动化和临时预览可在本地 PostgreSQL 内使用独立库。停库前用 `lsof -nP -iTCP:54339 -sTCP:ESTABLISHED` 核对仍在使用的进程。确认可停后，`pnpm db:stop` 只停止这项本地服务并保留数据目录。8280 测试与 8380 生产各自连接 Docker 内的 PostgreSQL 容器和命名卷。
 
-2026-12-04 已退役 57430 和 57440 的多版本验收预览及其共用的 54339 实例。本地开发库与默认 `.env` 的独立归档也已清理。日常用 `pnpm dev` 启动两个前端，默认连接测试网关 8280。需要直跑 API 源码或执行本地数据库集成测试时，再按本地启动步骤准备独立环境。 [本地启动](../../README.md#本地启动)
+2026-12-04 已退役 57430 和 57440 的多版本验收预览及其共用的 54339 实例。本地开发库与默认 `.env` 的独立归档也已清理。需要独立环境时，按本地启动步骤准备数据库，用 `pnpm dev:isolated` 同时运行两个前端和读取本机 `.env` 的 API。 [本地启动](../../README.md#本地启动)
 
 `pnpm db:migrate` 是显式命令，持有 advisory lock，应用 `apps/server/migrations`，然后初始化 pg-boss schema。HTTP/worker 启动不会自动修改业务表。集成测试要求 `_test` 后缀配置并创建临时随机库；测试结束只删除该临时库。
 
@@ -58,7 +69,7 @@ Docker Engine 29.9.3（ARM64）、Compose 5.7.0；API 与数据库健康检查�
 
 ## 录入与 JavDB 资料来源
 
-更新已有环境时先运行 `pnpm db:migrate`，再启动 API 和 `pnpm dev:worker`。Compose 的 migrate 服务和 worker 采用同一份迁移与队列定义。手动草稿可先填片名或编号保存，绑定时填写媒体根目录内的 MP4/MKV 相对路径。系统会探测真实文件，保留该草稿的资料和 ID。
+使用独立开发库时先运行 `pnpm db:migrate`，再启动 `pnpm dev:isolated` 和 `pnpm dev:worker`。Compose 的 migrate 服务和 worker 采用同一份迁移与队列定义。手动草稿可先填片名或编号保存，绑定时填写媒体根目录内的 MP4/MKV 相对路径。系统会探测真实文件，保留该草稿的资料和 ID。
 
 抓取仅需要 worker 向来源站点和图片站点发起出站 HTTPS 请求。默认来源是 JavDB。可通过 worker 的 `VIDEO_X_JAVDB_BASE_URL` 指定来源 HTTPS 站点。`VIDEO_X_JAVDB_COOKIE` 可选，仅随同源页面请求发送。额外的封面域名可列入 `VIDEO_X_JAVDB_IMAGE_HOSTS`，用逗号分隔。请求失败或站点要求验证时，工作台显示原因，可人工重试。
 

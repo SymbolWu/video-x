@@ -23,35 +23,37 @@ pnpm --filter @video-x/admin dev
 
 对照 1.0 时，打开 [Glass UI 预览](http://localhost:5181/glass-ui.html)，也可直接进入[组件目录](http://localhost:5181/glass-ui.html#components)或[组合场景](http://localhost:5181/glass-ui.html#scenarios)。
 
-预览使用内置样例，启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动前端，直接打开同一地址。
+预览使用内置样例，启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动开发环境，直接打开同一地址。
 
-### 只开发前端
+### 日常开发
 
-先确认 Docker 测试网关 8280 已运行。使用 Node 24 和 pnpm 9，在项目根目录执行以下命令。
+使用 Node 24 和 pnpm 9。确认本机 Docker Desktop 已运行，已安装的 test 项目中 `db` 和 `media-db-relay` 已就绪。在仓库根目录执行以下命令。
 
 ```sh
-curl -fsS http://127.0.0.1:8280/api/health/ready
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-- 观看端打开 <http://localhost:5180/>。
-- 管理端打开 <http://localhost:5181/>。
+| 本地进程 | 入口 |
+| --- | --- |
+| 观看端 | <http://localhost:5180/> |
+| 管理端 | <http://localhost:5181/> |
+| 源码 API | <http://127.0.0.1:5120/api/health/ready> |
 
-`pnpm dev` 只启动这两个前端。`/api` 会转发到 8280，两端使用测试账号与数据。用 `localhost` 打开开发页面，让浏览器把测试登录与 `127.0.0.1:8380` 的生产登录分开保存。首次启动测试网关及测试账号入口见 [部署操作手册](docs/implementation/deployment-runbook.md)。
+两个前端的 `/api` 都转到本机 5120。服务端随源码改动自动重启，通过 `127.0.0.1:15432` 访问 test PostgreSQL。无需启动 8280 网关或测试 API。两个前端都已运行时，可以单独执行 `pnpm --filter @video-x/server dev`。
 
-### 直接开发后端
+**使用测试账号登录，保存、上传、播放进度等操作会修改共享测试数据。** 封面和剧照使用 test 图片卷，媒体读取在本机开发进程内完成。启动时不会执行迁移、填入样例或启动 Worker。已提交的异步任务由共享队列原有的消费者处理。配置来源和排查步骤见[开发与容器运行](docs/implementation/operations.md#日常开发)，账号入口见[部署操作手册](docs/implementation/deployment-runbook.md)。
 
-需要运行 API 源码或本地数据库集成测试时，再准备独立的本机 PostgreSQL 16。Android 开发使用 JDK 17 和 SDK 36。
+### 使用独立开发库
+
+没有本机 test 部署，或需要调试迁移、Worker 和文件操作时，使用独立的本机 PostgreSQL 16 和样片。Android 开发使用 JDK 17 和 SDK 36。
 
 ```sh
 pnpm db:local
 pnpm db:migrate
 pnpm account:create
 pnpm demo:seed
-pnpm --filter @video-x/server dev
-# 在另一个终端让前端接入本地 API
-VIDEO_X_DEV_API_ORIGIN=http://127.0.0.1:5120 pnpm dev
+pnpm dev:isolated
 # 需要处理后台任务时在独立终端运行
 pnpm dev:worker
 ```
@@ -64,7 +66,7 @@ pnpm dev:worker
 
 ## M2 录入和播放试用
 
-先运行 `pnpm db:migrate`，用 `node tooling/media-sample.mjs` 准备项目专属的 22 秒测试片，启动开发服务与 worker。在管理端「系统状态」选择测试下载目录，回到「录入工作台」打开文件树并勾选测试片。设置整理目标，补齐完整发行日期、保存并核对，再手动发布。本地开发使用 PATH 中的 ffprobe，容器镜像内置该工具，无需向后端配置可执行文件路径。
+使用独立开发库，先运行 `pnpm db:migrate`，用 `node tooling/media-sample.mjs` 准备项目专属的 22 秒测试片，再分别启动 `pnpm dev:isolated` 和 `pnpm dev:worker`。在管理端「系统状态」选择测试下载目录，回到「录入工作台」打开文件树并勾选测试片。设置整理目标，补齐完整发行日期、保存并核对，再手动发布。本地开发使用 PATH 中的 ffprobe，容器镜像内置该工具，无需向后端配置可执行文件路径。
 
 发布后，在观看 Web 或 Android 打开该片详情并播放。暂停或退出后，另一端的详情会显示「继续播放」和断点时间。Android 模拟器连接开发 API 使用 `http://10.0.2.2:5120/`。目前已实测 MP4/H.264/AAC 的双向续播。
 

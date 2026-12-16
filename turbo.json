@@ -12,7 +12,7 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["VIDEO_X_DEV_API_ORIGIN"]
+      "passThroughEnv": ["VIDEO_X_DEV_DATABASE"]
     }
   }
 }

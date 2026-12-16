@@ -1,6 +1,4 @@
 import { execFile } from "node:child_process";
-import { constants } from "node:fs";
-import { access, stat } from "node:fs/promises";
 import { promisify } from "node:util";
 import pkg from "../../../package.json" with { type: "json" };
 import { config } from "../../platform/config.js";
@@ -26,20 +24,13 @@ export function readStatus(db: Database, root: string, reader: MediaReader) {
   let last: ReturnType<typeof inspect> | undefined,
     expires = 0;
   async function inspect() {
-    const [facts, storage, writable, artExists, ffmpeg, ffprobe, instances] =
+    const [facts, storage, artState, ffmpeg, ffprobe, instances] =
       await Promise.all([
         db.query(sql`SELECT (SELECT count(*)::int FROM video_x.import_items WHERE merged_into_id IS NULL AND stage<>'published') pending,
         (SELECT coalesce(sum(size_bytes),0)::float8 FROM video_x.assets WHERE state='ready') bytes,
         current_setting('server_version') AS pg`),
         observeStorage(db, root, reader),
-        access(config.artRoot, constants.W_OK).then(
-          () => true,
-          () => false,
-        ),
-        stat(config.artRoot).then(
-          (s) => s.isDirectory(),
-          () => false,
-        ),
+        config.artwork.state(),
         version("ffmpeg"),
         version("ffprobe"),
         db.boss.getInstances().catch(() => null),
@@ -58,9 +49,9 @@ export function readStatus(db: Database, root: string, reader: MediaReader) {
       checkedAt: new Date().toISOString(),
       ...storage,
       art: {
-        path: config.artRoot,
+        path: config.artwork.path,
         bytes: facts[0]!.bytes,
-        state: !artExists ? "unavailable" : writable ? "writable" : "readonly",
+        state: artState,
       },
       pending: facts[0]!.pending,
       postgres: facts[0]!.pg,
