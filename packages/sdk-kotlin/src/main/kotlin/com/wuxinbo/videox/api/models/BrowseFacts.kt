@@ -34,6 +34,7 @@ import com.squareup.moshi.JsonClass
  * @param favorites
  * @param watched
  * @param years
+ * @param collections
  */
 
 
@@ -55,7 +56,10 @@ data class BrowseFacts (
     val watched: kotlin.Int,
 
     @Json(name = "years")
-    val years: kotlin.collections.List<kotlin.Int>
+    val years: kotlin.collections.List<kotlin.Int>,
+
+    @Json(name = "collections")
+    val collections: kotlin.Int? = null
 
 ) {
 

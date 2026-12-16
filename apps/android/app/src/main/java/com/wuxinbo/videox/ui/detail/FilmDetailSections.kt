@@ -173,7 +173,7 @@ internal fun FilmCredits(vm: LibraryViewModel, film: MediaDetail) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FilmCollections(vm: LibraryViewModel, film: MediaDetail, openCollections: () -> Unit) {
-    val folders = vm.collections.filter { film.id in it.mediaIds }
+    val folders = film.collections.orEmpty()
     FilmSection("在收藏夹里", icon = R.drawable.vx_bookmark, action = {
         TextButton(
             onClick = openCollections,

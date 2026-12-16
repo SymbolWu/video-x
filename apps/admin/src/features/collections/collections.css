@@ -1,0 +1,38 @@
+.collection-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 2px;
+}
+.collection-caption span,
+.collection-grid p {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.catalog-overview.collection-overview {
+  grid-template-columns: var(--cover-width) minmax(0, 1fr) auto;
+}
+@container (width < 500px) {
+  .collection-overview .series-description {
+    grid-column: 1/-1;
+  }
+  .collection-overview .catalog-profile-name {
+    display: contents;
+  }
+  .collection-overview .catalog-profile-name small {
+    grid-area: 1/2;
+    align-self: start;
+  }
+  .collection-overview .glass-header {
+    grid-area: 1/2;
+    min-width: 0;
+    margin-top: 16px;
+    overflow-wrap: anywhere;
+  }
+  .collection-overview .glass-button {
+    font-size: 12px;
+  }
+}

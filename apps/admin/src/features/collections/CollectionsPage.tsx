@@ -1,135 +1,199 @@
-import { StudioCard } from "../../shared/StudioCard";
 import { useState, type FormEvent } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Modal, ErrorNotice } from "@video-x/ui";
+import {
+  Alert,
+  Button,
+  Field,
+  Icon,
+  Input,
+  Modal,
+  PageHeader,
+  Skeleton,
+  Textarea,
+} from "@video-x/glass-ui";
+import { RecordDescription } from "../catalog/RecordCatalog";
+import "./collections.css";
 
-export function CollectionsPage() {
+type Folder = Schemas["ManagementCollection"];
+
+function CollectionCover({ record }: { record: Folder }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const covers = record.coverIds.filter((id) => !failed.includes(id));
+  return (
+    <span className="record-art montage collection-cover" aria-hidden="true">
+      {covers.length ? (
+        covers.map((id, index) => (
+          <img
+            key={id + index}
+            src={"/api/art/" + id}
+            alt=""
+            loading="lazy"
+            onError={() => setFailed((prev) => [...prev, id])}
+          />
+        ))
+      ) : (
+        <Icon name="folderRounded" size={32} />
+      )}
+    </span>
+  );
+}
+
+export function CollectionGrid({
+  records,
+  remember,
+}: {
+  records?: Folder[];
+  remember: (id: string) => void;
+}) {
+  return (
+    <div className="record-grid collection-grid">
+      {records ? (
+        records.map((record) => (
+          <a
+            key={record.id}
+            id={"catalog-" + record.id}
+            href={"#collections/" + record.id}
+            title={record.name}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)
+                remember(record.id);
+            }}
+          >
+            <CollectionCover record={record} />
+            <div className="collection-caption">
+              <h3>{record.name}</h3>
+              <span>{record.workCount} 部</span>
+            </div>
+            {record.description && <p>{record.description}</p>}
+          </a>
+        ))
+      ) : (
+        <Skeleton rows={8} label="正在加载收藏夹" />
+      )}
+    </div>
+  );
+}
+
+export function CollectionOverview({
+  record,
+  edit,
+}: {
+  record: Folder;
+  edit: () => void;
+}) {
+  return (
+    <section
+      className="catalog-overview collection-overview"
+      data-series
+      aria-label="收藏夹资料"
+    >
+      <CollectionCover record={record} />
+      <div className="catalog-profile-name">
+        <small>收藏夹 · {record.workCount} 部影片</small>
+        <PageHeader title={record.name} />
+        {record.description && (
+          <RecordDescription noun="收藏夹" text={record.description} />
+        )}
+      </div>
+      <Button
+        variant="ghost"
+        icon={<Icon name="edit" size={15} />}
+        onClick={edit}
+      >
+        编辑收藏夹
+      </Button>
+    </section>
+  );
+}
+
+export function CollectionEditor({
+  record,
+  close,
+}: {
+  record?: Folder;
+  close: () => void;
+}) {
   const cache = useQueryClient();
-  const folders = useQuery({
-    queryKey: ["collections"],
-    queryFn: () => unwrap(api.GET("/api/collections")),
-  });
-  const [editor, edit] = useState<null | "new" | Schemas["Collection"]>(null),
-    [error, fail] = useState(""),
+  const [error, fail] = useState(""),
     [busy, setBusy] = useState(false);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editor || busy) return;
+    if (busy) return;
     const fields = new FormData(event.currentTarget),
       body = {
         name: String(fields.get("name")).trim(),
         description: String(fields.get("description")).trim() || null,
       };
+    if (!body.name) return fail("请填写收藏夹名称");
     setBusy(true);
     fail("");
     try {
-      if (editor === "new")
-        await unwrap(api.POST("/api/collections", { body }));
+      if (!record) await unwrap(api.POST("/api/collections", { body }));
       else
         await unwrap(
-          api.PATCH("/api/collections/{id}", {
-            params: { path: { id: editor.id } },
-            body: { ...body, expectedRevision: editor.revision },
+          api.PATCH("/api/manage/collections/{id}", {
+            params: { path: { id: record.id } },
+            body: { ...body, expectedRevision: record.revision },
           }),
         );
-      await cache.invalidateQueries({ queryKey: ["collections"] });
-      edit(null);
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ["list", "collections"] }),
+        record &&
+          cache.invalidateQueries({
+            queryKey: ["profile", "collection", record.id],
+          }),
+      ]);
+      close();
     } catch (e) {
       fail((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <section className="studio-extra studio-collections">
-      <div className="heading">
-        <h1>收藏夹</h1>
-        {
-          <button
-            className="primary"
-            onClick={() => {
-              fail("");
-              edit("new");
-            }}
-          >
-            ＋ 新建收藏夹
-          </button>
-        }
-      </div>
-      <ErrorNotice error={folders.error} />
-      <div className="studio-cards">
-        {folders.data?.map((f) => (
-          <StudioCard
-            key={f.id}
-            title={f.name}
-            subtitle={f.description ?? ""}
-            meta={f.mediaIds.length + " 部影片"}
-            images={
-              f.coverIds?.length ? f.coverIds : f.coverId ? [f.coverId] : []
-            }
-            action="编辑收藏夹"
-            open={() => {
-              edit(f);
-              fail("");
-            }}
+    <Modal
+      open
+      title={record ? "编辑收藏夹" : "新建收藏夹"}
+      onClose={() => {
+        if (!busy) close();
+      }}
+    >
+      <form className="profile-editor glass-ui-controls" onSubmit={save}>
+        <Field label="名称" htmlFor="collection-name" required>
+          <Input
+            id="collection-name"
+            name="name"
+            autoFocus
+            required
+            maxLength={120}
+            defaultValue={record?.name ?? ""}
           />
-        ))}
-        {folders.data?.length === 0 && (
-          <div className="studio-empty">
-            <h2>还没有收藏夹</h2>
-            <p>新建收藏夹，把想一起整理的影片收在同一个地方。</p>
-            <button
-              onClick={() => {
-                fail("");
-                edit("new");
-              }}
-            >
-              创建收藏夹
-            </button>
-          </div>
+        </Field>
+        <Field label="说明" htmlFor="collection-description">
+          <Textarea
+            id="collection-description"
+            name="description"
+            rows={4}
+            maxLength={10000}
+            defaultValue={record?.description ?? ""}
+          />
+        </Field>
+        {error && (
+          <Alert tone="danger" title="保存失败">
+            {error}
+          </Alert>
         )}
-      </div>
-      {editor && (
-        <Modal
-          title={editor === "new" ? "新建收藏夹" : "编辑收藏夹"}
-          close={() => {
-            if (!busy) edit(null);
-          }}
-        >
-          <form onSubmit={save}>
-            <label>
-              名称
-              <input
-                autoFocus
-                required
-                maxLength={120}
-                name="name"
-                defaultValue={editor === "new" ? "" : editor.name}
-              />
-            </label>
-            <label>
-              说明
-              <textarea
-                maxLength={10000}
-                name="description"
-                defaultValue={
-                  editor === "new" ? "" : (editor.description ?? "")
-                }
-              />
-            </label>
-            <ErrorNotice error={error} />
-            <div className="actions">
-              <button type="button" onClick={() => edit(null)} disabled={busy}>
-                取消
-              </button>
-              <button className="primary" disabled={busy}>
-                保存
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-    </section>
+        <div className="glass-actions">
+          <Button variant="ghost" onClick={close} disabled={busy}>
+            取消
+          </Button>
+          <Button variant="primary" type="submit" loading={busy}>
+            保存
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

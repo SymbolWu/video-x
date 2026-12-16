@@ -36,6 +36,8 @@ import com.squareup.moshi.JsonClass
  * @param isVisible
  * @param workCount
  * @param revision
+ * @param topicId
+ * @param topicEnabled
  */
 
 
@@ -63,7 +65,13 @@ data class DictionaryEntry (
     val workCount: kotlin.Int,
 
     @Json(name = "revision")
-    val revision: kotlin.Int
+    val revision: kotlin.Int,
+
+    @Json(name = "topicId")
+    val topicId: java.util.UUID? = null,
+
+    @Json(name = "topicEnabled")
+    val topicEnabled: kotlin.Boolean? = null
 
 ) {
 

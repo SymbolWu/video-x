@@ -12,6 +12,7 @@ import {
   Tag,
   SearchField,
 } from "@video-x/glass-ui";
+import { TagCategories } from "../dictionaries/TagControls";
 import { useDictionary } from "../dictionaries/useDictionary";
 import { CategoryChoices, EditorError } from "./EditorParts";
 import {
@@ -80,14 +81,16 @@ export function RelationPicker({
   categoryId,
   ids,
   dismiss,
-  add,
+  nameForId,
+  confirm,
 }: {
   kind: RelationKind;
   categories: Schemas["Category"][];
   categoryId: string;
   ids: string[];
   dismiss: () => void;
-  add: (items: RelationItem[]) => void;
+  nameForId: (id: string) => string;
+  confirm: (ids: string[], added: RelationItem[]) => void;
 }) {
   const tags = kind === "tags";
   const initialCategory = tags || kind === "series" ? categoryId : "";
@@ -100,7 +103,7 @@ export function RelationPicker({
   const [term, search] = useState("");
   const [category, setCategory] = useState(initialCategory);
   const [page, setPage] = useState(1);
-  const [selected, pick] = useState<Map<string, RelationItem>>(new Map());
+  const [changes, pick] = useState<Map<string, RelationItem>>(new Map());
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -121,9 +124,11 @@ export function RelationPicker({
         : () => pagedChoices(kind, term, category, page),
   });
   const result = tags ? dictionary : paged;
-  const filteredTags = tags
-    ? tagChoices(dictionary.data ?? [], category, q, categories)
-    : [];
+  const linked = new Set(ids);
+  const tagData = tags
+    ? tagChoices(dictionary.data ?? [], category, q, categories, linked)
+    : undefined;
+  const filteredTags = tagData?.choices ?? [];
   const pagination =
     !tags && paged.data && paged.data.total > paged.data.pageSize
       ? paged.data
@@ -134,7 +139,19 @@ export function RelationPicker({
     !result.isPending &&
     !result.isError &&
     (tags ? !filteredTags.length : !rows.length);
-  const linked = new Set(ids);
+  // Only tags allow removing existing links. Toggle twice to undo the change.
+  const selected = new Map<string, RelationItem>();
+  if (tagData) {
+    for (const id of linked) {
+      if (!changes.has(id))
+        selected.set(
+          id,
+          tagData.existing.get(id) ?? { id, name: nameForId(id) },
+        );
+    }
+  }
+  const added = [...changes.values()].filter((item) => !linked.has(item.id));
+  for (const item of added) selected.set(item.id, item);
   const selectedItems = [...selected.values()];
   const seenNames = new Set<string>();
   const duplicateNames = new Set<string>();
@@ -207,7 +224,7 @@ export function RelationPicker({
               <strong>已选 {selected.size} 项</strong>
               {!pagination && !result.isPending && !result.isError && (
                 <span>
-                  共 {count} 个{label}
+                  {tags ? "当前" : "共"} {count} 个{label}
                 </span>
               )}
             </div>
@@ -217,10 +234,15 @@ export function RelationPicker({
             <Button
               size="sm"
               variant="primary"
-              disabled={!selected.size}
-              onClick={() => add(selectedItems)}
+              disabled={!changes.size}
+              onClick={() =>
+                confirm(
+                  tags ? [...selected.keys()] : [...linked, ...selected.keys()],
+                  added,
+                )
+              }
             >
-              添加所选
+              {tags ? "确认选择" : "添加所选"}
             </Button>
           </div>
         </footer>
@@ -232,22 +254,30 @@ export function RelationPicker({
             clearLabel="清除搜索"
             autoFocus
             label={"搜索" + label}
-            placeholder={"搜索" + label + "名称"}
+            placeholder={tags ? "搜索主题或标签" : "搜索" + label + "名称"}
             value={q}
             maxLength={200}
             onValueChange={setQ}
             onSearch={submitSearch}
           />
-          {kind !== "studios" && (
-            <div className="picker-category-row">
-              <span aria-hidden="true">分类</span>
-              <CategoryChoices
-                label={label + "分类"}
-                items={categoryOptions}
-                value={category}
-                onValueChange={chooseCategory}
-              />
-            </div>
+          {tags ? (
+            <TagCategories
+              options={categoryOptions}
+              value={category}
+              change={chooseCategory}
+            />
+          ) : (
+            kind !== "studios" && (
+              <div className="picker-category-row">
+                <span aria-hidden="true">分类</span>
+                <CategoryChoices
+                  label={label + "分类"}
+                  items={categoryOptions}
+                  value={category}
+                  onValueChange={chooseCategory}
+                />
+              </div>
+            )
           )}
         </div>
         <div
@@ -278,7 +308,6 @@ export function RelationPicker({
           ) : tags ? (
             <TagChoiceGroups
               items={filteredTags}
-              ids={linked}
               selected={selected}
               toggle={toggle}
               showCategories={!category}

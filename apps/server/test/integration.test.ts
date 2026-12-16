@@ -193,11 +193,61 @@ test("browser sessions are HttpOnly and same-site; cookie writes need an allowed
   });
   assert.equal(good.statusCode, 200, good.body);
 });
+test("category names and visibility share a revision and keep the original creation time", async () => {
+  const path = "/api/categories";
+  const create = await request("POST", path, { name: "  纪录  " });
+  assert.equal(create.statusCode, 200, create.body);
+  const item = create.json();
+  assert.equal(item.name, "纪录");
+  assert.ok(Number.isFinite(Date.parse(item.createdAt)));
+  const url = path + "/" + item.id;
+  const rename = (name: string, expectedRevision: number) =>
+    request("PATCH", url, { name, expectedRevision });
+  assert.equal((await rename("  ", item.revision)).statusCode, 400);
+  assert.equal((await rename("字".repeat(121), item.revision)).statusCode, 400);
+  const hide = await request("PATCH", url + "/visibility", {
+    expectedRevision: item.revision,
+    isVisible: false,
+  });
+  assert.equal(hide.statusCode, 200, hide.body);
+  assert.equal((await rename("旧版", item.revision)).statusCode, 409);
+  const edit = await rename("  自然纪录  ", hide.json().revision);
+  assert.equal(edit.statusCode, 200, edit.body);
+  assert.deepEqual(edit.json(), {
+    ...item,
+    name: "自然纪录",
+    isVisible: false,
+    revision: item.revision + 2,
+  });
+  const list = await request("GET", path);
+  assert.deepEqual(
+    list.json().find((row: { id: string }) => row.id === item.id),
+    edit.json(),
+  );
+  assert.equal(
+    (
+      await request("PATCH", url + "/visibility", {
+        expectedRevision: hide.json().revision,
+        isVisible: true,
+      })
+    ).statusCode,
+    409,
+  );
+  assert.equal(
+    (
+      await request("PATCH", path + "/" + randomUUID(), {
+        name: "新名称",
+        expectedRevision: 1,
+      })
+    ).statusCode,
+    404,
+  );
+});
 test("only enabled business tables are applied and each entity category is a single required foreign key", async () => {
   const [count] = await db.query(
     sql`SELECT count(*)::int n FROM information_schema.tables WHERE table_schema='video_x' AND table_type='BASE TABLE'`,
   );
-  assert.equal(count!.n, 37);
+  assert.equal(count!.n, 38);
   const r = await request("POST", "/api/people", {
     fullName: "演员",
     categoryId: randomUUID(),
@@ -441,6 +491,158 @@ test("collection normalization, member replacement and revision conflicts are en
   assert.equal(list.json().total, 2);
   const same = await request("GET", "/api/collections");
   assert.deepEqual(same.json()[0].mediaIds, [ids.media2, ids.media]);
+});
+test("management collections search names and descriptions, page and sort visible films", async () => {
+  const first = (
+    await request("POST", "/api/collections", { name: "Cinema%_" })
+  ).json();
+  const second = (
+    await request("POST", "/api/collections", {
+      name: "Sundays",
+      description: "cinema%_ nights",
+    })
+  ).json();
+  await request("POST", "/api/collections", { name: "Cinema123" });
+  const added = await request("PUT", `/api/collections/${first.id}/items`, {
+    expectedRevision: first.revision,
+    mediaIds: [ids.media2, ids.media],
+  });
+  assert.equal(added.statusCode, 200, added.body);
+  const root = "/api/manage/collections";
+  const search = root + "?q=cinema%25_&pageSize=1";
+  const list = async (extra: string) => {
+    const response = await request("GET", search + extra);
+    assert.equal(response.statusCode, 200, response.body);
+    const page = response.json();
+    assert.equal(page.total, 2);
+    assert.equal(page.pageSize, 1);
+    return page.items;
+  };
+  assert.equal((await list(""))[0].id, second.id);
+  assert.equal((await list("&page=2"))[0].id, first.id);
+  assert.deepEqual(await list("&page=3"), []);
+  assert.equal((await list("&sort=count&direction=asc"))[0].workCount, 0);
+  const [record] = await list("&sort=count&direction=desc");
+  assert.equal(record.id, first.id);
+  assert.equal(record.workCount, 2);
+  assert.equal(record.revision, added.json().revision);
+  assert.ok(!("mediaIds" in record));
+  assert.deepEqual(
+    (await request("GET", root + "/" + first.id)).json(),
+    record,
+  );
+  assert.equal((await request("GET", root + "?sort=name")).statusCode, 400);
+  assert.equal(
+    (await request("GET", root + "/" + randomUUID())).statusCode,
+    404,
+  );
+  assert.equal(
+    (
+      await request(
+        "GET",
+        "/api/manage/media?collectionId=" + second.id + "&sort=rating",
+      )
+    ).json().total,
+    0,
+  );
+  await db.query(
+    sql`UPDATE video_x.collections SET archived_at=now() WHERE id=${first.id}`,
+  );
+  assert.equal((await request("GET", root + "/" + first.id)).statusCode, 404);
+  assert.equal((await request("GET", search)).json().total, 1);
+});
+test("picker loads all summaries without member IDs and saves one film atomically", async () => {
+  const path = "/api/media/" + ids.media + "/collections";
+  const pick = async () => {
+    const response = await request("GET", path);
+    assert.equal(response.statusCode, 200, response.body);
+    return response.json() as {
+      id: string;
+      included: boolean;
+      revision: number;
+      workCount: number;
+    }[];
+  };
+  const first = (
+    await request("POST", "/api/collections", { name: "Road-trip" })
+  ).json();
+  const second = (
+    await request("POST", "/api/collections", { name: "Ocean" })
+  ).json();
+  const initial = (
+    await request("PUT", "/api/collections/" + first.id + "/items", {
+      expectedRevision: first.revision,
+      mediaIds: [ids.media2],
+    })
+  ).json();
+  await db.query(sql`INSERT INTO video_x.collections(profile_id,name,normalized_name)
+    SELECT ${profileId},'Trip '||i,'trip '||i FROM generate_series(1,100) i`);
+  const options = await pick();
+  assert.ok(options.length > 100);
+  assert.ok(options.every((f) => !("mediaIds" in f)));
+  assert.equal(options.find((f) => f.id === first.id)?.included, false);
+  assert.equal(
+    (await request("GET", "/api/browse/facts")).json().collections,
+    options.length,
+  );
+  const page = (
+    await request("GET", "/api/manage/collections?pageSize=24&page=2")
+  ).json();
+  assert.equal(page.items.length, 24);
+  assert.equal(page.total, options.length);
+  const add = {
+    collectionId: first.id,
+    expectedRevision: initial.revision,
+    included: true,
+  };
+  const save = (...changes: object[]) => request("PATCH", path, { changes });
+  const result = await save(add);
+  assert.equal(result.statusCode, 200, result.body);
+  assert.deepEqual(result.json(), (await detail()).collections);
+  assert.ok(result.json().some((f: { id: string }) => f.id === first.id));
+  const current = (await pick()).find((f) => f.id === first.id)!;
+  assert.equal(current.included, true);
+  assert.equal(current.workCount, 2);
+  assert.equal((await save(add)).statusCode, 200);
+  assert.equal(
+    (await pick()).find((f) => f.id === first.id)?.revision,
+    current.revision,
+  );
+  const remove = {
+    ...add,
+    included: false,
+    expectedRevision: current.revision,
+  };
+  assert.equal((await save(remove, remove)).statusCode, 400);
+  assert.equal(
+    (await save(remove, { ...add, collectionId: randomUUID() })).statusCode,
+    404,
+  );
+  const move = {
+    ...add,
+    collectionId: second.id,
+    expectedRevision: second.revision,
+  };
+  assert.equal(
+    (await save(remove, { ...move, expectedRevision: 999 })).statusCode,
+    409,
+  );
+  const members = async (id: string) =>
+    (await request("GET", "/api/collections"))
+      .json()
+      .find((f: { id: string }) => f.id === id).mediaIds;
+  assert.deepEqual(await members(first.id), [ids.media2, ids.media]);
+  assert.equal((await save(remove, move)).statusCode, 200);
+  assert.deepEqual(await members(first.id), [ids.media2]);
+  const edited = await request("PATCH", "/api/manage/collections/" + first.id, {
+    name: "New road trip",
+    expectedRevision: (await pick()).find((f) => f.id === first.id)!.revision,
+  });
+  assert.equal(edited.statusCode, 200, edited.body);
+  assert.ok(!("mediaIds" in edited.json()));
+  assert.equal(edited.json().workCount, 1);
+  assert.deepEqual(await members(second.id), [ids.media]);
+  assert.equal((await pick()).find((f) => f.id === first.id)?.included, false);
 });
 test("state revision and request schemas prevent stale or cross-profile overwrites", async () => {
   const m = await detail();
@@ -1115,6 +1317,125 @@ test("dictionary edits preserve revision and manual work links", async () => {
     (await request("PATCH", "/api/dictionary/" + entry.id, patch)).statusCode,
     409,
   );
+});
+test("studio management searches descriptions, filters by distinct works and pages without tags", async () => {
+  const create = async (name: string, detail: string) => {
+    const r = await request("POST", "/api/dictionary", {
+      kind: "studio",
+      name,
+      detail,
+    });
+    assert.equal(r.statusCode, 200, r.body);
+    return r.json().id as string;
+  };
+  const a = await create("银幕%计划", "机构A");
+  const b = await create("另一个名字", "银幕%计划B");
+  await create("银幕计划", "无百分号");
+  await db.query(sql`INSERT INTO video_x.media_organizations(media_id,organization_id,role) VALUES
+    (${ids.media},${a},'studio'),(${ids.media},${a},'publisher')`);
+  const base =
+    "/api/manage/organizations?q=" +
+    encodeURIComponent("银幕%") +
+    "&pageSize=1";
+  const list = async (params: string) => {
+    const res = await request("GET", base + params);
+    assert.equal(res.statusCode, 200, res.body);
+    return res.json();
+  };
+  const page = await list("&sort=count");
+  assert.equal(page.total, 2);
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0].id, a);
+  assert.equal(page.items[0].workCount, 1);
+  assert.ok(Number.isFinite(Date.parse(page.items[0].createdAt)));
+  assert.equal((await list("&sort=count&page=2")).items[0].id, b);
+  assert.equal((await list("&sort=count&direction=asc")).items[0].id, b);
+  assert.equal((await list("&hasWorks=true")).total, 1);
+  const none = await list("&hasWorks=false");
+  assert.equal(none.total, 1);
+  assert.equal(none.items[0].id, b);
+  assert.equal(none.items[0].detail, "银幕%计划B");
+  assert.equal((await request("GET", base + "&sort=invalid")).statusCode, 400);
+});
+test("tag topics are category-scoped, reversible and preserve existing film links", async () => {
+  const path = "/api/tag-topics";
+  const create = (categoryId: string, name: string) =>
+    request("POST", path, { categoryId, name });
+  const topic = (await create(ids.cinema, " 画质 ")).json();
+  assert.equal(topic.name, "画质");
+  assert.equal(topic.isEnabled, true);
+  assert.equal((await create(ids.cinema, "画质")).statusCode, 409);
+  assert.equal((await create(ids.cinema, "  ")).statusCode, 400);
+  assert.equal((await create(ids.independent, "画质")).statusCode, 200);
+  assert.equal(
+    (await request("GET", path))
+      .json()
+      .filter((t: { name: string }) => t.name === "画质").length,
+    2,
+  );
+  const add = (name: string, categoryId: string = ids.cinema) =>
+    request("POST", "/api/dictionary", {
+      kind: "tag",
+      categoryId,
+      topicId: topic.id,
+      name,
+    });
+  assert.equal((await add("HD", ids.independent)).statusCode, 400);
+  const tag = await add("HD");
+  assert.equal(tag.statusCode, 200, tag.body);
+  assert.equal((await add("hd")).statusCode, 409);
+  const tagId = tag.json().id;
+  const patch = (expectedRevision: number, isVisible: boolean) =>
+    request("PATCH", "/api/dictionary/" + tagId, {
+      kind: "tag",
+      categoryId: ids.cinema,
+      topicId: topic.id,
+      name: "高清原版",
+      isVisible,
+      expectedRevision,
+    });
+  const edit = (expectedRevision: number, isEnabled: boolean) =>
+    request("PATCH", path + "/" + topic.id, {
+      expectedRevision,
+      isEnabled,
+      name: "清晰度",
+    });
+  const filmTags = async (tagIds: string[]) =>
+    request("PATCH", "/api/media/" + ids.media, {
+      expectedRevision: (await detail()).revision,
+      tagIds,
+    });
+  const original = (await detail()).tagIds;
+  assert.equal((await filmTags([...original, tagId])).statusCode, 200);
+  assert.equal((await patch(1, true)).statusCode, 200);
+  assert.equal((await patch(1, false)).statusCode, 409);
+  const disabled = await edit(1, false);
+  assert.equal(disabled.statusCode, 200, disabled.body);
+  assert.equal((await edit(1, true)).statusCode, 409);
+  assert.equal((await add("蓝光")).statusCode, 400);
+  const choices =
+    "/api/dictionary/choices?kind=tag&q=" + encodeURIComponent("高清原版");
+  assert.equal((await request("GET", choices)).json().total, 0);
+  assert.equal(
+    (await request("GET", choices + "&ids=" + tagId)).json().items[0].detail,
+    "清晰度",
+  );
+  assert.equal((await filmTags([tagId])).statusCode, 200);
+  assert.deepEqual((await detail()).tagIds, [tagId]);
+  assert.equal((await filmTags(original)).statusCode, 200);
+  assert.equal((await filmTags([tagId])).statusCode, 400);
+  assert.equal((await patch(2, false)).statusCode, 200);
+  assert.equal((await edit(2, true)).statusCode, 200);
+  assert.equal((await request("GET", choices)).json().total, 0);
+  assert.equal((await filmTags([tagId])).statusCode, 400);
+  assert.equal((await patch(3, true)).statusCode, 200);
+  assert.equal((await request("GET", choices)).json().total, 1);
+  const rows = (await request("GET", "/api/dictionary")).json();
+  const entry = rows.find((item: { id: string }) => item.id === tagId);
+  assert.equal(entry.topicId, topic.id);
+  assert.equal(entry.detail, "清晰度");
+  assert.equal(entry.topicEnabled, true);
+  assert.equal((await create(ids.cinema, "画质")).statusCode, 200);
 });
 test("JavDB reads exact identifiers, same-site source references and clearly missing fields", () => {
   const page = new URL("https://javdb.com/v/Fixture");

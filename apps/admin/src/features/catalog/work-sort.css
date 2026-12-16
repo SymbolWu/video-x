@@ -1,0 +1,27 @@
+.work-sort-options {
+  display: grid;
+  gap: 2px;
+  width: 172px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+.work-sort-options > .glass-button {
+  justify-content: space-between;
+}
+.work-sort-options > .glass-button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.work-sort-options .glass-divider {
+  margin: 5px 0;
+}
+.work-sort-options .glass-actions {
+  justify-content: space-between;
+}
+.glass-drawer .work-sort-options {
+  width: 100%;
+  --glass-ui-control-height: 44px;
+}
+.glass-drawer-body:has(.work-sort-options) {
+  overflow-y: auto;
+}

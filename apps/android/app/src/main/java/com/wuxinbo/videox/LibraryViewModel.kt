@@ -12,7 +12,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wuxinbo.videox.api.apis.CatalogApi
 import com.wuxinbo.videox.api.models.*
-import com.wuxinbo.videox.api.models.Collection as MediaCollection
 import com.wuxinbo.videox.core.*
 import com.wuxinbo.videox.ui.components.CinemaPalette
 import kotlinx.coroutines.CancellationException
@@ -205,7 +204,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     var movies by mutableStateOf<List<Media>>(emptyList()); private set
     var people by mutableStateOf<List<Person>>(emptyList()); private set
     var series by mutableStateOf<List<Franchise>>(emptyList()); private set
-    var collections by mutableStateOf<List<MediaCollection>>(emptyList()); private set
+    var collections by mutableStateOf<List<ManagementCollection>>(emptyList()); private set
     var detail by mutableStateOf<MediaDetail?>(null); private set
     init { if (token != null) runRequest { profile = client.identity.getProfile().value(); initialLoad() } }
     private fun failure(t: Throwable) {
@@ -228,7 +227,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             }
         }
     }
-    private suspend fun initialLoad() {facts=client.catalog.getBrowseFacts().value(); categories = client.catalog.listCategories().value(); collections = client.personal.listCollections().value(); load() }
+    private suspend fun initialLoad() {facts=client.catalog.getBrowseFacts().value(); categories = client.catalog.listCategories().value(); load() }
     private fun serverUrl(address: String): okhttp3.HttpUrl {
         val url = address.trim().toHttpUrlOrNull()
             ?: throw IllegalArgumentException("请填写完整的服务器地址")
@@ -336,7 +335,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             query = old.query
             scope = old.scope
             movies = old.movies
-            total = if (old.section == Section.COLLECTIONS) collections.size else old.total
+            total = old.total
             actorProfile = old.actorProfile
             detail = film?.media
             filmEntryId = film?.entryId ?: 0
@@ -403,7 +402,11 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                     direction = if(ascending) CatalogApi.DirectionListFranchises.ASC else CatalogApi.DirectionListFranchises.DESC, page = page, pageSize = 24).value()
                 series = result.items; total = result.total
             }
-            Section.COLLECTIONS -> { collections = client.personal.listCollections().value(); total = collections.size }
+            Section.COLLECTIONS -> {
+                val result = client.personal.listManagementCollections(page = page, pageSize = 24).value()
+                collections = result.items
+                total = result.total
+            }
         }
     }
     var playPlan by mutableStateOf<PlaybackPlan?>(null); private set
@@ -441,12 +444,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     fun open(id: UUID, play: Boolean = false) {
         if (saving) return
         runRequest {
-            val folders = client.personal.listCollections().value()
             val film = client.catalog.getMedia(id).value()
             val newEntry = detail?.id != id
             if (newEntry) pushPosition()
             Snapshot.withMutableSnapshot {
-                collections = folders
                 detail = film
                 if (newEntry) filmEntryId = ++nextFilmEntryId
                 chosenEdition = preferredEdition(film)
@@ -534,20 +535,33 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         val current = detail ?: return
         mutate { detail = client.personal.updateMediaState(current.id, MediaStatePatch(current.stateRevision, favorite ?: current.isFavorite, rating, watched ?: false)).value() }
     }
-    fun createCollection(name: String, onSaved: () -> Unit) = mutate { client.personal.createCollection(CollectionCreate(name.trim())).value(); collections = client.personal.listCollections().value(); onSaved() }
-    fun saveCollections(draft: Map<UUID, Boolean>, onSaved: () -> Unit) {
-        val id = detail?.id ?: return
+    fun createCollection(name: String, onSaved: () -> Unit) = mutate {
+        client.personal.createCollection(CollectionCreate(name.trim())).value()
+        if (section == Section.COLLECTIONS) page = 1
+        onSaved()
+    }
+
+    suspend fun collectionOptions(id: UUID): List<CollectionOption>? {
+        error = null
+        return try {
+            client.personal.listCollectionOptions(id).value()
+        } catch (e: Exception) {
+            failure(e)
+            null
+        }
+    }
+
+    fun saveCollections(id: UUID, changes: List<MembershipChange>, onSaved: () -> Unit, onConflict: () -> Unit) {
+        if (detail?.id != id) return
+        if (changes.isEmpty()) return onSaved()
         mutate {
-            try {
-                for (folder in collections) {
-                    val wanted = draft[folder.id] ?: continue
-                    if (wanted == (id in folder.mediaIds)) continue
-                    val members = if (wanted) folder.mediaIds + id else folder.mediaIds - id
-                    client.personal.setCollectionItems(folder.id, CollectionItems(folder.revision, members.toSet())).value()
-                }
-            } finally {
-                collections = client.personal.listCollections().value()
+            val joined = try {
+                client.personal.updateMediaCollections(id, MembershipPatch(changes)).value()
+            } catch (e: ApiFailure) {
+                if (e.status == 409 || e.status == 404) onConflict()
+                throw e
             }
+            detail = detail?.copy(collections = joined)
             onSaved()
         }
     }

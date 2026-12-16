@@ -20,7 +20,10 @@ import {
   type Transaction,
 } from "../../platform/db.js";
 import { publishedRelations } from "../sources/service.js";
-import { replaceDictionaryLinks } from "../catalog/dictionary.js";
+import {
+  checkAvailableTags,
+  replaceDictionaryLinks,
+} from "../catalog/dictionary.js";
 import { checkActive } from "../catalog/service.js";
 import {
   activeBinding,
@@ -189,7 +192,7 @@ export class Imports {
     )
       throw new AppError(400, "INVALID_DATE", "发行日期必须与发行年份一致。");
     await checkActive(tx, "people", fields.directorIds ?? []);
-    await checkActive(tx, "tags", fields.tagIds ?? []);
+    await checkAvailableTags(tx, fields.tagIds ?? []);
     await checkActive(tx, "organizations", fields.studioIds ?? []);
     await checkActive(tx, "people", fields.actorIds);
     await checkActive(tx, "franchises", fields.franchiseIds);

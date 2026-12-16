@@ -1,43 +1,30 @@
-import { useFilmography } from "./useFilmography";
-import { useQuery } from "@tanstack/react-query";
-import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { ErrorNotice, Pager } from "@video-x/ui";
-import { StudioIcon } from "../../shared/StudioIcon";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { Schemas } from "@video-x/sdk-ts";
+import { Button, Icon, Skeleton } from "@video-x/glass-ui";
 
 type Series = Schemas["Franchise"];
 
-function Artwork({ item }: { item: Series }) {
-  const images = item.coverIds?.length
+function seriesImages(item: Series) {
+  return item.coverIds?.length
     ? item.coverIds.slice(0, 3)
-    : [item.coverId];
-  return (
-    <span className="record-art montage">
-      {images.some(Boolean) ? (
-        images.map(
-          (id, i) =>
-            id && (
-              <img
-                key={id + ":" + i}
-                src={"/api/art/" + id}
-                alt=""
-                loading="lazy"
-              />
-            ),
-        )
-      ) : (
-        <StudioIcon name="library" />
-      )}
-    </span>
-  );
+    : item.coverId
+      ? [item.coverId]
+      : [];
 }
 
 export function SeriesGrid({
   records,
   remember,
 }: {
-  records: Series[];
+  records?: Series[];
   remember: (id: string) => void;
 }) {
+  if (!records)
+    return (
+      <div className="record-grid series-grid">
+        <Skeleton rows={12} label="正在加载系列" />
+      </div>
+    );
   return (
     <div className="record-grid series-grid">
       {records.map((item) => {
@@ -54,7 +41,7 @@ export function SeriesGrid({
             href={"#series/" + item.id}
             title={name}
           >
-            <Artwork item={item} />
+            <SeriesCover item={item} decorative />
             <div className="record-caption">
               <h3>{name}</h3>
               <p>
@@ -69,127 +56,79 @@ export function SeriesGrid({
   );
 }
 
-export function SeriesDetail({
-  id,
-  edit,
-  editFilm,
+export function SeriesCover({
+  item,
+  decorative = false,
 }: {
-  id: string;
-  edit: (item: Series) => void;
-  editFilm: (id: string) => void;
+  item: Series;
+  decorative?: boolean;
 }) {
-  const info = useQuery({
-    queryKey: ["profile", "series", id],
-    queryFn: () =>
-      unwrap(api.GET("/api/franchises/{id}", { params: { path: { id } } })),
-  });
-  const {
-    films,
-    order: { direction },
-    applyOrder,
-    setPage,
-  } = useFilmography("series", id);
-  const facts = info.data,
-    item = facts?.record;
-  const years = [
-    ...new Set([facts?.firstYear, facts?.lastYear].filter((v) => v != null)),
-  ].join(" – ");
+  const [failed, setFailed] = useState<string[]>([]);
+  const images = seriesImages(item).filter((id) => !failed.includes(id));
   return (
-    <div className="record-page">
-      <a className="record-back" href="#series">
-        ← 返回系列列表
-      </a>
-      <ErrorNotice error={info.error || films.error} />
-      {info.isPending && <p role="status">读取资料中…</p>}
-      {item && (
-        <section className="profile-intro">
-          <Artwork item={item} />
-          <div className="profile-info">
-            <header>
-              <h1>{item.name}</h1>
-              <button onClick={() => edit(item)}>
-                <StudioIcon name="edit" /> 编辑系列
-              </button>
-            </header>
-            <dl>
-              <div>
-                <dt>分类</dt>
-                <dd>{item.categoryName}</dd>
-              </div>
-              <div>
-                <dt>馆藏作品年份</dt>
-                <dd>{years || (item.workCount ? "年份未填" : "暂无作品")}</dd>
-              </div>
-            </dl>
-
-            <p>
-              <span>系列说明</span>
-              {item.description || "未填写"}
-            </p>
-
-            {!!facts?.cast.length && (
-              <p>
-                <span>参演演员</span>
-                {facts.cast.join("、")}
-              </p>
-            )}
-          </div>
-        </section>
+    <div
+      className="record-art montage series-cover"
+      role={decorative ? undefined : "img"}
+      aria-hidden={decorative || undefined}
+      aria-label={decorative ? undefined : "系列封面"}
+    >
+      {images.length ? (
+        images.map((id, index) => (
+          <img
+            key={id + ":" + index}
+            src={"/api/art/" + id}
+            alt=""
+            loading={decorative ? "lazy" : "eager"}
+            onError={() => setFailed((prev) => [...prev, id])}
+          />
+        ))
+      ) : (
+        <Icon name="layers" size={32} />
       )}
-      <section className="profile-works">
-        <header>
-          <h2>系列作品</h2>
-          <small>{films.data ? films.data.total + " 部" : ""}</small>
-          {(films.data?.total ?? 0) > 1 && (
-            <button
-              onClick={() =>
-                applyOrder({
-                  sort: "year",
-                  direction: direction === "asc" ? "desc" : "asc",
-                })
-              }
-            >
-              发行年份 {direction === "asc" ? "↑" : "↓"}
-            </button>
-          )}
-        </header>
-        {films.isPending && <p role="status">读取作品中…</p>}
-        {films.data &&
-          (films.data.total ? (
-            <div className="works-grid">
-              {films.data.items.map((film) => (
-                <button
-                  key={film.id}
-                  onClick={() => editFilm(film.id)}
-                  title={"编辑 " + film.title}
-                >
-                  <span className="work-poster">
-                    {film.posterId ? (
-                      <img
-                        src={"/api/art/" + film.posterId}
-                        alt=""
-                        loading="lazy"
-                      />
-                    ) : (
-                      <StudioIcon name="film" />
-                    )}
-                  </span>
-                  <strong>{film.title}</strong>
-                  <small>
-                    {[film.releaseYear, film.categoryName]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </small>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="empty">暂无关联作品</p>
-          ))}
-        {films.data && films.data.total > films.data.pageSize && (
-          <Pager {...films.data} onChange={setPage} />
-        )}
-      </section>
+    </div>
+  );
+}
+
+export function RecordDescription({
+  text,
+  noun,
+}: {
+  text: string | null;
+  noun: "系列" | "收藏夹";
+}) {
+  const content = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflow, setOverflow] = useState(false);
+  useLayoutEffect(() => {
+    const node = content.current;
+    if (!node || expanded) return;
+    const measure = () =>
+      setOverflow(node.scrollHeight > node.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [text, expanded]);
+  return (
+    <div className="series-description">
+      <p
+        id="series-description"
+        aria-label={noun + "说明"}
+        ref={content}
+        data-expanded={expanded}
+      >
+        {text || noun + "说明未填写"}
+      </p>
+      {overflow && (
+        <Button
+          variant="ghost"
+          aria-expanded={expanded}
+          aria-controls="series-description"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "收起" : "展开"}
+        </Button>
+      )}
     </div>
   );
 }

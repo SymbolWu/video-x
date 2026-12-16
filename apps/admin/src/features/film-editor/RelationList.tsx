@@ -81,9 +81,10 @@ export function RelationList({
       categories={categories}
       ids={ids}
       dismiss={() => setPicking(false)}
-      add={(picked) => {
-        remember(picked);
-        change([...new Set([...ids, ...picked.map((item) => item.id)])]);
+      nameForId={name}
+      confirm={(next, added) => {
+        remember(added);
+        change(next);
         setPicking(false);
       }}
     />

@@ -23,6 +23,7 @@
 
 package com.wuxinbo.videox.api.models
 
+import com.wuxinbo.videox.api.models.CollectionRef
 import com.wuxinbo.videox.api.models.EditionInfo
 import com.wuxinbo.videox.api.models.Franchise
 import com.wuxinbo.videox.api.models.Media
@@ -50,6 +51,7 @@ import com.squareup.moshi.JsonClass
  * @param notes
  * @param actors
  * @param franchises
+ * @param collections
  * @param tagIds
  * @param studioIds
  * @param stillIds
@@ -123,6 +125,9 @@ data class MediaDetail (
 
     @Json(name = "franchises")
     val franchises: kotlin.collections.List<Franchise>,
+
+    @Json(name = "collections")
+    val collections: kotlin.collections.List<CollectionRef>? = null,
 
     @Json(name = "tagIds")
     val tagIds: kotlin.collections.Set<java.util.UUID>? = null,

@@ -14,12 +14,15 @@ src/main/kotlin/com/wuxinbo/videox/api/models/BindFile.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/BrowseFacts.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Category.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CategoryCreate.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/CategoryPatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CategoryVisibility.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CheckReplacementName.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Collection.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CollectionCreate.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CollectionItems.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/CollectionOption.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CollectionPatch.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/CollectionRef.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DictionaryChoice.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DictionaryChoicePage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DictionaryEdit.kt
@@ -55,8 +58,12 @@ src/main/kotlin/com/wuxinbo/videox/api/models/JavdbSessionStatus.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Login.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/LoginResult.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/LookupChoice.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ManagementCollection.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ManagementCollectionPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ManagementMedia.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ManagementMediaPage.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ManagementStudio.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ManagementStudioPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ManualFile.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Media.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MediaDetail.kt
@@ -64,6 +71,8 @@ src/main/kotlin/com/wuxinbo/videox/api/models/MediaDetailPendingEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MediaPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MediaPatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MediaStatePatch.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/MembershipChange.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/MembershipPatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MoveInfo.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/NewDraft.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Person.kt
@@ -104,5 +113,8 @@ src/main/kotlin/com/wuxinbo/videox/api/models/SourceNames.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceProvider.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SubmitAppendEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SubmitReplacement.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/TagTopic.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/TagTopicCreate.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/TagTopicEdit.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/TargetPlan.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/TargetPlanMembersInner.kt

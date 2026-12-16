@@ -88,6 +88,10 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel) {
                 }
             }
         }
+    libraryPagination(vm)
+}
+
+internal fun LazyListScope.libraryPagination(vm: LibraryViewModel) {
     if (vm.total > 24 && vm.nav != LibraryDestination.DISCOVER)
         item {
             Row(Modifier.fillMaxWidth().cinemaPanel(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

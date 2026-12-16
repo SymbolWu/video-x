@@ -16,7 +16,9 @@ function locationKind(): Kind {
 }
 function profileId() {
   return (
-    location.hash.match(/^#(?:actors|series)\/([0-9a-f-]{36})$/i)?.[1] ?? ""
+    location.hash.match(
+      /^#(?:actors|series|collections)\/([0-9a-f-]{36})$/i,
+    )?.[1] ?? ""
   );
 }
 function filmId() {

@@ -35,7 +35,6 @@ export function FilmDetail({
   openEpisode,
   personal,
   collections,
-  folders,
   explore,
   openRelated,
   openLibrary,
@@ -53,7 +52,6 @@ export function FilmDetail({
   openEpisode: (film: Film) => void;
   personal: (film: Film, patch: Partial<Schemas["MediaStatePatch"]>) => void;
   collections: () => void;
-  folders: Schemas["Collection"][];
   explore: OpenLibraryScope;
   openRelated: (film: Film) => void;
   openLibrary: () => void;
@@ -464,16 +462,12 @@ export function FilmDetail({
                 }
               />
               <div className="detail-folder-tags">
-                {folders.some((folder) =>
-                  folder.mediaIds.includes(movie.id),
-                ) ? (
-                  folders
-                    .filter((folder) => folder.mediaIds.includes(movie.id))
-                    .map((folder) => (
-                      <Chip key={folder.id} tone="accent">
-                        {folder.name}
-                      </Chip>
-                    ))
+                {info?.collections?.length ? (
+                  info.collections.map((folder) => (
+                    <Chip key={folder.id} tone="accent">
+                      {folder.name}
+                    </Chip>
+                  ))
                 ) : (
                   <small>还没有放进收藏夹</small>
                 )}

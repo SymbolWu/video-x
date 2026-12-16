@@ -73,6 +73,7 @@ export const LoginResult = obj("LoginResult", {
   token: nullable(T.String()),
 });
 export const Category = obj("Category", {
+  createdAt: T.Optional(T.String()),
   id: id(),
   name: T.String(),
   parentId: nullable(id()),
@@ -85,6 +86,10 @@ export const CategoryVisibility = obj("CategoryVisibility", {
 });
 export const CategoryCreate = obj("CategoryCreate", {
   name: T.String({ minLength: 1, maxLength: 120 }),
+});
+export const CategoryPatch = obj("CategoryPatch", {
+  ...CategoryCreate.properties,
+  expectedRevision: T.Integer({ minimum: 1 }),
 });
 export const Person = obj("Person", {
   portraitId: T.Optional(nullable(id())),
@@ -247,7 +252,12 @@ export const EditionTarget = obj("EditionTarget", {
   makeDefault: T.Optional(T.Boolean()),
 });
 
+export const CollectionRef = obj("CollectionRef", {
+  id: id(),
+  name: T.String(),
+});
 export const MediaDetail = obj("MediaDetail", {
+  collections: T.Optional(T.Array(T.Ref(CollectionRef))),
   ...dictLinks,
   stillIds,
   directors: T.Optional(T.Array(T.Ref(Person))),
@@ -303,6 +313,26 @@ export const Collection = obj("Collection", {
   mediaIds: T.Array(id()),
   revision: T.Integer(),
 });
+export const ManagementCollection = obj("ManagementCollection", {
+  id: id(),
+  name: T.String(),
+  description: nullable(T.String()),
+  revision: T.Integer(),
+  coverIds: T.Array(id()),
+  workCount: T.Integer(),
+});
+export const CollectionOption = obj("CollectionOption", {
+  ...ManagementCollection.properties,
+  included: T.Boolean(),
+});
+export const MembershipChange = obj("MembershipChange", {
+  collectionId: id(),
+  included: T.Boolean(),
+  expectedRevision: T.Integer({ minimum: 1 }),
+});
+export const MembershipPatch = obj("MembershipPatch", {
+  changes: T.Array(T.Ref(MembershipChange), { minItems: 1 }),
+});
 export const CollectionCreate = obj("CollectionCreate", {
   name: T.String({ minLength: 1, maxLength: 120 }),
   description: T.Optional(nullable(T.String({ maxLength: 10000 }))),
@@ -323,7 +353,25 @@ const commonQuery = {
   page: T.Optional(T.Integer({ minimum: 1, maximum: 10000, default: 1 })),
   pageSize: T.Optional(T.Integer({ minimum: 1, maximum: 100, default: 24 })),
 };
+export const TagTopic = obj("TagTopic", {
+  id: id(),
+  categoryId: id(),
+  name: T.String(),
+  isEnabled: T.Boolean(),
+  revision: T.Integer(),
+});
+export const TagTopicCreate = obj("TagTopicCreate", {
+  categoryId: id(),
+  name: T.String({ minLength: 1, maxLength: 120 }),
+});
+export const TagTopicEdit = obj("TagTopicEdit", {
+  name: TagTopicCreate.properties.name,
+  isEnabled: T.Boolean(),
+  expectedRevision: T.Integer({ minimum: 1 }),
+});
 export const DictionaryEntry = obj("DictionaryEntry", {
+  topicId: T.Optional(nullable(id())),
+  topicEnabled: T.Optional(T.Boolean()),
   id: id(),
   name: T.String(),
   kind: T.String(),
@@ -334,6 +382,7 @@ export const DictionaryEntry = obj("DictionaryEntry", {
   revision: T.Integer(),
 });
 export const DictionaryWrite = obj("DictionaryWrite", {
+  topicId: T.Optional(id()),
   kind: T.Union([T.Literal("tag"), T.Literal("studio")]),
   name: T.String({ minLength: 1, maxLength: 300 }),
   categoryId: T.Optional(nullable(id())),
@@ -351,6 +400,7 @@ export const ArchiveEntry = obj("ArchiveEntry", {
   archivedAt: T.String(),
 });
 export const BrowseFacts = obj("BrowseFacts", {
+  collections: T.Optional(T.Integer()),
   films: T.Integer(),
   actors: T.Integer(),
   series: T.Integer(),
@@ -419,6 +469,28 @@ export const ManagementMediaListQuery = T.Object(
 );
 export type ManagementMediaQuery = Static<typeof ManagementMediaListQuery>;
 
+const createdAndCountQuery = {
+  q: commonQuery.q,
+  direction: commonQuery.direction,
+  page: commonQuery.page,
+  pageSize: commonQuery.pageSize,
+  sort: T.Optional(T.Union([T.Literal("createdAt"), T.Literal("count")])),
+};
+export const ManagementCollectionListQuery = T.Object(createdAndCountQuery, {
+  additionalProperties: false,
+});
+export type ManagementCollectionQuery = Static<
+  typeof ManagementCollectionListQuery
+>;
+
+export const ManagementStudioListQuery = T.Object(
+  {
+    ...createdAndCountQuery,
+    hasWorks: T.Optional(T.Boolean()),
+  },
+  { additionalProperties: false },
+);
+
 export const RelatedListQuery = T.Object(
   {
     ...commonQuery,
@@ -455,6 +527,18 @@ const page = <S extends TSchema>(name: string, item: S) =>
     page: T.Integer(),
     pageSize: T.Integer(),
   });
+export const ManagementStudio = obj("ManagementStudio", {
+  id: id(),
+  name: T.String(),
+  detail: nullable(T.String()),
+  createdAt: T.String(),
+  workCount: T.Integer(),
+  revision: T.Integer(),
+});
+export const ManagementStudioPage = page(
+  "ManagementStudioPage",
+  ManagementStudio,
+);
 export const DictionaryChoice = obj("DictionaryChoice", {
   id: id(),
   name: T.String(),
@@ -477,6 +561,10 @@ export const PublishEdition = obj("PublishEdition", {
   expectedRevision: T.Integer({ minimum: 1 }),
 });
 export const MediaPage = page("MediaPage", Media),
+  ManagementCollectionPage = page(
+    "ManagementCollectionPage",
+    ManagementCollection,
+  ),
   ManagementMediaPage = page("ManagementMediaPage", ManagementMedia),
   PersonPage = page("PersonPage", Person),
   FranchisePage = page("FranchisePage", Franchise);
@@ -903,9 +991,14 @@ export const schemas = [
   ReplacementFileInfo,
   ReplacementNameCheck,
   EditionTarget,
+  ManagementStudio,
+  ManagementStudioPage,
   DictionaryChoice,
   DictionaryChoicePage,
   PublishEdition,
+  TagTopic,
+  TagTopicCreate,
+  TagTopicEdit,
   DictionaryEntry,
   DictionaryWrite,
   DictionaryEdit,
@@ -949,6 +1042,7 @@ export const schemas = [
   Category,
   CategoryVisibility,
   CategoryCreate,
+  CategoryPatch,
   Person,
   PersonCreate,
   PersonPatch,
@@ -963,6 +1057,12 @@ export const schemas = [
   MediaPatch,
   MediaStatePatch,
   Collection,
+  CollectionRef,
+  CollectionOption,
+  MembershipChange,
+  MembershipPatch,
+  ManagementCollection,
+  ManagementCollectionPage,
   CollectionPatch,
   CollectionCreate,
   CollectionItems,

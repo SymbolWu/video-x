@@ -1,0 +1,141 @@
+.glass-popover:has(.work-filters) {
+  padding: 0;
+  max-width: min(408px, calc(100vw - 28px));
+}
+.work-filters {
+  width: min(408px, 100vw - 28px);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 36px);
+  color: var(--text);
+}
+.work-filters-title,
+.work-filter-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+}
+.work-filters-title {
+  font-size: 16px;
+  padding-bottom: 0;
+}
+.work-filters-body {
+  padding: 16px 18px;
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.work-filter-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  padding-bottom: 16px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--line-2);
+}
+.work-filter-selects > :only-child {
+  grid-column: 1/-1;
+}
+.work-filter-state {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: center;
+}
+.work-filter-selects .glass-field {
+  min-width: 0;
+}
+.work-filter-state > span,
+.work-filter-selects .glass-field > label {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+}
+.work-filter-state .glass-segmented-group {
+  display: flex;
+}
+.work-filter-state .glass-segmented-item {
+  flex: 1;
+}
+.work-filter-state
+  .glass-segmented[data-variant="pills"]
+  .glass-segmented-item {
+  padding-inline: 4px;
+  min-height: 30px;
+  border-color: transparent;
+}
+.work-filter-state
+  .glass-segmented[data-variant="pills"]
+  .glass-segmented-item:has(:checked) {
+  border-color: var(--accent-border);
+}
+.work-filter-footer {
+  border-top: 1px solid var(--line-2);
+}
+.work-filter-footer .glass-button[data-variant="primary"] {
+  min-width: 122px;
+}
+.work-filter-summary {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.work-filter-summary .glass-tag {
+  max-width: 100%;
+}
+.work-filter-summary .glass-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.work-filter-badge {
+  display: inline-grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  border-radius: 20px;
+  min-width: 18px;
+  height: 18px;
+}
+.glass-drawer-body:has(.work-filters) {
+  padding: 0;
+  display: flex;
+}
+.glass-drawer .work-filters {
+  width: 100%;
+  --glass-ui-control-height: 44px;
+}
+.glass-drawer .work-filters-title {
+  display: none;
+}
+.glass-drawer
+  .work-filter-state
+  .glass-segmented[data-variant="pills"]
+  .glass-segmented-item {
+  min-height: 40px;
+}
+.glass-drawer .work-filter-footer {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+@media (max-width: 380px) {
+  .work-filters-body:has(.work-filter-selects > :only-child)
+    .work-filter-state {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .work-filters-body {
+    padding: 12px;
+    gap: 8px;
+  }
+  .work-filter-state {
+    grid-template-columns: 62px 1fr;
+  }
+  .work-filter-state
+    .glass-segmented[data-variant="pills"]
+    .glass-segmented-item {
+    padding-inline: 1px;
+  }
+}

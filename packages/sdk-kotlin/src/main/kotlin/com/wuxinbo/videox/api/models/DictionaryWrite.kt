@@ -30,6 +30,7 @@ import com.squareup.moshi.JsonClass
 /**
  * @param kind
  * @param name
+ * @param topicId
  * @param categoryId
  * @param detail
  * @param isVisible
@@ -43,6 +44,9 @@ data class DictionaryWrite (
 
     @Json(name = "name")
     val name: kotlin.String,
+
+    @Json(name = "topicId")
+    val topicId: java.util.UUID? = null,
 
     @Json(name = "categoryId")
     val categoryId: java.util.UUID? = null,

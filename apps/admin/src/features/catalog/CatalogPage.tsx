@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import {
   Alert,
@@ -12,29 +12,32 @@ import {
   Select as CatalogSelect,
   Spinner,
 } from "@video-x/glass-ui";
-import { ErrorNotice, Modal, Pager, SearchField, Select } from "@video-x/ui";
 import { CatalogTable, FilmCards } from "./CatalogTable";
+import { MediaCatalogDisplay, type FilmView } from "./MediaCatalogFilters";
+import { ActorGrid } from "./ActorCatalog";
 import {
-  MediaCatalogFilters,
-  MediaCatalogDisplay,
-  type FilmView,
-  type FilmFilters,
-} from "./MediaCatalogFilters";
-import {
-  ActorGrid,
-  ActorCatalogFilters,
+  ActorFilterMenu,
+  ActorFilterSummary,
+  actorFilterQuery,
+  emptyActorFilters,
   type ActorFilters,
-} from "./ActorCatalog";
-import { ActorDetail } from "./ActorDetail";
-import { SeriesGrid, SeriesDetail } from "./RecordCatalog";
+} from "./ActorFilters";
+import { categoryOptions } from "./CatalogFilters";
+import { FilmFilterMenu, FilterSummary } from "./WorkFilters";
+import { emptyFilters, filmFilterQuery, type FilmFilters } from "./filmFilters";
+import { CatalogDetail } from "./CatalogDetail";
+import {
+  CollectionGrid,
+  CollectionEditor,
+} from "../collections/CollectionsPage";
+import { SeriesGrid } from "./RecordCatalog";
 import { MediaCatalogPagination } from "./MediaCatalogPagination";
-import { StudioCard } from "../../shared/StudioCard";
-import { EntityEditor } from "./EntityEditor";
+import { ProfileEditor } from "./ProfileEditor";
 import { labels } from "../../app/AdminShell";
 import { openFilm } from "../../app/AdminRoute";
 import "./catalog-table.css";
 import "./record-catalog.css";
-type CatalogKind = "media" | "people" | "franchises" | "categories";
+type CatalogKind = "media" | "people" | "franchises" | "collections";
 
 export function CatalogPage({
   kind,
@@ -45,7 +48,6 @@ export function CatalogPage({
   detailId: string;
   categories: Schemas["Category"][];
 }) {
-  const client = useQueryClient();
   const saved = useRef(
     history.state?.catalog?.kind === kind ? history.state.catalog : undefined,
   ).current;
@@ -56,56 +58,63 @@ export function CatalogPage({
     [filmView, setFilmView] = useState<FilmView>(
       saved?.filmView === "table" ? "table" : "backdrop",
     ),
-    [detailEditor, setDetailEditor] = useState<Schemas["Franchise"] | null>(
-      null,
+    [categoryId, setCategory] = useState<string>(
+      kind === "franchises" ? (saved?.categoryId ?? "") : "",
     ),
-    [categoryId, setCategory] = useState<string>(saved?.categoryId ?? ""),
     [actorFilters, setActorFilters] = useState<ActorFilters>({
+      categoryId: saved?.actorFilters?.categoryId ?? saved?.categoryId ?? "",
       favorite: saved?.actorFilters?.favorite ?? "",
       gender: saved?.actorFilters?.gender ?? "female",
     }),
     [filmFilters, setFilmFilters] = useState<FilmFilters>({
-      resolution: saved?.filmFilters?.resolution ?? "",
-      chineseSubtitles: saved?.filmFilters?.chineseSubtitles ?? "",
+      ...emptyFilters,
+      categoryId: saved?.categoryId ?? "",
+      ...saved?.filmFilters,
     }),
-    [sort, setSort] = useState<"createdAt" | "name" | "year" | "count">(
+    [sort, setSort] = useState<"createdAt" | "year" | "count">(
       kind === "media"
         ? saved?.sort === "year"
           ? "year"
           : "createdAt"
-        : kind === "people"
+        : kind === "people" || kind === "franchises"
           ? saved?.sort === "createdAt"
             ? "createdAt"
             : "count"
-          : (saved?.sort ?? (kind === "franchises" ? "count" : "createdAt")),
+          : kind === "collections" && saved?.sort === "count"
+            ? "count"
+            : "createdAt",
     ),
     [direction, setDirection] = useState<"asc" | "desc">(
       saved?.direction ?? "desc",
     ),
     [page, setPage] = useState<number>(saved?.page ?? 1),
-    [create, setCreate] = useState(false),
-    [error, setError] = useState("");
+    [create, setCreate] = useState(false);
 
+  const listOrigin = useRef<{ id: string; scroll: number } | null>(
+    kind === "media"
+      ? (history.state?.filmOrigin ?? null)
+      : (saved?.origin ?? null),
+  );
   useEffect(() => {
-    if (!detailId)
-      history.replaceState(
-        {
-          ...history.state,
-          catalog: {
-            kind,
-            q,
-            categoryId,
-            page,
-            pageSize,
-            sort,
-            direction,
-            filmView,
-            filmFilters,
-            actorFilters,
-          },
+    history.replaceState(
+      {
+        ...history.state,
+        catalog: {
+          kind,
+          q,
+          categoryId,
+          page,
+          pageSize,
+          sort,
+          direction,
+          filmView,
+          filmFilters,
+          actorFilters,
+          origin: detailId ? listOrigin.current : undefined,
         },
-        "",
-      );
+      },
+      "",
+    );
   }, [
     detailId,
     kind,
@@ -119,9 +128,6 @@ export function CatalogPage({
     filmFilters,
     actorFilters,
   ]);
-  const listOrigin = useRef<{ id: string; scroll: number } | null>(
-    kind === "media" ? (history.state?.filmOrigin ?? null) : null,
-  );
   function rememberRecord(id: string) {
     listOrigin.current = { id, scroll: window.scrollY };
   }
@@ -147,9 +153,7 @@ export function CatalogPage({
       params,
       kind === "media" ? filmFilters : kind === "people" ? actorFilters : null,
     ],
-    enabled:
-      !detailId &&
-      ["media", "people", "franchises", "categories"].includes(kind),
+    enabled: !detailId,
     queryFn: async () => {
       if (kind === "media")
         return {
@@ -160,8 +164,7 @@ export function CatalogPage({
                 query: {
                   ...params,
                   sort: sort === "year" ? "year" : "createdAt",
-                  resolution: filmFilters.resolution || undefined,
-                  chineseSubtitles: filmFilters.chineseSubtitles || undefined,
+                  ...filmFilterQuery(filmFilters),
                 },
               },
             }),
@@ -176,11 +179,7 @@ export function CatalogPage({
                 query: {
                   ...params,
                   sort: sort === "createdAt" ? "createdAt" : "count",
-                  gender: actorFilters.gender || undefined,
-                  favorite:
-                    actorFilters.favorite === ""
-                      ? undefined
-                      : actorFilters.favorite === "true",
+                  ...actorFilterQuery(actorFilters),
                 },
               },
             }),
@@ -194,22 +193,36 @@ export function CatalogPage({
               params: {
                 query: {
                   ...params,
-                  sort: sort === "year" ? "createdAt" : sort,
+                  sort: sort === "createdAt" ? "createdAt" : "count",
                 },
               },
             }),
           )),
         };
-      const items = await unwrap(api.GET("/api/categories"));
       return {
-        type: "categories" as const,
-        items,
-        total: items.length,
-        page: 1,
-        pageSize: 100,
+        type: "collections" as const,
+        ...(await unwrap(
+          api.GET("/api/manage/collections", {
+            params: {
+              query: {
+                q: params.q,
+                page,
+                pageSize,
+                direction,
+                sort: sort === "count" ? "count" : "createdAt",
+              },
+            },
+          }),
+        )),
       };
     },
   });
+  useEffect(() => {
+    if (!detailId && list.data?.type === "collections") {
+      const lastPage = Math.max(1, Math.ceil(list.data.total / pageSize));
+      if (page > lastPage) setPage(lastPage);
+    }
+  }, [detailId, list.data, page, pageSize]);
   useLayoutEffect(() => {
     if (detailId || !list.data || !listOrigin.current) return;
     const { id, scroll } = listOrigin.current;
@@ -223,25 +236,6 @@ export function CatalogPage({
     document.getElementById("catalog-" + id)?.focus({ preventScroll: true });
   }, [detailId, list.data]);
 
-  const [visibility, askVisibility] = useState<{
-    c: Schemas["Category"];
-    count: number;
-  } | null>(null);
-  async function checkVisibility(c: Schemas["Category"]) {
-    try {
-      const data = await unwrap(
-        api.GET("/api/media", {
-          params: {
-            query: { categoryId: c.id, pageSize: 1, includeEpisodes: true },
-          },
-        }),
-      );
-      askVisibility({ c, count: data.total });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-
   const isSeries = kind === "franchises";
   function changePage(next: number) {
     setPage(next);
@@ -252,8 +246,7 @@ export function CatalogPage({
     value: String(pageSize),
     onValueChange(value: string) {
       setPageSize(Number(value));
-      if (kind === "media" || kind === "people") changePage(1);
-      else setPage(1);
+      changePage(1);
     },
     options: [24, 50, 100].map((n) => ({
       value: String(n),
@@ -274,393 +267,240 @@ export function CatalogPage({
     },
   };
 
-  if (detailId && kind === "people") {
+  if (
+    detailId &&
+    (kind === "people" || kind === "franchises" || kind === "collections")
+  ) {
     return (
-      <ActorDetail
+      <CatalogDetail
         key={detailId}
+        kind={kind}
         id={detailId}
         categories={categories}
         editFilm={editListedFilm}
       />
     );
   }
-  if (detailId && isSeries) {
-    return (
-      <>
-        <SeriesDetail
-          key={detailId}
-          id={detailId}
-          edit={setDetailEditor}
-          editFilm={editListedFilm}
-        />
-        {detailEditor && (
-          <EntityEditor
-            kind={kind}
-            selected={detailEditor}
-            categories={categories}
-            close={() => setDetailEditor(null)}
-          />
-        )}
-      </>
-    );
+  const folders = kind === "collections";
+  const actors = kind === "people";
+  const films = kind === "media";
+  const noun = films ? "影片" : labels[kind];
+  const unit = actors ? "人" : films ? "部" : "个";
+  const data = list.data?.type === kind ? list.data : undefined;
+  const hasFilters = Boolean(
+    categoryId ||
+      (actors && Object.values(actorFilters).some(Boolean)) ||
+      (films && Object.values(filmFilters).some(Boolean)),
+  );
+  const filtered = Boolean(q || hasFilters);
+  function clearFilters() {
+    setCategory("");
+    if (actors) setActorFilters(emptyActorFilters);
+    if (films) setFilmFilters(emptyFilters);
+    setPage(1);
   }
-  if (kind === "media" || kind === "people") {
-    const actors = kind === "people";
-    const data = list.data?.type === kind ? list.data : undefined;
-    const hasFilters = Boolean(
-      categoryId ||
-        (actors
-          ? actorFilters.gender || actorFilters.favorite
-          : filmFilters.resolution || filmFilters.chineseSubtitles),
-    );
-    const filtered = Boolean(q || hasFilters);
-    function clearFilters() {
-      setCategory("");
-      if (actors) setActorFilters({ gender: "", favorite: "" });
-      else setFilmFilters({ resolution: "", chineseSubtitles: "" });
+  function clearSearchAndFilters() {
+    setSearchInput("");
+    setQ("");
+    clearFilters();
+  }
+  const filterProps = {
+    filters: filmFilters,
+    categories,
+    apply(value: FilmFilters) {
+      setFilmFilters(value);
       setPage(1);
-    }
-    function clearSearchAndFilters() {
-      setSearchInput("");
-      setQ("");
-      clearFilters();
-    }
-    const toolbar = (
+    },
+  };
+  const actorProps = {
+    filters: actorFilters,
+    categories,
+    apply(value: ActorFilters) {
+      setActorFilters(value);
+      setPage(1);
+    },
+  };
+  const toolbar = (
+    <div
+      className="media-catalog-tools glass-ui-controls"
+      data-kind={kind}
+      role="group"
+      aria-label={folders ? "搜索与排序" : "搜索与筛选"}
+    >
+      {actors && <ActorFilterSummary {...actorProps} />}
       <div
-        className="media-catalog-tools glass-ui-controls"
+        className="media-search-filters"
         role="group"
-        aria-label="搜索与筛选"
+        aria-label={noun + (folders ? "搜索" : "筛选条件")}
       >
-        <div
-          className="media-search-filters"
-          role="group"
-          aria-label={actors ? "演员筛选条件" : "影片筛选条件"}
-        >
-          <CatalogSearch
-            {...searchProps}
-            placeholder={
-              actors ? "搜索常用名或详细名称" : "搜索片名、编号或演员"
-            }
-            submitLabel="搜索"
-            clearLabel="清除搜索"
-            onSearch={submitSearch}
-          />
-          <div className="media-filter-fields" data-kind={kind}>
-            <CatalogSelect
-              variant="simple"
-              label="分类"
-              value={categoryId}
-              onValueChange={(value) => {
-                setCategory(value);
-                setPage(1);
-              }}
-              options={[
-                { value: "", label: "全部分类" },
-                ...categories.map((c) => ({ value: c.id, label: c.name })),
-              ]}
-            />
-            {actors ? (
-              <ActorCatalogFilters
-                filters={actorFilters}
-                onFilters={(value) => {
-                  setActorFilters(value);
-                  setPage(1);
-                }}
-              />
-            ) : (
-              <MediaCatalogFilters
-                filters={filmFilters}
-                onFilters={(value) => {
-                  setFilmFilters(value);
-                  setPage(1);
-                }}
-              />
-            )}
-          </div>
-          <Button variant="ghost" disabled={!hasFilters} onClick={clearFilters}>
-            清除筛选
-          </Button>
-        </div>
-        <MediaCatalogDisplay
-          sort={sort === "name" ? "createdAt" : sort}
-          direction={direction}
-          onSort={(value) => {
-            setSort(value);
-            setPage(1);
-          }}
-          onDirection={(value) => {
-            setDirection(value);
-            setPage(1);
-          }}
-          kind={kind}
-          filmView={
-            actors ? undefined : { value: filmView, onChange: setFilmView }
+        <CatalogSearch
+          {...searchProps}
+          placeholder={
+            actors
+              ? "搜索常用名或详细名称"
+              : isSeries
+                ? "搜索系列名称或说明"
+                : folders
+                  ? "搜索收藏夹名称或说明"
+                  : "搜索片名、编号或演员"
+          }
+          submitLabel="搜索"
+          clearLabel="清除搜索"
+          onSearch={submitSearch}
+        />
+        {films ? (
+          <FilmFilterMenu {...filterProps} scope={{ q: params.q }} />
+        ) : actors ? (
+          <ActorFilterMenu {...actorProps} q={params.q} />
+        ) : (
+          isSeries && (
+            <>
+              <div className="media-filter-fields" data-kind={kind}>
+                <CatalogSelect
+                  variant="simple"
+                  label="分类"
+                  value={categoryId}
+                  onValueChange={(value) => {
+                    setCategory(value);
+                    setPage(1);
+                  }}
+                  options={categoryOptions(categories)}
+                />
+              </div>
+              <Button
+                variant="ghost"
+                disabled={!hasFilters}
+                onClick={clearFilters}
+              >
+                清除筛选
+              </Button>
+            </>
+          )
+        )}
+      </div>
+      <MediaCatalogDisplay
+        order={{ sort, direction }}
+        apply={(next) => {
+          setSort(next.sort);
+          setDirection(next.direction);
+          setPage(1);
+        }}
+        kind={kind}
+        filmView={
+          films ? { value: filmView, onChange: setFilmView } : undefined
+        }
+      />
+    </div>
+  );
+  function renderResults() {
+    if (list.isPending)
+      return actors ? (
+        <ActorGrid remember={rememberRecord} />
+      ) : isSeries ? (
+        <SeriesGrid remember={rememberRecord} />
+      ) : folders ? (
+        <CollectionGrid remember={rememberRecord} />
+      ) : (
+        <Spinner label="正在读取资料…" />
+      );
+    if (!data) return null;
+    if (!data.items.length) {
+      return (
+        <Empty
+          title={
+            filtered
+              ? films
+                ? "暂时没有符合条件的资料"
+                : "没有符合条件的" + noun
+              : folders
+                ? "还没有收藏夹"
+                : "暂无" + noun + "资料"
+          }
+          action={
+            filtered && (
+              <Button variant="ghost" onClick={clearSearchAndFilters}>
+                {folders ? "清除关键词" : "清除搜索与筛选"}
+              </Button>
+            )
           }
         />
-      </div>
+      );
+    }
+    if (data.type === "collections")
+      return <CollectionGrid records={data.items} remember={rememberRecord} />;
+    if (data.type === "people")
+      return <ActorGrid actors={data.items} remember={rememberRecord} />;
+    if (data.type === "franchises")
+      return <SeriesGrid records={data.items} remember={rememberRecord} />;
+    return filmView === "backdrop" ? (
+      <FilmCards films={data.items} edit={editListedFilm} />
+    ) : (
+      <CatalogTable rows={data} edit={editListedFilm} />
     );
-    function renderResults() {
-      if (list.isPending)
-        return actors ? (
-          <ActorGrid remember={rememberRecord} />
-        ) : (
-          <Spinner label="正在读取资料…" />
-        );
-      if (!data) return null;
-      if (!data.items.length) {
-        return (
-          <Empty
-            title={
-              actors
-                ? filtered
-                  ? "没有符合条件的演员"
-                  : "暂无演员资料"
-                : filtered
-                  ? "暂时没有符合条件的资料"
-                  : "暂无影片资料"
-            }
-            action={
-              filtered && (
-                <Button variant="ghost" onClick={clearSearchAndFilters}>
-                  清除搜索与筛选
+  }
+  return (
+    <section className="catalog-index media-catalog">
+      <PageLayout
+        header={
+          <PageHeader
+            title={labels[kind]}
+            description={data && `${data.total} ${unit}`}
+            actions={
+              !films && (
+                <Button
+                  variant="primary"
+                  icon={<Icon name="plus" size={16} />}
+                  onClick={() => setCreate(true)}
+                >
+                  {folders ? "新建" : "新增"}
+                  {noun}
                 </Button>
               )
             }
           />
-        );
-      }
-      if (data.type === "people")
-        return <ActorGrid actors={data.items} remember={rememberRecord} />;
-      return filmView === "backdrop" ? (
-        <FilmCards films={data.items} edit={editListedFilm} />
-      ) : (
-        <CatalogTable rows={data} edit={editListedFilm} />
-      );
-    }
-    return (
-      <section className="catalog-index media-catalog">
-        <PageLayout
-          header={
-            <PageHeader
-              title={labels[kind]}
-              description={data && `${data.total} ${actors ? "人" : "部"}`}
-              actions={
-                actors && (
-                  <Button
-                    variant="primary"
-                    icon={<Icon name="plus" size={16} />}
-                    onClick={() => setCreate(true)}
-                  >
-                    新增演员
-                  </Button>
-                )
-              }
-            />
-          }
-          filters={toolbar}
-        >
-          <div className="media-catalog-results">
-            {list.error && (
-              <Alert
-                tone="danger"
-                title={actors ? "演员资料读取失败" : "影片资料读取失败"}
-                action={
-                  <Button
-                    onClick={() => void list.refetch()}
-                    loading={list.isFetching}
-                  >
-                    重试
-                  </Button>
-                }
-              >
-                {list.error.message}
-              </Alert>
-            )}
-            {renderResults()}
-            {data && data.total > 0 && (
-              <MediaCatalogPagination
-                label={actors ? "演员分页" : "影片分页"}
-                page={data.page}
-                pageSize={data.pageSize}
-                total={data.total}
-                onPageChange={changePage}
-                pageSizeProps={pageSizeProps}
-              />
-            )}
-          </div>
-        </PageLayout>
-        {actors && create && (
-          <EntityEditor
-            kind="people"
-            selected={null}
-            categories={categories}
-            close={() => setCreate(false)}
-          />
-        )}
-      </section>
-    );
-  }
-  function renderRecordFilters() {
-    return (
-      <div className="catalog-options" id="catalog-options">
-        <Select
-          label="分类"
-          value={categoryId}
-          onValueChange={(value) => {
-            setCategory(value);
-            setPage(1);
-          }}
-          options={[
-            { value: "", label: "全部分类" },
-            ...categories.map((c) => ({
-              value: c.id,
-              label: c.name,
-            })),
-          ]}
-        />
-        <Select
-          label="排序字段"
-          value={sort}
-          onValueChange={(value) => {
-            setSort(value as typeof sort);
-            setPage(1);
-          }}
-          options={[
-            { value: "createdAt", label: "添加时间" },
-            { value: "name", label: "名称" },
-            { value: "count", label: "作品数量" },
-          ]}
-        />
-        <button
-          type="button"
-          onClick={() => {
-            setDirection(direction === "asc" ? "desc" : "asc");
-            setPage(1);
-          }}
-        >
-          {direction === "asc" ? "↑ 升序" : "↓ 降序"}
-        </button>
-      </div>
-    );
-  }
-  const listContent = (
-    <>
-      <ErrorNotice error={error || list.error} />
-      {list.isPending ? (
-        <div className="empty">正在读取资料…</div>
-      ) : list.data?.items.length === 0 ? (
-        <div className="empty">暂时没有符合条件的资料</div>
-      ) : list.data?.type === "franchises" ? (
-        <SeriesGrid records={list.data.items} remember={rememberRecord} />
-      ) : list.data?.type === "categories" ? (
-        <div className="studio-cards">
-          {list.data.items.map((c) => (
-            <StudioCard
-              key={c.id}
-              title={c.name}
-              subtitle={
-                c.parentId
-                  ? (categories.find((p) => p.id === c.parentId)?.name ??
-                    "子分类")
-                  : "顶级分类"
-              }
-              meta={c.isVisible ? "片库中显示" : "已隐藏"}
-              action={c.isVisible ? "隐藏分类" : "显示分类"}
-              open={() => void checkVisibility(c)}
-            />
-          ))}
-        </div>
-      ) : null}
-      {list.data && isSeries && list.data.total > pageSize && (
-        <div>
-          <Pager {...list.data} onChange={changePage} />
-        </div>
-      )}
-    </>
-  );
-  return (
-    <>
-      <div
-        className={isSeries ? "catalog-index record-index" : "catalog-index"}
+        }
+        filters={toolbar}
       >
-        <div className="catalog-heading">
-          <div>
-            <h1>
-              {isSeries ? "系列" : "分类维护"}
-              {list.data && <small>{list.data.total} 项</small>}
-            </h1>
-          </div>
-          <button
-            className="primary"
-            onClick={() => {
-              setError("");
-              setCreate(true);
-            }}
-          >
-            ＋ 新增{isSeries ? "系列" : "分类"}
-          </button>
-        </div>
-        {isSeries && (
-          <div className="catalog-tools">
-            <SearchField
-              {...searchProps}
-              className="catalog-search"
-              placeholder="搜索系列名称或说明"
-              onSubmit={submitSearch}
-            />
-            {renderRecordFilters()}
-            {q && <span className="catalog-result">“{q}” 的结果</span>}
-            <Select {...pageSizeProps} />
-          </div>
-        )}
-        {listContent}
-      </div>
-      {visibility && (
-        <Modal
-          title={visibility.c.isVisible ? "隐藏分类" : "显示分类"}
-          close={() => askVisibility(null)}
-        >
-          <p>
-            「{visibility.c.name}」及其子分类当前有 {visibility.count} 部影片。
-            {visibility.c.isVisible
-              ? "隐藏后观看端分类栏会收起此项，影片仍可从片库访问。"
-              : "显示后可在片库选择此分类。"}
-          </p>
-          <button onClick={() => askVisibility(null)}>取消</button>{" "}
-          <button
-            className="primary"
-            onClick={async () => {
-              try {
-                const c = visibility.c;
-                await unwrap(
-                  api.PATCH("/api/categories/{id}/visibility", {
-                    params: { path: { id: c.id } },
-                    body: {
-                      expectedRevision: c.revision,
-                      isVisible: !c.isVisible,
-                    },
-                  }),
-                );
-                await client.invalidateQueries();
-                askVisibility(null);
-              } catch (e) {
-                setError((e as Error).message);
-                askVisibility(null);
+        <div className="media-catalog-results">
+          {films && <FilterSummary {...filterProps} />}
+          {list.error && (
+            <Alert
+              tone="danger"
+              title={noun + "资料读取失败"}
+              action={
+                <Button
+                  onClick={() => void list.refetch()}
+                  loading={list.isFetching}
+                >
+                  重试
+                </Button>
               }
-            }}
-          >
-            确认{visibility.c.isVisible ? "隐藏" : "显示"}
-          </button>
-        </Modal>
-      )}
-      {create && (
-        <EntityEditor
+            >
+              {list.error.message}
+            </Alert>
+          )}
+          {renderResults()}
+          {data && data.total > 0 && (
+            <MediaCatalogPagination
+              label={noun + "分页"}
+              page={data.page}
+              pageSize={data.pageSize}
+              total={data.total}
+              onPageChange={changePage}
+              pageSizeProps={pageSizeProps}
+            />
+          )}
+        </div>
+      </PageLayout>
+      {folders && create && <CollectionEditor close={() => setCreate(false)} />}
+      {!films && !folders && create && (
+        <ProfileEditor
           kind={kind}
           selected={null}
           categories={categories}
           close={() => setCreate(false)}
         />
       )}
-    </>
+    </section>
   );
 }

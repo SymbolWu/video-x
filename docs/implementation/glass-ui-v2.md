@@ -18,6 +18,10 @@
 | 1174 × 918 浅色 | [组件目录](evidence/glass-ui-v2/frame/directory.jpg) · [玻璃材质](evidence/glass-ui-v2/frame/materials.jpg) · [演员卡片](evidence/glass-ui-v2/frame/actors.jpg) · [资料管理](evidence/glass-ui-v2/frame/library.jpg) |
 | 390 × 844 深色 | [总览](evidence/glass-ui-v2/frame/overview-mobile.jpg) · [家庭影院](evidence/glass-ui-v2/frame/cinema.jpg) · [抽屉目录](evidence/glass-ui-v2/frame/menu.jpg) |
 
+### 主按钮
+
+2026-12-16 在[按钮示例](http://localhost:5181/glass-ui-v2.html#component-button)用琥珀色核对[浅色](evidence/glass-ui-v2/buttons/primary-light.png)与[深色](evidence/glass-ui-v2/buttons/primary-dark.png)。主按钮在静止、悬停、按下和键盘聚焦时均为纯色，无渐变、高光或阴影。影片编辑页的「保存资料」回归覆盖启用、悬停和禁用状态。
+
 ## 管理端框架接入
 
 正式管理端从[录入工作台](http://localhost:5181/#ingest)和[影片资料库](http://localhost:5181/#media)进入。构建版路径为 `/manage/`。[AdminShell](../../apps/admin/src/app/AdminShell.tsx) 将现有分组、链接、当前路由和待核对计数交给 AppShell。背景和品牌与示例共用，正式管理端只使用主题渐变，不加载预览样片。侧栏独立滚动，顶栏和侧栏固定可见，正文保留浏览器滚动以兼容片库、草稿和分集的返回位置。
@@ -36,6 +40,8 @@
 - 在 320 至 2560 px 的 9 档宽度下核对表格、影片网格、演员列表和详情、草稿编辑。[草稿保存栏](evidence/glass-ui-v2/admin-width/draft-2560.jpg)的底色铺满侧栏右侧，内部操作与上方表单对齐。浏览器回归覆盖收起侧栏和窄屏抽屉。
 
 ## 影片资料库接入
+
+本节保留早期工具栏和选择器的验收记录。当前布局见[管理端影片筛选面板](#管理端影片筛选面板)和[管理端列表筛选与排序](#管理端列表筛选与排序)。
 
 2026-12-15 在本机 Chrome 打开[影片资料库](http://localhost:5181/#media)，拦截 API 请求，使用虚构的影片数据和仓库内的示例封面。影片资料库与录入工作台共用页头样式。影片卡片、封面和表格沿用原有组件。
 
@@ -68,6 +74,8 @@
 - 离线回归检查日期键入、无效日期定位、保存失败重试、封面移除确认、图片选择、剧照重排、演职员跨页勾选、分类重置、版本追加与替换、分集和片库返回焦点。
 
 ## 演员列表接入
+
+以下截图记录列表的演进。当前工具栏见[管理端列表筛选与排序](#管理端列表筛选与排序)。
 
 2026-12-15 在本机 Chrome 打开[管理端演员列表](http://localhost:5181/#actors)，拦截 API 请求，使用虚构的演员资料和仓库中的预览图片。正式页面从 `/api/people` 获取筛选和排序后的分页结果，头像由 `/api/art/{id}` 提供。
 
@@ -122,6 +130,78 @@
 ### 演员资料分割线
 
 2026-12-16 在 2560 × 1080 视口对比[调整前](evidence/glass-ui-v2/admin-width/detail-before.jpg)和[调整后](evidence/glass-ui-v2/admin-width/detail-2560.jpg)。示例中的姓名区由 272 px 收至约 103 px，分割线距左侧文字和右侧馆藏图标均为 36 px。[中英文长名](evidence/glass-ui-v2/admin-width/long-1920.jpg)按可用宽度换行。[390 px 窄屏](evidence/glass-ui-v2/admin-width/detail-390.jpg)隐藏分割线，统计移到头像下方并与头像左沿对齐。
+
+## 管理端系列列表与详情
+
+2026-12-16，在 Chrome 打开[管理端系列列表](http://localhost:5181/#series)。正式页面使用 `/api/franchises` 和 `/api/franchises/{id}` 获取系列和统计，作品查询使用 `/api/media` 的 `franchiseId`。验收时拦截 API 请求，使用示例系列资料与仓库预览图。没有向媒体库写入数据。
+
+- 系列卡片与收藏夹共用网格、封面比例和圆角。在管理端正式列表使用六组示例数据检查了[浅色桌面](evidence/glass-ui-v2/series/cards-light-1440.jpg)、[深色桌面](evidence/glass-ui-v2/series/cards-dark-1440.jpg)、[390 px 浅色](evidence/glass-ui-v2/series/cards-light-390.jpg)和[320 px 深色](evidence/glass-ui-v2/series/cards-dark-320.jpg)。标题与分类、作品数分两行显示在拼图下方，窄屏保持两列。回归覆盖了缺图、加载失败、长名称和从详情返回时的焦点恢复。[旧版叠字效果](evidence/glass-ui-v2/series/list-light-1440.jpg)保留用于对照。
+- [浅色详情](evidence/glass-ui-v2/series/detail-light-1440.jpg)和[深色详情](evidence/glass-ui-v2/series/detail-dark-1440.jpg)展示封面、分类、名称、馆藏作品数、年份、参演演员和说明。[390 px](evidence/glass-ui-v2/series/detail-light-390.jpg)和[320 px](evidence/glass-ui-v2/series/detail-dark-320.jpg)下统计移到名称下方，作品保留两列。说明超过两行时可展开和收起。
+- [桌面排序](evidence/glass-ui-v2/series/sort-light-1440.jpg)和[手机排序](evidence/glass-ui-v2/series/sort-light-390.jpg)都默认按发行年份升序。确认后回到第一页，重置恢复该系列作品的默认排序。[编辑弹窗](evidence/glass-ui-v2/series/edit-light-390.jpg)保留名称、说明、分类和独立封面，未改动封面时不提交该字段。
+- 在 320 至 1920 px 间抽查 17 个宽度，用长名称和长说明检查了列表、详情及展开收起操作，未出现页面横向溢出。在 850 × 500 视口从列表最后一张卡片进入详情再返回，滚动位置前后均为 502 px，焦点回到原卡片。
+- 构建版回归核对骨架尺寸、搜索、清除分类、翻页、排序重置、作品编辑返回、空结果恢复、无作品、封面加载失败及编辑失败后重试。写请求全部使用模拟响应。
+
+## 管理端影片筛选面板
+
+2026-12-16，管理端的三个常规入口共用「筛选影片」。在 Chrome 打开实际开发页面，拦截接口并使用虚构资料、仓库示例封面。没有写入媒体库。
+
+- [影片资料库](http://localhost:5181/#media)将原来平铺的分类、分辨率和中文字幕收进[筛选面板](evidence/glass-ui-v2/filters/media-selected-light-1440.jpg)。搜索与筛选按钮同排，排序和视图切换在[窄屏](evidence/glass-ui-v2/filters/media-results-light-390.jpg)换到下一行。切换横图和列表时保留条件。
+- [系列](http://localhost:5181/#series)列表按作品数量或添加时间排序。打开详情后可在当前系列内搜索片名、编号或演员，[筛选](evidence/glass-ui-v2/series/selected-light-1440.jpg)和[结果](evidence/glass-ui-v2/series/results-light-1440.jpg)均保留已提交的关键词。作品默认按发行年份升序排列。
+- [演员](http://localhost:5181/#actors)详情在参演作品的排序旁提供筛选。[底部面板](evidence/glass-ui-v2/filters/actors-selected-dark-390.jpg)只统计当前演员的参演作品，[应用后](evidence/glass-ui-v2/filters/actors-results-dark-390.jpg)标题显示匹配数，资料区保留馆藏总数。默认按添加时间降序排列。
+
+桌面浮层宽 408 px，跟随[浅色](evidence/glass-ui-v2/series/filter-light.png)和[深色](evidence/glass-ui-v2/series/filter-dark.png)外观。发行年份、所属分类、我的评分和分辨率用两列选择器，收藏状态、观看状态和中文字幕各占一行。匹配数随选择更新，点「查看」才应用并回到第一页。关闭时舍弃草稿，重置只清空面板里的七项条件。已选条件可单独移除或一次清除，保留关键词与排序。编辑影片返回时恢复已应用的条件。
+
+年份来自全库的 `/api/browse/facts`，分类沿用管理端分类。计数和结果查询复用同一组条件。详情页分别携带 `actorId` 或 `franchiseId`。影片资料库、面板计数及涉及分辨率或中文字幕的查询使用 `/api/manage/media`，其他详情作品查询使用 `/api/media`。分辨率按默认版本，中文字幕按影片的中文资料标记。评分可选未评分或最低星级。
+
+在 320 至 1920 px 间抽查 23 个视口宽度，三个页面应用条件后均未出现横向溢出。浏览器回归覆盖组合查询、零结果、重置、编辑返回、按 Esc 逐层关闭、键盘焦点和 850 × 500 窗口内的面板定位。
+
+## 管理端列表筛选与排序
+
+2026-12-16，在 Chrome 使用本地开发入口、拦截的 API 响应和仓库示例肖像验收。以下截图使用虚构资料。
+
+- [演员列表](http://localhost:5181/#actors)在[桌面工具栏](evidence/glass-ui-v2/filters/actors-start-light-1280.jpg)左侧展示已选条件，右侧放搜索、筛选和排序。[筛选演员](evidence/glass-ui-v2/filters/actors-panel.png)与影片筛选共用浮层、[底部抽屉](evidence/glass-ui-v2/filters/actors-filter-dark-390.jpg)和可移除标签。首次进入默认女，重置后确认解除全部限制。人数查询使用 `/api/people`，携带已提交的关键词和面板中的分类、收藏状态和性别。
+- [演员排序](evidence/glass-ui-v2/filters/actors-order.png)与[系列排序](evidence/glass-ui-v2/filters/series-sort-dark-320.jpg)支持作品数量和添加时间，默认作品数量降序。系列保留独立分类下拉。[影片资料库排序](evidence/glass-ui-v2/filters/media-order.png)支持添加时间和发行年份，默认添加时间降序。[手机排序](evidence/glass-ui-v2/filters/media-sort-dark-390.jpg)和桌面使用相同的选择与确认流程。
+- 三个列表均在一个面板内选择字段和方向。点「重置」恢复默认选项，点「确认」应用并回到第一页。关闭或按 Esc 放弃未确认的选择，返回列表后保留已应用的条件和排序。
+- 在 320 至 1920 px 间检查 18 个视口宽度，工具栏控件均在内容区内。回归覆盖人数查询、默认条件、逐项移除、关闭、重置、排序确认、翻页及从详情返回。
+
+## 管理端收藏夹
+
+在 Chrome 打开[管理端收藏夹](http://localhost:5181/#collections)，使用拦截的示例数据与仓库内的封面检查正式页面。服务端查询另用独立 PostgreSQL 测试库验证。
+
+- [桌面列表](evidence/glass-ui-v2/collections/list-light-1280.jpg)和[手机列表](evidence/glass-ui-v2/collections/list-dark-390.jpg)展示三张、两张、单张和空封面。按名称或说明搜索后，[排序面板](evidence/glass-ui-v2/collections/sort-light-1280.jpg)可切换创建时间或影片数量。确认后回到第一页。
+- [桌面详情](evidence/glass-ui-v2/collections/detail-light-1280.jpg)和[小屏详情](evidence/glass-ui-v2/collections/detail-light-320.jpg)共用资料区、编辑入口与影片网格。[手机筛选](evidence/glass-ui-v2/collections/filter-dark-390.jpg)在当前收藏夹内预览匹配数量。详情默认按影片入库时间降序。
+- 回归覆盖空收藏夹、新建、保存失败重试、按说明搜索、排序确认、分页、筛选计数与编辑影片后逐级返回。
+
+### 收藏夹跨端加载验收
+
+2026-12-16 使用虚构数据验证收藏夹查询。管理端编辑名称和说明后只返回该收藏夹的摘要。服务端在独立测试库中创建 100 多个收藏夹，检查分页、全量选项无成员 ID、重复请求幂等及多项变更冲突回滚。
+
+Web 观看端浏览器回归覆盖第二页进入详情并返回、影片所属收藏夹标签、在 100 个选项中按说明搜索及一次提交加入和移出。Android 使用 API 36.1 的独立模拟器、开发包和本地模拟接口。启动和打开影片详情没有请求收藏夹列表，打开弹窗后搜索并加入第 100 个收藏夹，保存只提交该项，再次打开选中状态正确。进入收藏页请求第一页 24 条。
+
+## 管理端分类接入
+
+2026-12-16 在本地运行[管理端分类页](http://localhost:5181/#categories)，使用虚构的分类和影片数量验收。
+
+- [桌面表格](evidence/glass-ui-v2/categories/table-light-1280.jpg)展示四列，名称列同时提示上级分类。[手机深色模式](evidence/glass-ui-v2/categories/table-dark-390.jpg)与 [320 px 窄屏](evidence/glass-ui-v2/categories/table-light-320.jpg)保留四列和两项操作。
+- [编辑分类名称](evidence/glass-ui-v2/categories/edit-light-1280.jpg)只提交名称和版本。[隐藏确认](evidence/glass-ui-v2/categories/hide-dark-390.jpg)在打开时统计本级和子分类的影片，取消后保持原状。
+- 在 390 px 宽的开发页面模拟分类和影片数量读取失败，两处均可重试。数量未知时无法确认隐藏，重试得到零部影片后可以确认。按 Esc 退出改名或取消隐藏后，焦点回到原操作按钮。
+- 浏览器回归覆盖空表新增、改名失败重试、版本冲突后重新读取、取消隐藏、隐藏及恢复显示。服务端在独立测试库验证改名、创建时间、状态和版本校验。
+
+## 管理端标签与影片标签选择
+
+2026-12-16 使用本地运行的[标签管理](http://localhost:5181/#tags)与影片编辑入口，截图使用虚构分类和影片资料。
+
+- [进入页面](evidence/glass-ui-v2/tags/first-light-1280.jpg)默认选中第一个分类。[窄屏切换分类](evidence/glass-ui-v2/tags/selected-light-320.jpg)后只展示当前分类的主题和标签，搜索与数量同步切换。主题可以为空，禁用状态保留维护入口。
+- [主题编辑](evidence/glass-ui-v2/tags/topic-light-320.jpg)支持改名和启用开关。[标签编辑](evidence/glass-ui-v2/tags/edit-dark-390.jpg)可以修改归属并查看关联影片数量。保存时校验版本，冲突保留输入并允许重新读取。
+- 影片编辑进入「归类与关联」后点击「添加标签」。[桌面](evidence/glass-ui-v2/tags/picker-light-1280.jpg)与[手机](evidence/glass-ui-v2/tags/picker-dark-390.jpg)沿用 2.0 的弹窗、搜索框、分区标题、按钮和已选标签，分类切换改用分段选择器。[打开时](evidence/glass-ui-v2/tags/before-light-1280.jpg)已有标签同步显示在主题区和已选区。点击已选标签或底部移除按钮可以取消选择，确认后回到编辑页。浏览器回归覆盖按主题搜索、同名区分、禁用过滤、键盘切换、取消、跨分类增减和清空保存。
+
+## 片商与运行页面
+
+2026-12-16，在本机 Chrome 打开管理端正式页面，拦截 API 并使用虚构片商、录入记录和存储状态。桌面截图为 1280 px 浅色模式，手机截图为 390 px 深色模式。另在 320 px 下检查了页面、表格和卡片的横向宽度。验收没有写入真实媒体库、下载目录或登录配置。
+
+- [片商](http://localhost:5181/#organizations)使用 `/api/manage/organizations` 服务端分页，每页 24 家。[桌面表格](evidence/glass-ui-v2/operations/organizations.jpg)显示名称与说明、作品数量、创建时间和编辑操作。[手机表格](evidence/glass-ui-v2/operations/organizations-mobile.jpg)将日期和时间分行，保留四列。[筛选弹层](evidence/glass-ui-v2/operations/filter.jpg)及[手机抽屉](evidence/glass-ui-v2/operations/filter-mobile.jpg)预览符合条件的数量，确认后回到第一页。
+- [后台任务](http://localhost:5181/#jobs)保留 5 秒刷新和每页 25 条记录。[桌面](evidence/glass-ui-v2/operations/jobs.jpg)与[手机](evidence/glass-ui-v2/operations/jobs-mobile.jpg)均能直接查看探测结果与录入状态，文件路径换行。
+- [系统状态](http://localhost:5181/#settings)保留 15 秒刷新。[桌面双列](evidence/glass-ui-v2/operations/settings.jpg)与[手机单列](evidence/glass-ui-v2/operations/settings-mobile.jpg)分别展示媒体存储、影片盘、服务与恢复、发布与运行。影片盘使用服务端返回的容量和采样时间。下载目录选择与登录配置沿用原接口。
 
 ## 录入工作台接入
 

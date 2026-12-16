@@ -15,7 +15,7 @@ export function WorkProfile({
   busy,
 }: {
   scope: LibraryScope;
-  folder?: Schemas["Collection"];
+  folder?: Schemas["ManagementCollection"];
   back: () => void;
   favorite: (id: string, isFavorite: boolean) => void;
   busy: boolean;
@@ -106,7 +106,7 @@ export function WorkProfile({
           {kind !== "collection" && <small>{label}</small>}
           <h1>{title}</h1>
           {folder?.description && <p>{folder.description}</p>}
-          {folder && <p>{folder.mediaIds.length} 部影片</p>}
+          {folder && <p>{folder.workCount} 部影片</p>}
           {profile?.description && <p>{profile.description}</p>}
           {isActor && years && <p>馆藏作品年份 {years}</p>}
           {isSeries && profile && (

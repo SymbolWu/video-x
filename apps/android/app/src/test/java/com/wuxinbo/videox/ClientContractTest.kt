@@ -2,6 +2,8 @@ package com.wuxinbo.videox
 
 import com.wuxinbo.videox.api.apis.CatalogApi
 import com.wuxinbo.videox.api.models.MediaStatePatch
+import com.wuxinbo.videox.api.models.MembershipChange
+import com.wuxinbo.videox.api.models.MembershipPatch
 import com.wuxinbo.videox.core.VideoXClient
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -12,6 +14,30 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 class ClientContractTest {
+    @Test fun collectionPickerUsesSummariesAndOnlySendsMembershipChanges() = runBlocking {
+        MockWebServer().use { server ->
+            val api = VideoXClient(server.url("/").toString()) { "test-session" }.personal
+            val film = UUID.randomUUID()
+            val folder = UUID.randomUUID()
+            server.enqueue(MockResponse().setBody("""{"items":[],"page":2,"pageSize":24,"total":48}"""))
+            assertEquals(48, api.listManagementCollections(page = 2).body()!!.total)
+            assertEquals("2", server.takeRequest().requestUrl!!.queryParameter("page"))
+            server.enqueue(MockResponse().setBody("""[{"id":"$folder","name":"周末","description":null,"revision":3,"coverIds":[],"workCount":4,"included":true}]"""))
+            val option = api.listCollectionOptions(film).body()!!.single()
+            assertTrue(option.included)
+            assertEquals("/api/media/$film/collections", server.takeRequest().path)
+            server.enqueue(MockResponse().setBody("[]"))
+            val patch = MembershipPatch(listOf(MembershipChange(option.id, false, option.revision)))
+            assertTrue(api.updateMediaCollections(film, patch).body()!!.isEmpty())
+            val request = server.takeRequest()
+            assertEquals("PATCH", request.method)
+            assertEquals("/api/media/$film/collections", request.path)
+            val body = request.body.readUtf8()
+            assertTrue(body.contains(folder.toString()))
+            assertFalse(body.contains("mediaIds"))
+        }
+    }
+
     @Test fun recentFranchiseCanBeEmpty() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("""{"record":null,"watched":0}"""))

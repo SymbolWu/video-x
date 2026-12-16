@@ -10,6 +10,7 @@ import com.wuxinbo.videox.api.models.ArchiveEntry
 import com.wuxinbo.videox.api.models.BrowseFacts
 import com.wuxinbo.videox.api.models.Category
 import com.wuxinbo.videox.api.models.CategoryCreate
+import com.wuxinbo.videox.api.models.CategoryPatch
 import com.wuxinbo.videox.api.models.CategoryVisibility
 import com.wuxinbo.videox.api.models.DictionaryChoicePage
 import com.wuxinbo.videox.api.models.DictionaryEdit
@@ -24,6 +25,7 @@ import com.wuxinbo.videox.api.models.FranchisePage
 import com.wuxinbo.videox.api.models.FranchisePatch
 import com.wuxinbo.videox.api.models.FranchiseProfile
 import com.wuxinbo.videox.api.models.ManagementMediaPage
+import com.wuxinbo.videox.api.models.ManagementStudioPage
 import com.wuxinbo.videox.api.models.MediaDetail
 import com.wuxinbo.videox.api.models.MediaPage
 import com.wuxinbo.videox.api.models.MediaPatch
@@ -34,6 +36,9 @@ import com.wuxinbo.videox.api.models.PersonPatch
 import com.wuxinbo.videox.api.models.PersonProfile
 import com.wuxinbo.videox.api.models.RevisionInput
 import com.wuxinbo.videox.api.models.ScanResult
+import com.wuxinbo.videox.api.models.TagTopic
+import com.wuxinbo.videox.api.models.TagTopicCreate
+import com.wuxinbo.videox.api.models.TagTopicEdit
 
 interface CatalogApi {
     /**
@@ -149,6 +154,28 @@ interface CatalogApi {
     suspend fun createPerson(@Body personCreate: PersonCreate? = null): Response<Person>
 
     /**
+     * POST api/tag-topics
+     * 新增标签主题
+     * 在指定分类下创建一个空主题。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param tagTopicCreate  (optional)
+     * @return [TagTopic]
+     */
+    @POST("api/tag-topics")
+    suspend fun createTagTopic(@Body tagTopicCreate: TagTopicCreate? = null): Response<TagTopic>
+
+    /**
      * PATCH api/dictionary/{id}
      * 
      * 
@@ -170,6 +197,29 @@ interface CatalogApi {
      */
     @PATCH("api/dictionary/{id}")
     suspend fun editDictionaryEntry(@Path("id") id: java.util.UUID, @Body dictionaryEdit: DictionaryEdit? = null): Response<ScanResult>
+
+    /**
+     * PATCH api/tag-topics/{id}
+     * 编辑标签主题
+     * 修改名称或启用状态，保留标签及影片关联。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 主题 ID
+     * @param tagTopicEdit  (optional)
+     * @return [TagTopic]
+     */
+    @PATCH("api/tag-topics/{id}")
+    suspend fun editTagTopic(@Path("id") id: java.util.UUID, @Body tagTopicEdit: TagTopicEdit? = null): Response<TagTopic>
 
     /**
      * GET api/browse/facts
@@ -502,6 +552,51 @@ interface CatalogApi {
     /**
     * enum for parameter direction
     */
+    enum class DirectionListManagementStudios(val value: kotlin.String) {
+        @Json(name = "asc") ASC("asc"),
+        @Json(name = "desc") DESC("desc")
+    }
+
+
+    /**
+    * enum for parameter sort
+    */
+    enum class SortListManagementStudios(val value: kotlin.String) {
+        @Json(name = "createdAt") CREATED_AT("createdAt"),
+        @Json(name = "count") COUNT("count")
+    }
+
+    /**
+     * GET api/manage/organizations
+     * 分页查询片商
+     * 按名称或说明搜索，按是否关联作品筛选，支持创建时间和作品数量排序。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param q  (optional)
+     * @param direction  (optional)
+     * @param page  (optional, default to 1)
+     * @param pageSize  (optional, default to 24)
+     * @param sort  (optional)
+     * @param hasWorks  (optional)
+     * @return [ManagementStudioPage]
+     */
+    @GET("api/manage/organizations")
+    suspend fun listManagementStudios(@Query("q") q: kotlin.String? = null, @Query("direction") direction: DirectionListManagementStudios? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListManagementStudios? = null, @Query("hasWorks") hasWorks: kotlin.Boolean? = null): Response<ManagementStudioPage>
+
+
+    /**
+    * enum for parameter direction
+    */
     enum class DirectionListMedia(val value: kotlin.String) {
         @Json(name = "asc") ASC("asc"),
         @Json(name = "desc") DESC("desc")
@@ -616,6 +711,50 @@ interface CatalogApi {
      */
     @GET("api/people")
     suspend fun listPeople(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListPeople? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListPeople? = null, @Query("favorite") favorite: kotlin.Boolean? = null, @Query("gender") gender: GenderListPeople? = null): Response<PersonPage>
+
+    /**
+     * GET api/tag-topics
+     * 列出各分类下的标签主题
+     * 包括空主题和已禁用的主题。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @return [kotlin.collections.List<TagTopic>]
+     */
+    @GET("api/tag-topics")
+    suspend fun listTagTopics(): Response<kotlin.collections.List<TagTopic>>
+
+    /**
+     * PATCH api/categories/{id}
+     * 编辑分类名称
+     * 按版本更新分类名称，保留显示状态、层级和已有的资料关联。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 分类 ID
+     * @param categoryPatch  (optional)
+     * @return [Category]
+     */
+    @PATCH("api/categories/{id}")
+    suspend fun renameCategory(@Path("id") id: java.util.UUID, @Body categoryPatch: CategoryPatch? = null): Response<Category>
 
     /**
      * POST api/media/{id}/editions/{editionId}/restore

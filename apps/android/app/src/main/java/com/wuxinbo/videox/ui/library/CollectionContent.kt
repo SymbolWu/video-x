@@ -24,7 +24,7 @@ import com.wuxinbo.videox.R
 import com.wuxinbo.videox.Scope
 import com.wuxinbo.videox.Section
 import com.wuxinbo.videox.core.ArtworkSize
-import com.wuxinbo.videox.api.models.Collection as MediaCollection
+import com.wuxinbo.videox.api.models.ManagementCollection
 import com.wuxinbo.videox.ui.components.Art
 import com.wuxinbo.videox.ui.components.Dim
 import com.wuxinbo.videox.ui.components.Glyph
@@ -43,7 +43,7 @@ internal fun CollectionHeader(vm: LibraryViewModel, newFolder: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LibraryTab("收藏夹", vm.section == Section.COLLECTIONS, vm.collections.size) {
+            LibraryTab("收藏夹", vm.section == Section.COLLECTIONS, if (vm.section == Section.COLLECTIONS) vm.total else vm.facts?.collections) {
                 vm.select(Section.COLLECTIONS)
             }
             LibraryTab("喜欢的影片", vm.section == Section.MEDIA, vm.facts?.favorites) {
@@ -75,12 +75,13 @@ internal fun LazyListScope.collectionFolders(vm: LibraryViewModel) {
                     FolderMetadata(it)
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    FolderMetadata("${folder.mediaIds.size} 部影片", Modifier.weight(1f))
+                    FolderMetadata("${folder.workCount} 部影片", Modifier.weight(1f))
                     Glyph(R.drawable.vx_chevron, size = 12, color = Dim)
                 }
             }
         }
     }
+    libraryPagination(vm)
 }
 
 @Composable
@@ -90,8 +91,8 @@ private fun FolderMetadata(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FolderCovers(vm: LibraryViewModel, folder: MediaCollection, modifier: Modifier) {
-    val covers = folder.coverIds.orEmpty().take(3).ifEmpty { listOf(folder.coverId) }
+private fun FolderCovers(vm: LibraryViewModel, folder: ManagementCollection, modifier: Modifier) {
+    val covers = folder.coverIds.take(3).ifEmpty { listOf(null) }
     Row(modifier.aspectRatio(2f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         covers.forEach { cover ->
             Art(

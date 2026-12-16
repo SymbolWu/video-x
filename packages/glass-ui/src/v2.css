@@ -79,13 +79,6 @@
   --surface-2: light-dark(#edf0f7, #242637);
   --surface-4: light-dark(#dfe1eb, #38394b);
 }
-[data-glass-version="2"]
-  .glass-button[data-variant="primary"]:not([data-disabled]) {
-  background-image: linear-gradient(#ffffff1c, transparent);
-  box-shadow:
-    inset 0 1px 0 #ffffff40,
-    0 4px 16px var(--accent-soft);
-}
 [data-glass-version="2"] .glass-button[data-disabled] {
   color: var(--text-4);
   opacity: 1;

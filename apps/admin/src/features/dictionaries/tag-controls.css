@@ -1,0 +1,52 @@
+.tag-categories,
+.tag-categories .glass-segmented {
+  min-width: 0;
+  max-width: 100%;
+}
+.glass-button.tag-chip {
+  background: var(--surface-2);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  max-width: 100%;
+  gap: 7px;
+  padding: 5px 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.tag-chip small {
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.tag-chip[data-inactive] {
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--line);
+}
+.glass-button.tag-chip:is(:hover, :focus-visible),
+.glass-button.tag-chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+/* Keep the rest of the row in place when a tag is selected. */
+.tag-chip[aria-pressed] {
+  position: relative;
+  padding-inline: 16px;
+}
+.tag-chip[aria-pressed="true"] {
+  padding-inline: 23px 9px;
+}
+.tag-chip[aria-pressed="true"] svg {
+  position: absolute;
+  inset-inline-start: 6px;
+}
+.tag-chip svg {
+  flex: none;
+}
+@media (pointer: coarse) {
+  .glass-button.tag-chip {
+    min-height: 36px;
+  }
+}

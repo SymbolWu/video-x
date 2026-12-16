@@ -1,5 +1,10 @@
 import type { Schemas } from "@video-x/sdk-ts";
-import { Button, Icon, SectionHeader } from "@video-x/glass-ui";
+import {
+  TagButton,
+  normalizeSearch,
+  compareTopics,
+} from "../dictionaries/TagControls";
+import { SectionHeader } from "@video-x/glass-ui";
 import type { RelationItem } from "./relationChoices";
 
 const groups = new Map([
@@ -14,26 +19,6 @@ const groups = new Map([
   ["place", "地点"],
   ["other", "其他"],
 ]);
-const groupOrder = [...groups.keys()].filter((group) => group !== "other");
-// Older tag records can contain the original group name instead of a code.
-const legacyGroupCodes = new Map([
-  ["年份", "years"],
-  ["主题", "theme"],
-  ["角色", "role"],
-  ["行为", "behavior"],
-  ["体型", "physique"],
-  ["服装", "clothing"],
-  ["玩法", "tricks"],
-  ["类别", "category"],
-  ["地点", "place"],
-  ["其他", "other"],
-]);
-
-function groupCode(detail?: string | null) {
-  const value = detail?.trim() || "other";
-  return legacyGroupCodes.get(value) ?? value;
-}
-
 type TagChoice = RelationItem & { category: string; group: string };
 type DictionaryEntry = Schemas["DictionaryEntry"];
 
@@ -42,48 +27,46 @@ export function tagChoices(
   category: string,
   term: string,
   categories: Schemas["Category"][],
-): TagChoice[] {
+  linked: ReadonlySet<string>,
+) {
   const names = new Map(categories.map((item) => [item.id, item.name]));
-  const search = term.trim().normalize("NFKC").toLocaleLowerCase();
-  return entries
-    .filter(
-      (item) =>
-        item.kind === "tag" &&
-        item.isVisible &&
-        (!category || item.categoryId === category) &&
-        item.name.normalize("NFKC").toLocaleLowerCase().includes(search),
+  const search = normalizeSearch(term);
+  const choices: TagChoice[] = [];
+  const existing = new Map<string, TagChoice>();
+  for (const item of entries) {
+    if (item.kind !== "tag") continue;
+    const categoryName = (item.categoryId && names.get(item.categoryId)) || "";
+    const group = item.detail?.trim() || "其他";
+    const label = item.topicId ? group : (groups.get(group) ?? group);
+    const choice = {
+      id: item.id,
+      name: item.name,
+      category: categoryName,
+      group: label,
+      detail: label,
+      context: [categoryName, label].filter(Boolean).join(" · "),
+    };
+    // The selected list is independent of the current search, category and availability.
+    if (linked.has(item.id)) existing.set(item.id, choice);
+    if (
+      item.isVisible &&
+      item.topicEnabled !== false &&
+      (!category || item.categoryId === category) &&
+      (normalizeSearch(item.name).includes(search) ||
+        normalizeSearch(label).includes(search))
     )
-    .map((item) => {
-      const categoryName =
-        (item.categoryId && names.get(item.categoryId)) || "";
-      const group = groupCode(item.detail);
-      const label = groups.get(group) ?? group;
-      return {
-        id: item.id,
-        name: item.name,
-        category: categoryName,
-        group,
-        detail: label,
-        context: [categoryName, label].filter(Boolean).join(" · "),
-      };
-    });
-}
-
-function groupRank(group: string) {
-  if (group === "other") return groupOrder.length + 1;
-  const index = groupOrder.indexOf(group);
-  return index < 0 ? groupOrder.length : index;
+      choices.push(choice);
+  }
+  return { choices, existing };
 }
 
 export function TagChoiceGroups({
   items,
-  ids,
   selected,
   toggle,
   showCategories,
 }: {
   items: TagChoice[];
-  ids: ReadonlySet<string>;
   selected: ReadonlyMap<string, RelationItem>;
   toggle: (item: RelationItem) => void;
   showCategories: boolean;
@@ -95,43 +78,25 @@ export function TagChoiceGroups({
     if (members) members.push(item);
     else byGroup.set(group, [item]);
   }
-  const orderedGroups = [...byGroup].sort(
-    ([a], [b]) => groupRank(a) - groupRank(b) || a.localeCompare(b, "zh-CN"),
-  );
+  const orderedGroups = [...byGroup].sort(([a], [b]) => compareTopics(a, b));
   return (
     <div className="picker-tag-groups">
       {orderedGroups.map(([group, members]) => (
-        <section
-          aria-label={groups.get(group) ?? group}
-          className="picker-tag-group"
-          key={group}
-        >
-          <SectionHeader
-            title={groups.get(group) ?? group}
-            description={String(members.length)}
-          />
+        <section aria-label={group} className="picker-tag-group" key={group}>
+          <SectionHeader title={group} description={String(members.length)} />
           <div className="editor-options">
-            {members.map((item) => {
-              const linked = ids.has(item.id);
-              const checked = linked || selected.has(item.id);
-              return (
-                <Button
-                  size="sm"
-                  key={item.id}
-                  variant={checked ? "primary" : "secondary"}
-                  disabled={linked}
-                  aria-pressed={checked}
-                  onClick={() => toggle(item)}
-                  icon={<Icon name={checked ? "check" : "plus"} size={13} />}
-                >
-                  {item.name}
-                  {showCategories && item.category && (
-                    <small> {item.category}</small>
-                  )}
-                  {linked && <small> 已关联</small>}
-                </Button>
-              );
-            })}
+            {members.map((item) => (
+              <TagButton
+                key={item.id}
+                selected={selected.has(item.id)}
+                onClick={() => toggle(item)}
+              >
+                <span>{item.name}</span>
+                {showCategories && item.category && (
+                  <small> {item.category}</small>
+                )}
+              </TagButton>
+            ))}
           </div>
         </section>
       ))}

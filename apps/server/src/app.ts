@@ -286,6 +286,33 @@ export async function createApp(
   );
   app.patch<{
     Params: { id: string };
+    Body: Static<typeof C.CategoryPatch>;
+  }>(
+    "/api/categories/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "renameCategory",
+        summary: "编辑分类名称",
+        description: "按版本更新分类名称，保留显示状态、层级和已有的资料关联。",
+        tags: ["Catalog"],
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "分类 ID" }) },
+          { additionalProperties: false },
+        ),
+        body: C.T.Ref(C.CategoryPatch),
+        response: response(C.Category),
+      },
+    },
+    (req) =>
+      catalog.renameCategory(
+        req.params.id,
+        req.body.expectedRevision,
+        req.body.name,
+      ),
+  );
+  app.patch<{
+    Params: { id: string };
     Body: Static<typeof C.CategoryVisibility>;
   }>(
     "/api/categories/:id/visibility",
@@ -318,7 +345,10 @@ export async function createApp(
         response: response(C.Collection),
       },
     },
-    (req) => personal.renameCollection(req.viewer.id, req.params.id, req.body),
+    async (req) => {
+      await personal.renameCollection(req.viewer.id, req.params.id, req.body);
+      return (await personal.collections(req.viewer.id, req.params.id))[0]!;
+    },
   );
   app.post<{ Body: Static<typeof C.ManualFile> }>(
     "/api/imports/manual",
@@ -586,6 +616,99 @@ export async function createApp(
       },
     },
     (req) => catalog.patchFranchise(req.params.id, req.body),
+  );
+  const collectionMediaParams = C.T.Object(
+    { id: C.T.String({ format: "uuid", description: "当前影片 ID" }) },
+    { additionalProperties: false },
+  );
+  app.get<{ Params: { id: string } }>(
+    "/api/media/:id/collections",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "listCollectionOptions",
+        summary: "读取加入收藏夹选项",
+        description:
+          "一次返回全部有效收藏夹的摘要和当前影片的选中状态，不包含成员列表。",
+        tags: ["Personal"],
+        params: collectionMediaParams,
+        response: { 200: C.T.Array(C.T.Ref(C.CollectionOption)), ...errors },
+      },
+    },
+    (req) => personal.collectionOptions(req.viewer.id, req.params.id),
+  );
+  app.patch<{ Params: { id: string }; Body: Static<typeof C.MembershipPatch> }>(
+    "/api/media/:id/collections",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "updateMediaCollections",
+        summary: "修改当前影片所属的收藏夹",
+        description:
+          "只提交勾选有变化的收藏夹。原子校验版本并更新，返回当前影片所属的收藏夹。",
+        tags: ["Personal"],
+        params: collectionMediaParams,
+        body: C.T.Ref(C.MembershipPatch),
+        response: { 200: C.T.Array(C.T.Ref(C.CollectionRef)), ...errors },
+      },
+    },
+    (req) =>
+      personal.updateMediaCollections(req.viewer.id, req.params.id, req.body),
+  );
+  app.get<{ Querystring: C.ManagementCollectionQuery }>(
+    "/api/manage/collections",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "listManagementCollections",
+        summary: "分页查询我的收藏夹",
+        description:
+          "按名称或说明搜索，支持按创建时间或可见影片数量排序，默认按创建时间降序。",
+        tags: ["Personal"],
+        querystring: C.ManagementCollectionListQuery,
+        response: response(C.ManagementCollectionPage),
+      },
+    },
+    (req) => personal.managementCollections(req.viewer.id, req.query),
+  );
+  const collectionParams = C.T.Object(
+    { id: C.T.String({ format: "uuid", description: "收藏夹 ID" }) },
+    { additionalProperties: false },
+  );
+  app.patch<{ Params: { id: string }; Body: Static<typeof C.CollectionPatch> }>(
+    "/api/manage/collections/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "updateManagementCollection",
+        summary: "编辑收藏夹资料",
+        description: "校验版本后更新名称与说明，返回更新后的收藏夹摘要。",
+        tags: ["Personal"],
+        params: collectionParams,
+        body: C.T.Ref(C.CollectionPatch),
+        response: response(C.ManagementCollection),
+      },
+    },
+    async (req) => {
+      await personal.renameCollection(req.viewer.id, req.params.id, req.body);
+      return personal.managementCollection(req.viewer.id, req.params.id);
+    },
+  );
+  app.get<{ Params: { id: string } }>(
+    "/api/manage/collections/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getManagementCollection",
+        summary: "读取我的收藏夹资料",
+        description:
+          "返回收藏夹名称、说明、版本、封面和可见影片数量，影片列表按收藏夹 ID 另行查询。",
+        tags: ["Personal"],
+        params: collectionParams,
+        response: response(C.ManagementCollection),
+      },
+    },
+    (req) => personal.managementCollection(req.viewer.id, req.params.id),
   );
   app.get(
     "/api/collections",
@@ -1158,6 +1281,70 @@ export async function createApp(
     (req) => catalog.archive(req.viewer.id),
   );
   const dictionary = new Dictionary(db);
+  app.get<{ Querystring: Static<typeof C.ManagementStudioListQuery> }>(
+    "/api/manage/organizations",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "listManagementStudios",
+        summary: "分页查询片商",
+        description:
+          "按名称或说明搜索，按是否关联作品筛选，支持创建时间和作品数量排序。",
+        tags: ["Catalog"],
+        querystring: C.ManagementStudioListQuery,
+        response: response(C.ManagementStudioPage),
+      },
+    },
+    (req) => dictionary.studios(req.query),
+  );
+  app.get(
+    "/api/tag-topics",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "listTagTopics",
+        tags: ["Catalog"],
+        summary: "列出各分类下的标签主题",
+        description: "包括空主题和已禁用的主题。",
+        response: { 200: C.T.Array(C.T.Ref(C.TagTopic)), ...errors },
+      },
+    },
+    () => dictionary.topics(),
+  );
+  app.post<{ Body: Static<typeof C.TagTopicCreate> }>(
+    "/api/tag-topics",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "createTagTopic",
+        tags: ["Catalog"],
+        summary: "新增标签主题",
+        description: "在指定分类下创建一个空主题。",
+        body: C.T.Ref(C.TagTopicCreate),
+        response: response(C.TagTopic),
+      },
+    },
+    (req) => dictionary.createTopic(req.body),
+  );
+  app.patch<{ Params: { id: string }; Body: Static<typeof C.TagTopicEdit> }>(
+    "/api/tag-topics/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "editTagTopic",
+        tags: ["Catalog"],
+        summary: "编辑标签主题",
+        description: "修改名称或启用状态，保留标签及影片关联。",
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "主题 ID" }) },
+          { additionalProperties: false },
+        ),
+        body: C.T.Ref(C.TagTopicEdit),
+        response: response(C.TagTopic),
+      },
+    },
+    (req) => dictionary.editTopic(req.params.id, req.body),
+  );
   app.get<{ Querystring: Static<typeof C.DictionaryChoiceQuery> }>(
     "/api/dictionary/choices",
     {

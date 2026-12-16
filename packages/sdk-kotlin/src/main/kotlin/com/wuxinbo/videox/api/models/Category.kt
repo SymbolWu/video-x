@@ -33,6 +33,7 @@ import com.squareup.moshi.JsonClass
  * @param parentId
  * @param isVisible
  * @param revision
+ * @param createdAt
  */
 
 
@@ -51,7 +52,10 @@ data class Category (
     val isVisible: kotlin.Boolean,
 
     @Json(name = "revision")
-    val revision: kotlin.Int
+    val revision: kotlin.Int,
+
+    @Json(name = "createdAt")
+    val createdAt: kotlin.String? = null
 
 ) {
 

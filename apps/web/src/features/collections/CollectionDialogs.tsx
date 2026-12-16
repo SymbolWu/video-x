@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { Button, Field, Input, Modal, SearchField, Sheet } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { CollectionCover } from "./CollectionShelf";
-import type { Schemas } from "@video-x/sdk-ts";
+import { useQuery } from "@tanstack/react-query";
+import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Icon } from "../../shared/Icon";
 
 export function CollectionDialogs({
   panel,
   detail,
-  folders,
   busy,
   name,
   setName,
@@ -19,15 +19,32 @@ export function CollectionDialogs({
 }: {
   panel: string | null;
   detail: Schemas["Media"] | null;
-  folders: Schemas["Collection"][];
   busy: boolean;
   name: string;
   setName: (name: string) => void;
   setPanel: (value: string | null) => void;
-  saveFolders: (draft: Record<string, boolean>, id: string) => void;
+  saveFolders: (changes: Schemas["MembershipChange"][], id: string) => void;
   newFolder: () => void;
   desktop: boolean;
 }) {
+  const options = useQuery({
+    queryKey: [
+      "collection-options",
+      panel === "collection" ? detail?.id : undefined,
+    ],
+    enabled: panel === "collection" && !!detail,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/media/{id}/collections", {
+          params: { path: { id: detail!.id } },
+          signal,
+        }),
+      ),
+  });
+  const folders = options.data ?? [];
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<Record<string, boolean>>({});
   useEffect(() => {
@@ -53,12 +70,7 @@ export function CollectionDialogs({
           const footer = (
             <>
               <span className="vx-collector-count">
-                已选{" "}
-                {
-                  folders.filter(
-                    (f) => draft[f.id] ?? f.mediaIds.includes(current.id),
-                  ).length
-                }{" "}
+                已选 {folders.filter((f) => draft[f.id] ?? f.included).length}{" "}
                 个收藏夹
               </span>
               <Button
@@ -70,8 +82,23 @@ export function CollectionDialogs({
               </Button>
               <Button
                 variant="primary"
-                disabled={busy}
-                onClick={() => saveFolders(draft, current.id)}
+                disabled={busy || options.isFetching || !options.isSuccess}
+                onClick={() => {
+                  const changes = folders.flatMap((f) => {
+                    const included = draft[f.id];
+                    return included === undefined || included === f.included
+                      ? []
+                      : [
+                          {
+                            collectionId: f.id,
+                            included,
+                            expectedRevision: f.revision,
+                          },
+                        ];
+                  });
+                  if (changes.length) saveFolders(changes, current.id);
+                  else close();
+                }}
               >
                 保存
               </Button>
@@ -114,7 +141,21 @@ export function CollectionDialogs({
           );
           const list = (
             <div className="vx-collector-list">
-              {visible.length === 0 ? (
+              {options.error ? (
+                <p className="vx-collection-empty" role="alert">
+                  {options.error.message}{" "}
+                  <Button
+                    variant="ghost"
+                    onClick={() => void options.refetch()}
+                  >
+                    重试
+                  </Button>
+                </p>
+              ) : options.isPending ? (
+                <p role="status" className="vx-collection-empty">
+                  正在加载收藏夹…
+                </p>
+              ) : visible.length === 0 ? (
                 <p className="vx-collection-empty">
                   {folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
                 </p>
@@ -125,8 +166,7 @@ export function CollectionDialogs({
                   aria-label="收藏夹"
                 >
                   {visible.map((f) => {
-                    const checked =
-                      draft[f.id] ?? f.mediaIds.includes(current.id);
+                    const checked = draft[f.id] ?? f.included;
                     return (
                       <button
                         key={f.id}
@@ -140,7 +180,7 @@ export function CollectionDialogs({
                         </span>
                         <span className="vx-collector-meta">
                           <strong>{f.name}</strong>
-                          <small>{f.mediaIds.length} 部影片</small>
+                          <small>{f.workCount} 部影片</small>
                         </span>
                         <span
                           className={

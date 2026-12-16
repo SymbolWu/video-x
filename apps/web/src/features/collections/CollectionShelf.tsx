@@ -2,23 +2,33 @@ import "./collections.css";
 import type { Schemas } from "@video-x/sdk-ts";
 import { Button, ChoiceChipGroup, PageHeader } from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
+import { Pagination } from "../library/LibraryResults";
 import { Art } from "../../shared/Art";
 
 export function CollectionShelf({
-  folders,
+  result,
+  count,
+  setPage,
+  retry,
+  error,
   open,
   create,
   favorites,
   selected,
   setTab,
 }: {
-  folders: Schemas["Collection"][];
+  result?: Schemas["ManagementCollectionPage"];
+  count?: number;
+  setPage: (page: number) => void;
+  retry: () => void;
+  error: Error | null;
   open: (name: string, id: string, trigger: HTMLButtonElement) => void;
   create: () => void;
   favorites?: number;
   selected: "folders" | "likes";
   setTab: (tab: "folders" | "likes") => void;
 }) {
+  const folders = result?.items ?? [];
   return (
     <div className="vx-collections">
       <PageHeader className="vx-collection-heading" title="收藏" />
@@ -29,7 +39,10 @@ export function CollectionShelf({
           value={selected}
           onValueChange={(value) => setTab(value as "folders" | "likes")}
           items={[
-            { value: "folders", label: `收藏夹 · ${folders.length}` },
+            {
+              value: "folders",
+              label: `收藏夹 · ${result?.total ?? count ?? 0}`,
+            },
             { value: "likes", label: `喜欢的影片 · ${favorites ?? 0}` },
           ]}
         />
@@ -45,7 +58,18 @@ export function CollectionShelf({
         )}
       </div>
       {selected === "folders" &&
-        (folders.length === 0 ? (
+        (error ? (
+          <p className="vx-collection-empty" role="alert">
+            {error.message}{" "}
+            <Button variant="ghost" onClick={retry}>
+              重试
+            </Button>
+          </p>
+        ) : !result ? (
+          <p role="status" className="vx-collection-empty">
+            正在加载收藏夹…
+          </p>
+        ) : folders.length === 0 ? (
           <p className="vx-collection-empty">
             还没有收藏夹。新建后，就能把影片归到一起。
           </p>
@@ -69,7 +93,7 @@ export function CollectionShelf({
                     </span>
                   ) : null}
                   <span className="vx-collection-foot">
-                    {folder.mediaIds.length} 部
+                    {folder.workCount} 部
                     <Icon name="chevron" size={14} />
                   </span>
                 </span>
@@ -77,16 +101,24 @@ export function CollectionShelf({
             ))}
           </div>
         ))}
+      {selected === "folders" && result && result.total > result.pageSize && (
+        <Pagination
+          entity="collection"
+          total={result.total}
+          page={result.page}
+          setPage={setPage}
+        />
+      )}
     </div>
   );
 }
 
-export function CollectionCover({ folder }: { folder: Schemas["Collection"] }) {
-  const ids = (folder.coverIds?.slice(0, 3) ?? []).length
-    ? folder.coverIds!.slice(0, 3)
-    : folder.coverId
-      ? [folder.coverId]
-      : [];
+export function CollectionCover({
+  folder,
+}: {
+  folder: Schemas["ManagementCollection"];
+}) {
+  const ids = folder.coverIds.slice(0, 3);
   return (
     <div
       className="vx-folder-art"

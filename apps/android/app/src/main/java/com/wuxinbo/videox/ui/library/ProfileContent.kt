@@ -60,7 +60,7 @@ internal fun LazyListScope.profileContent(vm: LibraryViewModel, openServer: () -
             Column(Modifier.fillMaxWidth().cinemaPanel(Color.Transparent)) {
                 ProfileLine(R.drawable.vx_play, "继续观看", "${vm.resumableCount} 部") { vm.navigate(LibraryDestination.DISCOVER) }
                 HorizontalDivider(color = GlassLine)
-                ProfileLine(R.drawable.vx_folder, "收藏夹", "${vm.collections.size} 个") { vm.navigate(LibraryDestination.COLLECTIONS) }
+                ProfileLine(R.drawable.vx_folder, "收藏夹", "${vm.facts?.collections ?: 0} 个") { vm.navigate(LibraryDestination.COLLECTIONS) }
             }
         }
     }

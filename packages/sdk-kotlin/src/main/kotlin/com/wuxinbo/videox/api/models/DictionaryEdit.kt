@@ -31,6 +31,7 @@ import com.squareup.moshi.JsonClass
  * @param kind
  * @param name
  * @param expectedRevision
+ * @param topicId
  * @param categoryId
  * @param detail
  * @param isVisible
@@ -47,6 +48,9 @@ data class DictionaryEdit (
 
     @Json(name = "expectedRevision")
     val expectedRevision: kotlin.Int,
+
+    @Json(name = "topicId")
+    val topicId: java.util.UUID? = null,
 
     @Json(name = "categoryId")
     val categoryId: java.util.UUID? = null,

@@ -1,0 +1,64 @@
+.studio-editor,
+.studio-name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.studio-name {
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.studio-name strong {
+  font-weight: 550;
+}
+.studio-name small {
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.studio-name small,
+.studios-page time {
+  color: var(--muted);
+}
+.studios-page time {
+  font-variant-numeric: tabular-nums;
+}
+.studios-page time span {
+  white-space: nowrap;
+}
+.studios-page .glass-table th:nth-child(2) {
+  width: 16%;
+}
+.studios-page .glass-table th:nth-child(3) {
+  width: clamp(165px, 26cqi, 350px);
+}
+.studios-page .glass-table th:last-child {
+  width: 100px;
+}
+@container (width < 580px) {
+  .studios-page .glass-table :is(th, td) {
+    padding: 8px 4px;
+  }
+  .studios-page .glass-table th:nth-child(2) {
+    width: 60px;
+  }
+  .studios-page .glass-table th:nth-child(3) {
+    width: 84px;
+  }
+  .studios-page .glass-table th:last-child {
+    width: 52px;
+  }
+  .studios-page time,
+  .studios-page .glass-table th {
+    font-size: 12px;
+  }
+  .studios-page td .glass-button {
+    padding: 0;
+    width: 44px;
+    height: 44px;
+  }
+  .studios-page td .glass-button span {
+    display: none;
+  }
+}

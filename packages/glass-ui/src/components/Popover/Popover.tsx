@@ -12,11 +12,13 @@ export function Popover({
   label,
   children,
   align = "start",
+  shiftY = false,
 }: {
   trigger: TriggerElement;
   label: string;
   children: ReactNode | ((close: () => void) => ReactNode);
   align?: "start" | "end";
+  shiftY?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<TriggerRef>(null);
@@ -40,9 +42,19 @@ export function Popover({
         setOpen(next);
       }}
       afterOpenChange={(next) => {
-        if (next) panel.current?.focus({ preventScroll: true });
+        if (next && !panel.current?.contains(document.activeElement))
+          panel.current?.focus({ preventScroll: true });
       }}
       builtinPlacements={placements}
+      popupStyle={shiftY ? { paddingBlock: 6 } : undefined}
+      popupAlign={
+        shiftY
+          ? {
+              offset: [0, 0],
+              overflow: { adjustX: true, adjustY: true, shiftY: true },
+            }
+          : undefined
+      }
       popupPlacement={align === "end" ? "bottomEnd" : "bottomStart"}
       getPopupContainer={popupContainer}
       zIndex={75}

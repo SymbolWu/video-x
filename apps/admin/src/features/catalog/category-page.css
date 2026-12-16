@@ -1,0 +1,111 @@
+.category-page {
+  container-type: inline-size;
+}
+.category-page .glass-table {
+  font-size: var(--glass-ui-font-control);
+}
+.category-page .glass-table th:nth-child(2) {
+  width: 18%;
+}
+.category-page .glass-table th:nth-child(3) {
+  width: clamp(170px, 26%, 350px);
+}
+.category-page .glass-table th:last-child {
+  width: 174px;
+}
+.category-name strong {
+  font-weight: 550;
+}
+@container (width >= 580px) {
+  .category-name span::after {
+    content: " / ";
+  }
+}
+.category-name span,
+.category-page time,
+.category-editor p + p {
+  color: var(--muted);
+}
+.category-page time {
+  font-variant-numeric: tabular-nums;
+}
+.category-page time span {
+  white-space: nowrap;
+}
+.category-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.category-actions .glass-button {
+  white-space: nowrap;
+}
+.category-actions .glass-button:last-child {
+  color: var(--muted);
+}
+.category-actions .glass-button:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.category-editor {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.category-editor p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.category-editor p + p {
+  margin-top: 6px;
+}
+@container (width < 580px) {
+  .category-page .glass-table :is(th, td) {
+    padding: 8px 6px;
+  }
+  .category-page .glass-table th:nth-child(2) {
+    width: 70px;
+  }
+  .category-page .glass-table th:nth-child(3) {
+    width: 96px;
+  }
+  .category-page .glass-table th:last-child {
+    width: 100px;
+  }
+  .category-page time {
+    font-size: 12px;
+  }
+  .category-name span {
+    display: block;
+    font-size: 11px;
+  }
+  .category-actions {
+    gap: 0;
+  }
+  .category-actions .glass-button {
+    padding: 0;
+    width: 44px;
+    height: 44px;
+  }
+  .category-actions .glass-button span {
+    display: none;
+  }
+}
+@container (width < 350px) {
+  .category-page .glass-table :is(th, td) {
+    padding-inline: 3px;
+  }
+  .category-page .glass-table th:nth-child(2) {
+    width: 50px;
+  }
+  .category-page .glass-table th:nth-child(3) {
+    width: 79px;
+  }
+  .category-page .glass-table th:last-child {
+    width: 94px;
+  }
+  .category-page .glass-tag {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+}

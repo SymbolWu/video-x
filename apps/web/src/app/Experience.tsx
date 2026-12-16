@@ -101,6 +101,7 @@ export function Experience({
   const coverView = filmCoverViews[filmList] ?? "backdrop";
   const setCoverView = (view: FilmCoverView) =>
     setFilmCoverViews((views) => ({ ...views, [filmList]: view }));
+  const [folderPage, setFolderPage] = useState(1);
   const foldersOnly = collectionsHome && collectionTab === "folders";
   const [notice, setNotice] = useState("");
   const [viewingQueue, setViewingQueue] = useState<Film[]>([]);
@@ -206,6 +207,7 @@ export function Experience({
     setPage(1);
     setNav(next);
     setCollectionTab("folders");
+    setFolderPage(1);
     setSearchOpen(false);
     setScope(null);
     setDetail(null);
@@ -247,7 +249,7 @@ export function Experience({
     total,
     visiblePeople,
     visibleSeries,
-    folders,
+    collectionDetail,
     info,
     active,
   } = useLibraryData({
@@ -259,6 +261,7 @@ export function Experience({
     filters,
     draft,
     panel,
+    folderPage: foldersOnly ? folderPage : undefined,
     detail,
   });
   const episodeParents = useRef<Film[]>([]);
@@ -336,7 +339,9 @@ export function Experience({
     setBusy(true);
     try {
       await fn();
-      await invalid();
+      await cache.invalidateQueries({
+        predicate: (query) => query.queryKey[0] !== "collection-options",
+      });
     } catch (e) {
       setNotice((e as Error).message);
       await invalid();
@@ -356,24 +361,17 @@ export function Experience({
       setDetail((old) => (old?.id === next.id ? next : old));
     });
   }
-  function saveFolders(draft: Record<string, boolean>, id: string) {
+  function saveFolders(changes: Schemas["MembershipChange"][], id: string) {
     void mutate(async () => {
-      for (const folder of folders) {
-        const wanted = draft[folder.id];
-        if (wanted == null || wanted === folder.mediaIds.includes(id)) continue;
+      if (changes.length)
         await unwrap(
-          api.PUT("/api/collections/{id}/items", {
-            params: { path: { id: folder.id } },
-            body: {
-              expectedRevision: folder.revision,
-              mediaIds: wanted
-                ? [...folder.mediaIds, id]
-                : folder.mediaIds.filter((item) => item !== id),
-            },
+          api.PATCH("/api/media/{id}/collections", {
+            params: { path: { id } },
+            body: { changes },
           }),
         );
-      }
       setPanel(null);
+      setCollectTarget(null);
     });
   }
   const newFolder = () =>
@@ -382,14 +380,13 @@ export function Experience({
         api.POST("/api/collections", { body: { name: name.trim() } }),
       );
       setName("");
-      setPanel(detail ? "collection" : null);
+      if (foldersOnly) setFolderPage(1);
+      setPanel(collectTarget || detail ? "collection" : null);
     });
   const browseQuery =
     entity === "actor" ? actorList : entity === "series" ? seriesList : movies;
   const loadError =
-    (nav === "collections" || panel === "collection"
-      ? collectionList.error
-      : null) || facts.error;
+    (scope?.kind === "collection" && collectionDetail.error) || facts.error;
   const recentSeriesWrite = useRef(Promise.resolve());
   const explore: OpenLibraryScope = (name, kind, id, trigger) => {
     if (kind === "series") {
@@ -581,11 +578,7 @@ export function Experience({
           {scope && (
             <WorkProfile
               scope={scope}
-              folder={
-                scope.kind === "collection"
-                  ? folders.find((folder) => folder.id === scope.id)
-                  : undefined
-              }
+              folder={collectionDetail.data}
               back={returnToBrowse}
               favorite={(id, isFavorite) => {
                 void mutate(() =>
@@ -635,7 +628,11 @@ export function Experience({
             <>
               {collectionsHome && (
                 <CollectionShelf
-                  folders={folders}
+                  result={collectionList.data}
+                  count={facts.data?.collections}
+                  setPage={setFolderPage}
+                  error={collectionList.error}
+                  retry={() => void collectionList.refetch()}
                   open={(name, id, trigger) =>
                     explore(name, "collection", id, trigger)
                   }
@@ -779,7 +776,6 @@ export function Experience({
             setDetail(film);
           }}
           personal={personal}
-          folders={folders}
           collections={() => setPanel("collection")}
           explore={explore}
           openRelated={(film) => openFilm(film)}
@@ -834,7 +830,6 @@ export function Experience({
       <CollectionDialogs
         panel={panel}
         detail={collectTarget ?? detail}
-        folders={folders}
         busy={busy}
         name={name}
         setName={setName}

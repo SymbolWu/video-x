@@ -1,218 +1,291 @@
-import { StudioCard } from "../../shared/StudioCard";
-import { useState, type FormEvent } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { ErrorNotice, Modal, Select } from "@video-x/ui";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useDictionary } from "./useDictionary";
-type D = Schemas["DictionaryEntry"];
-export function DictionaryPage({ tags }: { tags: boolean }) {
-  const label = tags ? "标签" : "片商",
-    kind = tags ? "tag" : "studio",
-    query = useDictionary(),
-    cache = useQueryClient();
-  const cats = useQuery({
-    queryKey: ["categories"],
-    enabled: tags,
-    queryFn: () => unwrap(api.GET("/api/categories")),
-  });
-  const [q, search] = useState(""),
-    [edit, show] = useState<D | "new" | null>(null),
-    [busy, setBusy] = useState(false),
-    [error, fail] = useState("");
-  const entry = edit && edit !== "new" ? edit : null;
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const body = {
-      kind: tags ? ("tag" as const) : ("studio" as const),
-      name: String(f.get("name")).trim(),
-      detail: String(f.get("detail")).trim() || null,
-      categoryId: tags ? String(f.get("category")) : null,
-      isVisible: tags ? f.get("visible") === "on" : true,
-    };
-    setBusy(true);
-    fail("");
-    try {
-      if (entry)
+import {
+  Alert,
+  Button,
+  Divider,
+  Empty,
+  Icon,
+  PageHeader,
+  PageLayout,
+  SearchField,
+  Skeleton,
+  Table,
+} from "@video-x/glass-ui";
+import { CreatedAt } from "../../shared/CreatedAt";
+import {
+  FilterChoices,
+  FilterMenu,
+  FilterPanel,
+  FilterTags,
+} from "../catalog/CatalogFilters";
+import { WorkSort, type Order } from "../catalog/WorkSort";
+import { MediaCatalogPagination } from "../catalog/MediaCatalogPagination";
+import { StudioEditor } from "./StudioEditor";
+import "../catalog/media-catalog-filters.css";
+import "./studios.css";
+
+type Studio = Schemas["ManagementStudio"];
+type StudioOrder = Order<"createdAt" | "count">;
+const defaultOrder: StudioOrder = { sort: "createdAt", direction: "desc" };
+const options = [
+  { value: "", label: "全部" },
+  { value: "yes", label: "有作品" },
+  { value: "no", label: "无作品" },
+] as const;
+type Works = (typeof options)[number]["value"];
+const pageSize = 24;
+function studioQuery(q: string, works: Works) {
+  return { q: q || undefined, hasWorks: works ? works === "yes" : undefined };
+}
+
+function StudioFilters({
+  q,
+  works,
+  apply,
+  close,
+}: {
+  q: string;
+  works: Works;
+  apply: (value: Works) => void;
+  close: () => void;
+}) {
+  const [draft, set] = useState(works);
+  const query = { ...studioQuery(q, draft), pageSize: 1 };
+  const count = useQuery({
+    queryKey: ["studios", query],
+    queryFn: async ({ signal }) =>
+      (
         await unwrap(
-          api.PATCH("/api/dictionary/{id}", {
-            params: { path: { id: entry.id } },
-            body: { ...body, expectedRevision: entry.revision },
-          }),
-        );
-      else await unwrap(api.POST("/api/dictionary", { body }));
-      await cache.invalidateQueries({ queryKey: ["dictionary"] });
-      show(null);
-    } catch (e) {
-      fail((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  const entries = (query.data ?? []).filter(
-    (e) =>
-      e.kind === kind &&
-      e.name.toLocaleLowerCase().includes(q.toLocaleLowerCase()),
-  );
+          api.GET("/api/manage/organizations", { params: { query }, signal }),
+        )
+      ).total,
+  });
   return (
-    <section className="studio-extra dictionary-page">
-      <div className="heading">
-        <h1>{tags ? "标签维护" : "片商 / 发行机构"}</h1>
-        <button
-          className="primary"
-          onClick={() => {
-            fail("");
-            show("new");
-          }}
-        >
-          ＋ 新增{label}
-        </button>
-      </div>
-      <div className="studio-tools">
-        <span>{entries.length} 项</span>
-        <input
-          aria-label={"搜索" + label}
-          value={q}
-          onChange={(e) => search(e.target.value)}
-          placeholder={"搜索" + label + "名称"}
-        />
-      </div>
-      <ErrorNotice error={query.error || cats.error} />
-      <div className="studio-cards compact">
-        {entries.map((d) => (
-          <StudioCard
-            key={d.id}
-            title={d.name}
-            subtitle={[
-              d.detail,
-              tags ? cats.data?.find((c) => c.id === d.categoryId)?.name : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            meta={(d.isVisible ? "" : "已隐藏 · ") + d.workCount + " 部作品"}
-            action="编辑资料"
-            open={() => {
-              fail("");
-              show(d);
-            }}
-          />
-        ))}
-      </div>
-      {!query.isPending && !entries.length && (
-        <div className="empty">{q ? "没有符合条件的资料" : "暂无" + label}</div>
-      )}
-      {edit && (
-        <Modal
-          title={(entry ? "编辑" : "新增") + label}
-          close={() => {
-            if (!busy) show(null);
-          }}
-        >
-          <form onSubmit={save}>
-            <label>
-              名称
-              <input
-                name="name"
-                autoFocus
-                required
-                maxLength={tags ? 120 : 300}
-                defaultValue={entry?.name}
-              />
-            </label>
-            {tags && (
-              <label>
-                所属分类
-                <Select
-                  label="所属分类"
-                  name="category"
-                  required
-                  defaultValue={entry?.categoryId ?? cats.data?.[0]?.id}
-                  options={(cats.data ?? []).map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                  }))}
-                />
-              </label>
-            )}
-            <label>
-              {tags ? "分组" : "说明"}
-              <input
-                name="detail"
-                defaultValue={entry?.detail ?? (tags ? "其他" : "")}
-              />
-            </label>
-            {tags && (
-              <label>
-                <input
-                  name="visible"
-                  type="checkbox"
-                  defaultChecked={entry?.isVisible ?? true}
-                />{" "}
-                显示标签
-              </label>
-            )}
-            <ErrorNotice error={error} />
-            <div className="actions">
-              <button type="button" disabled={busy} onClick={() => show(null)}>
-                取消
-              </button>
-              <button className="primary" disabled={busy}>
-                保存
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-    </section>
+    <FilterPanel
+      title="筛选片商"
+      close={close}
+      apply={() => apply(draft)}
+      reset={() => set("")}
+      submitLabel={
+        count.isError ? "应用筛选" : "查看 " + (count.data ?? "…") + " 家片商"
+      }
+    >
+      <FilterChoices
+        label="关联作品"
+        value={draft}
+        onChange={set}
+        options={options}
+      />
+    </FilterPanel>
   );
 }
-export function DictionaryLinks({
-  tagIds,
-  studioIds,
-  change,
-}: {
-  tagIds: string[];
-  studioIds: string[];
-  change: (fields: { tagIds?: string[]; studioIds?: string[] }) => void;
-}) {
-  const dict = useDictionary();
+
+export function StudioPage() {
+  const [term, input] = useState("");
+  const [q, search] = useState("");
+  const [works, filter] = useState<Works>("");
+  const [order, sort] = useState(defaultOrder);
+  const [page, setPage] = useState(1);
+  const [editing, edit] = useState<Studio | "new">();
+  const query = { ...studioQuery(q, works), ...order, page, pageSize };
+  const list = useQuery({
+    queryKey: ["studios", query],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/manage/organizations", { params: { query }, signal }),
+      ),
+  });
+  const data = list.data;
+  useEffect(() => {
+    if (data && page > 1 && !data.items.length)
+      setPage(Math.max(1, Math.ceil(data.total / pageSize)));
+  }, [data, page]);
+  function apply(value: Works) {
+    filter(value);
+    setPage(1);
+  }
+  function submit(value: string) {
+    search(value.trim());
+    setPage(1);
+  }
+  function clear() {
+    input("");
+    submit("");
+    apply("");
+  }
   return (
-    <>
-      <ErrorNotice error={dict.error} />
-      {(["tag", "studio"] as const).map((kind) => {
-        const ids = kind === "tag" ? tagIds : studioIds,
-          items = (dict.data ?? []).filter(
-            (d) => d.kind === kind && (d.isVisible || ids.includes(d.id)),
-          );
-        return (
-          <fieldset key={kind}>
-            <legend>{kind === "tag" ? "标签" : "片商"}</legend>
-            <div className="check-list">
-              {items.length ? (
-                items.map((d) => (
-                  <label key={d.id}>
-                    <input
-                      type="checkbox"
-                      checked={ids.includes(d.id)}
-                      onChange={(e) =>
-                        change({
-                          [kind === "tag" ? "tagIds" : "studioIds"]: e.target
-                            .checked
-                            ? [...ids, d.id]
-                            : ids.filter((id) => id !== d.id),
-                        })
-                      }
-                    />
-                    {d.name}
-                  </label>
-                ))
-              ) : (
-                <small>{dict.isPending ? "读取中…" : "暂无可选资料"}</small>
-              )}
+    <section className="media-catalog studios-page glass-ui-controls">
+      <PageLayout
+        header={
+          <PageHeader
+            title="片商"
+            description={data && data.total + " 家"}
+            actions={
+              <Button
+                variant="primary"
+                icon={<Icon name="plus" size={16} />}
+                onClick={() => edit("new")}
+              >
+                新增片商
+              </Button>
+            }
+          />
+        }
+        filters={
+          <div
+            className="media-catalog-tools"
+            data-kind="organizations"
+            role="group"
+            aria-label="片商搜索与筛选"
+          >
+            <FilterTags<{ works: Works }>
+              filters={{ works }}
+              labels={{ works: options.find((o) => o.value === works)?.label }}
+              empty={{ works: "" }}
+              apply={(v) => apply(v.works)}
+            />
+            <div className="media-search-filters">
+              <SearchField
+                label="搜索片商"
+                placeholder="搜索片商名称或说明"
+                submitLabel="搜索"
+                clearLabel="清除搜索"
+                value={term}
+                onValueChange={(value) => {
+                  input(value);
+                  if (!value) submit("");
+                }}
+                onSearch={submit}
+                maxLength={200}
+              />
+              <FilterMenu title="筛选片商" filters={{ works }}>
+                {(close) => (
+                  <StudioFilters
+                    q={q}
+                    works={works}
+                    close={close}
+                    apply={apply}
+                  />
+                )}
+              </FilterMenu>
             </div>
-          </fieldset>
-        );
-      })}
-    </>
+            <div className="media-catalog-display">
+              <Divider vertical decorative />
+              <WorkSort
+                options={["createdAt", "count"]}
+                labels={{ createdAt: "创建时间" }}
+                defaultOrder={defaultOrder}
+                order={order}
+                apply={(next) => {
+                  sort(next);
+                  setPage(1);
+                }}
+              />
+            </div>
+          </div>
+        }
+      >
+        {list.error && (
+          <Alert
+            title="片商读取失败"
+            tone="danger"
+            action={
+              <Button
+                loading={list.isFetching}
+                onClick={() => void list.refetch()}
+              >
+                重试
+              </Button>
+            }
+          >
+            {list.error.message}
+          </Alert>
+        )}
+        {(data || list.isPending) && (
+          <Table<Studio>
+            label="片商列表"
+            rows={data?.items ?? []}
+            rowKey={(row) => row.id}
+            columns={[
+              {
+                key: "name",
+                title: "片商名称",
+                render: (row) => (
+                  <div className="studio-name">
+                    <strong>{row.name}</strong>
+                    {row.detail && (
+                      <small title={row.detail}>{row.detail}</small>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: "count",
+                title: "作品数量",
+                align: "center",
+                render: (row) => row.workCount + " 部",
+              },
+              {
+                key: "createdAt",
+                title: "创建时间",
+                render: (row) => <CreatedAt value={row.createdAt} />,
+              },
+              {
+                key: "actions",
+                title: "操作",
+                align: "center",
+                render: (row) => (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={<Icon name="edit" size={15} />}
+                    aria-label={"编辑片商 " + row.name}
+                    onClick={() => edit(row)}
+                  >
+                    <span>编辑</span>
+                  </Button>
+                ),
+              },
+            ]}
+            empty={
+              list.isPending ? (
+                <Skeleton rows={5} label="正在读取片商" />
+              ) : q || works ? (
+                <Empty
+                  title="没有匹配的片商"
+                  action={<Button onClick={clear}>清除搜索与筛选</Button>}
+                />
+              ) : (
+                <Empty title="暂无片商" />
+              )
+            }
+          />
+        )}
+        {data && data.total > pageSize && (
+          <MediaCatalogPagination
+            label="片商分页"
+            page={page}
+            total={data.total}
+            pageSize={pageSize}
+            onPageChange={(next) => {
+              setPage(next);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        )}
+      </PageLayout>
+      {editing && (
+        <StudioEditor
+          entry={editing === "new" ? undefined : editing}
+          close={() => edit(undefined)}
+          created={() => {
+            clear();
+            sort(defaultOrder);
+          }}
+        />
+      )}
+    </section>
   );
 }

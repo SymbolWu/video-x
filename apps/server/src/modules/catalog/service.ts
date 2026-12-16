@@ -1,5 +1,6 @@
 import type { Static } from "@sinclair/typebox";
 import {
+  type Category,
   MediaPatch,
   PersonCreate,
   PersonPatch,
@@ -22,25 +23,34 @@ import {
   type Transaction,
 } from "../../platform/db.js";
 import type { SQL } from "drizzle-orm";
+import {
+  collectionsForMedia,
+  ownCollections,
+} from "../personal/collections.js";
 import { replaceDictionaryLinks } from "./dictionary.js";
 import {
   chineseSubtitlesFilter,
   defaultEditionHeight,
   resolutionFilter,
 } from "./media-filters.js";
-const live = sql`m.archived_at IS NULL AND m.published_at IS NOT NULL`;
-const textQuery = (q: string) => "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+export const live = sql`m.archived_at IS NULL AND m.published_at IS NOT NULL`;
+export const textQuery = (q: string) =>
+  "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
 function categoryScope(column: SQL, id: string | undefined) {
   return id
     ? sql`${column} IN (WITH RECURSIVE tree AS (SELECT id FROM video_x.categories WHERE id=${id} UNION SELECT c.id FROM video_x.categories c JOIN tree t ON c.parent_id=t.id) SELECT id FROM tree)`
     : sql`true`;
 }
-function paging(q: Query) {
+export function paging(q: Query) {
   const page = q.page ?? 1,
     pageSize = q.pageSize ?? 24;
   return { page, pageSize, offset: (page - 1) * pageSize };
 }
-function order(q: Query, columns: Record<string, SQL>, fallback: string) {
+export function order(
+  q: Query,
+  columns: Record<string, SQL>,
+  fallback: string,
+) {
   const key = q.sort ?? fallback;
   if (!columns[key])
     throw new AppError(400, "INVALID_SORT", "当前列表不支持该排序字段");
@@ -60,35 +70,43 @@ const mediaSelect = (profileId: string) =>
 const personSelect = (profileId: string) =>
   sql`SELECT p.portrait_asset_id AS "portraitId",p.id,p.full_name AS "fullName",p.detailed_name AS "detailedName",p.gender,p.primary_category_id AS "categoryId",c.name AS "categoryName",p.revision::int,COALESCE(u.is_favorite,false) AS "isFavorite",(SELECT count(DISTINCT cr.media_id)::int FROM video_x.credits cr JOIN video_x.media_items m ON m.id=cr.media_id WHERE cr.person_id=p.id AND cr.job='actor' AND ${live}) AS "workCount" FROM video_x.people p JOIN video_x.categories c ON c.id=p.primary_category_id LEFT JOIN video_x.user_person_state u ON u.person_id=p.id AND u.profile_id=${profileId}`;
 const franchiseSelect = sql`SELECT ARRAY(SELECT mi.asset_id FROM video_x.franchise_items fi JOIN video_x.media_images mi ON mi.media_id=fi.media_id AND mi.purpose='poster' AND mi.position=1 WHERE fi.franchise_id=f.id ORDER BY fi.position LIMIT 3) AS "coverIds",f.cover_asset_id AS "coverId",f.id,f.name,f.description,f.primary_category_id AS "categoryId",c.name AS "categoryName",f.revision::int,(SELECT count(*)::int FROM video_x.franchise_items fi JOIN video_x.media_items m ON m.id=fi.media_id WHERE fi.franchise_id=f.id AND ${live}) AS "workCount" FROM video_x.franchises f JOIN video_x.categories c ON c.id=f.primary_category_id`;
+const categoryFields = sql`id,name,parent_id AS "parentId",is_visible AS "isVisible",created_at AS "createdAt",revision::int`;
+function categoryName(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed)
+    throw new AppError(400, "INVALID_CATEGORY_NAME", "请填写分类名称");
+  return trimmed;
+}
+
 export class Catalog {
   constructor(private db: Database) {}
   categories() {
-    return this.db.query<{
-      id: string;
-      name: string;
-      parentId: string | null;
-      isVisible: boolean;
-      revision: number;
-    }>(
-      sql`SELECT id,name,parent_id AS "parentId",is_visible AS "isVisible",revision::int FROM video_x.categories WHERE archived_at IS NULL ORDER BY position,id`,
+    return this.db.query<Static<typeof Category>>(
+      sql`SELECT ${categoryFields} FROM video_x.categories WHERE archived_at IS NULL ORDER BY position,id`,
     );
   }
-  async categoryVisibility(id: string, revision: number, visible: boolean) {
-    const rows = await this.db.query(
-      sql`UPDATE video_x.categories SET is_visible=${visible} WHERE id=${id} AND archived_at IS NULL AND revision=${revision} RETURNING id`,
+  private async updateCategory(id: string, revision: number, change: SQL) {
+    const rows = await this.db.query<Static<typeof Category>>(
+      sql`UPDATE video_x.categories SET ${change} WHERE id=${id} AND archived_at IS NULL AND revision=${revision} RETURNING ${categoryFields}`,
     );
     await requireChanged(rows, () =>
       this.db.query(
         sql`SELECT id FROM video_x.categories WHERE id=${id} AND archived_at IS NULL`,
       ),
     );
-    return (await this.categories()).find((c) => c.id === id)!;
+    return rows[0]!;
+  }
+  categoryVisibility(id: string, revision: number, visible: boolean) {
+    return this.updateCategory(id, revision, sql`is_visible=${visible}`);
+  }
+  renameCategory(id: string, revision: number, name: string) {
+    return this.updateCategory(id, revision, sql`name=${categoryName(name)}`);
   }
   async createCategory(name: string) {
-    const [item] = await this.db.query<{ id: string }>(
-      sql`INSERT INTO video_x.categories(code,name,position) VALUES('c_'||replace(gen_random_uuid()::text,'-',''),${name.trim()},1) RETURNING id`,
+    const [item] = await this.db.query<Static<typeof Category>>(
+      sql`INSERT INTO video_x.categories(code,name,position) VALUES('c_'||replace(gen_random_uuid()::text,'-',''),${categoryName(name)},1) RETURNING ${categoryFields}`,
     );
-    return (await this.categories()).find((x) => x.id === item!.id)!;
+    return item!;
   }
   archive(profile: string) {
     return this.db
@@ -103,6 +121,7 @@ export class Catalog {
   async facts(profileId: string) {
     const [row] = await this.db
       .query(sql`SELECT count(*) FILTER(WHERE m.parent_id IS NULL)::int films,count(*) FILTER(WHERE u.is_favorite)::int favorites,count(*) FILTER(WHERE u.watched_at IS NOT NULL)::int watched,
+      (SELECT count(*)::int FROM video_x.collections c WHERE ${ownCollections(profileId)}) collections,
       (SELECT count(*)::int FROM video_x.people WHERE archived_at IS NULL) actors,(SELECT count(*)::int FROM video_x.franchises WHERE archived_at IS NULL) series,
       COALESCE(array_agg(DISTINCT m.release_year ORDER BY m.release_year DESC) FILTER(WHERE m.release_year IS NOT NULL),'{}') years
       FROM video_x.media_items m ${stateJoin(profileId)} WHERE ${live}`);
@@ -264,6 +283,7 @@ export class Catalog {
     );
     return {
       ...m,
+      collections: await collectionsForMedia(this.db, profileId, id),
       directors,
       editions,
       stillIds: stills.map((s) => s.asset_id),

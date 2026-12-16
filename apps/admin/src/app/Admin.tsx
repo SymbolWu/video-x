@@ -12,15 +12,16 @@ import {
   useAdminRoute,
 } from "./AdminRoute";
 import { CatalogPage } from "../features/catalog/CatalogPage";
-import { EntityEditor } from "../features/catalog/EntityEditor";
-import { DictionaryPage } from "../features/dictionaries/Dictionary";
+import { ProfileEditor } from "../features/catalog/ProfileEditor";
+import { CategoryPage } from "../features/catalog/CategoryPage";
+import { TagPage } from "../features/dictionaries/TagPage";
+import { StudioPage } from "../features/dictionaries/Dictionary";
 import {
   ActorEnrichment,
   ArchivedRecords,
 } from "../features/catalog/CatalogTools";
 import { SystemStatus } from "../features/operations/SystemStatus";
 import { JobsPage } from "../features/operations/JobsPage";
-import { CollectionsPage } from "../features/collections/CollectionsPage";
 import { Intake } from "../features/intake/Intake";
 
 export function Admin({
@@ -87,7 +88,7 @@ export function Admin({
         );
       case "people":
       case "franchises":
-      case "categories":
+      case "collections":
         return (
           <CatalogPage
             key={kind}
@@ -96,13 +97,14 @@ export function Admin({
             categories={options}
           />
         );
+      case "categories":
+        return <CategoryPage query={categories} />;
       case "tags":
+        return <TagPage categories={categories} />;
       case "organizations":
-        return <DictionaryPage key={kind} tags={kind === "tags"} />;
+        return <StudioPage />;
       case "jobs":
         return <JobsPage />;
-      case "collections":
-        return <CollectionsPage />;
       case "settings":
         return <SystemStatus />;
       case "archive":
@@ -120,10 +122,12 @@ export function Admin({
       userName={userName}
       logout={logout}
     >
-      <ErrorNotice error={categories.error} />
+      {kind !== "categories" && kind !== "tags" && (
+        <ErrorNotice error={categories.error} />
+      )}
       {page()}
       {kind === "enrich" && person && (
-        <EntityEditor
+        <ProfileEditor
           kind="people"
           selected={person}
           categories={options}

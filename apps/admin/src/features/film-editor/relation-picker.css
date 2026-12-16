@@ -45,3 +45,20 @@
   padding: 4px;
   margin: 0;
 }
+
+.picker-tag-group {
+  gap: 10px;
+}
+.picker-tag-group + .picker-tag-group {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.picker-tag-groups {
+  gap: 16px;
+}
+.picker-tag-group .glass-header {
+  gap: 8px;
+}
+.relation-picker[data-kind="tags"] .picker-results {
+  padding: 6px 2px;
+}

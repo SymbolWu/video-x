@@ -23,20 +23,26 @@ function pageWindow(page: number, pages: number): (number | "…")[] {
   return out;
 }
 
-function Pagination({
+export function Pagination({
   entity,
   page,
   total,
   setPage,
 }: {
-  entity: LibraryEntity;
+  entity: LibraryEntity | "collection";
   page: number;
   total: number;
   setPage: (n: number) => void;
 }) {
   const pages = Math.max(1, Math.ceil(total / 48));
   const unit =
-    entity === "film" ? "部影片" : entity === "actor" ? "位演员" : "个系列";
+    entity === "film"
+      ? "部影片"
+      : entity === "actor"
+        ? "位演员"
+        : entity === "collection"
+          ? "个收藏夹"
+          : "个系列";
   const go = (n: number) => {
     if (n < 1 || n > pages || n === page) return;
     setPage(n);

@@ -41,6 +41,8 @@ import com.wuxinbo.videox.ui.components.SecondaryText
 import com.wuxinbo.videox.ui.components.SheetAction
 import com.wuxinbo.videox.ui.components.SubtleLine
 import com.wuxinbo.videox.ui.components.TextColor
+import com.wuxinbo.videox.api.models.CollectionOption
+import com.wuxinbo.videox.api.models.MembershipChange
 import java.util.UUID
 
 @Composable
@@ -49,7 +51,15 @@ internal fun FolderSheet(vm: LibraryViewModel, contentLayer: GraphicsLayer?, clo
     var search by remember(film.id) { mutableStateOf("") }
     val draft = remember(film.id) { mutableStateMapOf<UUID, Boolean>() }
     val query = search.trim()
-    val visible = vm.collections.filter {
+    var reload by remember(film.id) { mutableIntStateOf(0) }
+    var options by remember(film.id) { mutableStateOf<List<CollectionOption>?>(null) }
+    var loading by remember(film.id) { mutableStateOf(true) }
+    LaunchedEffect(film.id, reload, vm.facts?.collections) {
+        loading = true
+        options = vm.collectionOptions(film.id)
+        loading = false
+    }
+    val visible = options.orEmpty().filter {
         it.name.contains(query, ignoreCase = true) || it.description?.contains(query, ignoreCase = true) == true
     }
     CinemaSheet(
@@ -107,14 +117,18 @@ internal fun FolderSheet(vm: LibraryViewModel, contentLayer: GraphicsLayer?, clo
             contentPadding = PaddingValues(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (visible.isEmpty()) {
+            if (loading) {
+                item { Text("正在加载收藏夹…", color = Dim) }
+            } else if (options == null) {
+                item { TextButton(onClick = { reload++ }) { Text("重试") } }
+            } else if (visible.isEmpty()) {
                 item {
                     Text(if (query.isEmpty()) "还没有收藏夹" else "没有匹配的收藏夹",
                         Modifier.padding(vertical = 12.dp), color = Dim, fontSize = 13.sp)
                 }
             }
-            items(visible, key = { it.id.toString() }) { folder ->
-                val checked = draft[folder.id] ?: (film.id in folder.mediaIds)
+            items(if (loading) emptyList() else visible, key = { it.id.toString() }) { folder ->
+                val checked = draft[folder.id] ?: folder.included
                 Row(
                     Modifier.fillMaxWidth().clip(ControlShape)
                         .background(if (checked) CoralTint else Color.White.copy(alpha = .04f))
@@ -124,12 +138,12 @@ internal fun FolderSheet(vm: LibraryViewModel, contentLayer: GraphicsLayer?, clo
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Art(vm, folder.coverId ?: folder.coverIds.orEmpty().firstOrNull(), null,
+                    Art(vm, folder.coverIds.firstOrNull(), null,
                         Modifier.size(66.dp, 44.dp).clip(ControlShape))
                     Column(Modifier.weight(1f)) {
                         Text(folder.name, color = TextColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${folder.mediaIds.size} 部影片", color = Dim, fontSize = 11.sp)
+                        Text("${folder.workCount} 部影片", color = Dim, fontSize = 11.sp)
                     }
                     Checkbox(checked, onCheckedChange = null, enabled = !vm.saving)
                 }
@@ -139,7 +153,13 @@ internal fun FolderSheet(vm: LibraryViewModel, contentLayer: GraphicsLayer?, clo
         HorizontalDivider(color = SubtleLine)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             SheetAction("取消", enabled = !vm.saving, onClick = close)
-            SheetAction("保存", primary = true, enabled = !vm.saving) { vm.saveCollections(draft.toMap(), close) }
+            SheetAction("保存", primary = true, enabled = !vm.saving && !loading && options != null) {
+                val changes = options.orEmpty().mapNotNull { folder ->
+                    val included = draft[folder.id] ?: return@mapNotNull null
+                    if (included == folder.included) null else MembershipChange(folder.id, included, folder.revision)
+                }
+                vm.saveCollections(film.id, changes, close) { reload++ }
+            }
         }
     }
 }

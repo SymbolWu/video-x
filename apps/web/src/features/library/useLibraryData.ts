@@ -12,6 +12,7 @@ export function useLibraryData({
   filters,
   draft,
   panel,
+  folderPage,
   detail,
 }: {
   nav: ViewerNav;
@@ -22,6 +23,7 @@ export function useLibraryData({
   filters: Filters;
   draft: Filters;
   panel: string | null;
+  folderPage?: number;
   detail: Schemas["Media"] | null;
 }) {
   const facts = useQuery({
@@ -62,7 +64,7 @@ export function useLibraryData({
   const mediaQuery = params(filters);
   const movies = useQuery({
     queryKey: ["browse-media", mediaQuery, page],
-    enabled: entity === "film",
+    enabled: entity === "film" && !folderPage,
     queryFn: () =>
       unwrap(
         api.GET("/api/media", {
@@ -110,8 +112,27 @@ export function useLibraryData({
       unwrap(api.GET("/api/franchises", { params: { query: rel } })),
   });
   const collectionList = useQuery({
-    queryKey: ["folders"],
-    queryFn: () => unwrap(api.GET("/api/collections")),
+    queryKey: ["folders", folderPage],
+    enabled: folderPage !== undefined,
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/manage/collections", {
+          params: { query: { page: folderPage, pageSize: 48 } },
+          signal,
+        }),
+      ),
+  });
+  const folderId = scope?.kind === "collection" ? scope.id : undefined;
+  const collectionDetail = useQuery({
+    queryKey: ["folder", folderId],
+    enabled: !!folderId,
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/manage/collections/{id}", {
+          params: { path: { id: folderId! } },
+          signal,
+        }),
+      ),
   });
   const detailReq = useQuery({
     queryKey: ["detail", detail?.id],
@@ -164,7 +185,6 @@ export function useLibraryData({
           : seriesList.data?.total;
   const visiblePeople = actorList.data?.items ?? [],
     visibleSeries = seriesList.data?.items ?? [],
-    folders = collectionList.data ?? [],
     info = detailReq.data;
   const active = [
     filters.year,
@@ -192,7 +212,7 @@ export function useLibraryData({
     total,
     visiblePeople,
     visibleSeries,
-    folders,
+    collectionDetail,
     info,
     active,
   };
