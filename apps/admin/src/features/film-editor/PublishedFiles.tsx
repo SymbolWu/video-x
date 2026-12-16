@@ -9,7 +9,6 @@ import {
   Icon,
   Tag,
   Button,
-  SectionHeader,
 } from "@video-x/glass-ui";
 import { EditorError } from "./EditorParts";
 import { VideoFacts } from "./EditionComparison";
@@ -141,22 +140,19 @@ export function PublishedFiles({
 
   return (
     <div className="editor-versions">
-      <SectionHeader
-        title="播放版本"
-        description={String(editions.length)}
-        actions={
-          <Button
-            size="sm"
-            variant="primary"
-            id="append-version"
-            icon={<Icon name="plus" />}
-            disabled={dirty || dateRequired || publishing || !!activity}
-            onClick={append}
-          >
-            追加版本
-          </Button>
-        }
-      />
+      <div className="editor-version-summary">
+        <strong>共 {editions.length} 个版本</strong>
+        <Button
+          size="sm"
+          variant="primary"
+          id="append-version"
+          icon={<Icon name="plus" />}
+          disabled={dirty || dateRequired || publishing || !!activity}
+          onClick={append}
+        >
+          追加版本
+        </Button>
+      </div>
       {(dateRequired || dirty) && (
         <Alert tone="warning">
           {dateRequired

@@ -21,6 +21,7 @@ export type SelectProps = {
   defaultValue?: string;
   placeholder?: string;
   onValueChange?: (value: string) => void;
+  onSelect?: (value: string) => void;
   searchable?: boolean;
   disabled?: boolean;
   variant?: "default" | "simple";
@@ -37,6 +38,7 @@ export function Select({
   defaultValue,
   placeholder = "请选择",
   onValueChange,
+  onSelect,
   disabled,
   variant = "default",
   borderless,
@@ -65,6 +67,7 @@ export function Select({
         placeholder={placeholder}
         disabled={disabled}
         onChange={onValueChange}
+        onSelect={onSelect}
         showSearch={searchable ? { optionFilterProp: "label" } : false}
         labelRender={({ label, value }) => (
           <span className="glass-select-label">{label ?? value}</span>

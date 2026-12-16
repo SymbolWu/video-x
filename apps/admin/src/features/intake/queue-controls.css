@@ -60,30 +60,6 @@
     background: light-dark(var(--admin-warning-soft), #ffa95c12);
     border-color: #ffa95c22;
   }
-  .wb-help {
-    color: light-dark(var(--muted), #9a9eaa);
-    font-size: 13px;
-    line-height: 1.8;
-    margin-bottom: 22px;
-  }
-  .wb-file {
-    padding: 17px;
-    margin: 15px 0;
-    background: light-dark(var(--panel), #101116);
-    border-radius: 10px;
-  }
-  .wb-file code {
-    display: block;
-    overflow-wrap: anywhere;
-    margin: 14px 0;
-    color: light-dark(var(--muted), #a2adc5);
-    font-size: 12px;
-  }
-  .wb-file p {
-    font-size: 12px;
-    color: light-dark(var(--muted), #a6aeba);
-    margin-bottom: 8px;
-  }
   .ig-page {
     --ig-muted: #9299a9;
     --ig-line: #30333d;
@@ -126,14 +102,6 @@
     flex-wrap: wrap;
     gap: 4px;
     margin-top: 9px;
-  }
-  .ig-complete {
-    font-size: 11px;
-    color: light-dark(var(--success), #91bba5);
-  }
-  .ig-missing {
-    color: light-dark(var(--warning), #c49b78);
-    font-size: 11px;
   }
   .ig-muted {
     color: light-dark(var(--text-4), #8690a3);
@@ -307,9 +275,6 @@
     color: light-dark(var(--warning), #e3bb8d);
     background: light-dark(var(--admin-warning-soft), #3b3026);
     border-color: light-dark(var(--line-2), #524333);
-  }
-  .ig-complete {
-    color: light-dark(var(--success), #a0c4ae);
   }
   .ig-gaps {
     margin-top: 4px;

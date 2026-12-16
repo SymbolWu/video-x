@@ -6,6 +6,7 @@ import {
 } from "../storage/StoragePicker";
 import { OrganizeTargetDialog } from "../storage/OrganizeTargetDialog";
 import { openDraft, returnFromDraft } from "../../app/AdminRoute";
+import { EditorSkeleton } from "../film-editor/FilmWorkspace";
 import { DraftWorkspace } from "../film-editor/DraftWorkspace";
 import { ReviewCard } from "./ReviewCard";
 import { issue, issueHint, type Row } from "./queueModel";
@@ -33,7 +34,6 @@ import {
   Select,
   Skeleton,
 } from "@video-x/glass-ui";
-import { ErrorNotice } from "@video-x/ui";
 import { QueueContext } from "./QueueContext";
 import { queueControls, QueueDialog, QueueError } from "./QueueControls";
 
@@ -222,14 +222,17 @@ export function Intake({
     }, "已更新分类，当前版本待核对。");
   }
   if (editorId) {
-    if (editor.isError)
+    if (editor.isError && !editor.data)
       return (
-        <>
-          <ErrorNotice error={editor.error} />
-          <button type="button" className="btn ghost" onClick={returnFromDraft}>
-            返回录入队列
-          </button>
-        </>
+        <div className="editor-stack">
+          <QueueError error={editor.error} />
+          <div className="glass-actions">
+            <Button variant="ghost" onClick={returnFromDraft}>
+              返回录入队列
+            </Button>
+            <Button onClick={() => void editor.refetch()}>重新加载</Button>
+          </div>
+        </div>
       );
     return editor.data ? (
       <DraftWorkspace
@@ -239,7 +242,7 @@ export function Intake({
         back={returnFromDraft}
       />
     ) : (
-      <p role="status">正在读取草稿…</p>
+      <EditorSkeleton label="正在读取草稿" previewTitle="草稿概览" />
     );
   }
   const inbox = storage.data?.inbox;
@@ -296,7 +299,7 @@ export function Intake({
             size="sm"
             onClick={returnToEdition}
           >
-            ← 返回版本与文件
+            ← 返回播放版本
           </Button>
         )}
         <PageLayout

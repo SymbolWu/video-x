@@ -169,11 +169,8 @@ body:has(.intake-layout) .select-content {
   gap: 12px;
   margin: 16px 0;
 }
-.source-form label {
-  display: grid;
-  gap: 6px;
-}
-.source-form .btn {
+.source-form > .glass-button,
+.lookup-panel > .glass-button {
   justify-self: start;
 }
 .lookup-form {
@@ -183,48 +180,48 @@ body:has(.intake-layout) .select-content {
 }
 .source-facts {
   display: grid;
-  gap: 4px;
-  font-size: 11px;
-  line-height: 1.55;
+  gap: 5px;
   overflow-wrap: anywhere;
 }
-.source-facts strong {
-  font-weight: 550;
-  color: light-dark(var(--accent), #e6c8d3);
+.source-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.source-heading .glass-actions {
+  margin-inline-start: auto;
+}
+.source-summary {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+}
+.source-summary > span:first-child {
+  color: var(--muted);
 }
 .lookup-panel {
   display: grid;
   gap: 12px;
-}
-.lookup-panel > .btn {
-  justify-self: start;
 }
 .lookup-poster {
   width: 54px;
   height: 72px;
   object-fit: contain;
 }
-.lookup-fields {
-  border: 1px solid light-dark(var(--line-2), #42383f);
-  border-radius: 8px;
-  overflow: auto;
-}
-.lookup-fields :is(.lookup-line, .glass-choice) {
+.lookup-comparison {
   display: grid;
-  grid-template-columns: 34px 65px minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  margin: 0;
-  padding: 9px;
-  border-bottom: 1px solid light-dark(var(--line-2), #39333a);
-  font-size: 12px;
-  overflow-wrap: anywhere;
+  min-width: 0;
+  gap: 8px;
+  container: lookup-table / inline-size;
 }
-.lookup-line:last-child {
-  border: 0;
+.lookup-comparison td > label:not(.glass-choice) {
+  display: block;
+  cursor: pointer;
 }
-.lookup-head {
-  background: light-dark(var(--surface-2), #2a252c);
+@container lookup-table (width < 460px) {
+  .lookup-comparison .glass-table :is(th, td) {
+    padding-inline: 5px;
+  }
 }
 .lookup-choice {
   display: block;
@@ -255,37 +252,6 @@ body:has(.intake-layout) .select-content {
 .source-refs summary {
   cursor: pointer;
 }
-.source-refs a,
-.lookup-panel a {
-  color: var(--accent, #ee849a);
-}
-.intake-layout .ig-lookup-summary td {
-  padding: 9px 16px 12px 5%;
-  background: light-dark(var(--surface-2), #252127);
-}
-.ig-lookup-summary .source-facts {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.ig-result-review {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-.ig-result-review .source-facts {
-  flex: 1 1 32rem;
-  min-width: 0;
-}
-.ig-result-review > button {
-  flex: none;
-}
-
 /* Layout for the compact workbench and its portaled dialogs. */
 .ig-page .glass-header {
   align-items: center;

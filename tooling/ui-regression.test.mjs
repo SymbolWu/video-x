@@ -5045,7 +5045,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const scroll = await p.evaluate(() => window.scrollY);
   assert.ok(scroll > 0);
   await card.click();
-  await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
+  await jumpToEditorSection(p, "播放版本");
   assert.ok(await p.getByRole("button", { name: "追加版本" }).isDisabled());
   await p.getByRole("button", { name: "补全发行日期" }).click();
   await p.getByLabel("发行日期（必填）").waitFor();
@@ -7754,7 +7754,7 @@ test("片库只允许把可发布的已核对文件追加到当前影片", async
   fixtures.set("/api/imports", { ...pageOf([draft, blocked]), groups: [] });
   fixtures.set(endpoint, { ...draft, publishedMediaId: film.id });
   const p = await openPage(t, "/manage/#media/" + film.id, { fixtures });
-  await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
+  await jumpToEditorSection(p, "播放版本");
   await p.getByRole("button", { name: "追加版本" }).click();
   const picker = p.getByRole("dialog", { name: "追加播放版本" });
   await assertQueueGlass(picker.locator(".glass-dialog-container"));
@@ -8526,18 +8526,113 @@ test("系统状态检测 JavDB 登录并在验证后保存新 Cookie", async (t)
   assert.equal(await field.inputValue(), "");
 });
 
+async function jumpToEditorSection(page, name) {
+  const nav = page.getByRole("navigation", { name: "影片编辑分区" });
+  const jump = page.getByRole("combobox", { name: "影片编辑分区" });
+  await page.locator(".editor-panels").waitFor();
+  if (await nav.isVisible()) {
+    await nav.getByRole("link", { name, exact: true }).click();
+    await nav
+      .locator("[aria-current=location]")
+      .filter({ hasText: name })
+      .waitFor();
+  } else {
+    await jump.press("Enter");
+    await page
+      .locator(".glass-select-dropdown")
+      .getByText(name, { exact: true })
+      .click();
+    await page.locator(".glass-select-dropdown").waitFor({ state: "hidden" });
+  }
+}
+
+test("影片编辑与完整草稿共用五个连续分区，保留各自的版本与操作", async (t) => {
+  const { fixtures, draft } = draftEditorFixture();
+  const movie = {
+    ...film,
+    ...draft.fields,
+    categoryName: draft.categoryName,
+    releaseYear: 2025,
+    revision: 4,
+  };
+  fixtures.set("/api/manage/media", pageOf([movie]));
+  fixtures.set("/api/media/" + movie.id, movie);
+  const shared = ["基本资料", "封面", "剧照", "演职员", "归类与关联"];
+  async function checkSections(page, extra) {
+    const titles = page.locator(".editor-panels .editor-section-title:visible");
+    await titles.first().waitFor();
+    assert.deepEqual(await titles.allTextContents(), [...shared, ...extra]);
+    await page.getByLabel("作品标题").fill("云海之上 · 冬日");
+    await jumpToEditorSection(page, "封面");
+    assert.equal(
+      await page.getByLabel("作品标题").inputValue(),
+      "云海之上 · 冬日",
+    );
+    await page.locator(".editor-aside").getByText("云海之上 · 冬日").waitFor();
+  }
+  const editor = await openPage(t, "/manage/#draft/" + draft.id, { fixtures });
+  await checkSections(editor, ["版本与文件", "来源核对"]);
+  assert.equal(
+    await editor.getByRole("button", { name: "保存资料" }).count(),
+    0,
+  );
+
+  const page = await openPage(t, "/manage/#media", {
+    fixtures,
+    viewport: { width: 1440, height: 900 },
+  });
+  await page.getByRole("button", { name: "编辑资料：" + movie.title }).click();
+  await page.getByLabel("作品标题").waitFor();
+  await setAdminAppearance(page, "浅色", "翡翠");
+  await jumpToEditorSection(page, "基本资料");
+  await page.mouse.move(0, 0);
+  await page
+    .locator(".editor-aside img")
+    .first()
+    .evaluate((img) => img.decode());
+  await captureUi(page, "continuous-desktop");
+  await setAdminAppearance(page, "深色", "翡翠");
+  await checkSections(page, ["播放版本"]);
+  await page.mouse.move(0, 0);
+  assert.equal(
+    await page.getByRole("button", { name: "核对并确认" }).count(),
+    0,
+  );
+  await captureUi(page, "continuous-cover");
+  await page.setViewportSize({ width: 1280, height: 510 });
+  await jumpToEditorSection(page, "播放版本");
+  const actions = await page
+    .getByRole("group", { name: "影片资料操作" })
+    .boundingBox();
+  assert.ok(actions.y >= 0 && actions.y + actions.height <= 510);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await jumpToEditorSection(page, "剧照");
+  // Re-selecting a long section should take the editor back to its heading.
+  await page.evaluate(() => window.scrollBy(0, 148));
+  await jumpToEditorSection(page, "剧照");
+  const heading = page.locator(
+    "#film-section-stills .editor-section-title:focus",
+  );
+  await heading.waitFor();
+  const controls = await page
+    .getByRole("group", { name: "影片资料操作" })
+    .boundingBox();
+  assert.ok((await heading.boundingBox()).y >= controls.y + controls.height);
+  await captureUi(page, "continuous-phone");
+});
+
 test("影片编辑预览与表单对齐，深浅模式主按钮为纯色且禁用时可读", async (t) => {
   const page = await openPage(t, "/manage/#media/" + film.id, {
     viewport: { width: 1440, height: 900 },
   });
   const preview = page.getByRole("region", { name: "观看端预览" });
-  const panel = page.locator(".editor-section:visible > .glass-card");
+  const panels = page.locator(".editor-panels");
   const save = page.getByRole("button", { name: "保存资料", exact: true });
   const title = page.getByLabel("作品标题");
   await title.waitFor();
   for (const theme of ["深色", "浅色"]) {
     await setAdminAppearance(page, theme, "翡翠");
-    await page.getByRole("tab", { name: "基本资料" }).click();
+    await jumpToEditorSection(page, "基本资料");
     assert.ok(await save.isDisabled());
     await textContrast(save);
     const disabled = await save.evaluate((button) => {
@@ -8565,12 +8660,27 @@ test("影片编辑预览与表单对齐，深浅模式主按钮为纯色且禁�
     }
     await page.mouse.move(0, 0);
     await title.fill(film.title);
-    for (const name of ["基本资料", "版本与文件"]) {
-      await page.getByRole("tab", { name, exact: true }).click();
+    for (const name of ["基本资料", "播放版本"]) {
+      await jumpToEditorSection(page, name);
+      const panel = panels.getByRole("region", { name, exact: true });
       const form = await panel.boundingBox();
       const aside = await preview.boundingBox();
-      assert.equal(aside.y, form.y);
-      assert.ok(aside.x >= form.x + form.width);
+      const nav = await page
+        .getByRole("navigation", { name: "影片编辑分区" })
+        .boundingBox();
+      const actions = await page
+        .getByRole("group", { name: "影片资料操作" })
+        .boundingBox();
+      assert.ok(nav.x + nav.width < form.x && aside.x > form.x + form.width);
+      assert.equal(aside.y, nav.y);
+      if (name === "基本资料") assert.equal(aside.y, form.y);
+      assert.ok(form.y >= aside.y && form.y < page.viewportSize().height);
+      assert.equal(actions.x, aside.x);
+      assert.equal(actions.width, aside.width);
+      assert.ok(
+        actions.y >= aside.y + aside.height &&
+          actions.y + actions.height <= page.viewportSize().height,
+      );
       for (const card of [panel, preview]) {
         const style = await card.evaluate((el) => {
           const s = getComputedStyle(el);
@@ -8585,8 +8695,15 @@ test("影片编辑预览与表单对齐，深浅模式主按钮为纯色且禁�
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  const form = await panel.boundingBox();
-  assert.ok((await preview.boundingBox()).y >= form.y + form.height);
+  await page.getByRole("combobox", { name: "影片编辑分区" }).waitFor();
+  // Read both positions together while the browser restores the scroll anchor.
+  const previewGap = await panels.evaluate((form) => {
+    const aside = form.closest(".editor-layout").querySelector(".editor-aside");
+    return (
+      aside.getBoundingClientRect().top - form.getBoundingClientRect().bottom
+    );
+  });
+  assert.ok(previewGap >= 0);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
@@ -8618,16 +8735,29 @@ test("影片资料库复用 v2 列表进入聚焦详情页", async (t) => {
       .getByText("已发布", { exact: true })
       .isVisible(),
   );
-  assert.ok(await page.getByRole("tab", { name: "基本资料" }).isVisible());
+  const nav = page.getByRole("navigation", { name: "影片编辑分区" });
+  assert.deepEqual(
+    await nav
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => link.lastChild.textContent)),
+    ["基本资料", "封面", "剧照", "演职员", "归类与关联", "播放版本"],
+  );
   assert.ok(await page.getByText("必填 2").isVisible());
   const editor = page.locator(".film-editor .glass-page-layout");
   assert.equal(
     await editor.locator("h1").evaluate((el) => getComputedStyle(el).fontSize),
     "24px",
   );
-  assert.equal(await editor.locator(".glass-field").count(), 6);
-  assert.ok(await editor.locator(".glass-tabs .glass-picker").isVisible());
-  assert.ok(await editor.locator(".glass-tabs .glass-select").isVisible());
+  assert.equal(
+    await editor.locator("#film-section-basic .glass-field").count(),
+    6,
+  );
+  assert.ok(
+    await editor.locator("#film-section-basic .glass-picker").isVisible(),
+  );
+  assert.ok(
+    await editor.locator("#film-section-basic .glass-select").isVisible(),
+  );
   assert.ok(await editor.locator(".g2-media").isVisible());
   assert.equal(
     await editor.locator(".vx-btn, .vx-card, .vx-input, .vx-tabs").count(),
@@ -8652,11 +8782,16 @@ test("影片资料库复用 v2 列表进入聚焦详情页", async (t) => {
     await page.getByText("有未保存修改", { exact: true }).count(),
     0,
   );
-  await page.getByRole("tab", { name: "封面" }).click();
+  await jumpToEditorSection(page, "封面");
   await page.getByText("竖版海报").waitFor();
-  await page.getByRole("tab", { name: "剧照" }).click();
-  assert.ok(await title.isHidden());
-  assert.equal(await page.locator('[role="tabpanel"]:visible').count(), 1);
+  await jumpToEditorSection(page, "剧照");
+  assert.ok(await title.isVisible());
+  assert.equal(await page.locator(".editor-section:visible").count(), 6);
+  assert.equal(new URL(page.url()).hash, "#media/" + film.id);
+  assert.equal(
+    await page.locator(".editor-section-title:focus").innerText(),
+    "剧照",
+  );
   const stillsSection = page.locator("#film-section-stills .glass-card");
   await stillsSection
     .locator(":scope > header .glass-tag")
@@ -8674,21 +8809,38 @@ test("影片资料库复用 v2 列表进入聚焦详情页", async (t) => {
   );
 });
 
-test("窄屏编辑长片名时可从更多页签往返，已填内容和预览保持一致", async (t) => {
+test("窄屏编辑有封面的长片名时可从分区选择器往返，已填内容和预览保持一致", async (t) => {
+  const { fixtures, draft } = draftEditorFixture();
+  fixtures.set("/api/media/" + film.id, {
+    ...film,
+    posterId: draft.fields.posterId,
+  });
   const page = await openPage(t, "/manage/#media/" + film.id, {
-    fixtures: new Map(responses),
+    fixtures,
     viewport: { width: 320, height: 844 },
     hasTouch: true,
   });
   const name = "海上列车".repeat(28);
   await page.getByLabel("作品标题").fill(name);
   await page.getByLabel("主编号 / 番号").fill("VX-".repeat(48));
-  const more = page.getByRole("button", { name: "更多", exact: true });
-  for (const label of ["版本与文件", "基本资料"]) {
-    await more.click();
-    await page.getByRole("option", { name: label, exact: true }).click();
-    await page.getByRole("tabpanel", { name: label }).waitFor();
-    assert.equal(await page.locator('[role="tabpanel"]:visible').count(), 1);
+  const controls = page.getByRole("group", { name: "影片资料操作" });
+  assert.ok((await page.locator(".editor-head-art").boundingBox()).width > 0);
+  assert.ok(
+    (await page.locator(".editor-description").boundingBox()).width > 0,
+  );
+  assert.ok((await page.locator(".editor-title").boundingBox()).height < 45);
+  await captureUi(page, "continuous-long-title");
+  for (const label of ["播放版本", "基本资料"]) {
+    await jumpToEditorSection(page, label);
+    const region = await page
+      .getByRole("region", { name: label, exact: true })
+      .boundingBox();
+    const actions = await controls.boundingBox();
+    assert.ok(
+      region.y >= actions.y + actions.height &&
+        region.y < page.viewportSize().height,
+    );
+    assert.equal(await page.locator(".editor-section:visible").count(), 6);
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -8727,7 +8879,7 @@ test("影片封面操作靠右，确认后才移除，缺图时只显示上传�
     viewport: { width: 1440, height: 900 },
     fixtures,
   });
-  await page.getByRole("tab", { name: "封面", exact: true }).click();
+  await jumpToEditorSection(page, "封面");
   const portrait = page.getByRole("region", { name: "竖版海报" });
   const landscape = page.getByRole("region", { name: "横版封面" });
   await landscape.getByText("未设置横图，暂用竖版海报").waitFor();
@@ -8911,7 +9063,7 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
   await page.setViewportSize({ width: 1280, height: 760 });
   await date.fill("1900-02-29");
   assert.equal(await date.inputValue(), "1900-02-29");
-  await page.getByRole("tab", { name: "封面", exact: true }).click();
+  await jumpToEditorSection(page, "封面");
   const save = page.getByRole("button", { name: "保存资料", exact: true });
   await save.click();
   await page.getByText("请填写完整有效的发行日期。").waitFor();
@@ -8920,9 +9072,10 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
   await date.fill("1984/2/29");
   await page.getByLabel("我的资料备注").fill("跨分区保存");
   assert.equal(await date.inputValue(), "1984-02-29");
-  await page.getByRole("tab", { name: "剧照", exact: true }).click();
+  await jumpToEditorSection(page, "剧照");
   await save.click();
   await page.getByText("测试保存失败，请重试").waitFor();
+  assert.ok(await page.getByText("保存失败，修改已保留").isVisible());
   await save.click();
   await page.getByText("已保存", { exact: true }).waitFor();
   assert.deepEqual(writes, [
@@ -8991,7 +9144,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
     .locator(".film-editor .glass-page-layout > .glass-header")
     .getByText(/分集容器/)
     .waitFor();
-  await p.getByRole("tab", { name: "分集", exact: true }).click();
+  await jumpToEditorSection(p, "分集");
   const episode = p.getByRole("link", { name: film.title });
   await episode.click();
   await p
@@ -9003,8 +9156,13 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   await p.waitForFunction(
     () => document.activeElement?.textContent === "双版本测试片",
   );
+  await p
+    .locator(".editor-navigation [aria-current=location]")
+    .filter({ hasText: "分集" })
+    .waitFor();
+  assert.ok((await episode.boundingBox()).y < p.viewportSize().height);
   await episode.click();
-  await p.getByRole("tab", { name: "剧照", exact: true }).click();
+  await jumpToEditorSection(p, "剧照");
   const stillSection = p.getByRole("region", { name: "剧照", exact: true });
   const stillHeader = stillSection.locator(":scope > header");
   const stillBody = stillSection.locator(".glass-card-body");
@@ -9046,7 +9204,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
       .getAttribute("src"),
     /photo-3$/,
   );
-  await p.getByRole("tab", { name: "演职员", exact: true }).click();
+  await jumpToEditorSection(p, "演职员");
   const add = p.getByRole("button", { name: "添加演员" });
   await add.click();
   const picker = p.getByRole("dialog", { name: "添加演员" });
@@ -9097,17 +9255,22 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   assert.deepEqual(current.actorIds, ["actor-2", "actor-1"]);
   assert.deepEqual(current.directorIds, ["person-3"]);
   assert.deepEqual(current.stillIds, ["photo-3", "photo-1", "photo-2"]);
-  await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
+  await jumpToEditorSection(p, "播放版本");
   await p.getByRole("button", { name: "追加版本" }).click();
   await p.getByText("没有已核对的文件。").waitFor();
   await p
     .getByRole("dialog")
     .getByRole("button", { name: "录入工作台" })
     .click();
-  await p.getByRole("button", { name: "← 返回版本与文件" }).click();
+  await p.getByRole("button", { name: "← 返回播放版本" }).click();
   const append = p.getByRole("button", { name: "追加版本" });
   await append.waitFor();
   assert.ok(await append.evaluate((node) => document.activeElement === node));
+  await p
+    .locator(".editor-navigation [aria-current=location]")
+    .filter({ hasText: "播放版本" })
+    .waitFor();
+  assert.ok((await append.boundingBox()).y < p.viewportSize().height);
 });
 
 test("影片主分类的滑块在单行和换行后均能移到所选分类", async (t) => {
@@ -9128,7 +9291,7 @@ test("影片主分类的滑块在单行和换行后均能移到所选分类", as
   fixtures.set("/api/media/" + film.id, { ...film, categoryId: "电影" });
   const page = await openPage(t, "/manage/#media/" + film.id, { fixtures });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.getByRole("tab", { name: "归类与关联" }).click();
+  await jumpToEditorSection(page, "归类与关联");
   const group = page.getByRole("radiogroup", { name: "主分类" });
   await group.evaluate((el) => {
     window.thumbTransitions = [];
@@ -9186,7 +9349,7 @@ test("影片系列和片商显示文本，标签高度与 Glass UI 2.0 示例一
     ]),
   );
   const p = await openPage(t, "/manage/#media/" + film.id, { fixtures });
-  await p.getByRole("tab", { name: "归类与关联", exact: true }).click();
+  await jumpToEditorSection(p, "归类与关联");
   const rows = p.locator(".meta-properties");
   await rows.getByText("蓝岸影业", { exact: true }).waitFor();
   await rows.getByText("山海纪事", { exact: true }).waitFor();
@@ -9327,7 +9490,7 @@ test("影片主分类可直接单选、保存和重置，系列及标签带入�
     fixtures,
     viewport: { width: 390, height: 760 },
   });
-  await p.getByRole("tab", { name: "归类与关联", exact: true }).click();
+  await jumpToEditorSection(p, "归类与关联");
   const mainCategory = p.getByRole("radiogroup", {
     name: "主分类",
     exact: true,
@@ -9503,7 +9666,7 @@ test("添加标签可取消已有选择、撤销和清空，保存资料后才�
     viewport: { width: 390, height: 780 },
   });
   const button = (name) => p.getByRole("button", { name, exact: true });
-  await p.getByRole("tab", { name: "归类与关联" }).click();
+  await jumpToEditorSection(p, "归类与关联");
   const dialog = p.getByRole("dialog", { name: "添加标签" });
   const open = async () => {
     await button("添加标签").click();
@@ -9617,7 +9780,7 @@ test("影片关联弹窗在深浅主题使用共享控件，版本卡使用实�
       ["归类与关联", "标签"],
       ["归类与关联", "片商"],
     ]) {
-      await p.getByRole("tab", { name: tab, exact: true }).click();
+      await jumpToEditorSection(p, tab);
       const trigger = p.getByRole("button", {
         name: "添加" + label,
         exact: true,
@@ -9692,7 +9855,7 @@ test("影片关联弹窗在深浅主题使用共享控件，版本卡使用实�
         await trigger.elementHandle(),
       );
     }
-    await p.getByRole("tab", { name: "版本与文件", exact: true }).click();
+    await jumpToEditorSection(p, "播放版本");
     const version = p
       .getByRole("list", { name: "播放版本" })
       .getByRole("listitem")
@@ -9800,7 +9963,7 @@ test("播放版本分卡显示，可设默认并从下载目录直接追加", as
     });
   });
   const page = await openPage(t, "/manage/#media/" + film.id, { fixtures });
-  await page.getByRole("tab", { name: "版本与文件", exact: true }).click();
+  await jumpToEditorSection(page, "播放版本");
   const list = page.getByRole("list", { name: "播放版本", exact: true });
   const cards = list.getByRole("listitem");
   const add = page.getByRole("button", { name: "追加版本", exact: true });
@@ -9935,7 +10098,7 @@ test("替换直接从下载盘选文件，入库位置固定且文件名出错�
     fixtures,
     viewport: { width: 390, height: 844 },
   });
-  await page.getByRole("tab", { name: "版本与文件", exact: true }).click();
+  await jumpToEditorSection(page, "播放版本");
   await page.getByRole("button", { name: "原版文件详情" }).click();
   await page.getByRole("button", { name: "恢复原文件" }).click();
   const restore = page.getByRole("dialog", { name: "恢复原播放文件" });
@@ -10112,58 +10275,424 @@ test("管理端全局顶栏只放路径和头像，侧栏收起与窄屏抽屉�
   await page.getByRole("heading", { name: "录入工作台" }).waitFor();
 });
 
-test("管理端草稿保存栏随侧栏展开、收起和抽屉模式对齐", async (t) => {
+function draftEditorFixture() {
   const fixtures = new Map(responses);
-  const id = "12111111-1111-4111-8111-111111111111";
-  fixtures.set("/api/sources", []);
-  fixtures.set("/api/imports/" + id, {
-    id,
-    revision: 1,
+  const draft = {
+    id: "12111111-1111-4111-8111-111111111111",
+    revision: 3,
     fields: {
-      title: "灯塔样片",
-      categoryId: "",
+      title: "云海之上",
+      identifier: "VX-237",
+      categoryId: "film",
+      releaseDate: "2025-11-09",
+      supportsChinese: true,
+      summary:
+        "摄影师林夏回到阔别多年的雪山。她想在第一场大雪之前，拍下父亲镜头里的那片云海。",
+      posterId: "summit",
+      backdropId: "summit",
+      stillIds: ["summer", "rain"],
       actorIds: [],
       directorIds: [],
       franchiseIds: [],
+      studioIds: [],
       tagIds: [],
-      stillIds: [],
-      organizationIds: [],
     },
-    relativePath: "Download/sample.mp4",
-    availability: "present",
-    probeStatus: "succeeded",
+    relativePath: "Download/山野纪录片/云海之上 (2025)/VX-237.mp4",
+    categoryName: "电影",
     actors: [],
     series: [],
-    needsTarget: true,
+    availability: "present",
+    probeStatus: "succeeded",
+    format: "mp4",
+    videoCodec: "HEVC",
+    sizeBytes: "4733219968",
+    durationMs: 5451020,
     reviewed: false,
+    lookup: {
+      id: "source",
+      provider: "示例资料库",
+      state: "succeeded",
+      appliedFields: [],
+      candidate: {
+        title: "云海之上",
+        identifier: "VX-237",
+        releaseDate: "2025-11-10",
+        directors: ["周扬"],
+        tags: ["山峰", "自然"],
+        url: "https://example.org/movie",
+      },
+    },
+  };
+  for (const name of ["summit", "summer", "rain"]) {
+    fixtures.set("/api/art/" + name, (route) =>
+      route.fulfill({
+        path: "apps/admin/src/features/glass-ui-v2/art/" + name + ".jpg",
+        contentType: "image/jpeg",
+      }),
+    );
+  }
+  const path = "/api/imports/" + draft.id;
+  fixtures.set("/api/sources", []);
+  fixtures.set("/api/categories", [
+    { id: "film", name: "电影" },
+    { id: "series", name: "剧集" },
+  ]);
+  fixtures.set("/api/imports", { ...pageOf([draft]), groups: [] });
+  fixtures.set(path, draft);
+  return { fixtures, draft, path };
+}
+
+test("完整草稿批量添加剧照时保留成功项，网关错误可读且可重试", async (t) => {
+  const { fixtures, draft, path } = draftEditorFixture();
+  draft.fields.stillIds = [];
+  const html = { contentType: "text/html", body: "<html>gateway</html>" };
+  const replies = [
+    { status: 413, ...html },
+    { json: { id: "summer" } },
+    { status: 502, ...html },
+    { status: 400, json: { message: "请选择有效的 JPEG 或 PNG 图片。" } },
+    { status: 200, ...html },
+    { json: { id: "rain" } },
+  ];
+  const sizes = [];
+  fixtures.set("/api/art", (route) => {
+    sizes.push(route.request().postDataBuffer().length);
+    return route.fulfill(replies.shift());
   });
-  const page = await openPage(t, "/manage/#draft/" + id, {
+  fixtures.set(path, (route) => {
+    if (route.request().method() === "PUT") {
+      draft.fields = route.request().postDataJSON().fields;
+      draft.revision++;
+    }
+    return route.fulfill({ json: draft });
+  });
+  const p = await openPage(t, "/manage/#draft/" + draft.id, { fixtures });
+  const stills = p.locator("#film-section-stills");
+  const picker = stills.locator('input[type="file"]');
+  const file = (name, size) => ({
+    name: name + ".jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.alloc(size),
+  });
+  const retry = file("rain", 262125);
+  await picker.setInputFiles([
+    retry,
+    file("summer", 207184),
+    file("bad-gateway", 100),
+    file("invalid", 100),
+    file("no-id", 100),
+    file("large", 6 * 1024 * 1024 + 1),
+  ]);
+  const alert = stills.getByRole("alert");
+  await alert.waitFor();
+  const error = await alert.innerText();
+  assert.match(error, /rain.jpg：.*HTTP 413/);
+  assert.match(error, /bad-gateway.jpg：.*HTTP 502/);
+  assert.match(error, /invalid.jpg：请选择有效的 JPEG 或 PNG 图片/);
+  assert.match(error, /no-id.jpg：.*图片编号/);
+  assert.match(error, /large.jpg：图片最多 6 MiB/);
+  assert.doesNotMatch(error, /Unexpected token|<html>|summer.jpg/);
+  assert.equal(await stills.locator(".editor-still-grid > li").count(), 1);
+  await picker.setInputFiles(retry);
+  await stills.getByRole("button", { name: "预览第 2 张剧照" }).waitFor();
+  assert.equal(await alert.count(), 0);
+  assert.deepEqual(sizes, [262125, 207184, 100, 100, 100, 262125]);
+  const bar = p.getByRole("group", { name: "草稿操作" });
+  await bar.getByRole("button", { name: "保存草稿" }).click();
+  await bar.getByText("已保存草稿").waitFor();
+  assert.deepEqual(draft.fields.stillIds, ["summer", "rain"]);
+});
+
+test("完整草稿从队列进入，分区跳转、错误定位、保存和核对使用当前版本", async (t) => {
+  const { fixtures, draft, path } = draftEditorFixture();
+  const writes = [];
+  let fail = true;
+  fixtures.set(path, (route) => {
+    if (route.request().method() === "PUT") {
+      const { fields, expectedRevision } = route.request().postDataJSON();
+      writes.push(["save", expectedRevision]);
+      if (fail) {
+        fail = false;
+        return route.fulfill({
+          status: 409,
+          json: { message: "草稿版本已变化" },
+        });
+      }
+      draft.fields = fields;
+      draft.revision++;
+    }
+    return route.fulfill({ json: draft });
+  });
+  fixtures.set(path + "/review", (route) => {
+    writes.push(["review", route.request().postDataJSON().expectedRevision]);
+    draft.reviewed = true;
+    draft.revision++;
+    return route.fulfill({ json: draft });
+  });
+  const p = await openPage(t, "/manage/#ingest", {
     fixtures,
-    viewport: { width: 710, height: 844 },
+    viewport: { width: 1440, height: 900 },
   });
-  const footer = page.locator(".editor-save-bar");
-  async function checkOffset(expected) {
-    assert.equal((await footer.boundingBox()).x, expected);
+  await p.getByRole("button", { name: "完整编辑", exact: true }).click();
+  const nav = p.getByRole("navigation", { name: "影片编辑分区" });
+  const jump = async (name) => {
+    await nav.getByRole("link", { name, exact: true }).click();
+    await nav
+      .locator("[aria-current=location]")
+      .filter({ hasText: name })
+      .waitFor();
+  };
+  const controls = p.getByRole("group", { name: "草稿操作" });
+  const save = controls.getByRole("button", { name: "保存草稿" });
+  const confirm = controls.getByRole("button", { name: "核对并确认" });
+  const title = p.locator("#film-title");
+  await title.waitFor();
+  await setAdminAppearance(p, "浅色", "翡翠");
+  await p
+    .locator(".draft-artwork img")
+    .evaluateAll((images) =>
+      Promise.all(images.map((image) => image.decode())),
+    );
+  await captureUi(p, "draft-basic");
+  await jump("来源核对");
+  assert.equal(new URL(p.url()).hash, "#draft/" + draft.id);
+  const bar = await p.locator(".g2-top-bar").boundingBox();
+  const menu = await nav.boundingBox();
+  assert.ok(menu.y >= bar.y + bar.height && menu.y < bar.y + bar.height + 20);
+  const comparison = p.getByRole("table", { name: "来源字段对比" });
+  assert.equal(
+    await comparison.getByRole("checkbox", { checked: true }).count(),
+    2,
+  );
+  await comparison.getByText("2025-11-10").click();
+  assert.ok(
+    await comparison
+      .getByRole("checkbox", { name: "采用发行日期" })
+      .isChecked(),
+  );
+  await captureUi(p, "draft-compare");
+  await jump("基本资料");
+  await title.fill("");
+  await jump("版本与文件");
+  await p.getByText("01:30:51", { exact: true }).waitFor();
+  await save.click();
+  await p.waitForFunction(() => document.activeElement?.id === "film-title");
+  assert.ok((await title.boundingBox()).y > bar.y + bar.height);
+  assert.deepEqual(writes, []);
+  await title.fill("云海之上 · 春日篇");
+  await p.getByRole("button", { name: /返回录入队列/ }).click();
+  await p.getByRole("button", { name: "继续编辑" }).click();
+  await p.getByRole("dialog").waitFor({ state: "hidden" });
+  await p
+    .getByRole("complementary", { name: "影片概况" })
+    .getByText("云海之上 · 春日篇")
+    .waitFor();
+  await jump("来源核对");
+  assert.ok(
+    await comparison
+      .getByRole("checkbox", { name: "采用发行日期" })
+      .isDisabled(),
+  );
+  await save.click();
+  await controls.getByRole("alert").waitFor();
+  await captureUi(p, "draft-error");
+  assert.equal(await title.inputValue(), "云海之上 · 春日篇");
+  await save.click();
+  await controls.getByText("已保存草稿").waitFor();
+  await p.locator("#film-notes").fill("待整理");
+  await confirm.click();
+  const modal = p.getByRole("dialog", { name: "核对当前草稿" });
+  await modal.getByText("云海之上 · 春日篇").waitFor();
+  await p.waitForFunction(() => {
+    const surface = document.querySelector(".glass-dialog-container");
+    return (
+      surface &&
+      getComputedStyle(surface).opacity === "1" &&
+      !surface.getAnimations().length
+    );
+  });
+  await captureUi(p, "draft-review");
+  await modal.getByRole("button", { name: "返回编辑" }).click();
+  assert.deepEqual(writes, [
+    ["save", 3],
+    ["save", 3],
+  ]);
+  await confirm.click();
+  await modal.getByRole("button", { name: "确认这份资料" }).click();
+  await controls.getByText("已人工确认").waitFor();
+  assert.ok(await confirm.isDisabled());
+  assert.deepEqual(writes, [
+    ["save", 3],
+    ["save", 3],
+    ["save", 4],
+    ["review", 5],
+  ]);
+  assert.equal(draft.fields.notes, "待整理");
+  await p.getByRole("button", { name: /返回录入队列/ }).click();
+  await p.getByRole("heading", { name: "录入工作台" }).waitFor();
+});
+
+test("完整草稿首次读取可原位重试，采用资料仅写入勾选字段", async (t) => {
+  const { fixtures, draft, path } = draftEditorFixture();
+  const first = Promise.withResolvers();
+  fixtures.set(path, async (route) => {
+    await first.promise;
+    return route.fulfill({ status: 503, json: { message: "草稿暂时不可用" } });
+  });
+  let applied;
+  fixtures.set(path + "/lookup/apply", (route) => {
+    applied = route.request().postDataJSON();
+    draft.fields.releaseDate = draft.lookup.candidate.releaseDate;
+    draft.revision++;
+    draft.lookup.appliedFields = applied.fields;
+    return route.fulfill({ json: draft });
+  });
+  const p = await openPage(t, "/manage/#draft/" + draft.id, { fixtures });
+  await p.getByRole("status", { name: "正在读取草稿" }).waitFor();
+  first.resolve();
+  await p.getByRole("alert").waitFor();
+  fixtures.set(path, draft);
+  await p.getByRole("button", { name: "重新加载" }).click();
+  await p.getByRole("link", { name: "来源核对" }).press("Enter");
+  await p.keyboard.press("Tab");
+  assert.equal(
+    await p.evaluate(() => document.activeElement?.textContent),
+    "查看来源详情 ↗",
+  );
+  const table = p.getByRole("table", { name: "来源字段对比" });
+  for (const field of ["导演", "标签", "发行日期"])
+    await table.getByRole("checkbox", { name: "采用" + field }).press("Space");
+  await p.getByRole("button", { name: "采用所选到草稿" }).click();
+  await p.getByText("所选字段已写入草稿，等待人工核对。").waitFor();
+  assert.deepEqual(applied, {
+    lookupId: "source",
+    expectedRevision: 3,
+    fields: ["releaseDate"],
+  });
+  assert.equal(
+    await p.locator("#film-release-date").inputValue(),
+    "2025-11-10",
+  );
+  assert.equal(await table.getByRole("checkbox", { checked: true }).count(), 0);
+});
+
+test("完整草稿窄屏支持分区选择、长片名、缺图和未绑定文件提示", async (t) => {
+  const { fixtures, draft } = draftEditorFixture();
+  Object.assign(draft.fields, {
+    title: "云海之上 · 在雪山之巅寻找一段失落的记忆",
+    posterId: null,
+    backdropId: null,
+  });
+  Object.assign(draft, { availability: "unbound", relativePath: "" });
+  const p = await openPage(t, "/manage/#draft/" + draft.id, {
+    fixtures,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+  const jump = p.getByRole("combobox", { name: "影片编辑分区" });
+  await jump.waitFor();
+  const controls = p.getByRole("group", { name: "草稿操作" });
+  assert.ok(
+    await controls.getByRole("button", { name: "核对并确认" }).isDisabled(),
+  );
+  await controls.getByText(/请先在「版本与文件」/).waitFor();
+  await captureUi(p, "draft-mobile");
+  for (const width of [320, 390]) {
+    await p.setViewportSize({ width, height: 844 });
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    assert.ok((await p.locator(".editor-title").boundingBox()).height < 45);
+  }
+  await jump.press("Enter");
+  await p
+    .locator(".glass-select-dropdown")
+    .getByText("版本与文件", { exact: true })
+    .click();
+  const binding = p.getByRole("textbox", { name: /媒体目录中的文件/ });
+  await binding.waitFor();
+  const box = await binding.boundingBox();
+  await p.locator(".glass-select-dropdown").waitFor({ state: "hidden" });
+  await captureUi(p, "draft-binding");
+  const tools = await controls.boundingBox();
+  assert.ok(box.y > tools.y + tools.height);
+  assert.ok(box.y + box.height < p.viewportSize().height);
+  await p.locator("#film-title").fill("未保存内容");
+  await p.getByRole("button", { name: /返回录入队列/ }).click();
+  await p.getByRole("button", { name: "放弃修改并返回" }).click();
+  await p.getByRole("heading", { name: "录入工作台" }).waitFor();
+});
+
+test("管理端草稿左侧导航和概览下方操作随侧栏及窗口适配", async (t) => {
+  const { fixtures, draft } = draftEditorFixture();
+  const page = await openPage(t, "/manage/#draft/" + draft.id, {
+    fixtures,
+    viewport: { width: 2560, height: 900 },
+  });
+  const nav = page.getByRole("navigation", { name: "影片编辑分区" });
+  const jump = page.getByRole("combobox", { name: "影片编辑分区" });
+  const controls = page.getByRole("group", { name: "草稿操作" });
+  const aside = page.getByRole("complementary", { name: "影片概况" });
+  const form = page.locator(".editor-panels");
+  await nav.waitFor();
+  async function checkColumns() {
+    const menu = await nav.boundingBox();
+    const content = await form.boundingBox();
+    const summary = await aside.boundingBox();
+    const actions = await controls.boundingBox();
+    assert.ok(menu.x + menu.width < content.x);
+    assert.ok(content.x + content.width < summary.x);
+    assert.equal(actions.x, summary.x);
+    assert.equal(actions.width, summary.width);
+    assert.ok(actions.y >= summary.y + summary.height);
+    assert.ok(actions.y + actions.height <= page.viewportSize().height);
+    assert.ok(await jump.isHidden());
+  }
+  async function checkCompact(expected) {
+    await jump.waitFor();
     assert.equal((await page.getByRole("main").boundingBox()).x, expected);
+    const actions = await controls.boundingBox();
+    const content = await form.boundingBox();
+    assert.equal(actions.x, content.x);
+    assert.equal(actions.width, content.width);
+    assert.ok(await nav.isHidden());
+    assert.ok(
+      await controls.getByRole("button", { name: "保存草稿" }).isVisible(),
+    );
   }
-  await checkOffset(184);
-  await page.setViewportSize({ width: 2560, height: 900 });
-  async function checkSaveAlignment() {
-    const form = await page.locator(".editor-layout").boundingBox();
-    const actions = await footer.locator(".editor-save-inner").boundingBox();
-    assert.equal(form.width, 1536);
-    assert.equal(actions.width, form.width);
-    assert.equal(actions.x, form.x);
-  }
-  await checkSaveAlignment();
+  assert.equal(
+    (await page.locator(".editor-layout").boundingBox()).width,
+    1536,
+  );
+  await checkColumns();
+  await nav.getByRole("link", { name: "封面" }).click();
+  await checkColumns();
+  const cover = await page.locator("#film-section-cover").boundingBox();
+  assert.ok(Math.abs(cover.y - (await nav.boundingBox()).y) < 2);
+  await captureUi(page, "draft-cover-wide");
+  await page
+    .locator("#film-section-stills")
+    .evaluate((section) => section.scrollIntoView());
+  await nav
+    .locator("[aria-current=location]")
+    .filter({ hasText: "剧照" })
+    .waitFor();
   await page.getByRole("button", { name: "收起侧栏" }).click();
-  await checkOffset(60);
-  await checkSaveAlignment();
+  await checkColumns();
+  await page.setViewportSize({ width: 1280, height: 510 });
+  await nav.getByRole("link", { name: "基本资料" }).click();
+  await checkColumns();
+  assert.equal(await page.evaluate(() => window.scrollY), 0);
+  await captureUi(page, "draft-short");
   await page.setViewportSize({ width: 710, height: 844 });
-  await checkOffset(60);
+  await checkCompact(60);
+  await page.getByRole("button", { name: "展开侧栏" }).click();
+  await checkCompact(184);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "打开侧栏" }).waitFor();
-  await checkOffset(0);
+  await checkCompact(0);
 });
 
 test("管理端从头像面板退出，失败可重试，成功返回登录页", async (t) => {

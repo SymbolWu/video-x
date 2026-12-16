@@ -1,11 +1,19 @@
-import { QueueContext, FormAction } from "./QueueContext";
 import { StoragePicker, useStorage } from "../storage/StoragePicker";
-import { useContext, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
-import { Tooltip } from "@video-x/glass-ui";
-import * as legacy from "@video-x/ui";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Field,
+  Input,
+  Select,
+  Table,
+  Tag,
+  Tooltip,
+} from "@video-x/glass-ui";
 import { QueueDialog, QueueError } from "./QueueControls";
 type Row = Schemas["ImportRow"];
 type Lookup = Schemas["SourceLookup"];
@@ -38,34 +46,62 @@ const stateLabels = {
   choices: "待选影片",
   succeeded: "已返回候选",
 };
-export function SourceFacts({ lookup: l }: { lookup?: Lookup | null }) {
-  if (!l) return null;
-  const c = l.candidate;
+function SourceFacts({
+  lookup,
+  onSearch,
+  locked,
+}: {
+  lookup: Lookup;
+  onSearch?: () => void;
+  locked: boolean;
+}) {
+  const c = lookup.candidate;
   return (
     <div className="source-facts">
-      <strong>
-        {l.provider === "javdb" ? "JavDB" : l.provider} · {stateLabels[l.state]}
-      </strong>
-      {c && (
-        <>
-          <div className="ig-complete">
-            已取得：
-            {keys
-              .filter((k) => present(c[k]))
-              .map((k) => labels[k])
-              .join("、") || "无"}
+      <div className="source-heading">
+        <strong>{lookupLabel(lookup)}</strong>
+        {c && <Tag>来源剧照 {c.previews?.length ?? 0} 张</Tag>}
+        <div className="glass-actions">
+          {c?.url && (
+            <Button
+              href={c.url}
+              target="_blank"
+              rel="noreferrer"
+              variant="link"
+              size="sm"
+            >
+              查看来源详情 ↗
+            </Button>
+          )}
+          {onSearch && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={locked || fetching(lookup)}
+              onClick={onSearch}
+            >
+              {fetching(lookup) ? "正在抓取…" : "重新查询"}
+            </Button>
+          )}
+        </div>
+      </div>
+      {c &&
+        [true, false].map((available) => (
+          <div className="source-summary" key={String(available)}>
+            <span>{available ? "已取得" : "未取得"}</span>
+            <span>
+              {keys
+                .filter((k) => present(c[k]) === available)
+                .map((k) => labels[k])
+                .join("、") || "无"}
+            </span>
           </div>
-          <div className="ig-missing">
-            未取得：
-            {keys
-              .filter((k) => !present(c[k]))
-              .map((k) => labels[k])
-              .join("、") || "无"}
-          </div>
-          <div className="ig-muted">来源剧照：{c.previews?.length ?? 0} 张</div>
-        </>
+        ))}
+      {lookup.message && (
+        <Alert tone={lookup.state === "failed" ? "danger" : "neutral"}>
+          {lookup.message}
+        </Alert>
       )}
-      {l.message && <div className="ig-muted">{l.message}</div>}
     </div>
   );
 }
@@ -88,8 +124,6 @@ export function LookupForm({
   rows: Row[];
   finish: () => void;
 }) {
-  const { Button, ErrorNotice, Field, Input, Select } =
-    useContext(QueueContext) ?? legacy;
   const source = useProviders(),
     cache = useQueryClient();
   const [code, choose] = useState(""),
@@ -166,7 +200,7 @@ export function LookupForm({
           />
         </Field>
       ))}
-      <ErrorNotice error={error || source.error} />
+      <QueueError error={error || source.error} />
       <div className="intake-action-footer">
         <Button
           type="submit"
@@ -321,8 +355,7 @@ function Proposal({
   changed: (r: Row) => void;
   locked: boolean;
 }) {
-  const controls = useContext(QueueContext);
-  const { ErrorNotice } = controls ?? legacy;
+  const groupId = useId();
   const l = row.lookup!,
     c = l.candidate!,
     cache = useQueryClient();
@@ -363,91 +396,106 @@ function Proposal({
   }
   return (
     <>
-      <div className="actions">
-        <a href={c.url} target="_blank" rel="noreferrer">
-          查看来源详情 ↗
-        </a>
-      </div>
       {((c.previews?.length ?? 0) > 0 || (c.references?.length ?? 0) > 0) && (
         <details className="source-refs">
           <summary>来源链接与剧照</summary>
           <div>
             {c.references?.map((x, i) => (
-              <a key={i} href={x.url} target="_blank" rel="noreferrer">
+              <Button
+                variant="link"
+                size="sm"
+                key={i}
+                href={x.url}
+                target="_blank"
+                rel="noreferrer"
+              >
                 {labels[x.kind]} · {x.name}
-              </a>
+              </Button>
             ))}
           </div>
           <div>
             {c.previews?.map((url, i) => (
-              <a key={url} href={url} target="_blank" rel="noreferrer">
+              <Button
+                variant="link"
+                size="sm"
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+              >
                 剧照 {i + 1}
-              </a>
+              </Button>
             ))}
           </div>
         </details>
       )}
-      <h3>选择采用的字段</h3>
-      <p className="ig-dialog-note">
-        只更新勾选字段。演员、导演、系列、标签和片商会追加到草稿，发布时建立关联。
-      </p>
-      <div className="lookup-fields">
-        <div className="lookup-line lookup-head">
-          <span>采用</span>
-          <span>字段</span>
-          <span>当前草稿</span>
-          <span>来源候选</span>
+      <div className="lookup-comparison">
+        <div className="source-heading">
+          <strong>选择采用的字段</strong>
+          <Tag>已选 {chosen.length} 项</Tag>
         </div>
-        {keys.map((k) => {
-          const props = {
-            "aria-label": "采用" + labels[k],
-            disabled: locked || busy || !present(c[k]),
-            checked: chosen.includes(k),
-          };
-          const toggle = (checked: boolean) =>
-            choose(checked ? [...chosen, k] : chosen.filter((x) => x !== k));
-          const content = (
-            <>
-              <span>{labels[k]}</span>
-              <span>
-                <Display field={k} value={current(row, k)} />
-              </span>
-              <span>
-                <Display field={k} value={c[k]} />
-              </span>
-            </>
-          );
-          return controls ? (
-            <controls.Checkbox
-              key={k}
-              {...props}
-              onCheckedChange={toggle}
-              label={content}
-            />
-          ) : (
-            <label key={k} className="lookup-line">
-              <input
-                type="checkbox"
-                {...props}
-                onChange={(e) => toggle(e.target.checked)}
-              />
-              {content}
-            </label>
-          );
-        })}{" "}
+        <p className="ig-dialog-note">
+          只更新勾选字段。演员、导演、系列、标签和片商会追加到草稿，发布时建立关联。
+        </p>
+        <Table
+          label="来源字段对比"
+          rows={keys.map((key) => ({ key }))}
+          rowKey={({ key }) => key}
+          isRowSelected={({ key }) => chosen.includes(key)}
+          columns={[
+            {
+              key: "field",
+              title: "采用字段",
+              width: 102,
+              render: ({ key }) => (
+                <Checkbox
+                  id={groupId + key}
+                  aria-label={"采用" + labels[key]}
+                  label={labels[key]}
+                  disabled={locked || busy || !present(c[key])}
+                  checked={chosen.includes(key)}
+                  onCheckedChange={(checked) =>
+                    choose(
+                      checked
+                        ? [...chosen, key]
+                        : chosen.filter((x) => x !== key),
+                    )
+                  }
+                />
+              ),
+            },
+            {
+              key: "saved",
+              title: "当前草稿",
+              render: ({ key }) => (
+                <label htmlFor={groupId + key}>
+                  <Display field={key} value={current(row, key)} />
+                </label>
+              ),
+            },
+            {
+              key: "candidate",
+              title: "来源候选",
+              render: ({ key }) => (
+                <label htmlFor={groupId + key}>
+                  <Display field={key} value={c[key]} />
+                </label>
+              ),
+            },
+          ]}
+        />
       </div>
-      <ErrorNotice error={err} />
-      {message && <p role="status">{message}</p>}
-      <FormAction
+      <QueueError error={err} />
+      {message && <Alert tone="success">{message}</Alert>}
+      <Button
         type="button"
         disabled={locked || busy || !chosen.length}
         variant="primary"
         size="sm"
-        legacyClass="btn primary small"
         onClick={() => void apply()}
       >
         采用所选到草稿
-      </FormAction>
+      </Button>
     </>
   );
 }
@@ -460,7 +508,6 @@ export function SourceReview({
   changed: (r: Row) => void;
   locked?: boolean;
 }) {
-  const { ErrorNotice } = useContext(QueueContext) ?? legacy;
   const l = row.lookup,
     cache = useQueryClient();
   const [search, show] = useState(false),
@@ -489,44 +536,39 @@ export function SourceReview({
   }
   return (
     <div className="lookup-panel">
-      <SourceFacts lookup={l} />
-      {locked && <p className="ig-dialog-note">请先保存当前编辑。</p>}
-      <ErrorNotice error={err} />
+      {l && (
+        <SourceFacts
+          lookup={l}
+          onSearch={search ? undefined : () => show(true)}
+          locked={locked}
+        />
+      )}
+      {locked && <Alert>请先保存当前编辑，再查询或采用来源资料。</Alert>}
+      <QueueError error={err} />
       {l?.state === "choices" && (
         <section>
           <h3>选择匹配影片</h3>
           {l.choices.map((x) => (
-            <FormAction
+            <Button
               className="lookup-choice"
               key={x.url}
               disabled={locked || busy}
               onClick={() => void pick(x.url)}
             >
               {x.identifier} · {x.title}
-            </FormAction>
+            </Button>
           ))}
         </section>
       )}
-      {l?.candidate && (
-        <Proposal key={l.id} row={row} changed={changed} locked={locked} />
-      )}
-      {(search || !l) && !locked ? (
+      {(search || !l) && !locked && (
         <LookupForm
           key={l?.id || "new"}
           rows={[row]}
           finish={() => show(false)}
         />
-      ) : (
-        <FormAction
-          type="button"
-          disabled={locked || fetching(l)}
-          variant="ghost"
-          size="sm"
-          legacyClass="btn ghost small"
-          onClick={() => show(true)}
-        >
-          {fetching(l) ? "正在抓取…" : l ? "重新查询" : "查询来源"}
-        </FormAction>
+      )}
+      {l?.candidate && (
+        <Proposal key={l.id} row={row} changed={changed} locked={locked} />
       )}
     </div>
   );
@@ -580,9 +622,7 @@ export function BindForm({
   locked?: boolean;
 }) {
   const cache = useQueryClient();
-  const controls = useContext(QueueContext);
-  const { ErrorNotice } = controls ?? legacy;
-  const PathInput = controls?.Input ?? "input";
+  const pathId = useId();
   const [path, set] = useState(""),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -626,41 +666,39 @@ export function BindForm({
       }}
     >
       {storage.data?.inbox && (
-        <FormAction
+        <Button
           variant="ghost"
-          legacyClass="btn ghost"
           type="button"
           disabled={busy || locked}
           onClick={() => choose(true)}
         >
           从 {storage.data.inbox} 选择
-        </FormAction>
+        </Button>
       )}
-      <label>
-        媒体目录中的文件
-        <PathInput
+      <Field label="媒体目录中的文件" htmlFor={pathId} required>
+        <Input
+          id={pathId}
           value={path}
           onChange={(e) => set(e.target.value)}
           placeholder="例如：旅行/上集.mp4"
           maxLength={2048}
           required
         />
-      </label>
+      </Field>
       <p className="ig-dialog-note">
         {locked
           ? "请先保存当前编辑。"
           : "支持 MP4、MKV。若扫描已为此文件生成未经编辑的草稿，会合并到当前草稿。"}
       </p>
-      <ErrorNotice error={error} />
-      <FormAction
+      <QueueError error={error} />
+      <Button
         type="submit"
         variant="primary"
         size="sm"
-        legacyClass="btn primary small"
         disabled={busy || locked || !path.trim()}
       >
         绑定并读取文件
-      </FormAction>
+      </Button>
     </form>
   );
 }

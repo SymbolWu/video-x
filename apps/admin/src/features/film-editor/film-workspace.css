@@ -3,11 +3,266 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.film-editor[data-draft] {
-  padding-bottom: 82px;
+.film-editor .glass-page-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.film-editor .glass-page-layout > .glass-header > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.film-editor .editor-description {
+  max-width: min(100cqw - 8px, 52ch);
+}
+.editor-layout {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+  --editor-anchor: calc(var(--vx-section-nav-top) + 16px);
+  grid-template-columns: clamp(118px, 10cqw, 144px) minmax(0, 1fr) clamp(
+      280px,
+      26cqw,
+      380px
+    );
+}
+.editor-navigation,
+.editor-sidebar {
+  position: sticky;
+  top: var(--editor-anchor);
+  max-height: calc(
+    100dvh - var(--editor-layout-top, var(--editor-anchor)) - 16px
+  );
+}
+.editor-navigation {
+  top: calc(var(--editor-anchor) - 4px);
+  overflow: auto;
+  padding: 4px;
+  margin: -4px;
+  scrollbar-width: thin;
+}
+.editor-navigation .glass-section-nav {
+  display: grid;
+  gap: 3px;
+}
+.editor-navigation .glass-section-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  transition:
+    color var(--duration-fast),
+    background var(--duration-fast);
+}
+.editor-navigation a span {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.76;
+}
+.editor-navigation a:hover {
+  color: var(--accent);
+}
+.editor-navigation .glass-section-nav [aria-current] {
+  color: var(--accent);
+  font-weight: 650;
+}
+.editor-sidebar {
+  grid-area: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.editor-aside {
+  overflow: auto;
+  scrollbar-width: thin;
+  border-radius: var(--radius-lg);
+}
+.editor-controls {
+  flex: none;
+  display: grid;
+  gap: 8px;
+}
+.editor-message {
+  min-width: 0;
+  max-height: 20dvh;
+  overflow: auto;
+}
+.editor-actions {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 8px;
+}
+@container film-editor (width >= 920px) {
+  .editor-actions {
+    grid-row: 1;
+  }
+  .editor-feedback {
+    justify-content: center;
+    text-align: center;
+  }
+  .editor-feedback .glass-tag {
+    background: transparent;
+    border-color: transparent;
+  }
+}
+.editor-actions .glass-button {
+  width: 100%;
+  white-space: nowrap;
+}
+.editor-jump {
+  display: none;
+}
+.editor-section-title:focus-visible {
+  outline: var(--focus-outline-width) solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.draft-artwork {
+  display: grid;
+  grid-template-columns: 3fr 8fr;
+  gap: 8px;
+}
+.draft-artwork > div {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  aspect-ratio: 2 / 3;
+}
+.draft-artwork > div + div {
+  aspect-ratio: 16 / 9;
+}
+.draft-preview-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--glass-ui-font-section);
+}
+@media (max-height: 640px) {
+  .editor-aside .editor-stack:has(.draft-artwork) {
+    grid-template-columns: 46% minmax(0, 1fr);
+    align-items: center;
+  }
+  .editor-aside .glass-descriptions {
+    grid-column: 1 / -1;
+  }
+  .editor-aside .glass-descriptions > div {
+    padding-block: 3px;
+  }
+}
+.editor-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--muted);
+}
+.film-editor .editor-section {
+  scroll-margin-top: var(--editor-anchor);
+}
+.film-editor .editor-panels :is(input, textarea, button, [tabindex]) {
+  scroll-margin-block: var(--editor-anchor) 16px;
+}
+@container film-editor (width >= 1024px) {
+  .film-editor .editor-form-grid > :nth-last-child(2) {
+    grid-column: span 2;
+  }
+  .film-editor .editor-form-grid > :last-child {
+    grid-column: span 1;
+  }
+  .film-editor .editor-form-grid textarea {
+    min-height: 102px;
+  }
+}
+@container film-editor (width < 920px) {
+  .editor-layout {
+    --editor-anchor: calc(
+      var(--vx-section-nav-top) + var(--editor-controls-height, 54px) + 16px
+    );
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor-navigation {
+    display: none;
+  }
+  .editor-sidebar {
+    display: contents;
+  }
+  .editor-aside {
+    grid-row: 3;
+  }
+  .editor-controls {
+    position: sticky;
+    top: calc(var(--vx-section-nav-top) + 4px);
+    z-index: 6;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 136px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: var(--radius-lg);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  .editor-jump {
+    display: block;
+    min-width: 0;
+  }
+  .editor-actions {
+    grid-template-columns: auto auto;
+  }
+}
+@container film-editor (width < 600px) {
+  .film-editor .glass-page-layout > .glass-header > div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 6px;
+    flex: 1;
+  }
+  .film-editor .glass-page-layout > .glass-header > div:has(.editor-head-art) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .film-editor
+    .glass-page-layout
+    > .glass-header
+    > div
+    > :is(.glass-button, .editor-head-art) {
+    grid-row: 1 / span 2;
+  }
+  .film-editor .glass-page-layout > .glass-header > div > :is(h1, span) {
+    grid-column: -2;
+    min-width: 0;
+  }
+  .film-editor :is(.editor-title, .editor-description) {
+    max-width: 100%;
+  }
+  .editor-controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .editor-message {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .editor-feedback {
+    font-size: 12px;
+  }
+  .editor-actions {
+    gap: 6px;
+  }
+  .editor-actions .glass-button {
+    padding-inline: 8px;
+  }
+}
+@container film-editor (width < 360px) {
+  .editor-actions .glass-button svg {
+    display: none;
+  }
+  .editor-actions .glass-button {
+    padding-inline: 5px;
+  }
 }
 .editor-head-art,
-.aside-cover-art,
 .editor-episode-art {
   position: relative;
   overflow: hidden;
@@ -29,47 +284,17 @@
 .editor-description {
   max-width: min(100cqw, 50ch);
 }
-.editor-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 27%);
-  align-items: start;
-  column-gap: 16px;
-}
-@container film-editor (width >= 920px) {
-  .editor-layout > .glass-tabs {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: subgrid;
-    grid-row: span 2;
-  }
-  .editor-layout > .glass-tabs + .editor-aside {
-    grid-area: 2 / 2;
-  }
-}
 .editor-panels,
-.editor-aside,
 .editor-stack,
 .editor-relations,
 .editor-version-list,
 .editor-versions,
 .credit-relation,
 .edition-comparison,
-.edition-restore,
-.wb-file {
+.edition-restore {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-}
-.editor-section {
-  scroll-margin-top: 80px;
-}
-.editor-aside {
-  position: sticky;
-  top: 64px;
-  gap: 16px;
-}
-.aside-cover-art {
-  aspect-ratio: 16/9;
 }
 .editor-preview-summary {
   display: -webkit-box;
@@ -99,20 +324,6 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.editor-save-bar {
-  position: fixed;
-  z-index: 7;
-  inset: auto 0 0 var(--vx-rail-width);
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  padding: 8px var(--admin-content-inset)
-    calc(8px + env(safe-area-inset-bottom));
-}
-.editor-save-inner {
-  max-width: var(--admin-content-max);
-  margin-inline: auto;
-}
-.editor-save-inner,
 .edition-source-field,
 .edition-filename {
   display: flex;
@@ -149,9 +360,7 @@
   margin: 0;
 }
 .editor-version-file,
-.edition-target-path small,
-.wb-file code,
-.wb-help {
+.edition-target-path small {
   color: var(--muted);
 }
 .edition-comparison-grid {
@@ -221,32 +430,15 @@
 .meta-label {
   font-weight: 600;
 }
-@container film-editor (width < 920px) {
-  .editor-layout {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 16px;
-  }
-  .editor-aside {
-    position: static;
-    grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
-  }
-}
 @container film-editor (width < 600px) {
   .editor-form-grid,
   .meta-property {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .editor-title {
-    max-width: calc(100cqw - 100px);
   }
   .editor-data-list li {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .editor-episode-art {
     display: none;
-  }
-  .editor-save-inner {
-    flex-wrap: wrap;
-    gap: 6px;
   }
 }

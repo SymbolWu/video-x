@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState, useEffect } from "react";
+import { useLayoutEffect, useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Alert, Button, Icon, Spinner, Modal } from "@video-x/glass-ui";
+import { Alert, Button, Icon, Tag, Modal } from "@video-x/glass-ui";
 import { EditorError } from "./EditorParts";
 import { validReleaseDate } from "@video-x/ui";
 import { ReplaceEdition } from "./ReplaceEdition";
@@ -16,9 +16,10 @@ import {
   type FieldIssue,
   type Fields,
   type SaveStatus,
-  type Tab,
+  EditorSkeleton,
 } from "./FilmWorkspace";
 import { PublishedFiles } from "./PublishedFiles";
+import { EditorAside } from "./EditorAside";
 import { FilmPreview } from "./FilmPreview";
 import { useEditionPublication } from "./useEditionPublication";
 import { viewerFilmHref } from "../../app/viewer-link";
@@ -70,25 +71,27 @@ export function PublishedWorkspace({
       unwrap(api.GET("/api/media/{id}", { params: { path: { id } } })),
   });
   if (!result.data) {
-    return (
+    const backButton = (
+      <Button onClick={back}>
+        ← {navigation.inEpisode ? "返回分集列表" : "返回资料列表"}
+      </Button>
+    );
+    return result.isPending ? (
+      <EditorSkeleton
+        label="正在读取作品"
+        previewTitle="观看端预览"
+        back={backButton}
+      />
+    ) : (
       <>
-        <Button onClick={back}>
-          ← {navigation.inEpisode ? "返回分集列表" : "返回资料列表"}
+        {backButton}
+        <EditorError error={result.error} />
+        <Button
+          disabled={result.isFetching}
+          onClick={() => void result.refetch()}
+        >
+          重新读取影片
         </Button>
-        {result.isPending ? (
-          <Spinner label="正在读取作品…" />
-        ) : (
-          <>
-            <EditorError error={result.error} />
-            <Button
-              type="button"
-              disabled={result.isFetching}
-              onClick={() => void result.refetch()}
-            >
-              重新读取影片
-            </Button>
-          </>
-        )}
       </>
     );
   }
@@ -117,13 +120,6 @@ function Editor({
   const cache = useQueryClient();
   const [base, setBase] = useState(m);
   const [d, set] = useState(() => fields(m));
-  const [section, tab] = useState<Tab>(
-    navigation.restoredEpisode && m.kind === "group"
-      ? "episodes"
-      : navigation.restoreVersions && m.kind !== "group"
-        ? "versions"
-        : "basic",
-  );
   const [saving, busy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, fail] = useState("");
@@ -148,28 +144,15 @@ function Editor({
           ? { id: m.pendingReplacementId, replacement: true }
           : null),
     );
-  const initialRestore = useRef(navigation.restoredEpisode);
-  const restored = useRef(false);
 
   useLayoutEffect(() => {
-    if (
-      navigation.restoreVersions &&
-      !restored.current &&
-      section === "versions"
-    ) {
-      document
-        .querySelector<HTMLButtonElement>("#append-version:enabled")
-        ?.focus({ preventScroll: true });
-      restored.current = true;
-    }
-  }, [navigation.restoreVersions, section]);
-
-  useEffect(() => {
-    if (navigation.restoreVersions && !group) {
-      document
-        .getElementById(sectionId("versions"))
-        ?.scrollIntoView({ block: "start" });
-    }
+    if (!navigation.restoreVersions || group) return;
+    document
+      .getElementById(sectionId("editions"))
+      ?.scrollIntoView({ block: "start" });
+    document
+      .querySelector<HTMLButtonElement>("#append-version:enabled")
+      ?.focus({ preventScroll: true });
   }, [navigation.restoreVersions, group]);
 
   function adopt(next: Media) {
@@ -205,7 +188,6 @@ function Editor({
     );
   }
   function goToDate() {
-    tab("basic");
     setIssue({ field: "releaseDate", message: "请填写完整有效的发行日期。" });
   }
   function reset() {
@@ -228,7 +210,6 @@ function Editor({
     if (locked || !dirty) return;
     const invalid = checkFields(d);
     if (invalid) {
-      tab("basic");
       setIssue(invalid);
       return;
     }
@@ -281,32 +262,20 @@ function Editor({
     : uploading
       ? { text: "正在上传图片…" }
       : error
-        ? { text: "保存失败，修改已保留", tone: "attention" }
+        ? { error, title: "保存失败，修改已保留" }
         : issue
           ? { text: "请补齐必填项", tone: "attention" }
           : dirty
             ? { text: "有未保存修改", tone: "attention" }
             : saved
               ? { text: "已保存", tone: "positive" }
-              : { text: "暂无未保存修改", idle: true };
+              : { text: "尚无修改" };
   const categoryName =
     categories.find((category) => category.id === d.categoryId)?.name ??
     "未分类";
   const editionCount = base.editions?.length ?? 0;
   const episodeCount = base.episodes?.length ?? 0;
   const facts = [
-    { label: "编号", value: d.identifier || "—" },
-    { label: "发行日期", value: d.releaseDate || "未填写" },
-    { label: "主分类", value: categoryName },
-    {
-      label: "中文资料",
-      value:
-        d.supportsChinese == null
-          ? "未标注"
-          : d.supportsChinese
-            ? "支持"
-            : "不支持",
-    },
     {
       label: group ? "分集" : "播放版本",
       value: group ? episodeCount + " 集" : editionCount + " 个",
@@ -333,12 +302,8 @@ function Editor({
   });
   return (
     <Frame
-      tab={section}
       stillCount={d.stillIds?.length ?? 0}
-      select={(next) => {
-        initialRestore.current = undefined;
-        tab(next);
-      }}
+      actionsLabel="影片资料操作"
       title={d.title || m.title}
       identifier={d.identifier}
       metaDetail={metaDetail}
@@ -348,35 +313,59 @@ function Editor({
         if (canLeave()) back();
       }}
       status={status}
-      error={error}
       issue={issue}
       locked={locked}
-      previewHref={!group ? viewerFilmHref(m.id) : undefined}
-      onReset={reset}
-      canReset={dirty}
+      headerActions={
+        !group && (
+          <Button
+            href={viewerFilmHref(m.id)}
+            target="_blank"
+            rel="noreferrer"
+            icon={<Icon name="eye" />}
+            variant="link"
+          >
+            预览
+          </Button>
+        )
+      }
       aside={
-        <FilmPreview
-          title={d.title || m.title}
-          identifier={d.identifier}
-          summary={d.summary}
-          poster={d.posterId}
-          backdrop={d.backdropId}
-          year={d.releaseYear}
+        <EditorAside
+          title="观看端预览"
+          badge={
+            <Tag tone="success" dot variant="status">
+              已发布
+            </Tag>
+          }
+          fields={d}
           category={categoryName}
-          tagCount={(d.tagIds ?? []).length}
           facts={facts}
-        />
+        >
+          <FilmPreview
+            title={d.title || m.title}
+            fields={d}
+            category={categoryName}
+          />
+        </EditorAside>
       }
       actions={
-        <Button
-          variant="primary"
-          icon={<Icon name="check" />}
-          loading={saving}
-          disabled={locked || !dirty}
-          onClick={() => void save()}
-        >
-          {saving ? "保存中…" : "保存资料"}
-        </Button>
+        <>
+          <Button
+            icon={<Icon name="refresh" />}
+            onClick={reset}
+            disabled={locked || !dirty}
+          >
+            重置
+          </Button>
+          <Button
+            variant="primary"
+            icon={<Icon name="check" />}
+            loading={saving}
+            disabled={locked || !dirty}
+            onClick={() => void save()}
+          >
+            {saving ? "保存中…" : "保存资料"}
+          </Button>
+        </>
       }
       sections={{
         ...common,
@@ -384,7 +373,7 @@ function Editor({
           <EpisodeList
             episodes={base.episodes ?? []}
             ids={episodeIds}
-            restored={initialRestore.current}
+            restored={navigation.restoredEpisode}
             onOpen={(id) => {
               if (canLeave()) navigation.openEpisode(id);
             }}
@@ -395,7 +384,7 @@ function Editor({
             }}
           />
         ),
-        versions: !group && (
+        editions: !group && (
           <>
             {publication?.state === "running" && (
               <Alert>

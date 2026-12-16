@@ -1,43 +1,73 @@
 import type { ReactNode } from "react";
-import { Card, Descriptions } from "@video-x/glass-ui";
+import { Card, Descriptions, Empty } from "@video-x/glass-ui";
 import { MediaArtwork } from "@video-x/glass-ui/v2";
-
-export type AsideFact = { label: string; value: ReactNode };
+import type { Fields } from "./FilmWorkspace";
 
 export function EditorAside({
-  poster,
-  backdrop,
+  title,
+  badge,
+  fields,
+  category,
   facts,
+  children,
 }: {
-  poster?: string | null;
-  backdrop?: string | null;
-  facts: AsideFact[];
+  title: string;
+  badge: ReactNode;
+  fields: Fields;
+  category: string;
+  facts: { label: string; value: ReactNode }[];
+  children: ReactNode;
 }) {
-  const portrait = poster ? "/api/art/" + poster : undefined;
+  const details = [
+    { label: "编号", value: fields.identifier || "—" },
+    { label: "发行日期", value: fields.releaseDate || "未填写" },
+    { label: "主分类", value: category },
+    {
+      label: "中文资料",
+      value:
+        fields.supportsChinese == null
+          ? "未标注"
+          : fields.supportsChinese
+            ? "支持"
+            : "不支持",
+    },
+    ...facts,
+  ];
+  return (
+    <Card ariaLabel={title} title={title} actions={badge}>
+      <div className="editor-stack">
+        {children}
+        <Descriptions items={details.map((f) => ({ ...f, key: f.label }))} />
+      </div>
+    </Card>
+  );
+}
+
+export function DraftPreview({ fields }: { fields: Fields }) {
+  const { posterId: poster, backdropId: backdrop, title } = fields;
   return (
     <>
-      <Card ariaLabel="封面与剧照" title="封面与剧照">
-        <div className="editor-stack">
-          <div className="aside-cover-art">
+      {poster || backdrop ? (
+        <div className="draft-artwork">
+          <div>
             <MediaArtwork
-              src={backdrop ? "/api/art/" + backdrop : undefined}
-              fallbackSrc={portrait}
-              alt="横版封面"
+              src={poster ? "/api/art/" + poster : undefined}
+              alt="竖版海报"
             />
           </div>
-          <div className="editor-options">
-            {poster && (
-              <div className="editor-head-art">
-                <MediaArtwork src={portrait} alt="竖版海报" />
-              </div>
-            )}
-            {poster ? "竖版海报 · 2∶3 海报卡片" : "无海报"}
+          <div>
+            <MediaArtwork
+              src={backdrop ? "/api/art/" + backdrop : undefined}
+              fallbackSrc={poster ? "/api/art/" + poster : undefined}
+              alt={backdrop ? "横版封面" : "暂用的竖版海报"}
+              fit="contain"
+            />
           </div>
         </div>
-      </Card>
-      <Card ariaLabel="资料概况" title="资料概况">
-        <Descriptions items={facts.map((f) => ({ ...f, key: f.label }))} />
-      </Card>
+      ) : (
+        <Empty title="尚未设置封面" />
+      )}
+      <strong className="draft-preview-title">{title || "未命名草稿"}</strong>
     </>
   );
 }

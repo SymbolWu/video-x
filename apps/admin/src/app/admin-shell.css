@@ -28,18 +28,9 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
 .vx-admin .g2-app-shell {
   height: auto;
   min-height: 100dvh;
-  --vx-rail-width: 184px;
 }
 .vx-admin .g2-app-shell[data-narrow="true"] {
-  --vx-rail-width: 0px;
   --admin-content-inset: 12px;
-}
-.vx-admin .g2-side-menu[data-collapsed="true"] + .g2-app-panel {
-  --vx-rail-width: 60px;
-}
-/* The fixed draft footer predates the shell's drawer breakpoint. */
-.vx-admin .editor-save-bar {
-  inset-inline-start: var(--vx-rail-width);
 }
 .vx-admin .g2-side-menu,
 .vx-admin .g2-top-bar {

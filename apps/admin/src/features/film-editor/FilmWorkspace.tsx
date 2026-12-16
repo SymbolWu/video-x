@@ -7,13 +7,15 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Alert,
   Button,
   Card,
   Icon,
   PageHeader,
   PageLayout,
   SectionNav,
-  Tabs,
+  Select,
+  Skeleton,
   Tag,
 } from "@video-x/glass-ui";
 import { MediaArtwork } from "@video-x/glass-ui/v2";
@@ -21,7 +23,6 @@ import { validReleaseDate } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import { QueueContext } from "../intake/QueueContext";
 import { queueControls } from "../intake/QueueControls";
-import { EditorError } from "./EditorParts";
 import "./film-workspace.css";
 
 export type Fields = Schemas["ImportFields"];
@@ -33,19 +34,22 @@ const editorSections = {
   taxonomy: "归类与关联",
   episodes: "分集",
   versions: "版本与文件",
+  editions: "播放版本",
   source: "来源核对",
 };
-export type Tab = keyof typeof editorSections;
-export function sectionId(tab: Tab) {
-  return "film-section-" + tab;
+type SectionKey = keyof typeof editorSections;
+export function sectionId(key: SectionKey) {
+  return "film-section-" + key;
 }
 
 export type FieldIssue = { field: "title" | "releaseDate"; message: string };
-export type SaveStatus = {
-  text: string;
-  tone?: "positive" | "attention";
-  idle?: boolean;
-};
+export type SaveStatus =
+  | {
+      text: string;
+      tone?: "positive" | "attention";
+      detail?: string;
+    }
+  | { error: string; title?: string };
 
 export function checkFields(d: Fields): FieldIssue | null {
   if (!d.title.trim()) return { field: "title", message: "请填写作品标题。" };
@@ -54,120 +58,251 @@ export function checkFields(d: Fields): FieldIssue | null {
   return null;
 }
 
+function EditorLayout({
+  keys,
+  actionsLabel,
+  locked,
+  children,
+  aside,
+  feedback,
+  actions,
+}: {
+  children: ReactNode;
+  aside: ReactNode;
+  feedback: ReactNode;
+  actions: ReactNode;
+  keys: SectionKey[];
+  actionsLabel: string;
+  locked: boolean;
+}) {
+  const layout = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const jumpTarget = useRef<SectionKey | null>(null);
+  const [active, setActive] = useState<SectionKey>("basic");
+  useLayoutEffect(() => {
+    const root = layout.current!;
+    const tools = controls.current!;
+    const panels = keys.map((key) => document.getElementById(sectionId(key))!);
+    let threshold = 0;
+    function measure() {
+      // Reserve the full page heading, even when a long title wraps.
+      root.style.setProperty(
+        "--editor-layout-top",
+        root.getBoundingClientRect().top + window.scrollY + "px",
+      );
+      // On narrow screens the controls sit above the panels and may wrap.
+      root.style.setProperty(
+        "--editor-controls-height",
+        tools.offsetHeight + "px",
+      );
+      threshold = parseFloat(getComputedStyle(panels[0]!).scrollMarginTop) + 8;
+      update();
+    }
+    function update() {
+      const atEnd =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 2;
+      // Near the end several short sections can share one scroll position.
+      if (atEnd && jumpTarget.current) return;
+      jumpTarget.current = null;
+      const index = atEnd
+        ? keys.length - 1
+        : panels.findLastIndex(
+            (panel) => panel.getBoundingClientRect().top <= threshold,
+          );
+      setActive(keys[Math.max(index, 0)]!);
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const element of [root.parentElement!, tools, ...panels])
+      observer.observe(element);
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", measure);
+    };
+  }, [keys.join("|")]);
+
+  function jump(next: SectionKey) {
+    if (locked) return;
+    const panel = document.getElementById(sectionId(next));
+    if (next === "basic") window.scrollTo({ top: 0 });
+    else panel?.scrollIntoView({ block: "start" });
+    panel
+      ?.querySelector<HTMLElement>(".editor-section-title")
+      ?.focus({ preventScroll: true });
+    jumpTarget.current = next;
+    setActive(next);
+  }
+  return (
+    <div className="editor-layout" ref={layout}>
+      <div className="editor-navigation" inert={locked}>
+        <SectionNav
+          label="影片编辑分区"
+          current={"#" + sectionId(active)}
+          items={keys.map((key, index) => ({
+            href: "#" + sectionId(key),
+            label: (
+              <>
+                <span aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                {editorSections[key]}
+              </>
+            ),
+          }))}
+          onSelect={(href) => {
+            const next = keys.find((key) => "#" + sectionId(key) === href);
+            if (next) jump(next);
+          }}
+        />
+      </div>
+      <div className="editor-sidebar">
+        <aside className="editor-aside" aria-label="影片概况">
+          {aside}
+        </aside>
+        <div
+          className="editor-controls"
+          ref={controls}
+          role="group"
+          aria-label={actionsLabel}
+        >
+          <div className="editor-jump">
+            <Select
+              label="影片编辑分区"
+              variant="simple"
+              value={active}
+              disabled={locked}
+              options={keys.map((value) => ({
+                value,
+                label: editorSections[value],
+              }))}
+              onSelect={(key) => jump(key as SectionKey)}
+            />
+          </div>
+          <div className="editor-message">{feedback}</div>
+          <div className="editor-actions">{actions}</div>
+        </div>
+      </div>
+      <div className="editor-panels" inert={locked}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function EditorSkeleton({
+  label,
+  previewTitle,
+  back,
+}: {
+  label: string;
+  previewTitle: string;
+  back?: ReactNode;
+}) {
+  return (
+    <section className="film-editor">
+      <PageLayout
+        header={
+          <>
+            {back}
+            <Skeleton label={label} rows={2} />
+          </>
+        }
+      >
+        <div className="editor-layout">
+          <div className="editor-navigation">
+            <Skeleton rows={7} />
+          </div>
+          <Card title="基本资料">
+            <Skeleton rows={12} />
+          </Card>
+          <Card title={previewTitle}>
+            <Skeleton rows={9} />
+          </Card>
+        </div>
+      </PageLayout>
+    </section>
+  );
+}
+
 export function Frame({
   sections,
-  tab,
-  select,
   title,
   identifier,
   metaDetail,
   poster,
   backLabel,
   back,
+  headerActions,
   aside,
+  actionsLabel,
   actions,
   status,
-  error,
   issue,
   locked,
-  previewHref,
-  onReset,
-  canReset,
   stillCount,
 }: {
-  sections: Partial<Record<Tab, ReactNode>>;
-  tab: Tab;
-  select: (t: Tab) => void;
+  sections: Partial<Record<SectionKey, ReactNode>>;
   title: string;
   identifier?: string | null;
   metaDetail?: string | null;
   poster?: string | null;
   backLabel: string;
   back: () => void;
+  headerActions?: ReactNode;
   aside: ReactNode;
+  actionsLabel: string;
   actions: ReactNode;
   status: SaveStatus;
-  error: unknown;
   issue?: FieldIssue | null;
-  locked?: boolean;
-  previewHref?: string;
-  onReset?: () => void;
-  canReset?: boolean;
+  locked: boolean;
   stillCount: number;
 }) {
-  const tabs = (Object.keys(sections) as Tab[]).filter((key) => sections[key]);
-  const draft = !!sections.source;
-  const [active, setActive] = useState(tab);
+  const keys = (Object.keys(sections) as SectionKey[]).filter(
+    (key) => sections[key],
+  );
   useLayoutEffect(() => {
-    if (tab !== "basic" || !issue) return;
-    // Tabs reveals a previously hidden panel after the active key changes.
+    if (!issue) return;
     const frame = requestAnimationFrame(() => {
-      document
-        .getElementById(
-          issue.field === "title" ? "film-title" : "film-release-date",
-        )
-        ?.focus();
+      const field = document.getElementById(
+        issue.field === "title" ? "film-title" : "film-release-date",
+      );
+      field?.scrollIntoView({ block: "center" });
+      field?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [tab, issue]);
-  useEffect(() => {
-    if (!draft) return;
-    function onScroll() {
-      let current: Tab = "basic";
-      for (const candidate of tabs) {
-        const element = document.getElementById(sectionId(candidate));
-        if (element && element.getBoundingClientRect().top <= 150)
-          current = candidate;
-      }
-      setActive(current);
-    }
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [tabs.join("|"), draft]);
+  }, [issue]);
+
   const description = [identifier, metaDetail].filter(Boolean).join(" · ");
-  const feedback = !status.idle && (
-    <div role="status">
-      <Tag
-        variant="status"
-        dot
-        tone={
-          status.tone === "positive"
-            ? "success"
-            : status.tone === "attention"
-              ? "warning"
-              : "neutral"
-        }
-      >
-        {status.text}
-      </Tag>
-    </div>
-  );
-  const items = tabs.map((key) => ({
-    key,
-    label: editorSections[key],
-    disabled: locked,
-    children: (
-      <div key={key} className="editor-section" id={sectionId(key)}>
-        <Card
-          title={editorSections[key]}
-          ariaLabel={editorSections[key]}
-          actions={
-            key === "stills" ? (
-              <Tag>{stillCount} 张</Tag>
-            ) : key === "basic" ? (
-              <Tag>必填 2</Tag>
-            ) : undefined
+  const feedback =
+    "error" in status ? (
+      <Alert tone="danger" title={status.title}>
+        {status.error}
+      </Alert>
+    ) : (
+      <div role="status" className="editor-feedback">
+        <Tag
+          variant="status"
+          dot
+          tone={
+            status.tone === "positive"
+              ? "success"
+              : status.tone === "attention"
+                ? "warning"
+                : "neutral"
           }
         >
-          {sections[key]}
-        </Card>
+          {status.text}
+        </Tag>
+        {status.detail && <span>{status.detail}</span>}
       </div>
-    ),
-  }));
+    );
   return (
     <QueueContext.Provider value={queueControls}>
-      <section className="film-editor" data-draft={draft || undefined}>
+      <section className="film-editor">
         <PageLayout
           header={
             <PageHeader
@@ -198,85 +333,40 @@ export function Frame({
                   </bdi>
                 )
               }
-              actions={
-                draft ? (
-                  <Tag>入库草稿</Tag>
-                ) : (
-                  <div className="glass-actions">
-                    {feedback}
-                    <div className="glass-actions">
-                      {previewHref && (
-                        <Button
-                          variant="secondary"
-                          href={previewHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          icon={<Icon name="eye" />}
-                        >
-                          预览
-                        </Button>
-                      )}
-                      <Button
-                        icon={<Icon name="refresh" />}
-                        onClick={onReset}
-                        disabled={locked || !canReset}
-                      >
-                        重置
-                      </Button>
-                      {actions}
-                    </div>
-                  </div>
-                )
-              }
+              actions={headerActions}
             />
           }
         >
-          <EditorError error={error} />
-          {draft && (
-            <SectionNav
-              label="影片编辑分区"
-              current={"#" + sectionId(active)}
-              items={tabs.map((key) => ({
-                href: "#" + sectionId(key),
-                label: editorSections[key],
-              }))}
-              onSelect={(href) => {
-                const next = tabs.find((key) => "#" + sectionId(key) === href);
-                if (!next || locked) return;
-                select(next);
-                document
-                  .getElementById(sectionId(next))
-                  ?.scrollIntoView({ block: "start" });
-              }}
-            />
-          )}
-          <div className="editor-layout" inert={locked}>
-            {draft ? (
-              <div className="editor-panels">
-                {items.map((item) => item.children)}
+          <EditorLayout
+            keys={keys}
+            locked={locked}
+            aside={aside}
+            feedback={feedback}
+            actionsLabel={actionsLabel}
+            actions={actions}
+          >
+            {keys.map((key) => (
+              <div key={key} className="editor-section" id={sectionId(key)}>
+                <Card
+                  title={
+                    <span className="editor-section-title" tabIndex={-1}>
+                      {editorSections[key]}
+                    </span>
+                  }
+                  ariaLabel={editorSections[key]}
+                  actions={
+                    key === "stills" ? (
+                      <Tag>{stillCount} 张</Tag>
+                    ) : key === "basic" ? (
+                      <Tag>必填 2</Tag>
+                    ) : undefined
+                  }
+                >
+                  {sections[key]}
+                </Card>
               </div>
-            ) : (
-              <Tabs
-                items={items}
-                value={tab}
-                onValueChange={(key) => select(key as Tab)}
-              />
-            )}
-            <aside
-              className="editor-aside"
-              aria-label={draft ? "影片概况" : "观看端预览"}
-            >
-              {aside}
-            </aside>
-          </div>
-          {draft && (
-            <footer className="editor-save-bar">
-              <div className="editor-save-inner">
-                {feedback}
-                <div className="glass-actions">{actions}</div>
-              </div>
-            </footer>
-          )}
+            ))}
+          </EditorLayout>
         </PageLayout>
       </section>
     </QueueContext.Provider>
@@ -284,12 +374,16 @@ export function Frame({
 }
 export function useLeaveGuard(dirty: boolean, locked = false) {
   const permitted = useRef(false);
-  const canLeave = useCallback(() => {
-    if (locked) return false;
-    if (!dirty || permitted.current) return true;
-    permitted.current = window.confirm("离开编辑并放弃未保存的修改？");
-    return permitted.current;
-  }, [dirty, locked]);
+  const canLeave = useCallback(
+    (confirmed = false) => {
+      if (locked) return false;
+      if (!dirty || permitted.current) return true;
+      permitted.current =
+        confirmed || window.confirm("离开编辑并放弃未保存的修改？");
+      return permitted.current;
+    },
+    [dirty, locked],
+  );
   useEffect(() => {
     permitted.current = false;
     if (!dirty) return;

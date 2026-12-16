@@ -78,7 +78,7 @@
   gap: 4px;
   padding-top: 6px;
 }
-@container film-covers (max-width: 640px) {
+@container film-covers (width < 570px) {
   .cover-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;

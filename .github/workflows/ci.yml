@@ -88,6 +88,18 @@ jobs:
           docker compose exec -T worker ffprobe -version
           curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:8180/api/health/ready
           curl --fail http://127.0.0.1:8180/manage/
+      - name: Verify gateway upload limits
+        run: |
+          # A permitted body reaches API authentication (401) without storing an asset.
+          upload_status() {
+            head -c "$2" /dev/zero | curl -sS -o /dev/null -w '%{http_code}' \
+              -H 'Content-Type: image/jpeg' -H 'Expect: 100-continue' \
+              --data-binary @- "http://127.0.0.1:8180$1"
+          }
+          limit=$((6 * 1024 * 1024))
+          test "$(upload_status /api/art "$limit")" = 401
+          test "$(upload_status /api/art "$((limit + 1))")" = 413
+          test "$(upload_status /api/imports "$((128 * 1024 + 1))")" = 413
       - name: Tear down disposable CI stack
         if: always()
         run: docker compose down -v
