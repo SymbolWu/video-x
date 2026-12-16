@@ -28,18 +28,47 @@ export function tagChoices(
   term: string,
   categories: Schemas["Category"][],
   linked: ReadonlySet<string>,
+  primaryCategory: string,
+  sources: RelationItem[],
 ) {
   const names = new Map(categories.map((item) => [item.id, item.name]));
   const search = normalizeSearch(term);
   const choices: TagChoice[] = [];
   const existing = new Map<string, TagChoice>();
+  // Mirror publication's exact, category-scoped name lookup without converting names to IDs.
+  const matches = new Map<string, DictionaryEntry | null>();
+  for (const item of entries) {
+    if (item.kind === "tag" && item.categoryId === primaryCategory)
+      matches.set(item.name, matches.has(item.name) ? null : item);
+  }
+  const aliases = new Map<string, string>();
+  for (const source of sources) {
+    const match = matches.get(source.name.trim());
+    if (
+      match?.isVisible &&
+      match.topicEnabled !== false &&
+      !linked.has(match.id) &&
+      !aliases.has(match.id)
+    ) {
+      aliases.set(match.id, source.id);
+    } else if (
+      (!category || category === primaryCategory) &&
+      normalizeSearch(source.name).includes(search)
+    ) {
+      choices.push({
+        ...source,
+        category: names.get(primaryCategory) ?? "",
+        group: "来源标签",
+      });
+    }
+  }
   for (const item of entries) {
     if (item.kind !== "tag") continue;
     const categoryName = (item.categoryId && names.get(item.categoryId)) || "";
     const group = item.detail?.trim() || "其他";
     const label = item.topicId ? group : (groups.get(group) ?? group);
     const choice = {
-      id: item.id,
+      id: aliases.get(item.id) ?? item.id,
       name: item.name,
       category: categoryName,
       group: label,

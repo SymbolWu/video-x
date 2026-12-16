@@ -1,6 +1,5 @@
 .relation-picker,
 .picker-toolbar,
-.picker-footer,
 .picker-results,
 .picker-tag-groups,
 .picker-tag-group {
@@ -11,18 +10,19 @@
 }
 .picker-results {
   max-height: 38dvh;
+  align-content: start;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
   overflow: auto;
   padding: 4px;
 }
-.picker-choice-list,
-.picker-series-grid {
+.picker-choice-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
   gap: 12px;
 }
 .picker-choice-content,
-.picker-category-row,
-.picker-summary {
+.picker-category-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -35,15 +35,79 @@
   display: grid;
   gap: 2px;
 }
-.picker-summary {
-  margin-inline-end: auto;
+.picker-sources {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.picker-choice-list .glass-choice {
+  min-width: 0;
+}
+.picker-choice-list .glass-choice > :first-child {
+  flex: none;
+}
+.picker-choice-list .glass-choice:has(:checked:enabled) strong {
+  color: var(--accent);
+}
+.picker-selection,
+.picker-footer {
+  display: flex;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.picker-selection {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.picker-selection > strong {
+  flex: none;
+  line-height: 24px;
+  font-weight: 550;
+}
+.picker-selection > span {
+  align-self: center;
 }
 .picker-selected-list {
-  max-height: 12dvh;
-  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   list-style: none;
-  padding: 4px;
-  margin: 0;
+  padding: 2px;
+  margin: -2px;
+  max-height: 58px;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.picker-selected-list li {
+  display: flex;
+  max-width: 100%;
+}
+.picker-selected-list .glass-tag {
+  border-radius: var(--radius-md);
+  max-width: 100%;
+  white-space: normal;
+}
+.picker-selected-list .glass-tag > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker-selected-list .glass-tag button {
+  flex: none;
+}
+.picker-footer {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.picker-footer .glass-pagination-nav {
+  flex: 1 1 410px;
+}
+.picker-footer .glass-actions {
+  margin-inline-start: auto;
 }
 
 .picker-tag-group {

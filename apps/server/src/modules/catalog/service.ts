@@ -477,7 +477,11 @@ export class Catalog {
       categoryId: "primary_category_id",
       supportsChinese: "supports_chinese",
     });
-    if (input.releaseDate !== undefined) {
+    if (input.releaseDate === null) {
+      values.push(
+        sql`release_date=NULL,release_year=CASE WHEN release_date IS NULL THEN release_year END,release_precision=CASE WHEN release_precision='year' THEN 'year' ELSE 'unknown' END`,
+      );
+    } else if (input.releaseDate !== undefined) {
       const year = Number(input.releaseDate.slice(0, 4));
       if (year < 1800 || year > 2500)
         throw new AppError(400, "INVALID_DATE", "发行日期超出范围。");
@@ -502,22 +506,25 @@ export class Catalog {
     await this.db.transaction(async (tx) => {
       const changed = await tx.query<{
         revision: number;
-        release_date: string | null;
         kind: string;
       }>(
-        sql`UPDATE video_x.media_items SET ${values.length ? sql.join(values, sql`, `) : sql`title=title`} WHERE id=${id} AND revision=${input.expectedRevision} AND archived_at IS NULL AND published_at IS NOT NULL RETURNING revision::int,release_date,kind`,
+        sql`UPDATE video_x.media_items SET ${values.length ? sql.join(values, sql`, `) : sql`title=title`} WHERE id=${id} AND revision=${input.expectedRevision} AND archived_at IS NULL AND published_at IS NOT NULL RETURNING revision::int,kind`,
       );
       await requireChanged(changed, () =>
         tx.query(
           sql`SELECT id FROM video_x.media_items WHERE id=${id} AND archived_at IS NULL AND published_at IS NOT NULL`,
         ),
       );
-      if (!changed[0]!.release_date)
-        throw new AppError(
-          400,
-          "DATE_REQUIRED",
-          "请填写完整的发行日期（年、月、日）。",
-        );
+      const hasIdentifier =
+        input.identifier !== undefined
+          ? !!input.identifier?.trim()
+          : (
+              await tx.query(
+                sql`SELECT 1 FROM video_x.media_identifiers WHERE media_id=${id} AND is_primary AND btrim(value) <> '' LIMIT 1`,
+              )
+            ).length > 0;
+      if (!hasIdentifier)
+        throw new AppError(400, "IDENTIFIER_REQUIRED", "请填写主编号 / 番号。");
       if (input.episodeOrder) {
         if (changed[0]!.kind !== "group")
           throw new AppError(400, "NOT_GROUP", "仅分集容器可以调整集序。");

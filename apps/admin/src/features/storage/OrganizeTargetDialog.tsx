@@ -4,7 +4,7 @@ import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Button, Divider, Field, Icon, Input, Select } from "@video-x/glass-ui";
 import { QueueDialog, QueueError } from "../intake/QueueControls";
 import { formatBytes } from "../../shared/formatBytes";
-import { useStorage } from "./StoragePicker";
+import { moveDestination, useStorage } from "./StoragePicker";
 import { DirectoryTree, directoryQuery } from "./DirectoryTree";
 
 export function OrganizeTargetDialog({
@@ -18,9 +18,14 @@ export function OrganizeTargetDialog({
 }) {
   const config = useStorage();
   const cache = useQueryClient();
-  const [targetKey, setTargetKey] = useState("");
-  const [dir, setDir] = useState("");
-  const [newFolder, setNewFolder] = useState<string | null>(null);
+  const previous = rows.length === 1 ? rows[0]?.move : undefined;
+  const initial = previous?.selection;
+  const [targetKey, setTargetKey] = useState(initial?.target ?? "");
+  const [dir, setDir] = useState(initial?.dir ?? "");
+  const [newFolder, setNewFolder] = useState<string | null>(
+    initial?.newFolder ?? null,
+  );
+  const [reselect, setReselect] = useState(!!previous && !initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const locationId = useId();
@@ -57,8 +62,14 @@ export function OrganizeTargetDialog({
     folderError = "这个子目录已存在，请在列表中选择或换个名称。";
   }
   const readError = config.error ?? directory.error;
+  const unchanged =
+    initial?.target === target &&
+    initial?.dir === dir &&
+    (initial.newFolder ?? "") === folderName;
   const ready =
-    target &&
+    !unchanged &&
+    !reselect &&
+    targetLabel &&
     rows.length > 0 &&
     listing &&
     !readError &&
@@ -69,6 +80,7 @@ export function OrganizeTargetDialog({
   const filesInDestination = newFolder === null ? listing?.used : 0;
 
   function navigate(nextDir: string) {
+    setReselect(false);
     setDir(nextDir);
     setNewFolder(null);
     setError("");
@@ -114,6 +126,11 @@ export function OrganizeTargetDialog({
       }}
     >
       <fieldset className="organize-target" disabled={busy}>
+        {reselect && previous && (
+          <p role="status">
+            原目标为 {moveDestination(previous)}。请重新选择目标目录。
+          </p>
+        )}
         {chooseLocation && (
           <Field htmlFor={locationId} label="整理位置">
             <Select

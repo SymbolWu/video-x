@@ -7,6 +7,7 @@ import {
   Alert,
   Button,
   Checkbox,
+  Descriptions,
   Field,
   Input,
   Select,
@@ -214,6 +215,10 @@ export function LookupForm({
     </form>
   );
 }
+export function draftNames(row: Row, key: "actors" | "directors" | "series") {
+  return [...(row[key] ?? []), ...(row.fields.sourceNames?.[key] ?? [])];
+}
+
 function current(
   r: Row,
   k: Key,
@@ -222,11 +227,9 @@ function current(
     n = f.sourceNames;
   switch (k) {
     case "actors":
-      return [...r.actors, ...(n?.actors ?? [])];
     case "directors":
-      return [...(r.directors ?? []), ...(n?.directors ?? [])];
     case "series":
-      return [...r.series, ...(n?.series ?? [])];
+      return draftNames(r, k);
     case "studios":
     case "tags": {
       const ids = k === "tags" ? f.tagIds : f.studioIds;
@@ -267,31 +270,67 @@ export function DraftCoverage({
   (row.fields.categoryId === UNSORTED_CATEGORY_ID ? missing : saved).push(
     "分类",
   );
-  function fields(name: string, values: string[]) {
-    const text = values.join("、") || "—";
+  const groups = (
+    [
+      {
+        key: "saved",
+        name: "已有",
+        values: saved,
+        tone: "success",
+        show: true,
+      },
+      {
+        key: "proposed",
+        name: "待采用",
+        values: proposed,
+        tone: "accent",
+        show: !!candidate,
+      },
+      {
+        key: "missing",
+        name: candidate ? "仍缺" : "待补",
+        values: missing,
+        tone: "warning",
+        show: !!missing.length,
+      },
+    ] as const
+  ).filter((group) => group.show);
+  if (!compact)
     return (
-      <div className={values === missing ? "missing" : undefined}>
-        <dt>{name}</dt>
-        <dd>
-          {compact && values.length > 4 ? (
-            <Tooltip label={name + " · " + text}>
-              <span tabIndex={0} className="queue-field-list">
-                {values.slice(0, 4).join("、")}
-                <b>+{values.length - 4}</b>
-              </span>
-            </Tooltip>
-          ) : (
-            text
-          )}
-        </dd>
-      </div>
+      <Descriptions
+        items={groups.map(({ key, name, values, tone }) => ({
+          key,
+          label: (
+            <Tag variant="status" tone={tone}>
+              {name}
+            </Tag>
+          ),
+          value: values.join("、") || "—",
+        }))}
+      />
     );
-  }
   return (
     <dl className="field-coverage">
-      {fields("已有", saved)}
-      {candidate && fields("待采用", proposed)}
-      {!!missing.length && fields(candidate ? "仍缺" : "待补", missing)}
+      {groups.map(({ key, name, values }) => {
+        const text = values.join("、") || "—";
+        return (
+          <div key={key} className={key === "missing" ? "missing" : undefined}>
+            <dt>{name}</dt>
+            <dd>
+              {values.length > 4 ? (
+                <Tooltip label={name + " · " + text}>
+                  <span tabIndex={0} className="queue-field-list">
+                    {values.slice(0, 4).join("、")}
+                    <b>+{values.length - 4}</b>
+                  </span>
+                </Tooltip>
+              ) : (
+                text
+              )}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -356,12 +395,16 @@ function Proposal({
   locked: boolean;
 }) {
   const groupId = useId();
+  const manual = (key: Key) =>
+    (key === "series" && !!row.fields.franchiseIds?.length) ||
+    (key === "studios" && !!row.fields.studioIds?.length);
   const l = row.lookup!,
     c = l.candidate!,
     cache = useQueryClient();
   const [chosen, choose] = useState<Key[]>(() =>
       keys.filter(
         (k) =>
+          !manual(k) &&
           present(c[k]) &&
           !present(current(row, k)) &&
           !l.appliedFields.includes(k),
@@ -435,7 +478,9 @@ function Proposal({
           <Tag>已选 {chosen.length} 项</Tag>
         </div>
         <p className="ig-dialog-note">
-          只更新勾选字段。演员、导演、系列、标签和片商会追加到草稿，发布时建立关联。
+          只更新勾选字段。演员、导演和标签会追加到草稿。系列和片商各限一项，多个候选请在「归类与关联」中选择。
+          {(manual("series") || manual("studios")) &&
+            "要改用来源值，请先移除对应的手选项并保存。"}
         </p>
         <Table
           label="来源字段对比"
@@ -452,7 +497,7 @@ function Proposal({
                   id={groupId + key}
                   aria-label={"采用" + labels[key]}
                   label={labels[key]}
-                  disabled={locked || busy || !present(c[key])}
+                  disabled={locked || busy || !present(c[key]) || manual(key)}
                   checked={chosen.includes(key)}
                   onCheckedChange={(checked) =>
                     choose(
@@ -568,7 +613,16 @@ export function SourceReview({
         />
       )}
       {l?.candidate && (
-        <Proposal key={l.id} row={row} changed={changed} locked={locked} />
+        <Proposal
+          key={[
+            l.id,
+            !!row.fields.franchiseIds?.length,
+            !!row.fields.studioIds?.length,
+          ].join(":")}
+          row={row}
+          changed={changed}
+          locked={locked}
+        />
       )}
     </div>
   );

@@ -15,7 +15,7 @@
 .ig-actions .ig-secondary {
   color: var(--muted);
 }
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list) .dialog {
+.dialog-backdrop:has(.intake-form) .dialog {
   width: min(900px, calc(100vw - 40px));
   max-width: 900px;
   border-radius: 13px;
@@ -25,33 +25,22 @@
   overflow: auto;
   display: block;
 }
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
-  .dialog
-  header {
+.dialog-backdrop:has(.intake-form) .dialog header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
-  .dialog
-  h2 {
+.dialog-backdrop:has(.intake-form) .dialog h2 {
   margin: 0;
   font-size: 23px;
 }
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
-  .dialog
-  header
-  button {
+.dialog-backdrop:has(.intake-form) .dialog header button {
   padding: 4px 9px;
 }
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
-  .dialog
-  form:not(:where(.lookup-form)) {
+.dialog-backdrop:has(.intake-form) .dialog form:not(:where(.lookup-form)) {
   display: block;
 }
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
-  .dialog
-  .actions {
+.dialog-backdrop:has(.intake-form) .dialog .actions {
   position: sticky;
   bottom: -30px;
   background: var(--raised);
@@ -63,9 +52,7 @@
   justify-content: flex-end;
   gap: 8px;
 }
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
-  .actions
-  .primary {
+.dialog-backdrop:has(.intake-form) .actions .primary {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
@@ -73,11 +60,7 @@
 .ig-dialog-note {
   font-weight: 400;
 }
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
-  .ig-publish-list {
-  margin: 12px 0;
-}
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
+.dialog-backdrop:has(.intake-form)
   .select-trigger:not(:where(.lookup-form .select-trigger)),
 .wb-panel .select-trigger:not(:where(.lookup-form .select-trigger)) {
   text-align: left;
@@ -117,13 +100,10 @@
   max-height: 180px;
 }
 @media (max-width: 760px) {
-  .dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
-    .dialog {
+  .dialog-backdrop:has(.intake-form) .dialog {
     padding: 20px;
   }
-  .dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list)
-    .dialog
-    .actions {
+  .dialog-backdrop:has(.intake-form) .dialog .actions {
     bottom: -20px;
   }
   .wb-page .wb-footer {
@@ -132,7 +112,7 @@
 }
 
 /* Keep portal controls above the fixed navigation, including Radix option lists. */
-.dialog-backdrop:has(.intake-form, .ig-review-list, .ig-publish-list) {
+.dialog-backdrop:has(.intake-form) {
   z-index: 100;
 }
 body:has(.intake-layout) .select-content {
@@ -574,8 +554,7 @@ body:has(.intake-layout) .select-content {
   padding-block: 10px 3px;
   background: linear-gradient(transparent, rgb(0 0 0 / 80%));
 }
-.queue-cover img,
-.ig-review-list article .queue-cover img {
+.queue-cover > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -783,13 +762,7 @@ body:has(.intake-layout) .select-content {
   object-fit: contain;
   background: light-dark(var(--panel), #141517);
 }
-.dialog-backdrop:has(
-    .intake-form,
-    .ig-review-list,
-    .storage-picker,
-    .cover-compare
-  )
-  .dialog {
+.dialog-backdrop:has(.intake-form, .storage-picker, .cover-compare) .dialog {
   max-width: 720px;
   width: min(720px, calc(100vw - 28px));
   max-height: 86dvh;
@@ -797,26 +770,13 @@ body:has(.intake-layout) .select-content {
   border-radius: 7px;
   border: 1px solid light-dark(var(--line-2), #47464c);
 }
-.dialog:has(.intake-form, .ig-review-list, .storage-picker, .cover-compare)
-  > header
-  h2 {
+.dialog:has(.intake-form, .storage-picker, .cover-compare) > header h2 {
   font-size: 17px;
 }
 @media (max-width: 850px) {
   .queue-batch {
     gap: 4px;
   }
-}
-
-.intake-dialog .ig-review-list article:has(.queue-cover, .queue-no-cover) {
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 12px;
-  padding: 12px 0;
-}
-.intake-dialog .ig-review-list article > div p {
-  margin: 2px 0;
 }
 
 .intake-action-footer {
@@ -1008,6 +968,12 @@ body:has(.intake-layout) .select-content {
   margin: 0;
   font: inherit;
 }
+.intake-dialog .glass-dialog-container:has(> .glass-dialog-footer) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 28px);
+}
 .intake-dialog .glass-dialog-body {
   max-height: min(80dvh, calc(100dvh - 108px));
   overscroll-behavior: contain;
@@ -1026,17 +992,6 @@ body:has(.intake-layout) .select-content {
 }
 .intake-dialog .glass-field > label {
   display: block;
-}
-.intake-dialog .glass-dialog-body > .actions {
-  position: sticky;
-  bottom: -14px;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 14px -16px -14px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--line);
-  background: var(--panel);
 }
 .intake-dialog .glass-tree-frame {
   border: 0;

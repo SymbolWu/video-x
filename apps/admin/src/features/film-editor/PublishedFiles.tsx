@@ -40,17 +40,13 @@ const fileStatuses: Record<string, { label: string; tone?: string }> = {
 export function PublishedFiles({
   media,
   dirty,
-  dateRequired,
   publishing,
-  fixDate,
   append,
   replace,
 }: {
   media: Schemas["MediaDetail"];
   dirty: boolean;
-  dateRequired: boolean;
   publishing: boolean;
-  fixDate: () => void;
   append: () => void;
   replace: (edition: Edition) => void;
 }) {
@@ -147,24 +143,13 @@ export function PublishedFiles({
           variant="primary"
           id="append-version"
           icon={<Icon name="plus" />}
-          disabled={dirty || dateRequired || publishing || !!activity}
+          disabled={dirty || publishing || !!activity}
           onClick={append}
         >
           追加版本
         </Button>
       </div>
-      {(dateRequired || dirty) && (
-        <Alert tone="warning">
-          {dateRequired
-            ? "追加版本前请补齐发行日期并保存。"
-            : "先保存资料变更，再维护播放版本。"}
-          {dateRequired && (
-            <Button size="sm" variant="ghost" onClick={fixDate}>
-              补全发行日期
-            </Button>
-          )}
-        </Alert>
-      )}
+      {dirty && <Alert tone="warning">先保存资料变更，再维护播放版本。</Alert>}
       {restored && <Alert tone="success">已恢复原播放文件。</Alert>}
       {defaultFeedback && (
         <Alert tone={defaultFeedback.error ? "danger" : "success"}>

@@ -146,6 +146,18 @@ export async function acceptLookup(
         (Array.isArray(value) && !value.length)
       )
         throw new AppError(400, "MISSING_FIELD", "候选缺少所选字段。");
+      if (key === "series" && fields.franchiseIds.length)
+        throw new AppError(
+          409,
+          "SERIES_SELECTED",
+          "已手选系列，请先移除并保存后再采用来源系列。",
+        );
+      if (key === "studios" && fields.studioIds?.length)
+        throw new AppError(
+          409,
+          "STUDIO_SELECTED",
+          "已手选片商，请先移除并保存后再采用来源片商。",
+        );
       switch (key) {
         case "releaseDate":
           fields.releaseDate = c.releaseDate;
@@ -170,12 +182,6 @@ export async function acceptLookup(
           sourceNames[key] = [...new Set([...sourceNames[key], ...c[key]])];
       }
     }
-    if (!fields.releaseDate)
-      throw new AppError(
-        400,
-        "DATE_REQUIRED",
-        "请选取来源的完整发行日期，或先在基本资料补齐年月日。",
-      );
     fields.sourceNames = sourceNames;
     await tx.query(
       sql`UPDATE video_x.import_items SET draft=${JSON.stringify(fields)}::jsonb,draft_revision=draft_revision+1,reviewed_revision=null,reviewed_at=null,reviewed_by=null,stage='matched' WHERE id=${id}`,
@@ -186,11 +192,45 @@ export async function acceptLookup(
   });
 }
 
+const singleRelations = [
+  ["franchiseIds", "series", "MULTIPLE_SERIES", "一个系列"],
+  ["studioIds", "studios", "MULTIPLE_STUDIOS", "一家片商"],
+] as const;
+
+// Drafts may retain unresolved suggestions or unchanged legacy links until review.
+export function checkDraftSelections(
+  d: Static<typeof ImportFields>,
+  before?: Static<typeof ImportFields>,
+) {
+  for (const [field, kind, code, label] of singleRelations) {
+    const ids = d[field] ?? [];
+    if (
+      before &&
+      (!ids.length || JSON.stringify(ids) === JSON.stringify(before[field]))
+    )
+      continue;
+    if (
+      ids.length > 1 ||
+      (!ids.length && (d.sourceNames?.[kind].length ?? 0) > 1)
+    )
+      throw new AppError(
+        400,
+        code,
+        "请在完整草稿的「归类与关联」中选定" + label + "。",
+      );
+    if (before) {
+      const source = d.sourceNames ?? before.sourceNames;
+      if (source) d.sourceNames = { ...source, [kind]: [] };
+    }
+  }
+}
+
 // Resolve accepted names only inside the publication transaction, shared by the container and its episodes.
 export async function publishedRelations(
   tx: Transaction,
   d: Static<typeof ImportFields>,
 ) {
+  checkDraftSelections(d);
   const pending = d.sourceNames;
   if (!pending) return d;
   // Serialize creation across simultaneous publications of the same catalog names.
@@ -242,6 +282,8 @@ export async function publishedRelations(
     ["tags", "tagIds"],
     ["studios", "studioIds"],
   ] as const) {
+    // Older drafts may still contain source names alongside a manual selection.
+    if ((kind === "series" || kind === "studios") && d[field]?.length) continue;
     const ids = new Set(d[field] ?? []);
     for (const n of pending[kind]) {
       const name = n.trim();

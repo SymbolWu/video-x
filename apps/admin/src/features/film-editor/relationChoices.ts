@@ -13,6 +13,10 @@ export const relationLabels = {
   tags: "标签",
   studios: "片商",
 };
+export function singleRelation(kind: RelationKind) {
+  if (kind === "series") return "一个系列";
+  if (kind === "studios") return "一家片商";
+}
 export type RelationItem = {
   id: string;
   name: string;

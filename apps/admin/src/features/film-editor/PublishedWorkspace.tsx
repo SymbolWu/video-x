@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Alert, Button, Icon, Tag, Modal } from "@video-x/glass-ui";
 import { EditorError } from "./EditorParts";
-import { validReleaseDate } from "@video-x/ui";
 import { ReplaceEdition } from "./ReplaceEdition";
 import { AppendEdition } from "./AppendEdition";
 import { useCommonSections } from "./CommonFields";
@@ -187,9 +186,6 @@ function Editor({
       previous && previous.field in change ? null : previous,
     );
   }
-  function goToDate() {
-    setIssue({ field: "releaseDate", message: "请填写完整有效的发行日期。" });
-  }
   function reset() {
     if (locked || !dirty) return;
     Modal.confirm({
@@ -208,7 +204,7 @@ function Editor({
   }
   async function save() {
     if (locked || !dirty) return;
-    const invalid = checkFields(d);
+    const invalid = checkFields(d, original);
     if (invalid) {
       setIssue(invalid);
       return;
@@ -221,7 +217,9 @@ function Editor({
       const params = { path: { id: m.id } };
       const payload: Schemas["MediaPatch"] = {
         expectedRevision: base.revision,
-        releaseDate: d.releaseDate!,
+        ...(d.releaseDate || original.releaseDate
+          ? { releaseDate: d.releaseDate ?? null }
+          : {}),
       };
       for (const key of [
         "title",
@@ -286,12 +284,12 @@ function Editor({
   const kindLabel = group ? "分集容器" : m.kind === "episode" ? "单集" : null;
   const metaDetail = [
     kindLabel,
-    d.releaseDate ?? base.releaseYear,
+    d.releaseDate ?? d.releaseYear,
     group ? episodeCount + " 集" : editionCount + " 个版本",
   ]
     .filter(Boolean)
     .join(" · ");
-  const common = useCommonSections({
+  const { sections: common } = useCommonSections({
     d,
     patch,
     categories,
@@ -430,9 +428,7 @@ function Editor({
             <PublishedFiles
               media={m}
               dirty={dirty}
-              dateRequired={!validReleaseDate(d.releaseDate)}
               publishing={publication?.state === "running"}
-              fixDate={goToDate}
               append={() => setFilePicker(true)}
               replace={setFilePicker}
             />

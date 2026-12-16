@@ -1,10 +1,28 @@
 import { useState, type MouseEvent } from "react";
-import { Button, Icon } from "@video-x/glass-ui";
-import { QueueDialog } from "./QueueControls";
-import { MoveStatus } from "../storage/StoragePicker";
-import { DraftCoverage } from "./SourceReview";
+import {
+  Alert,
+  Button,
+  Card,
+  Descriptions,
+  Icon,
+  SectionHeader,
+  Tag,
+} from "@video-x/glass-ui";
+import { MediaArtwork } from "@video-x/glass-ui/v2";
+import { FileLocations } from "./FileLocations";
+import { QueueDialog, QueueError } from "./QueueControls";
+import { moveDestination, moveStateLabel } from "../storage/StoragePicker";
+import { DraftCoverage, draftNames } from "./SourceReview";
 import { issue, issueLabels, type Row } from "./queueModel";
-export function IntakeCover({ row }: { row: Row }) {
+import "./draft-review.css";
+
+export function IntakeCover({
+  row,
+  large = false,
+}: {
+  row: Row;
+  large?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const draft = row.fields.posterId,
     source = row.lookup?.candidate?.posterId;
@@ -27,7 +45,11 @@ export function IntakeCover({ row }: { row: Row }) {
         aria-label={"放大" + row.fields.title + "的封面"}
         icon={
           <span className="queue-cover">
-            <img src={"/api/art/" + ids[0]} alt="" />
+            {large ? (
+              <MediaArtwork src={"/api/art/" + ids[0]} alt="" fit="contain" />
+            ) : (
+              <img src={"/api/art/" + ids[0]} alt="" />
+            )}
             <small>{draft ? "草稿" : "候选"}</small>
           </span>
         }
@@ -56,55 +78,194 @@ export function IntakeCover({ row }: { row: Row }) {
     </>
   );
 }
+
+function ReviewFiles({ row }: { row: Row }) {
+  const { move, availability, relativePath, needsTarget } = row;
+  const online = availability === "present";
+  return (
+    <Card solid ariaLabel="文件与整理目标">
+      <FileLocations
+        source={
+          <>
+            <span>{relativePath || "未绑定视频"}</span>
+            <Tag variant="status" dot tone={online ? "success" : "warning"}>
+              {online ? "在线" : availability === "unbound" ? "未绑定" : "离线"}
+            </Tag>
+          </>
+        }
+        target={
+          move ? (
+            <>
+              <span>{moveDestination(move)}</span>
+              <Tag
+                variant="status"
+                dot
+                tone={move.state === "failed" ? "danger" : "neutral"}
+              >
+                {moveStateLabel(move)}
+              </Tag>
+            </>
+          ) : (
+            <span>{needsTarget ? "待设置" : "原文件位置"}</span>
+          )
+        }
+      />
+      {move?.error && <Alert tone="danger">{move.error}</Alert>}
+    </Card>
+  );
+}
+
 export function ReviewCard({
-  row: r,
+  row,
   edit,
   compare,
+  busy,
 }: {
   row: Row;
-  edit: () => void;
+  edit?: () => void;
   compare?: () => void;
+  busy: boolean;
 }) {
-  const problem = issue(r);
+  const { fields, lookup } = row;
+  const directors = draftNames(row, "directors");
+  const problem = issue(row);
   return (
-    <article>
-      <IntakeCover row={r} />
-      <div>
-        <h3>{r.fields.title}</h3>
-        <p>
-          {[...r.actors, ...(r.fields.sourceNames?.actors ?? [])].join("、") ||
-            "无演员"}{" "}
-          · {r.categoryName} ·{" "}
-          {r.fields.releaseDate ?? r.fields.releaseYear ?? "日期未知"}
-        </p>
-        <p>
-          本地文件探测 ·{" "}
-          {[...r.series, ...(r.fields.sourceNames?.series ?? [])].join("、") ||
-            "未关联系列"}
-        </p>
-        <p className="ig-muted">{r.relativePath}</p>
-        <MoveStatus row={r} />
-        <p>{r.fields.summary || "暂无简介"}</p>
-        <DraftCoverage row={r} />
-        {r.lookup?.candidate && compare && (
-          <Button variant="ghost" size="sm" onClick={compare}>
-            核对来源字段
-          </Button>
-        )}
-        <div className="ig-gaps">
-          {problem && <span className="ig-error">{issueLabels[problem]}</span>}
+    <article className="draft-review">
+      <div className="draft-review-overview">
+        <IntakeCover row={row} large />
+        <div className="draft-review-heading">
+          <SectionHeader
+            title={fields.title}
+            actions={
+              edit && (
+                <Button
+                  size="sm"
+                  icon={<Icon name="edit" size={14} />}
+                  href={"#draft/" + row.id}
+                  disabled={busy}
+                  onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+                    e.preventDefault();
+                    edit();
+                  }}
+                >
+                  修改
+                </Button>
+              )
+            }
+          />
+          <div className="draft-review-meta">
+            <Tag>{row.categoryName || "未分类"}</Tag>
+            {fields.identifier !== fields.title && (
+              <span>{fields.identifier || "编号未填写"}</span>
+            )}
+            <span>
+              <Icon name="calendar" size={14} />
+              {fields.releaseDate ?? fields.releaseYear ?? "发行日期未知"}
+            </span>
+          </div>
         </div>
+        <Descriptions
+          items={[
+            {
+              key: "actors",
+              label: "演员",
+              value: draftNames(row, "actors").join("、") || "无演员",
+            },
+            ...(directors.length
+              ? [
+                  {
+                    key: "directors",
+                    label: "导演",
+                    value: directors.join("、"),
+                  },
+                ]
+              : []),
+            {
+              key: "series",
+              label: "系列",
+              value: draftNames(row, "series").join("、") || "未关联系列",
+            },
+            {
+              key: "summary",
+              label: "简介",
+              value: fields.summary || "暂无简介",
+            },
+          ]}
+        />
       </div>
-      <Button
-        size="sm"
-        href={"#draft/" + r.id}
-        onClick={(e: MouseEvent<HTMLAnchorElement>) => {
-          e.preventDefault();
-          edit();
-        }}
-      >
-        修改 ↗
-      </Button>
+      <ReviewFiles row={row} />
+      <section className="draft-review-fields" aria-label="资料核对">
+        <SectionHeader
+          title="资料核对"
+          actions={
+            lookup?.candidate &&
+            compare && (
+              <Button
+                variant="link"
+                size="sm"
+                onClick={compare}
+                disabled={busy}
+              >
+                核对来源字段
+              </Button>
+            )
+          }
+        />
+        <DraftCoverage row={row} />
+      </section>
+      {problem && <Alert tone="warning">{issueLabels[problem]}</Alert>}
     </article>
+  );
+}
+
+export function DraftReviewDialog({
+  row,
+  busy,
+  blocked,
+  dirty,
+  error,
+  close,
+  confirm,
+  edit,
+}: {
+  row: Row;
+  busy: boolean;
+  blocked?: string;
+  dirty?: boolean;
+  error?: string;
+  close: () => void;
+  confirm: () => void;
+  edit?: () => void;
+}) {
+  return (
+    <QueueDialog
+      title="核对当前草稿"
+      close={close}
+      footer={
+        <div className="glass-actions">
+          <Button variant="ghost" onClick={close} disabled={busy}>
+            {edit ? "返回" : "返回编辑"}
+          </Button>
+          <Button
+            variant="primary"
+            icon={<Icon name="check" />}
+            loading={busy}
+            disabledReason={blocked}
+            onClick={confirm}
+          >
+            确认这份资料
+          </Button>
+        </div>
+      }
+    >
+      <ReviewCard row={row} edit={edit} busy={busy} />
+      <p className="draft-review-note">
+        {dirty && "确认时会先保存当前修改。"}
+        {row.group
+          ? `${row.group.title} · 第 ${row.group.position} 集。发布将提交整个已核对容器。`
+          : "确认后仍需在录入队列中单独发布。"}
+      </p>
+      <QueueError error={error} />
+    </QueueDialog>
   );
 }

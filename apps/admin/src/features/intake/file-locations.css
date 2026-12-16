@@ -1,0 +1,36 @@
+.intake-file-locations .glass-descriptions > div {
+  grid-template-columns: 82px minmax(0, 1fr);
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 0;
+}
+.intake-file-locations .glass-descriptions > div + div {
+  border-top: var(--glass-ui-control-border);
+}
+.intake-file-locations dt > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.intake-file-locations dd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+}
+@media (max-width: 560px) {
+  .intake-file-locations .glass-descriptions > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .intake-file-locations dd {
+    display: contents;
+  }
+  .intake-file-locations dd > .glass-tag {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .intake-file-locations dd > span:first-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,106 @@
+.draft-review-list {
+  display: grid;
+  gap: 18px;
+}
+.draft-review + .draft-review {
+  padding-top: 18px;
+  border-top: var(--glass-ui-control-border);
+}
+.draft-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.draft-review-overview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  align-content: start;
+  gap: 8px 16px;
+}
+.draft-review-overview > :is(.queue-cover-trigger, .queue-no-cover) {
+  grid-row: span 2;
+}
+.draft-review-overview :is(.queue-cover, .queue-no-cover) {
+  width: 100px;
+  height: 140px;
+  border-radius: var(--radius-md);
+}
+.draft-review-overview .queue-cover small {
+  inset-inline: 0;
+  text-align: center;
+  padding-block: 16px 4px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 78%));
+}
+.draft-review-heading .glass-header {
+  align-items: start;
+  flex-wrap: nowrap;
+}
+.draft-review-heading .glass-header h2 {
+  font-size: 19px;
+  line-height: 1.4;
+}
+.draft-review-heading .glass-button {
+  flex: none;
+}
+.draft-review-meta,
+.draft-review-meta > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.draft-review-meta {
+  margin-top: 6px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--muted);
+}
+.draft-review-meta > .glass-tag {
+  white-space: normal;
+}
+.draft-review-overview > .glass-descriptions > div,
+.draft-review-fields .glass-descriptions > div {
+  grid-template-columns: 3em minmax(0, 1fr);
+  align-items: baseline;
+  border-bottom: 0;
+  padding: 2px 0;
+}
+.draft-review .glass-card-body {
+  padding-block: 3px;
+}
+.draft-review-fields .glass-header {
+  margin-bottom: 6px;
+}
+.draft-review-fields .glass-header h2 {
+  font-size: var(--glass-ui-font-body);
+}
+.draft-review-fields .glass-descriptions > div {
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: start;
+}
+.draft-review-note {
+  font-size: var(--glass-ui-font-label);
+  margin: 12px 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .draft-review-overview {
+    column-gap: 12px;
+  }
+  .draft-review-overview > :is(.queue-cover-trigger, .queue-no-cover) {
+    grid-row: auto;
+  }
+  .draft-review-overview :is(.queue-cover, .queue-no-cover) {
+    width: 68px;
+    height: 96px;
+  }
+  .draft-review-heading .glass-header h2 {
+    font-size: var(--glass-ui-font-section);
+  }
+  .draft-review-overview > .glass-descriptions {
+    grid-column: 1 / -1;
+  }
+}

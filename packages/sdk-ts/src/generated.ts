@@ -1487,9 +1487,9 @@ export interface components {
         };
         NewDraft: {
             /** Format: date */
-            releaseDate: string;
+            releaseDate?: string | null;
             title: string;
-            identifier?: string;
+            identifier: string;
         };
         RunLookup: {
             provider: string;
@@ -1550,6 +1550,11 @@ export interface components {
             id: string;
         };
         MoveInfo: {
+            selection?: {
+                target: string;
+                dir: string;
+                newFolder?: string;
+            };
             target: string;
             directory: string;
             source: string;
@@ -1901,7 +1906,7 @@ export interface components {
             episodeOrder?: string[];
             stillIds?: string[];
             /** Format: date */
-            releaseDate?: string;
+            releaseDate?: string | null;
             identifier?: string | null;
             directorIds?: string[];
             tagIds?: string[];

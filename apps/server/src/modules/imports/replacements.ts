@@ -419,14 +419,13 @@ export class Replacements {
     relativePath: string,
   ) {
     const [current] = await db.query(sql`
-      SELECT m.revision::int,m.release_date,e.id,e.revision::int AS edition_revision
+      SELECT m.revision::int,e.id,e.revision::int AS edition_revision
       FROM video_x.media_items m JOIN video_x.editions e ON e.media_id=m.id
       WHERE m.id=${mediaId} AND m.published_at IS NOT NULL AND m.archived_at IS NULL
         AND e.is_default AND e.archived_at IS NULL`);
     if (!current)
       throw problem("没有可沿用的默认版本目录，请在录入工作台设置整理目标。");
     if (current.revision !== revision) throw conflict();
-    if (!current.release_date) throw problem("请先补齐影片的发行日期。");
     const old = await activeBinding(
       db,
       mediaId,

@@ -8,7 +8,7 @@ import { OrganizeTargetDialog } from "../storage/OrganizeTargetDialog";
 import { openDraft, returnFromDraft } from "../../app/AdminRoute";
 import { EditorSkeleton } from "../film-editor/FilmWorkspace";
 import { DraftWorkspace } from "../film-editor/DraftWorkspace";
-import { ReviewCard } from "./ReviewCard";
+import { DraftReviewDialog } from "./ReviewCard";
 import { issue, issueHint, type Row } from "./queueModel";
 import { EpisodeGroupDialog } from "./EpisodeGroupDialog";
 import { ReviewPublishDialog } from "./ReviewPublishDialog";
@@ -52,10 +52,7 @@ export function Intake({
     [page, setPage] = useState(1),
     [q, setQ] = useState(""),
     [searchInput, setSearchInput] = useState("");
-  const [dialog, setDialog] = useState<{
-      row: Row;
-      kind: "edit" | "review" | "publish";
-    } | null>(null),
+  const [reviewRow, setReviewRow] = useState<Row | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -90,6 +87,9 @@ export function Intake({
   const [group, setGroup] = useState<Row[] | null>(null);
   const [batch, setBatch] = useState<"review" | "publish" | null>(null);
   const [batchRows, setBatchRows] = useState<Row[]>([]);
+  const [publishLookup, setPublishLookup] = useState<AbortController | null>(
+    null,
+  );
   const { counts, queue, data, placeholderRows } = useIntakeQueue(
     page,
     stage,
@@ -109,10 +109,10 @@ export function Intake({
     setNotice("");
     if (kind === "edit") {
       openDraft(row.id);
-      setDialog(null);
+      setReviewRow(null);
     } else if (kind === "publish") {
       void preparePublish([row]);
-    } else setDialog({ row, kind });
+    } else setReviewRow(row);
   }
   async function perform(call: () => Promise<unknown>, message: string) {
     if (busy) return;
@@ -121,7 +121,7 @@ export function Intake({
     setNotice("");
     try {
       await call();
-      setDialog(null);
+      setReviewRow(null);
       setNotice(message);
       await Promise.all([
         cache.invalidateQueries({ queryKey: ["intake"] }),
@@ -136,7 +136,7 @@ export function Intake({
   }
   const close = () => {
     if (!busy) {
-      setDialog(null);
+      setReviewRow(null);
       setError("");
     }
   };
@@ -157,9 +157,10 @@ export function Intake({
       setError((e as Error).message);
     }
   }
-  async function groupMembers(id: string) {
+  async function groupMembers(id: string, signal?: AbortSignal) {
     const { items } = await unwrap(
       api.GET("/api/imports", {
+        signal,
         params: { query: { groupId: id, pageSize: 100 } },
       }),
     );
@@ -177,23 +178,40 @@ export function Intake({
     }
   }
   async function preparePublish(rows: Row[]) {
-    setBusy(true);
     setError("");
+    setBatch("publish");
+    const ids = [
+      ...new Set(rows.flatMap((r) => (r.group ? [r.group.id] : []))),
+    ];
+    if (!ids.length) {
+      setBatchRows(rows);
+      return;
+    }
+    // Keep the queue trigger mounted while the dialog loads the complete groups.
+    const request = new AbortController();
+    setPublishLookup(request);
+    setBatchRows([]);
     try {
-      const ids = [
-        ...new Set(rows.flatMap((r) => (r.group ? [r.group.id] : []))),
-      ];
-      const groups = await Promise.all(ids.map(groupMembers));
+      const groups = await Promise.all(
+        ids.map((id) => groupMembers(id, request.signal)),
+      );
+      if (request.signal.aborted) return;
       setBatchRows([
         ...rows.filter((r) => !r.group),
         ...groups.flat().filter((r) => !r.publishedMediaId),
       ]);
-      setBatch("publish");
     } catch (e) {
+      if (request.signal.aborted) return;
       setError((e as Error).message);
+      setBatch(null);
     } finally {
-      setBusy(false);
+      if (!request.signal.aborted) setPublishLookup(null);
     }
+  }
+  function closeBatch() {
+    publishLookup?.abort();
+    setPublishLookup(null);
+    setBatch(null);
   }
   function ungroup(id: string) {
     if (window.confirm("解除整个未发布的分集容器？各集草稿和文件将保留。"))
@@ -238,6 +256,7 @@ export function Intake({
       <DraftWorkspace
         key={editorId}
         row={editor.data}
+        hasInbox={!!storage.data?.inbox}
         categories={categories}
         back={returnFromDraft}
       />
@@ -491,7 +510,9 @@ export function Intake({
                 </Alert>
               )}
             <QueueError
-              error={queue.error || storage.error || (!dialog && error)}
+              error={
+                queue.error || storage.error || (!reviewRow && !batch && error)
+              }
             />
             {notice && <Alert tone="success">{notice}</Alert>}
             {data?.items.length ? (
@@ -710,56 +731,32 @@ export function Intake({
             busy={busy}
             error={error}
             perform={perform}
-            close={() => setBatch(null)}
+            loadingGroups={!!publishLookup}
+            close={closeBatch}
             edit={(r) => open(r, "edit")}
             showLookup={showLookup}
           />
         )}
-        {dialog && dialog.kind !== "edit" && (
-          <QueueDialog
-            title={dialog.kind === "review" ? "核对当前草稿" : "发布到片库"}
+        {reviewRow && (
+          <DraftReviewDialog
+            row={reviewRow}
+            busy={busy}
+            error={error}
             close={close}
-          >
-            <div className="ig-review-list">
-              <ReviewCard
-                row={dialog.row}
-                edit={() => open(dialog.row, "edit")}
-              />
-            </div>
-            {dialog.row.group && (
-              <p className="ig-dialog-note">
-                {dialog.row.group.title} · 第 {dialog.row.group.position}{" "}
-                集。发布将提交整个已核对容器。
-              </p>
-            )}
-            <QueueError error={error} />
-            <div className="actions">
-              <Button onClick={close} disabled={busy}>
-                返回
-              </Button>
-              <Button
-                variant="primary"
-                disabled={busy}
-                onClick={() => {
-                  const opt = {
-                    params: { path: { id: dialog.row.id } },
-                    body: { expectedRevision: dialog.row.revision },
-                  };
-                  void perform(
-                    () =>
-                      dialog.kind === "review"
-                        ? unwrap(api.POST("/api/imports/{id}/review", opt))
-                        : unwrap(api.POST("/api/imports/{id}/publish", opt)),
-                    dialog.kind === "review"
-                      ? "已人工确认，可以手动发布。"
-                      : "已发布到片库。",
-                  );
-                }}
-              >
-                {dialog.kind === "review" ? "确认这份资料" : "确认发布"}
-              </Button>
-            </div>
-          </QueueDialog>
+            edit={() => open(reviewRow, "edit")}
+            confirm={() =>
+              void perform(
+                () =>
+                  unwrap(
+                    api.POST("/api/imports/{id}/review", {
+                      params: { path: { id: reviewRow.id } },
+                      body: { expectedRevision: reviewRow.revision },
+                    }),
+                  ),
+                "已人工确认，可以手动发布。",
+              )
+            }
+          />
         )}
         {lookupId && (
           <QueueSource
@@ -769,9 +766,7 @@ export function Intake({
               setBatchRows((old) =>
                 old.map((r) => (r.id === next.id ? next : r)),
               );
-              setDialog((old) =>
-                old?.row.id === next.id ? { ...old, row: next } : old,
-              );
+              setReviewRow((old) => (old?.id === next.id ? next : old));
             }}
           />
         )}

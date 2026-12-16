@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Button,
   DatePicker,
   Field,
   Input,
@@ -32,6 +31,7 @@ export function useCommonSections({
   categories,
   initialItems,
   legacyYear,
+  draft = false,
   issue,
   onUploading,
 }: {
@@ -39,6 +39,7 @@ export function useCommonSections({
   patch: (p: Partial<Fields>) => void;
   categories: Schemas["Category"][];
   initialItems: Record<string, RelationItem>;
+  draft?: boolean;
   legacyYear?: number | null;
   issue?: FieldIssue | null;
   onUploading: (uploading: boolean) => void;
@@ -47,10 +48,11 @@ export function useCommonSections({
   const items = { ...initialItems, ...added };
   function relation(kind: keyof typeof relationLabels) {
     const key = relationFields[kind];
-    const ns = d.sourceNames;
+    const source = d.sourceNames;
     return (
       <RelationList
         kind={kind}
+        draft={draft}
         categoryId={d.categoryId}
         ids={d[key] ?? []}
         items={items}
@@ -61,35 +63,35 @@ export function useCommonSections({
             ...Object.fromEntries(picked.map((item) => [item.id, item])),
           }))
         }
-        change={(ids) => patch({ [key]: ids })}
-      >
-        {!!ns?.[kind].length && (
-          <div className="source-pending">
-            <small>来源候选</small>
-            {ns[kind].map((n) => (
-              <Button
-                size="sm"
-                type="button"
-                key={n}
-                aria-label={"移除候选 " + n}
-                onClick={() =>
+        change={(ids, names) =>
+          patch({
+            [key]: ids,
+            ...(source &&
+              names !== undefined && {
+                sourceNames: { ...source, [kind]: names },
+              }),
+          })
+        }
+        candidates={
+          source?.[kind].length
+            ? {
+                names: source[kind],
+                remove: (name) =>
                   patch({
                     sourceNames: {
-                      ...ns,
-                      [kind]: ns[kind].filter((x) => x !== n),
+                      ...source,
+                      [kind]: source[kind].filter((item) => item !== name),
                     },
-                  })
-                }
-              >
-                {n} ×
-              </Button>
-            ))}
-          </div>
-        )}
-      </RelationList>
+                  }),
+              }
+            : undefined
+        }
+      />
     );
   }
   const titleError = issue?.field === "title" ? issue.message : undefined;
+  const identifierError =
+    issue?.field === "identifier" ? issue.message : undefined;
   const dateError = issue?.field === "releaseDate" ? issue.message : undefined;
   function changeDate(date: string) {
     patch({
@@ -99,7 +101,7 @@ export function useCommonSections({
         : (legacyYear ?? null),
     });
   }
-  return {
+  const sections = {
     basic: (
       <div className="editor-form-grid">
         <Field
@@ -119,9 +121,19 @@ export function useCommonSections({
             onChange={(e) => patch({ title: e.target.value })}
           />
         </Field>
-        <Field label="主编号 / 番号" htmlFor="film-identifier">
+        <Field
+          label="主编号 / 番号"
+          htmlFor="film-identifier"
+          required
+          error={identifierError}
+        >
           <Input
             id="film-identifier"
+            required
+            aria-describedby={
+              identifierError ? "film-identifier-description" : undefined
+            }
+            aria-invalid={identifierError ? true : undefined}
             maxLength={160}
             placeholder="如 NSPS-194"
             value={d.identifier ?? ""}
@@ -131,17 +143,16 @@ export function useCommonSections({
         <Field
           label="发行日期"
           htmlFor="film-release-date"
-          required
           error={dateError}
           hint={
             legacyYear && !d.releaseDate
-              ? "原记录仅有 " + legacyYear + " 年，保存时需填完整年月日。"
+              ? "原记录仅有 " + legacyYear + " 年，留空将保留年份。"
               : undefined
           }
         >
           <DatePicker
             id="film-release-date"
-            label="发行日期（必填）"
+            label="发行日期"
             value={d.releaseDate ?? ""}
             invalid={!!dateError}
             defaultPickerValue={legacyYear ? legacyYear + "-01-01" : undefined}
@@ -232,4 +243,5 @@ export function useCommonSections({
       </div>
     ),
   };
+  return { sections, items };
 }

@@ -28,22 +28,22 @@ import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 
 /**
- * @param releaseDate
  * @param title
  * @param identifier
+ * @param releaseDate
  */
 
 
 data class NewDraft (
 
-    @Json(name = "releaseDate")
-    val releaseDate: java.time.LocalDate,
-
     @Json(name = "title")
     val title: kotlin.String,
 
     @Json(name = "identifier")
-    val identifier: kotlin.String? = null
+    val identifier: kotlin.String,
+
+    @Json(name = "releaseDate")
+    val releaseDate: java.time.LocalDate? = null
 
 ) {
 

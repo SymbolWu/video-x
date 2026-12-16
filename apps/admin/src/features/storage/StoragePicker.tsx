@@ -25,7 +25,19 @@ const states: Record<string, string> = {
   done: "已移动",
   failed: "移动受阻",
 };
+export function moveStateLabel(m: NonNullable<Row["move"]>) {
+  return states[m.state] ?? m.state;
+}
 export function moveDestination(m: NonNullable<Row["move"]>) {
+  if (m.selection)
+    return [
+      m.target,
+      m.selection.dir,
+      m.selection.newFolder,
+      m.directory.split("/").at(-1),
+    ]
+      .filter(Boolean)
+      .join(" / ");
   return m.directory.startsWith(m.target + "/")
     ? m.directory
     : m.target + " / " + m.directory;
@@ -36,7 +48,7 @@ export function MoveStatus({ row, action }: { row: Row; action?: ReactNode }) {
   return (
     <div className="move-status">
       <div className="move-status-heading">
-        <strong>{states[m.state] ?? m.state}</strong>
+        <strong>{moveStateLabel(m)}</strong>
         {action}
       </div>
       <span>{moveDestination(m)}</span>

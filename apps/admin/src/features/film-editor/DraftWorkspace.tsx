@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import {
-  Alert,
-  Modal,
-  Button,
-  Descriptions,
-  Icon,
-  Tag,
-} from "@video-x/glass-ui";
+import { Alert, Modal, Button, Icon, Tag } from "@video-x/glass-ui";
+import { DraftReviewDialog } from "../intake/ReviewCard";
+import { moveActive } from "../storage/StoragePicker";
+import { DraftFile } from "./DraftFile";
 import { BindForm, SourceReview, fetching } from "../intake/SourceReview";
 import {
   Frame,
@@ -19,7 +15,6 @@ import {
   type Fields,
 } from "./FilmWorkspace";
 import { useCommonSections } from "./CommonFields";
-import { formatBytes } from "../../shared/formatBytes";
 import { DraftPreview, EditorAside } from "./EditorAside";
 type Row = Schemas["ImportRow"];
 
@@ -29,69 +24,20 @@ function reviewBlock(row: Row, reviewed: boolean) {
   if (fetching(row.lookup)) return "请等待来源资料抓取完成。";
   if (row.availability === "unbound") return "请先在「版本与文件」中绑定视频。";
   if (row.availability !== "present") return "文件离线，请检查媒体盘连接。";
+  if (moveActive(row)) return "文件正在整理，请等待任务完成。";
+  if (row.needsTarget) return "请先在「版本与文件」中设置整理目标。";
   if (row.probeStatus !== "succeeded")
     return "文件尚未通过探测，请检查视频文件。";
 }
 
-function DraftFile({ row }: { row: Row }) {
-  const online = row.availability === "present";
-  const seconds =
-    row.durationMs == null ? null : Math.floor(row.durationMs / 1000);
-  const size = Number(row.sizeBytes);
-  return (
-    <div className="editor-stack">
-      <div className="editor-options">
-        <Icon name="film" />
-        <strong>{row.relativePath.split("/").at(-1)}</strong>
-        <Tag variant="status" dot tone={online ? "success" : "warning"}>
-          {online ? "文件在线" : "文件离线"}
-        </Tag>
-      </div>
-      <Descriptions
-        items={[
-          { key: "path", label: "相对路径", value: row.relativePath },
-          {
-            key: "format",
-            label: "格式与编码",
-            value:
-              [row.format?.toUpperCase(), row.videoCodec]
-                .filter(Boolean)
-                .join(" · ") || "未知",
-          },
-          {
-            key: "size",
-            label: "文件大小",
-            value:
-              row.sizeBytes != null && Number.isFinite(size)
-                ? formatBytes(size)
-                : "未知",
-          },
-          {
-            key: "duration",
-            label: "播放时长",
-            value:
-              seconds == null
-                ? "未知"
-                : [
-                    Math.floor(seconds / 3600),
-                    Math.floor(seconds / 60) % 60,
-                    seconds % 60,
-                  ]
-                    .map((n) => String(n).padStart(2, "0"))
-                    .join(":"),
-          },
-        ]}
-      />
-    </div>
-  );
-}
-
 export function DraftWorkspace({
   row,
+  hasInbox,
   categories,
   back,
 }: {
   row: Row;
+  hasInbox: boolean;
   categories: Schemas["Category"][];
   back: () => void;
 }) {
@@ -127,8 +73,29 @@ export function DraftWorkspace({
       (ids ?? []).map((id, i) => [id, { id, name: labels?.[i] ?? "" }]),
     ),
   );
-  function validate() {
-    const invalid = checkFields(d);
+  function targetSaved() {
+    // The dialog refreshes the draft after saving just the plan. Keep any unsaved input.
+    const next = cache.getQueryData<Row>(["intake", "draft", row.id]);
+    if (!next?.move || next.revision <= baseline.revision) {
+      fail("目标已保存，未能读取最新草稿。请重新加载后核对。");
+      return;
+    }
+    if (
+      dirty &&
+      JSON.stringify(next.fields) !== JSON.stringify(baseline.fields)
+    ) {
+      fail(
+        "目标已保存，草稿资料已在其他位置修改。当前输入已保留，请重新核对。",
+      );
+      return;
+    }
+    setBaseline(next);
+    if (!dirty) set(next.fields);
+    fail("");
+    didSave(false);
+  }
+  function validate(reviewing = false) {
+    const invalid = checkFields(d, reviewing ? undefined : baseline.fields);
     if (invalid) {
       setIssue(invalid);
       return false;
@@ -137,7 +104,7 @@ export function DraftWorkspace({
     return true;
   }
   async function save(confirmReview = false) {
-    if (locked || !validate()) return;
+    if (locked || !validate(confirmReview)) return;
     working(true);
     fail("");
     try {
@@ -242,9 +209,10 @@ export function DraftWorkspace({
   ]
     .filter(Boolean)
     .join(" · ");
-  const common = useCommonSections({
+  const { sections: common, items: relations } = useCommonSections({
     d,
     categories,
+    draft: true,
     initialItems: items,
     issue,
     onUploading: setUploading,
@@ -255,11 +223,22 @@ export function DraftWorkspace({
       fail("");
       didSave(false);
       setIssue((previous) =>
-        previous && previous.field in p ? null : previous,
+        previous &&
+        (previous.field in p ||
+          (previous.field === "franchiseIds" &&
+            p.sourceNames &&
+            p.sourceNames.series.length <= 1) ||
+          (previous.field === "studioIds" &&
+            p.sourceNames &&
+            p.sourceNames.studios.length <= 1))
+          ? null
+          : previous,
       );
       set((old) => ({ ...old, ...p }));
     },
   });
+  const names = (ids: string[] = []) =>
+    ids.map((id) => relations[id]?.name || "未命名资料");
   return (
     <>
       <Frame
@@ -301,7 +280,7 @@ export function DraftWorkspace({
               disabled={locked}
               disabledReason={blocked}
               onClick={() => {
-                if (validate()) askReview(true);
+                if (validate(true)) askReview(true);
               }}
             >
               核对并确认
@@ -317,7 +296,12 @@ export function DraftWorkspace({
                 <BindForm row={baseline} changed={adopt} locked={dirty} />
               </>
             ) : (
-              <DraftFile row={row} />
+              <DraftFile
+                row={row}
+                hasInbox={hasInbox}
+                locked={locked || row.revision !== baseline.revision}
+                onTargetSaved={targetSaved}
+              />
             ),
           source: (
             <SourceReview
@@ -329,59 +313,21 @@ export function DraftWorkspace({
         }}
       />
       {review && (
-        <Modal
-          open
-          title="核对当前草稿"
-          onClose={() => !busy && askReview(false)}
-          footer={
-            <div className="glass-actions">
-              <Button
-                variant="ghost"
-                onClick={() => askReview(false)}
-                disabled={busy}
-              >
-                返回编辑
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => void save(true)}
-                loading={busy}
-                disabledReason={blocked}
-              >
-                确认这份资料
-              </Button>
-            </div>
-          }
-        >
-          <div className="editor-stack">
-            <Descriptions
-              items={[
-                { key: "title", label: "作品标题", value: d.title },
-                {
-                  key: "identifier",
-                  label: "编号",
-                  value: d.identifier || "未填写",
-                },
-                { key: "date", label: "发行日期", value: d.releaseDate },
-                { key: "category", label: "主分类", value: categoryName },
-                {
-                  key: "summary",
-                  label: "简介",
-                  value: d.summary || "暂无简介",
-                },
-                {
-                  key: "file",
-                  label: "视频文件",
-                  value: baseline.relativePath,
-                },
-              ]}
-            />
-            <Alert>
-              {dirty ? "确认时会先保存当前修改。" : ""}
-              确认后仍需在录入队列中单独发布。
-            </Alert>
-          </div>
-        </Modal>
+        <DraftReviewDialog
+          row={{
+            ...baseline,
+            fields: d,
+            categoryName,
+            actors: names(d.actorIds),
+            directors: names(d.directorIds),
+            series: names(d.franchiseIds),
+          }}
+          busy={busy}
+          dirty={dirty}
+          blocked={blocked}
+          close={() => !busy && askReview(false)}
+          confirm={() => void save(true)}
+        />
       )}
     </>
   );

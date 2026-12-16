@@ -23,6 +23,7 @@
 
 package com.wuxinbo.videox.api.models
 
+import com.wuxinbo.videox.api.models.MoveInfoSelection
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -33,6 +34,7 @@ import com.squareup.moshi.JsonClass
  * @param source
  * @param state
  * @param error
+ * @param selection
  */
 
 
@@ -51,7 +53,10 @@ data class MoveInfo (
     val state: kotlin.String,
 
     @Json(name = "error")
-    val error: kotlin.String?
+    val error: kotlin.String?,
+
+    @Json(name = "selection")
+    val selection: MoveInfoSelection? = null
 
 ) {
 

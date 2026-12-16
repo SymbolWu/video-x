@@ -367,17 +367,24 @@ test("personal favorite, rating and watched state are independent and cancelable
 });
 test("metadata save supports explicit clearing and does not alter personal state or actor/series categories", async () => {
   const before = await detail();
+  const multiple = await request("PATCH", "/api/media/" + ids.media, {
+    expectedRevision: before.revision,
+    releaseDate: "2024-02-29",
+    franchiseIds: [ids.franchise, randomUUID()],
+  });
+  assert.equal(multiple.statusCode, 400);
   const incomplete = await request("PATCH", "/api/media/" + ids.media, {
     expectedRevision: before.revision,
-    title: "日期不完整",
+    identifier: "   ",
   });
   assert.equal(incomplete.statusCode, 400);
-  assert.equal(incomplete.json().code, "DATE_REQUIRED");
+  assert.equal(incomplete.json().code, "IDENTIFIER_REQUIRED");
   assert.equal((await detail()).revision, before.revision);
   const r = await request("PATCH", "/api/media/" + ids.media, {
     expectedRevision: before.revision,
     releaseDate: "2024-02-29",
     title: "资料编辑后的片名",
+    identifier: "QA-001",
     summary: null,
     categoryId: ids.cinema,
   });
@@ -389,6 +396,13 @@ test("metadata save supports explicit clearing and does not alter personal state
   assert.equal(after.actors[0].categoryId, ids.independent);
   assert.equal(after.franchises[0].categoryId, ids.independent);
   assert.equal(after.revision, before.revision + 1);
+  const cleared = await request("PATCH", "/api/media/" + ids.media, {
+    expectedRevision: after.revision,
+    releaseDate: null,
+  });
+  assert.equal(cleared.statusCode, 200, cleared.body);
+  assert.equal(cleared.json().releaseDate, null);
+  assert.equal(cleared.json().releaseYear, null);
 });
 test("editing the still gallery preserves the cover and directors independently of cast", async () => {
   const [one, two] =
@@ -792,7 +806,12 @@ test("real MP4/MKV scans are repeatable, isolate bad inputs and require current 
     async function completeDate(row: typeof item) {
       const response = await call("PUT", "/api/imports/" + row.id, {
         expectedRevision: row.revision,
-        fields: { ...row.fields, releaseYear: 2024, releaseDate: "2024-02-29" },
+        fields: {
+          ...row.fields,
+          identifier: row.fields.identifier ?? row.id,
+          releaseYear: 2024,
+          releaseDate: "2024-02-29",
+        },
       });
       assert.equal(response.statusCode, 200, response.body);
       return response.json();
@@ -808,6 +827,13 @@ test("real MP4/MKV scans are repeatable, isolate bad inputs and require current 
     const fields = {
       ...dated.fields,
       title: "M2 已核对样片",
+      sourceNames: {
+        actors: [],
+        directors: [],
+        series: ["应被覆盖的系列"],
+        studios: [],
+        tags: [],
+      },
       summary: "人工填写",
       actorIds: [ids.actor],
       franchiseIds: [ids.franchise],
@@ -819,6 +845,7 @@ test("real MP4/MKV scans are repeatable, isolate bad inputs and require current 
     });
     assert.equal(edit.statusCode, 200, edit.body);
     assert.equal(edit.json().reviewed, false);
+    assert.deepEqual(edit.json().fields.sourceNames.series, []);
     assert.equal(
       (await publish(item.id, reviewed.json().revision)).statusCode,
       409,
@@ -836,6 +863,18 @@ test("real MP4/MKV scans are repeatable, isolate bad inputs and require current 
     assert.equal(saved[1]!.json().publishedMediaId, media);
     const formal = (await call("GET", "/api/media/" + media)).json();
     assert.equal(formal.title, fields.title);
+    assert.deepEqual(
+      formal.franchises.map((f: { id: string }) => f.id),
+      [ids.franchise],
+    );
+    assert.equal(
+      (
+        await db.query(
+          sql`SELECT id FROM video_x.franchises WHERE name='应被覆盖的系列'`,
+        )
+      ).length,
+      0,
+    );
     assert.equal(formal.linkedFileCount, 1);
     assert.equal(
       (
@@ -1107,6 +1146,7 @@ test("manual file intake and episode containers keep review, order and publicati
           expectedRevision: draft.revision,
           fields: {
             ...draft.fields,
+            identifier: draft.fields.identifier ?? draft.id,
             releaseYear: 2024,
             releaseDate: "2024-02-29",
           },
@@ -1201,6 +1241,7 @@ test("manual file intake and episode containers keep review, order and publicati
         payload: {
           expectedRevision: item.revision,
           releaseDate: "2024-02-29",
+          identifier: "QA-GROUP",
           episodeOrder,
         },
       });
@@ -1552,6 +1593,7 @@ test("JavDB verifies cookies before persisting, uses them in the worker, and kee
   const draft = (
     await request("POST", "/api/imports/drafts", {
       title: "鉴权样片",
+      identifier: "QA-101",
       releaseDate: "2024-02-29",
     })
   ).json();
@@ -1615,8 +1657,8 @@ test("fileless drafts, source proposals, late binding and manual publication sha
     supportsChinese: null,
     actors: ["来源演员"],
     directors: ["来源导演"],
-    series: ["来源系列"],
-    studios: ["来源片商"],
+    series: ["来源系列", "另一个来源系列"],
+    studios: ["来源片商", "第二家片商"],
     tags: ["来源标签"],
   };
   const registry = (lookup: MetadataProvider["lookup"]) =>
@@ -1624,17 +1666,21 @@ test("fileless drafts, source proposals, late binding and manual publication sha
   try {
     assert.equal((await ok("GET", "/api/sources"))[0].code, "javdb");
     assert.equal(
-      (await call("POST", "/api/imports/drafts", { title: "缺日期" }))
+      (await call("POST", "/api/imports/drafts", { title: "缺编号" }))
         .statusCode,
       400,
     );
     const draft = await ok("POST", "/api/imports/drafts", {
       title: "手工片名",
-      releaseDate: "2000-01-15",
       identifier: "QA-112",
     });
     const url = "/api/imports/" + draft.id;
     const get = () => ok("GET", url);
+    const blank = await call("PUT", url, {
+      expectedRevision: draft.revision,
+      fields: { ...draft.fields, identifier: "  " },
+    });
+    assert.equal(blank.json().code, "IDENTIFIER_REQUIRED");
     assert.equal(draft.availability, "unbound");
     assert.equal(
       (await ok("GET", "/api/imports?status=unbound&q=QA-112")).items[0].id,
@@ -1686,7 +1732,8 @@ test("fileless drafts, source proposals, late binding and manual publication sha
     assert.equal(row.lookup.candidate.summary, null);
     assert.equal(row.lookup.candidate.actors.length, 1);
     assert.equal(row.fields.title, "手工片名");
-    assert.equal(row.fields.releaseDate, "2000-01-15");
+    assert.equal(row.fields.releaseDate, null);
+    assert.equal(row.fields.releaseYear, null);
     assert.equal(row.publishedMediaId, null);
     const use = {
       lookupId: choice.id,
@@ -1718,6 +1765,75 @@ test("fileless drafts, source proposals, late binding and manual publication sha
       ).length,
       0,
     );
+    const studio = await ok("POST", "/api/dictionary", {
+      kind: "studio",
+      name: "手选片商",
+    });
+    const otherStudio = await ok("POST", "/api/dictionary", {
+      kind: "studio",
+      name: "备选片商",
+    });
+    const studioIds = [studio.id, otherStudio.id];
+    const invalidStudios = await call("PUT", url, {
+      expectedRevision: accepted.revision,
+      fields: { ...accepted.fields, studioIds },
+    });
+    assert.equal(invalidStudios.statusCode, 400);
+    assert.equal(invalidStudios.json().code, "MULTIPLE_STUDIOS");
+    const film = await detail();
+    const invalidPatch = await request("PATCH", "/api/media/" + ids.media, {
+      expectedRevision: film.revision,
+      releaseDate: "2024-02-29",
+      studioIds,
+    });
+    assert.equal(invalidPatch.statusCode, 400);
+    assert.equal((await detail()).revision, film.revision);
+
+    // Simulate a saved draft from before the single-studio rule.
+    await db.query(
+      sql`UPDATE video_x.import_items SET draft=jsonb_set(draft,'{studioIds}',${JSON.stringify(studioIds)}::jsonb) WHERE id=${draft.id}`,
+    );
+    const legacy = await get();
+    const kept = await ok("PUT", url, {
+      expectedRevision: legacy.revision,
+      fields: { ...legacy.fields, summary: "只修改简介" },
+    });
+    assert.deepEqual(kept.fields.studioIds, studioIds);
+    assert.deepEqual(kept.fields.sourceNames.studios, candidate.studios);
+    const manual = await ok("PUT", url, {
+      expectedRevision: kept.revision,
+      fields: {
+        ...kept.fields,
+        franchiseIds: [ids.franchise],
+        studioIds: [studio.id],
+      },
+    });
+    assert.deepEqual(manual.fields.sourceNames.series, []);
+    assert.deepEqual(manual.fields.sourceNames.studios, []);
+    assert.deepEqual(manual.fields.sourceNames.actors, ["来源演员"]);
+    for (const [key, code] of [
+      ["series", "SERIES_SELECTED"],
+      ["studios", "STUDIO_SELECTED"],
+    ]) {
+      const refused = await call("POST", url + "/lookup/apply", {
+        lookupId: choice.id,
+        fields: [key],
+        expectedRevision: manual.revision,
+      });
+      assert.equal(refused.statusCode, 409);
+      assert.equal(refused.json().code, code);
+    }
+    const cleared = await ok("PUT", url, {
+      expectedRevision: manual.revision,
+      fields: { ...manual.fields, franchiseIds: [], studioIds: [] },
+    });
+    const restored = await ok("POST", url + "/lookup/apply", {
+      lookupId: choice.id,
+      fields: ["series", "studios"],
+      expectedRevision: cleared.revision,
+    });
+    assert.deepEqual(restored.fields.sourceNames.series, candidate.series);
+    assert.deepEqual(restored.fields.sourceNames.studios, candidate.studios);
     const fail = await start("不存在");
     await runLookup(
       db,
@@ -1778,6 +1894,7 @@ test("fileless drafts, source proposals, late binding and manual publication sha
     );
     const other = await ok("POST", "/api/imports/drafts", {
       title: "冲突草稿",
+      identifier: "QA-113",
       releaseDate: "2020-02-29",
     });
     assert.equal(
@@ -1797,8 +1914,39 @@ test("fileless drafts, source proposals, late binding and manual publication sha
       ).statusCode,
       409,
     );
-    const reviewed = await ok("POST", url + "/review", {
+    const ambiguous = await call("POST", url + "/review", {
       expectedRevision: bound.revision,
+    });
+    assert.equal(ambiguous.statusCode, 400);
+    assert.equal(ambiguous.json().code, "MULTIPLE_SERIES");
+    const invalidSeries = await call("PUT", url, {
+      expectedRevision: bound.revision,
+      fields: { ...bound.fields, franchiseIds: [ids.franchise, randomUUID()] },
+    });
+    assert.equal(invalidSeries.statusCode, 400);
+    const seriesResolved = await ok("PUT", url, {
+      expectedRevision: bound.revision,
+      fields: {
+        ...bound.fields,
+        sourceNames: {
+          ...bound.fields.sourceNames,
+          series: ["另一个来源系列"],
+        },
+      },
+    });
+    const manyStudios = await call("POST", url + "/review", {
+      expectedRevision: seriesResolved.revision,
+    });
+    assert.equal(manyStudios.statusCode, 400);
+    assert.equal(manyStudios.json().code, "MULTIPLE_STUDIOS");
+    const resolved = await ok("PUT", url, {
+      expectedRevision: seriesResolved.revision,
+      fields: { ...seriesResolved.fields, studioIds: [otherStudio.id] },
+    });
+    assert.deepEqual(resolved.fields.sourceNames.studios, []);
+    assert.deepEqual(resolved.fields.sourceNames.series, ["另一个来源系列"]);
+    const reviewed = await ok("POST", url + "/review", {
+      expectedRevision: resolved.revision,
     });
     const retry = await start("QA-112");
     assert.equal((await get()).reviewed, false);
@@ -1824,8 +1972,13 @@ test("fileless drafts, source proposals, late binding and manual publication sha
     });
     const movie = await ok("GET", "/api/media/" + published.publishedMediaId);
     assert.equal(movie.title, "手工片名");
+    assert.deepEqual(movie.studioIds, [otherStudio.id]);
     assert.equal(movie.releaseDate, "2024-02-29");
     assert.equal(movie.identifier, "QA-112");
+    assert.deepEqual(
+      movie.franchises.map((f: { name: string }) => f.name),
+      ["另一个来源系列"],
+    );
     assert.equal(movie.linkedFileCount, 1);
     assert.equal(
       (
@@ -2091,7 +2244,12 @@ test("an API without a media bind browses and verifies files through the host re
   assert.equal(draft.probeStatus, "succeeded");
   const edited = await ok("PUT", draftPath, {
     expectedRevision: draft.revision,
-    fields: { ...draft.fields, releaseDate: "2024-02-29", releaseYear: 2024 },
+    fields: {
+      ...draft.fields,
+      identifier: draft.fields.identifier ?? draft.id,
+      releaseDate: "2024-02-29",
+      releaseYear: 2024,
+    },
   });
   const reviewed = await ok("POST", draftPath + "/review", {
     expectedRevision: edited.revision,
@@ -2278,7 +2436,12 @@ test("host media jobs publish a verified copy between mapped volumes and preserv
   assert.equal(draft.probeStatus, "succeeded");
   const saved = await ok("PUT", draftPath, {
     expectedRevision: draft.revision,
-    fields: { ...draft.fields, releaseYear: 2024, releaseDate: "2024-02-29" },
+    fields: {
+      ...draft.fields,
+      identifier: draft.fields.identifier ?? draft.id,
+      releaseYear: 2024,
+      releaseDate: "2024-02-29",
+    },
   });
   await ok("POST", "/api/imports/targets", {
     target: "archive",
@@ -2356,6 +2519,7 @@ test("Download selection, target planning, manual publication and recoverable mo
         expectedRevision: draft.revision,
         fields: {
           ...draft.fields,
+          identifier: draft.fields.identifier ?? draft.id,
           releaseYear: 2024,
           releaseDate: "2024-02-29",
         },
@@ -2474,7 +2638,38 @@ test("Download selection, target planning, manual publication and recoverable mo
     );
     assert.equal((await row(a)).move, null);
     await unlink(join(root, "Library", "B.mp4"));
+    const nested = { target: "local", dir: "archive", newFolder: "待建子目录" };
+    await ok("POST", "/api/imports/targets", {
+      ...(await plan([a], "local")),
+      ...nested,
+    });
+    const planned = await row(a);
+    assert.equal(planned.needsTarget, false);
+    assert.equal(planned.move.target, "同盘");
+    assert.equal(planned.move.directory, "Library/archive/待建子目录/A.mp4");
+    assert.deepEqual(planned.move.selection, nested);
+    assert.equal(planned.revision, members.members[0]!.revision + 1);
+    assert.equal(
+      (await call("POST", "/api/imports/targets", members)).statusCode,
+      409,
+    );
+    await assert.rejects(stat(join(root, "Library", "archive", "待建子目录")), {
+      code: "ENOENT",
+    });
+    await ok("POST", "/api/imports/targets", {
+      ...(await plan([a], "local")),
+      dir: "archive",
+    });
+    const queue = await ok("GET", "/api/imports?q=A.mp4");
+    assert.deepEqual(
+      queue.items.find((item: { id: string }) => item.id === a).move.selection,
+      { target: "local", dir: "archive" },
+    );
     await ok("POST", "/api/imports/targets", await plan([a, b], "local"));
+    assert.deepEqual((await row(a)).move.selection, {
+      target: "local",
+      dir: "",
+    });
     assert.deepEqual(await readFile(source), original);
     assert.equal(
       (

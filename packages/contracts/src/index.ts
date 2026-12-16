@@ -281,10 +281,11 @@ export const MediaPatch = obj("MediaPatch", {
     T.Array(id(), { uniqueItems: true, minItems: 1, maxItems: 1000 }),
   ),
   stillIds,
-  releaseDate: T.Optional(T.String({ format: "date" })),
+  releaseDate: T.Optional(nullable(T.String({ format: "date" }))),
   identifier: T.Optional(nullable(T.String({ maxLength: 160 }))),
   directorIds: T.Optional(T.Array(id(), { uniqueItems: true, maxItems: 200 })),
-  ...dictLinks,
+  tagIds: dictLinks.tagIds,
+  studioIds: T.Optional(T.Array(id(), { uniqueItems: true, maxItems: 1 })),
   posterId: T.Optional(nullable(id())),
   backdropId: T.Optional(nullable(id())),
   expectedRevision: T.Integer({ minimum: 1 }),
@@ -294,7 +295,7 @@ export const MediaPatch = obj("MediaPatch", {
   categoryId: T.Optional(id()),
   supportsChinese: T.Optional(T.Union([T.Boolean(), T.Null()])),
   actorIds: T.Optional(T.Array(id(), { uniqueItems: true, maxItems: 200 })),
-  franchiseIds: T.Optional(T.Array(id(), { uniqueItems: true, maxItems: 100 })),
+  franchiseIds: T.Optional(T.Array(id(), { uniqueItems: true, maxItems: 1 })),
 });
 export const MediaStatePatch = obj("MediaStatePatch", {
   expectedRevision: T.Integer({ minimum: 0 }),
@@ -658,9 +659,9 @@ export const JavdbCookie = obj("JavdbCookie", {
   cookie: T.String({ minLength: 1, maxLength: 8192, writeOnly: true }),
 });
 export const NewDraft = obj("NewDraft", {
-  releaseDate: T.String({ format: "date" }),
+  releaseDate: T.Optional(nullable(T.String({ format: "date" }))),
   title: T.String({ minLength: 1, maxLength: 1000 }),
-  identifier: T.Optional(T.String({ maxLength: 160 })),
+  identifier: T.String({ minLength: 1, maxLength: 160 }),
 });
 export const RunLookup = obj("RunLookup", {
   provider: T.String({ minLength: 1, maxLength: 64 }),
@@ -778,17 +779,21 @@ export const BrowseDirectory = T.Object(
   },
   { additionalProperties: false },
 );
+const targetLocation = {
+  target: T.String(),
+  dir: T.String({ maxLength: 2048 }),
+  newFolder: T.Optional(T.String({ minLength: 1, maxLength: 255 })),
+};
 export const TargetPlan = obj("TargetPlan", {
   members: T.Array(
     T.Object({ id: id(), revision: T.Integer({ minimum: 1 }) }),
     { minItems: 1, maxItems: 200 },
   ),
-  target: T.String(),
-  dir: T.String({ maxLength: 2048 }),
-  newFolder: T.Optional(T.String({ minLength: 1, maxLength: 255 })),
+  ...targetLocation,
 });
 export const PlanCount = obj("PlanCount", { count: T.Integer() });
 export const MoveInfo = obj("MoveInfo", {
+  selection: T.Optional(T.Object(targetLocation)),
   target: T.String(),
   directory: T.String(),
   source: T.String(),

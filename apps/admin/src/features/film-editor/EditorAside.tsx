@@ -20,7 +20,10 @@ export function EditorAside({
 }) {
   const details = [
     { label: "编号", value: fields.identifier || "—" },
-    { label: "发行日期", value: fields.releaseDate || "未填写" },
+    {
+      label: "发行日期",
+      value: fields.releaseDate || fields.releaseYear || "未填写",
+    },
     { label: "主分类", value: category },
     {
       label: "中文资料",

@@ -1,4 +1,4 @@
-@scope (.intake-layout, .intake-dialog, .dialog-backdrop:has(.intake-form,.ig-review-list,.storage-picker,.lookup-panel,.cover-compare)) {
+@scope (.intake-layout, .intake-dialog, .dialog-backdrop:has(.intake-form,.storage-picker,.lookup-panel,.cover-compare)) {
   .btn {
     display: inline-flex;
     align-items: center;
@@ -97,12 +97,6 @@
     color: light-dark(var(--muted), #c9afd9);
     margin-right: 5px;
   }
-  .ig-gaps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 9px;
-  }
   .ig-muted {
     color: light-dark(var(--text-4), #8690a3);
     font-size: 11px;
@@ -188,55 +182,6 @@
     line-height: 1.9;
     margin: 15px 0;
   }
-  .ig-review-list article {
-    display: flex;
-    gap: 18px;
-    padding: 18px 0;
-    border-bottom: 1px solid light-dark(var(--line-2), #353a47);
-  }
-  .ig-review-list article > img {
-    width: 57px;
-    height: 80px;
-    object-fit: cover;
-    border-radius: 5px;
-  }
-  .ig-review-list article > div {
-    flex: 1;
-    min-width: 0;
-  }
-  .ig-review-list article h3 {
-    font-size: 16px;
-    margin: 0 0 6px;
-    color: light-dark(var(--text), #e2e4ec);
-  }
-  .ig-review-list p {
-    font-size: 12px;
-    line-height: 1.8;
-    color: light-dark(var(--muted), #aeb7c8);
-    margin: 4px 0;
-    overflow-wrap: anywhere;
-  }
-  .ig-review-list article > a {
-    font-size: 12px;
-    color: light-dark(var(--blue), #b3c7ed);
-    white-space: nowrap;
-  }
-  .ig-publish-list {
-    padding: 0;
-    list-style: none;
-  }
-  .ig-publish-list li {
-    display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    border-bottom: 1px solid light-dark(var(--line-2), #343946);
-    padding: 15px;
-    font-size: 14px;
-  }
-  .ig-publish-list span {
-    font-size: 12px;
-    color: light-dark(var(--muted), #a597b5);
-  }
   @media (max-width: 760px) {
     .ig-bottom {
       align-items: flex-start;
@@ -275,9 +220,6 @@
     color: light-dark(var(--warning), #e3bb8d);
     background: light-dark(var(--admin-warning-soft), #3b3026);
     border-color: light-dark(var(--line-2), #524333);
-  }
-  .ig-gaps {
-    margin-top: 4px;
   }
   .ig-bottom {
     color: light-dark(var(--muted), #aca4ae);

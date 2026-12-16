@@ -1510,13 +1510,14 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "releaseDate",
-          "title"
+          "title",
+          "identifier"
         ],
         "properties": {
           "releaseDate": {
             "format": "date",
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "title": {
             "minLength": 1,
@@ -1524,6 +1525,7 @@
             "type": "string"
           },
           "identifier": {
+            "minLength": 1,
             "maxLength": 160,
             "type": "string"
           }
@@ -1819,6 +1821,27 @@
           "error"
         ],
         "properties": {
+          "selection": {
+            "type": "object",
+            "required": [
+              "target",
+              "dir"
+            ],
+            "properties": {
+              "target": {
+                "type": "string"
+              },
+              "dir": {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              "newFolder": {
+                "minLength": 1,
+                "maxLength": 255,
+                "type": "string"
+              }
+            }
+          },
           "target": {
             "type": "string"
           },
@@ -3217,7 +3240,8 @@
           },
           "releaseDate": {
             "format": "date",
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "identifier": {
             "maxLength": 160,
@@ -3244,7 +3268,7 @@
           },
           "studioIds": {
             "uniqueItems": true,
-            "maxItems": 100,
+            "maxItems": 1,
             "type": "array",
             "items": {
               "format": "uuid",
@@ -3299,7 +3323,7 @@
           },
           "franchiseIds": {
             "uniqueItems": true,
-            "maxItems": 100,
+            "maxItems": 1,
             "type": "array",
             "items": {
               "format": "uuid",

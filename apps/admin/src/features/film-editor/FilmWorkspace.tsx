@@ -23,6 +23,7 @@ import { validReleaseDate } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import { QueueContext } from "../intake/QueueContext";
 import { queueControls } from "../intake/QueueControls";
+import { singleRelation } from "./relationChoices";
 import "./film-workspace.css";
 
 export type Fields = Schemas["ImportFields"];
@@ -42,7 +43,10 @@ export function sectionId(key: SectionKey) {
   return "film-section-" + key;
 }
 
-export type FieldIssue = { field: "title" | "releaseDate"; message: string };
+export type FieldIssue = {
+  field: "title" | "identifier" | "releaseDate" | "franchiseIds" | "studioIds";
+  message: string;
+};
 export type SaveStatus =
   | {
       text: string;
@@ -51,10 +55,27 @@ export type SaveStatus =
     }
   | { error: string; title?: string };
 
-export function checkFields(d: Fields): FieldIssue | null {
+export function checkFields(d: Fields, original?: Fields): FieldIssue | null {
   if (!d.title.trim()) return { field: "title", message: "请填写作品标题。" };
-  if (!validReleaseDate(d.releaseDate))
+  if (!d.identifier?.trim())
+    return { field: "identifier", message: "请填写主编号 / 番号。" };
+  if (d.releaseDate && !validReleaseDate(d.releaseDate))
     return { field: "releaseDate", message: "请填写完整有效的发行日期。" };
+  for (const [field, kind] of [
+    ["franchiseIds", "series"],
+    ["studioIds", "studios"],
+  ] as const) {
+    const ids = d[field] ?? [];
+    if (
+      (ids.length > 1 &&
+        JSON.stringify(original?.[field]) !== JSON.stringify(ids)) ||
+      (!original && !ids.length && (d.sourceNames?.[kind].length ?? 0) > 1)
+    )
+      return {
+        field,
+        message: "请在「归类与关联」中只保留" + singleRelation(kind) + "。",
+      };
+  }
   return null;
 }
 
@@ -268,7 +289,13 @@ export function Frame({
     if (!issue) return;
     const frame = requestAnimationFrame(() => {
       const field = document.getElementById(
-        issue.field === "title" ? "film-title" : "film-release-date",
+        {
+          title: "film-title",
+          identifier: "film-identifier",
+          releaseDate: "film-release-date",
+          franchiseIds: "film-series",
+          studioIds: "film-studios",
+        }[issue.field],
       );
       field?.scrollIntoView({ block: "center" });
       field?.focus({ preventScroll: true });

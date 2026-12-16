@@ -1,20 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import {
-  Avatar,
-  Button,
-  Tag,
-  Empty,
-  Icon,
-  SectionHeader,
-  useSortable,
-} from "@video-x/glass-ui";
+import { Button, Tag, Empty, Icon, SectionHeader } from "@video-x/glass-ui";
+import { CreditGrid } from "./CreditGrid";
 import { EditorError } from "./EditorParts";
 import { moveItem } from "./moveItem";
 import { RelationPicker } from "./RelationPicker";
 import {
   relationLabels,
+  singleRelation,
   type RelationItem,
   type RelationKind,
 } from "./relationChoices";
@@ -23,26 +17,38 @@ export { relationLabels, type RelationItem };
 
 export function RelationList({
   kind,
+  draft,
   categoryId,
   ids,
   items,
   categories,
   change,
   remember,
-  children,
+  candidates,
 }: {
   kind: RelationKind;
+  draft: boolean;
   categoryId: string;
   ids: string[];
   items: Record<string, RelationItem>;
   categories: Schemas["Category"][];
-  change: (ids: string[]) => void;
+  change: (ids: string[], names?: string[]) => void;
   remember: (items: RelationItem[]) => void;
-  children?: ReactNode;
+  candidates?: { names: string[]; remove: (name: string) => void };
 }) {
   const [picking, setPicking] = useState(false);
   const label = relationLabels[kind];
   const isCredit = kind === "actors" || kind === "directors";
+  const draftStudio = draft && kind === "studios";
+  const single = singleRelation(kind);
+  const multiple =
+    single &&
+    (ids.length > 1 || (!ids.length && (candidates?.names.length ?? 0) > 1));
+  const notice = multiple && (
+    <small className="single-relation-notice">
+      每部影片最多关联{single}，请选定要保留的{label}。
+    </small>
+  );
   const dictionary = kind === "tags" || kind === "studios";
   const unresolved = ids.filter((id) => !items[id]?.name).sort();
   const resolved = useQuery({
@@ -71,20 +77,18 @@ export function RelationList({
     items[id]?.name ||
     resolved.data?.[id] ||
     (resolved.isFetching ? "读取中…" : "未命名资料");
-  const sortable = useSortable({
-    onReorder: (from, to) => change(moveItem(ids, from, to)),
-  });
   const picker = picking ? (
     <RelationPicker
       kind={kind}
       categoryId={categoryId}
       categories={categories}
       ids={ids}
+      sourceNames={isCredit ? undefined : candidates?.names}
       dismiss={() => setPicking(false)}
-      nameForId={name}
-      confirm={(next, added) => {
+      itemForId={(id) => ({ ...items[id], id, name: name(id) })}
+      confirm={(next, added, names) => {
         remember(added);
-        change(next);
+        change(next, names);
         setPicking(false);
       }}
     />
@@ -103,15 +107,18 @@ export function RelationList({
       )}
     </>
   );
-  if (isCredit) {
+  if (isCredit || draftStudio) {
     return (
-      <section className="editor-relation credit-relation">
+      <section className="editor-relation credit-relation" data-kind={kind}>
         <SectionHeader
           title={label}
-          description={String(ids.length)}
+          description={
+            candidates || draftStudio ? undefined : String(ids.length)
+          }
           actions={
             <Button
               size="sm"
+              id={draftStudio ? "film-studios" : undefined}
               variant="secondary"
               icon={<Icon name="plus" size={14} />}
               onClick={() => setPicking(true)}
@@ -120,53 +127,36 @@ export function RelationList({
             </Button>
           }
         />
-        {children}
-        {errorNotice}
-        {ids.length ? (
-          <ul className="credit-grid">
-            {ids.map((id, i) => (
-              <li
-                key={id}
-                className="credit-tile"
-                {...sortable.getItemProps(i)}
-              >
-                <Button
-                  size="xs"
-                  className="credit-drag"
-                  aria-label={"调整" + name(id) + "顺序"}
-                  icon={<span aria-hidden="true">⠿</span>}
-                  onKeyDown={(event) => {
-                    if (event.key === "ArrowUp" && i > 0) {
-                      event.preventDefault();
-                      change(moveItem(ids, i, i - 1));
-                    }
-                    if (event.key === "ArrowDown" && i < ids.length - 1) {
-                      event.preventDefault();
-                      change(moveItem(ids, i, i + 1));
-                    }
-                  }}
-                />
-                <Avatar
-                  name={name(id)}
-                  src={items[id]?.art ? "/api/art/" + items[id].art : undefined}
-                  size={56}
-                />
-                <span className="credit-name" title={name(id)}>
-                  {name(id)}
-                </span>
-                <Button
-                  size="xs"
-                  className="credit-remove"
-                  aria-label={"移除 " + name(id)}
-                  icon={<Icon name="close" size={12} />}
-                  onClick={() => change(ids.filter((item) => item !== id))}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Empty title={"尚未关联" + label} />
+        {candidates && (
+          <CreditGrid
+            candidate
+            heading="来源候选"
+            label={"来源候选" + label}
+            people={candidates.names.map((name) => ({ key: name, name }))}
+            onRemove={candidates.remove}
+          />
         )}
+        {ids.length ? (
+          <CreditGrid
+            heading={candidates || draftStudio ? "资料库已选" : undefined}
+            label={"已选" + label}
+            people={ids.map((id) => ({
+              key: id,
+              name: name(id),
+              art: items[id]?.art,
+            }))}
+            onRemove={(id) => change(ids.filter((item) => item !== id))}
+            onReorder={
+              isCredit
+                ? (from, to) => change(moveItem(ids, from, to))
+                : undefined
+            }
+          />
+        ) : (
+          !candidates && <Empty title={"尚未关联" + label} />
+        )}
+        {notice}
+        {errorNotice}
         {picker}
       </section>
     );
@@ -174,11 +164,39 @@ export function RelationList({
   return (
     <div className="meta-property" data-kind={kind}>
       <span className="meta-label">
-        {label} <small>{ids.length}</small>
+        {label}{" "}
+        {kind === "tags" && (
+          <small>{ids.length + (candidates?.names.length ?? 0)}</small>
+        )}
       </span>
       <div className="meta-value">
-        {children}
+        {kind === "series" && candidates && (
+          <div className="source-pending">
+            <small>来源候选</small>
+            {candidates.names.map((name) => (
+              <Button
+                size="sm"
+                key={name}
+                aria-label={"移除候选 " + name}
+                onClick={() => candidates.remove(name)}
+              >
+                {name} ×
+              </Button>
+            ))}
+          </div>
+        )}
         <div className="editor-options">
+          {kind === "tags" &&
+            candidates?.names.map((text) => (
+              <Tag
+                key={"source:" + text}
+                tone="accent"
+                removeLabel={"移除 " + text}
+                onRemove={() => candidates.remove(text)}
+              >
+                {text}
+              </Tag>
+            ))}
           {ids.map((id) => {
             const text = name(id);
             const removeLabel = "移除 " + text;
@@ -207,12 +225,14 @@ export function RelationList({
           <Button
             icon={<Icon name="plus" size={12} />}
             size="xs"
+            id={single ? "film-" + kind : undefined}
             aria-label={"添加" + label}
             onClick={() => setPicking(true)}
           >
-            {label}
+            {multiple ? "选择" + label : label}
           </Button>
         </div>
+        {notice}
         {errorNotice}
       </div>
       {picker}

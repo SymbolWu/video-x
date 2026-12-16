@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import type { Schemas } from "@video-x/sdk-ts";
 import {
@@ -9,7 +9,7 @@ import {
   Empty,
   Pagination,
   Spinner,
-  Tag,
+  Radio,
   SearchField,
 } from "@video-x/glass-ui";
 import { TagCategories } from "../dictionaries/TagControls";
@@ -18,59 +18,55 @@ import { CategoryChoices, EditorError } from "./EditorParts";
 import {
   pagedChoices,
   relationLabels,
+  singleRelation,
   type RelationItem,
   type RelationKind,
 } from "./relationChoices";
 import { TagChoiceGroups, tagChoices } from "./TagChoiceGroups";
+import { PickerSelection } from "./PickerSelection";
 import "./relation-picker.css";
 
 function ChoiceRows({
   kind,
+  group,
   items,
-  ids,
   selected,
   toggle,
 }: {
   kind: RelationKind;
+  group: string;
   items: RelationItem[];
-  ids: ReadonlySet<string>;
   selected: ReadonlyMap<string, RelationItem>;
   toggle: (item: RelationItem) => void;
 }) {
+  const single = singleRelation(kind);
+  const Choice = single ? Radio : Checkbox;
   return (
-    <div
-      className={
-        kind === "series" ? "picker-series-grid" : "picker-choice-list"
-      }
-    >
-      {items.map((item) => {
-        const linked = ids.has(item.id);
-        return (
-          <Checkbox
-            key={item.id}
-            disabled={linked}
-            checked={linked || selected.has(item.id)}
-            onCheckedChange={() => toggle(item)}
-            label={
-              <span className="picker-choice-content">
-                {kind !== "studios" && (
-                  <span aria-hidden="true">
-                    <Avatar
-                      name={item.name}
-                      src={item.art ? "/api/art/" + item.art : undefined}
-                    />
-                  </span>
-                )}
-                <span className="picker-choice-copy">
-                  <strong>{item.name}</strong>
-                  {item.detail && <small>{item.detail}</small>}
-                  {linked && <small>已关联</small>}
+    <div className="picker-choice-list">
+      {items.map((item) => (
+        <Choice
+          key={item.id}
+          name={single ? group : undefined}
+          checked={(!single || selected.size === 1) && selected.has(item.id)}
+          onCheckedChange={() => toggle(item)}
+          label={
+            <span className="picker-choice-content">
+              {kind !== "studios" && (
+                <span aria-hidden="true">
+                  <Avatar
+                    name={item.name}
+                    src={item.art ? "/api/art/" + item.art : undefined}
+                  />
                 </span>
+              )}
+              <span className="picker-choice-copy">
+                <strong>{item.name}</strong>
+                {item.detail && <small>{item.detail}</small>}
               </span>
-            }
-          />
-        );
-      })}
+            </span>
+          }
+        />
+      ))}
     </div>
   );
 }
@@ -80,19 +76,34 @@ export function RelationPicker({
   categories,
   categoryId,
   ids,
+  sourceNames = [],
   dismiss,
-  nameForId,
+  itemForId,
   confirm,
 }: {
   kind: RelationKind;
   categories: Schemas["Category"][];
   categoryId: string;
   ids: string[];
+  sourceNames?: string[];
   dismiss: () => void;
-  nameForId: (id: string) => string;
-  confirm: (ids: string[], added: RelationItem[]) => void;
+  itemForId: (id: string) => RelationItem;
+  confirm: (ids: string[], added: RelationItem[], names?: string[]) => void;
 }) {
+  const group = useId();
   const tags = kind === "tags";
+  const single = singleRelation(kind);
+  // Unresolved source names are local choices only. Never submit their keys as IDs.
+  const sources = sourceNames.map((name) => ({
+    id: "source:" + name,
+    name,
+    detail: "来源候选",
+  }));
+  const linked = new Set(ids);
+  const initial = [
+    ...(tags || (!ids.length && sources.length === 1) ? sources : []),
+    ...ids.map(itemForId),
+  ];
   const initialCategory = tags || kind === "series" ? categoryId : "";
   const label = relationLabels[kind];
   const categoryOptions = [
@@ -103,7 +114,8 @@ export function RelationPicker({
   const [term, search] = useState("");
   const [category, setCategory] = useState(initialCategory);
   const [page, setPage] = useState(1);
-  const [changes, pick] = useState<Map<string, RelationItem>>(new Map());
+  const [selection, pick] = useState<Map<string, RelationItem>>();
+  const selected = selection ?? new Map(initial.map((item) => [item.id, item]));
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -124,9 +136,16 @@ export function RelationPicker({
         : () => pagedChoices(kind, term, category, page),
   });
   const result = tags ? dictionary : paged;
-  const linked = new Set(ids);
   const tagData = tags
-    ? tagChoices(dictionary.data ?? [], category, q, categories, linked)
+    ? tagChoices(
+        dictionary.data ?? [],
+        category,
+        q,
+        categories,
+        linked,
+        categoryId,
+        sources,
+      )
     : undefined;
   const filteredTags = tagData?.choices ?? [];
   const pagination =
@@ -139,27 +158,38 @@ export function RelationPicker({
     !result.isPending &&
     !result.isError &&
     (tags ? !filteredTags.length : !rows.length);
-  // Only tags allow removing existing links. Toggle twice to undo the change.
-  const selected = new Map<string, RelationItem>();
-  if (tagData) {
-    for (const id of linked) {
-      if (!changes.has(id))
-        selected.set(
-          id,
-          tagData.existing.get(id) ?? { id, name: nameForId(id) },
-        );
-    }
-  }
-  const added = [...changes.values()].filter((item) => !linked.has(item.id));
-  for (const item of added) selected.set(item.id, item);
-  const selectedItems = [...selected.values()];
-  const seenNames = new Set<string>();
-  const duplicateNames = new Set<string>();
-  for (const item of selectedItems) {
-    if (seenNames.has(item.name)) duplicateNames.add(item.name);
-    else seenNames.add(item.name);
+  // Re-selecting an original credit restores its position. Labels may load after opening.
+  const original = new Set(initial.map((item) => item.id));
+  const selectedItems = [
+    ...initial
+      .filter((item) => selected.has(item.id))
+      .map((item) => tagData?.existing.get(item.id) ?? item),
+    ...[...selected.values()].filter((item) => !original.has(item.id)),
+  ];
+  const canConfirm =
+    (!single || selected.size <= 1) &&
+    ((single && selection && original.size === 0 && sources.length > 1) ||
+      selected.size !== original.size ||
+      selectedItems.some((item) => !original.has(item.id)));
+  function apply() {
+    const sourceIds = new Set(sources.map((item) => item.id));
+    const library = selectedItems.filter((item) => !sourceIds.has(item.id));
+    confirm(
+      library.map((item) => item.id),
+      library.filter((item) => !linked.has(item.id)),
+      sourceNames.length
+        ? sources
+            .filter((item) => selected.has(item.id))
+            .map((item) => item.name)
+        : undefined,
+    );
   }
 
+  const visibleSources = single
+    ? sources.filter((item) =>
+        item.name.toLocaleLowerCase().includes(term.toLocaleLowerCase()),
+      )
+    : [];
   const resultTerm = tags ? q : term;
   useLayoutEffect(() => {
     if (resultsRef.current) resultsRef.current.scrollTop = 0;
@@ -169,13 +199,12 @@ export function RelationPicker({
     setCategory(value);
     setPage(1);
   }
-  function toggle(item: RelationItem) {
-    pick((current) => {
-      const next = new Map(current);
-      if (next.has(item.id)) next.delete(item.id);
-      else next.set(item.id, item);
-      return next;
-    });
+  function toggle(item: RelationItem, remove = false) {
+    if (single && !remove) return pick(new Map([[item.id, item]]));
+    const next = new Map(selected);
+    if (next.has(item.id)) next.delete(item.id);
+    else next.set(item.id, item);
+    pick(next);
   }
   function submitSearch(value: string) {
     search(value);
@@ -190,59 +219,33 @@ export function RelationPicker({
       width={720}
       footer={
         <footer className="picker-footer">
-          {pagination && <Pagination {...pagination} onPageChange={setPage} />}
-          {!!selected.size && (
-            <ul
-              className="editor-options picker-selected-list"
-              aria-label="本次已选"
-            >
-              {selectedItems.map((item) => {
-                const context = duplicateNames.has(item.name)
-                  ? item.context || item.detail
-                  : "";
-                return (
-                  <li
-                    key={item.id}
-                    title={item.context || item.detail || undefined}
-                  >
-                    <Tag
-                      removeLabel={["取消选择 " + item.name, context]
-                        .filter(Boolean)
-                        .join("，")}
-                      onRemove={() => toggle(item)}
-                    >
-                      <span>{item.name}</span>
-                      {context && <small>{context}</small>}
-                    </Tag>
-                  </li>
-                );
-              })}
-            </ul>
+          {pagination ? (
+            <Pagination {...pagination} onPageChange={setPage} />
+          ) : (
+            !result.isPending &&
+            !result.isError && (
+              <span className="picker-total">
+                {tags ? "当前" : visibleSources.length ? "资料库共" : "共"}{" "}
+                {count}{" "}
+                {kind === "actors" || kind === "directors"
+                  ? "位人物"
+                  : kind === "studios"
+                    ? "家片商"
+                    : "个" + label}
+              </span>
+            )
           )}
           <div className="glass-actions">
-            <div className="picker-summary" role="status">
-              <strong>已选 {selected.size} 项</strong>
-              {!pagination && !result.isPending && !result.isError && (
-                <span>
-                  {tags ? "当前" : "共"} {count} 个{label}
-                </span>
-              )}
-            </div>
             <Button size="sm" onClick={dismiss}>
               取消
             </Button>
             <Button
               size="sm"
               variant="primary"
-              disabled={!changes.size}
-              onClick={() =>
-                confirm(
-                  tags ? [...selected.keys()] : [...linked, ...selected.keys()],
-                  added,
-                )
-              }
+              disabled={!canConfirm}
+              onClick={apply}
             >
-              {tags ? "确认选择" : "添加所选"}
+              确认选择
             </Button>
           </div>
         </footer>
@@ -254,7 +257,13 @@ export function RelationPicker({
             clearLabel="清除搜索"
             autoFocus
             label={"搜索" + label}
-            placeholder={tags ? "搜索主题或标签" : "搜索" + label + "名称"}
+            placeholder={
+              tags
+                ? "搜索主题或标签"
+                : kind === "directors"
+                  ? "在人物库中搜索导演姓名"
+                  : "搜索" + label + "名称"
+            }
             value={q}
             maxLength={200}
             onValueChange={setQ}
@@ -279,12 +288,38 @@ export function RelationPicker({
               </div>
             )
           )}
+          <PickerSelection
+            items={selectedItems}
+            remove={(item) => toggle(item, true)}
+            hint={
+              single
+                ? sources.length > 1
+                  ? "请从来源候选或资料库中选择" + single
+                  : "每部影片最多选择" + single
+                : kind === "directors"
+                  ? "从共用人物库选择本片导演"
+                  : undefined
+            }
+          />
         </div>
         <div
           className="picker-results"
+          role={single ? "radiogroup" : undefined}
+          aria-label={single ? "选择" + label : undefined}
           ref={resultsRef}
           aria-busy={result.isFetching}
         >
+          {visibleSources.length > 0 && (
+            <div className="picker-sources">
+              <ChoiceRows
+                kind={kind}
+                group={group}
+                items={visibleSources}
+                selected={selected}
+                toggle={toggle}
+              />
+            </div>
+          )}
           {result.isPending ? (
             <Spinner label={"正在读取" + label + "…"} />
           ) : result.isError ? (
@@ -296,7 +331,11 @@ export function RelationPicker({
             </div>
           ) : empty ? (
             <Empty
-              title={"没有匹配的" + label}
+              title={
+                visibleSources.length
+                  ? "资料库中没有匹配的" + label
+                  : "没有匹配的" + label
+              }
               action={
                 category && (
                   <Button size="sm" onClick={() => chooseCategory("")}>
@@ -315,8 +354,8 @@ export function RelationPicker({
           ) : (
             <ChoiceRows
               kind={kind}
+              group={group}
               items={rows}
-              ids={linked}
               selected={selected}
               toggle={toggle}
             />

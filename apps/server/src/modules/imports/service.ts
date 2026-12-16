@@ -19,7 +19,10 @@ import {
   conflict,
   type Transaction,
 } from "../../platform/db.js";
-import { publishedRelations } from "../sources/service.js";
+import {
+  checkDraftSelections,
+  publishedRelations,
+} from "../sources/service.js";
 import {
   checkAvailableTags,
   replaceDictionaryLinks,
@@ -35,10 +38,17 @@ import { activeInbox, allowedRoot, layout, problem } from "./layout.js";
 import { inDownload, queueMove } from "./moves.js";
 type Fields = Static<typeof ImportFields>;
 type Row = Static<typeof ImportRow>;
+type StoredRow = Row & {
+  sourceMount: string | null;
+  targetMount: string | null;
+  createDir: boolean | null;
+};
 type Target = Static<typeof EditionTarget>;
 const joins = sql`FROM video_x.import_items i LEFT JOIN video_x.import_item_files b ON b.item_id=i.id LEFT JOIN video_x.media_files f ON f.id=b.file_id LEFT JOIN video_x.storage_roots r ON r.id=f.root_id LEFT JOIN video_x.import_move_plans mp ON mp.item_id=i.id LEFT JOIN video_x.storage_roots mt ON mt.id=mp.target_root LEFT JOIN LATERAL (SELECT state,error FROM video_x.import_move_runs WHERE i.id=ANY(members) AND state<>'cancelled' ORDER BY created_at DESC LIMIT 1) mr ON true LEFT JOIN LATERAL (SELECT * FROM video_x.import_lookups WHERE item_id=i.id ORDER BY created_at DESC,id DESC LIMIT 1) l ON true LEFT JOIN LATERAL (SELECT codec,width,height FROM video_x.media_streams WHERE file_id=f.id AND kind='video' ORDER BY stream_index LIMIT 1) video ON true`;
 
-const columns = sql`b.requires_move AS "needsTarget",r.mount_path AS "sourceMount",CASE WHEN mp.item_id IS NOT NULL OR mr.state IS NOT NULL THEN jsonb_build_object('target',coalesce(mp.target_key,mt.name,'') ,'directory',coalesce(mp.target_path,''),'source',coalesce(mp.source_path,f.relative_path,''),'state',coalesce(mr.state,'planned'),'error',mr.error) END AS move,i.id,i.revision::int,i.draft-'group'-'editionTarget' AS fields,(i.draft->'editionTarget')-'download' AS "editionTarget",i.draft->'group' AS "group",COALESCE(f.relative_path,'') AS "relativePath",COALESCE(f.size_bytes::text,'0') AS "sizeBytes",CASE WHEN l.id IS NOT NULL THEN jsonb_build_object('id',l.id,'provider',l.provider,'query',l.query,'state',l.state,'message',l.message,'choices',l.choices,'candidate',l.candidate,'appliedFields',l.applied_fields) END AS lookup,f.duration_ms::float8 AS "durationMs",f.container_format AS format,COALESCE(f.probe_status,'pending') AS "probeStatus",
+const columns = sql`b.requires_move AS "needsTarget",r.mount_path AS "sourceMount",
+  mt.mount_path AS "targetMount",mp.create_dir AS "createDir",
+  CASE WHEN mp.item_id IS NOT NULL OR mr.state IS NOT NULL THEN jsonb_build_object('target',coalesce(mp.target_key,mt.name,'') ,'directory',coalesce(mp.target_path,''),'source',coalesce(mp.source_path,f.relative_path,''),'state',coalesce(mr.state,'planned'),'error',mr.error) END AS move,i.id,i.revision::int,i.draft-'group'-'editionTarget' AS fields,(i.draft->'editionTarget')-'download' AS "editionTarget",i.draft->'group' AS "group",COALESCE(f.relative_path,'') AS "relativePath",COALESCE(f.size_bytes::text,'0') AS "sizeBytes",CASE WHEN l.id IS NOT NULL THEN jsonb_build_object('id',l.id,'provider',l.provider,'query',l.query,'state',l.state,'message',l.message,'choices',l.choices,'candidate',l.candidate,'appliedFields',l.applied_fields) END AS lookup,f.duration_ms::float8 AS "durationMs",f.container_format AS format,COALESCE(f.probe_status,'pending') AS "probeStatus",
   CASE WHEN f.id IS NULL THEN 'unbound' WHEN r.status IN ('offline','identity_mismatch') THEN 'offline' ELSE f.availability END AS availability,
   (i.reviewed_revision IS NOT NULL AND i.reviewed_revision=i.draft_revision) AS reviewed,i.published_media_id AS "publishedMediaId",
   (SELECT name FROM video_x.categories WHERE id=(i.draft->>'categoryId')::uuid) AS "categoryName",
@@ -73,7 +83,7 @@ export class Imports {
     const term = q.q?.trim() ?? "";
     const pattern = "%" + term.replace(/[%_\\]/g, "\\$&") + "%";
     const where = sql`i.merged_into_id IS NULL AND ${q.groupId ? sql`i.draft->'group'->>'id'=${q.groupId}` : sql`true`} AND (${filters[q.status ?? "all"]}) AND (${filters[q.stage ?? "all"]}) AND ${term ? sql`(i.draft->>'title' ILIKE ${pattern} OR i.draft->>'identifier' ILIKE ${pattern} OR f.relative_path ILIKE ${pattern} OR EXISTS(SELECT 1 FROM video_x.people p WHERE ((i.draft->'actorIds') ? p.id::text OR (i.draft->'directorIds') ? p.id::text) AND p.full_name ILIKE ${pattern}))` : sql`true`}`;
-    const items = await this.db.query<Row>(
+    const items = await this.db.query<StoredRow>(
       sql`SELECT ${columns} ${joins} WHERE ${where} ORDER BY i.created_at DESC,i.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
     );
     const [info] = await this.db.query(
@@ -102,8 +112,10 @@ export class Imports {
         title,
         identifier: input.identifier?.trim() || null,
         categoryId: UNSORTED_CATEGORY_ID,
-        releaseYear: Number(input.releaseDate.slice(0, 4)),
-        releaseDate: input.releaseDate,
+        releaseYear: input.releaseDate
+          ? Number(input.releaseDate.slice(0, 4))
+          : null,
+        releaseDate: input.releaseDate ?? null,
         supportsChinese: null,
         summary: null,
         notes: null,
@@ -117,30 +129,48 @@ export class Imports {
       return this.row(tx, item!.id);
     });
   }
-  private describe(r: Row & { sourceMount?: string }) {
+  private describe({
+    sourceMount,
+    targetMount,
+    createDir,
+    ...r
+  }: StoredRow): Row {
+    const move = r.move;
+    const target =
+      move && layout(this.root)?.targets.find((t) => t.key === move.target);
+    // The stored path includes the configured base directory and the file name.
+    // Only reconstruct a picker selection within the original registered location.
+    const prefix = target?.dir ? target.dir + "/" : "";
+    let selection;
+    if (
+      move &&
+      target &&
+      target.root === targetMount &&
+      move.directory &&
+      move.directory.startsWith(prefix)
+    ) {
+      const parts = move.directory.slice(prefix.length).split("/");
+      parts.pop();
+      const newFolder = createDir ? parts.pop() : undefined;
+      selection = { target: target.key, dir: parts.join("/"), newFolder };
+    }
     return {
       ...r,
-      move: r.move
-        ? {
-            ...r.move,
-            target:
-              layout(this.root)?.targets.find((t) => t.key === r.move!.target)
-                ?.label ?? r.move.target,
-          }
+      move: move
+        ? { ...move, target: target?.label ?? move.target, selection }
         : null,
       needsTarget:
         !r.publishedMediaId &&
-        !r.move &&
+        !move &&
         (!!r.needsTarget ||
-          (r.sourceMount === this.root &&
-            inDownload(this.root, r.relativePath))),
+          (sourceMount === this.root && inDownload(this.root, r.relativePath))),
     };
   }
   get(id: string) {
     return this.row(this.db, id);
   }
   async row(tx: Pick<Transaction, "query">, id: string) {
-    const [row] = await tx.query<Row>(
+    const [row] = await tx.query<StoredRow>(
       sql`SELECT ${columns} ${joins} WHERE i.id=${id} AND i.merged_into_id IS NULL`,
     );
     if (!row) throw notFound();
@@ -167,13 +197,13 @@ export class Imports {
       );
     return row;
   }
-  private async validateFields(tx: Transaction, fields: Fields) {
-    if (!fields.releaseDate)
-      throw new AppError(
-        400,
-        "DATE_REQUIRED",
-        "请填写完整的发行日期（年、月、日）。",
-      );
+  private async validateFields(
+    tx: Transaction,
+    fields: Fields,
+    requireIdentifier = true,
+  ) {
+    if (requireIdentifier && !fields.identifier?.trim())
+      throw new AppError(400, "IDENTIFIER_REQUIRED", "请填写主编号 / 番号。");
     if (!fields.title.trim())
       throw new AppError(400, "TITLE_REQUIRED", "请填写片名");
     if (
@@ -199,9 +229,21 @@ export class Imports {
   }
   edit(id: string, input: Static<typeof ImportEdit>) {
     return this.db.transaction(async (tx) => {
-      await this.validateFields(tx, input.fields);
+      const fields = {
+        ...input.fields,
+        title: input.fields.title.trim(),
+        identifier: input.fields.identifier?.trim(),
+      };
+      if (fields.franchiseIds.length || fields.studioIds?.length) {
+        const [before] = await tx.query<{ draft: Fields }>(
+          sql`SELECT draft FROM video_x.import_items WHERE id=${id} AND revision=${input.expectedRevision} FOR UPDATE`,
+        );
+        if (!before) throw conflict();
+        checkDraftSelections(fields, before.draft);
+      }
+      await this.validateFields(tx, fields);
       const [item] =
-        await tx.query(sql`UPDATE video_x.import_items SET draft=draft || ${JSON.stringify({ ...input.fields, title: input.fields.title.trim() })}::jsonb,
+        await tx.query(sql`UPDATE video_x.import_items SET draft=draft || ${JSON.stringify(fields)}::jsonb,
         draft_revision=draft_revision+1,reviewed_at=null,reviewed_by=null,reviewed_revision=null,stage=CASE WHEN stage='ready' THEN 'probed' ELSE stage END WHERE id=${id} AND revision=${input.expectedRevision} AND stage<>'published' AND merged_into_id IS NULL RETURNING id`);
       if (!item) throw conflict();
       return this.row(tx, id);
@@ -281,18 +323,9 @@ export class Imports {
         }
         if (!row.reviewed) throw problem("请先在录入工作台人工核对文件。");
         const [target] = await tx.query(
-          sql`SELECT m.id,m.release_date FROM video_x.media_items m JOIN video_x.import_items i ON i.id=${id} JOIN video_x.import_batches b ON b.id=i.batch_id AND b.library_id=m.library_id WHERE m.id=${edition.mediaId} AND m.kind IN ('movie','video','episode') AND m.published_at IS NOT NULL AND m.archived_at IS NULL FOR UPDATE OF m`,
+          sql`SELECT m.id FROM video_x.media_items m JOIN video_x.import_items i ON i.id=${id} JOIN video_x.import_batches b ON b.id=i.batch_id AND b.library_id=m.library_id WHERE m.id=${edition.mediaId} AND m.kind IN ('movie','video','episode') AND m.published_at IS NOT NULL AND m.archived_at IS NULL FOR UPDATE OF m`,
         );
         if (!target) throw problem("目标作品不可用。");
-        if (
-          !edition.replacement &&
-          (!target.release_date || !row.fields.releaseDate)
-        )
-          throw new AppError(
-            400,
-            "DATE_REQUIRED",
-            "请先补齐作品和草稿的发行日期。",
-          );
         if (edition.replacement) {
           const binding = await activeBinding(
             tx,
@@ -469,6 +502,7 @@ export class Imports {
     )
       throw new AppError(409, "REVIEW_REQUIRED", "请先人工确认当前草稿。");
     const d = i.draft as Fields;
+    if (!publish || !i.draft.editionTarget) checkDraftSelections(d);
     let valid = false;
     if (
       allowedRoot(this.root, f.mount_path) &&
@@ -503,7 +537,7 @@ export class Imports {
         "文件离线、内容已更换或探测失败。请重新扫描后核对。",
       );
     if (!publish || !i.draft.editionTarget?.replacement)
-      await this.validateFields(tx, d);
+      await this.validateFields(tx, d, !publish);
     if (!publish) {
       await tx.query(
         sql`UPDATE video_x.import_items SET stage='ready',reviewed_revision=draft_revision,reviewed_at=now(),reviewed_by=(SELECT account_id FROM video_x.profiles WHERE id=${profile}) WHERE id=${id}`,

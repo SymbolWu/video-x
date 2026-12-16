@@ -22,6 +22,7 @@ export function QueueDialog({
   title,
   close,
   description,
+  footer,
   className = "",
   children,
   width = 720,
@@ -29,6 +30,7 @@ export function QueueDialog({
   title: string;
   close: () => void;
   description?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
   className?: string;
   width?: number;
@@ -54,6 +56,7 @@ export function QueueDialog({
       title={<h2>{title}</h2>}
       onClose={close}
       width={width}
+      footer={footer}
       className={"intake-dialog glass-ui-controls " + className}
     >
       {description && <p className="queue-dialog-description">{description}</p>}

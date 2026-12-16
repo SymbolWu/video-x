@@ -74,6 +74,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/MediaStatePatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MembershipChange.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MembershipPatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/MoveInfo.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/MoveInfoSelection.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/NewDraft.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Person.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PersonCreate.kt
