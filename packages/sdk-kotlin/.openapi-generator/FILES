@@ -23,6 +23,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/CollectionItems.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CollectionOption.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CollectionPatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CollectionRef.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/DailyPicks.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DictionaryChoice.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DictionaryChoicePage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DictionaryEdit.kt
@@ -33,6 +34,8 @@ src/main/kotlin/com/wuxinbo/videox/api/models/DirectoryViewEntriesInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DirectoryViewInboxVolumesInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DirectoryViewTargetsInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DownloadDirectory.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/DrawInput.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/DrawResult.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/EditionCheck.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/EditionInfo.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/EditionRestore.kt
@@ -47,6 +50,8 @@ src/main/kotlin/com/wuxinbo/videox/api/models/GroupInfo.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/GroupInput.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/GroupMember.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Health.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/HistoryItem.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/HistoryPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportEdit.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportFields.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportQueue.kt
@@ -82,6 +87,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/PersonFavorite.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PersonPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PersonPatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PersonProfile.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/PickFilters.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlanCount.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackAck.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackEvent.kt
@@ -89,6 +95,8 @@ src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackOpen.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackPlan.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackRequest.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackSession.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackVisit.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackVisitPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Profile.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PublishEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/RecentFranchise.kt

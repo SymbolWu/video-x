@@ -24,6 +24,7 @@ export function LibraryToolbar({
   active,
   panel,
   browseActors,
+  draw,
 }: {
   scope: LibraryScope | null;
   entity: LibraryEntity;
@@ -38,6 +39,7 @@ export function LibraryToolbar({
   active: number;
   panel: string | null;
   browseActors: () => void;
+  draw?: () => void;
 }) {
   const actorWorks = scope?.kind === "actor";
   const countLabel =
@@ -106,6 +108,20 @@ export function LibraryToolbar({
                 onClick={(event) => openFilters("filters", event.currentTarget)}
               >
                 筛选{active ? ` ${active}` : ""}
+              </Button>
+            )}
+            {draw && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="vx-draw-trigger"
+                aria-label="随便看看"
+                title="随便看看"
+                icon={<Icon name="refresh" size={15} />}
+                data-discover-link="entry"
+                onClick={draw}
+              >
+                <span>随便看看</span>
               </Button>
             )}
             {entity !== "actor" ? (

@@ -1287,3 +1287,21 @@
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+
+@media (max-width: 739px) {
+  .vx-mobile .vx-toolbar:has(.vx-draw-trigger) {
+    height: auto;
+    min-height: 50px;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 0;
+  }
+  .vx-mobile .vx-toolbar:has(.vx-draw-trigger) > div {
+    margin-left: auto;
+    flex-wrap: wrap;
+  }
+  .vx-mobile .vx-toolbar:has(.vx-draw-trigger) .vx-btn[data-size="sm"] {
+    min-width: 0;
+    padding-inline: 5px;
+  }
+}

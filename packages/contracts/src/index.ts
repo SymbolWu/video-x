@@ -528,6 +528,53 @@ const page = <S extends TSchema>(name: string, item: S) =>
     page: T.Integer(),
     pageSize: T.Integer(),
   });
+export const DailyPicks = obj("DailyPicks", {
+  period: T.String(),
+  nextUpdate: T.String(),
+  items: T.Array(T.Ref(Media)),
+});
+export const PickFilters = obj("PickFilters", {
+  ...T.Pick(MediaListQuery, [
+    "q",
+    "categoryId",
+    "episodesOnly",
+    "year",
+    "watched",
+    "favorite",
+    "ratingMin",
+    "unrated",
+  ]).properties,
+});
+export const DrawInput = obj("DrawInput", {
+  amount: T.Integer({ enum: [1, 10, 20] }),
+  filters: T.Ref(PickFilters),
+  sessionId: T.Optional(id()),
+  batch: T.Optional(T.Integer({ minimum: 1 })),
+});
+export const DrawResult = obj("DrawResult", {
+  sessionId: id(),
+  batch: T.Integer(),
+  total: T.Integer(),
+  items: T.Array(T.Ref(Media)),
+});
+export const HistoryItem = obj("HistoryItem", {
+  ...Media.properties,
+  playedAt: T.String(),
+  completed: T.Boolean(),
+});
+export const PlaybackVisit = obj("PlaybackVisit", {
+  id: id(),
+  edition: T.String(),
+  playedAt: T.String(),
+  positionMs: T.Number(),
+  completed: T.Boolean(),
+});
+export const PlaybackVisitPage = page("PlaybackVisitPage", PlaybackVisit);
+export const HistoryPage = page("HistoryPage", HistoryItem);
+export const HistoryQuery = T.Object(
+  { page: commonQuery.page, pageSize: commonQuery.pageSize },
+  { additionalProperties: false },
+);
 export const ManagementStudio = obj("ManagementStudio", {
   id: id(),
   name: T.String(),
@@ -1058,6 +1105,14 @@ export const schemas = [
   FranchiseCreate,
   FranchisePatch,
   Media,
+  DailyPicks,
+  PickFilters,
+  DrawInput,
+  DrawResult,
+  HistoryItem,
+  HistoryPage,
+  PlaybackVisit,
+  PlaybackVisitPage,
   MediaDetail,
   MediaPatch,
   MediaStatePatch,

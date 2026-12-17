@@ -45,6 +45,11 @@ const responses = new Map([
   ["/api/auth/me", { id: "reviewer", displayName: "验收" }],
   ["/api/categories", []],
   ["/api/people", pageOf([])],
+  [
+    "/api/discover/daily",
+    { period: "2026-12-17", nextUpdate: "2026-12-17T20:00:00Z", items: [film] },
+  ],
+  ["/api/discover/history", pageOf([])],
   ["/api/discover/recent-franchise", { record: null, watched: 0 }],
   ["/api/manage/collections", { ...pageOf([]), pageSize: 48 }],
   ["/api/media/" + film.id + "/collections", []],
@@ -7857,6 +7862,16 @@ test("有图与无图续播共用固定缩略图区，桌面详情与来源卡�
     resumeMs: 4500,
   };
   fixtures.set("/api/media", pageOf([plain, featured]));
+  fixtures.set(
+    "/api/discover/history",
+    pageOf(
+      [plain, featured].map((item) => ({
+        ...item,
+        playedAt: "2026-12-16T12:34:00Z",
+        completed: false,
+      })),
+    ),
+  );
   fixtures.set("/api/media/featured", {
     ...featured,
     summary: "从第一幕到终场。\n第二幕。",
@@ -7877,7 +7892,7 @@ test("有图与无图续播共用固定缩略图区，桌面详情与来源卡�
   await p
     .getByRole("button", { name: "查看" + featured.title, exact: true })
     .waitFor();
-  const shelf = p.getByRole("region", { name: "继续观看" });
+  const shelf = p.getByRole("region", { name: "最近观看" });
   await shelf.getByRole("progressbar").last().waitFor();
   const [a, b] = await shelf.locator(".vx-continue").evaluateAll((cards) =>
     cards.map((card) => {
@@ -12479,4 +12494,186 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   await search.getByText(/⌘K 关闭/).waitFor();
   await search.getByRole("button", { name: "关闭搜索" }).click();
   await search.waitFor({ state: "hidden" });
+});
+
+test("发现四个模块按顺序展示，推荐和最近观看支持二级页返回，最近添加直达片库", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set(
+    "/api/discover/history",
+    pageOf([{ ...film, completed: true, playedAt: "2026-12-17T12:00:00Z" }]),
+  );
+  fixtures.set(
+    "/api/discover/history/" + film.id,
+    pageOf([
+      {
+        id: "visit",
+        edition: "原版",
+        positionMs: 6000,
+        playedAt: "2026-12-16T10:00:00Z",
+        completed: false,
+      },
+    ]),
+  );
+  const p = await openPage(t, "/#/discover", { fixtures });
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  await p.locator(".discover-feature").waitFor();
+  assert.deepEqual(
+    await p
+      .locator(".discover-main > section")
+      .evaluateAll((nodes) => nodes.map((n) => n.ariaLabel)),
+    ["每日推荐", "最近添加", "随便看看", "最近观看"],
+  );
+  await click("每日推荐");
+  await p.waitForURL("**/#/discover/daily");
+  await click("查看" + film.title);
+  await p.getByRole("dialog", { name: film.title }).waitFor();
+  await p.goBack();
+  await p.locator(".discover-detail .vx-film-grid").waitFor();
+  await click("返回");
+  await p.waitForFunction(
+    () => document.activeElement?.dataset.discoverLink === "每日推荐",
+  );
+  await click("最近观看");
+  await p.locator(".history-grid").getByText("已看完").waitFor();
+  assert.equal(await p.getByText("继续播放").count(), 0);
+  await click("播放记录");
+  await p
+    .getByRole("dialog", { name: "播放记录" })
+    .getByText("原版 · 看到 0:06")
+    .waitFor();
+  await click("关闭");
+  await p.goBack();
+  await click("进入片库");
+  await p.waitForURL("**/#/library");
+  await p.locator(".vx-sort-trigger").getByText("添加时间").waitFor();
+  assert.match(await p.locator(".vx-sort-trigger").innerText(), /↓/);
+});
+
+test("随便看看继承片库筛选并恢复页码，抽一部仅进入详情，换批失败可重试", async (t) => {
+  const fixtures = new Map(responses);
+  const requests = [];
+  const result = { sessionId: "sample", batch: 1, total: 111, items: [film] };
+  fixtures.set("/api/media", { ...pageOf([film]), total: 111 });
+  fixtures.set("/api/categories", [
+    { id: "fiction", name: "科幻", isVisible: true },
+  ]);
+  fixtures.set("/api/discover/draw", (route) => {
+    requests.push(route.request().postDataJSON());
+    if (requests.length === 2)
+      return route.fulfill({ status: 503, json: { message: "请重试" } });
+    return route.fulfill({ json: result });
+  });
+  fixtures.set("/api/discover/draw/sample", result);
+  const p = await openPage(t, "/#/library", {
+    fixtures,
+    viewport: { width: 390, height: 844 },
+  });
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  await click("科幻");
+  await click("3");
+  await click("随便看看");
+  await p.locator(".draw-options").getByText("科幻").waitFor();
+  assert.equal(requests.length, 0);
+  await click("1 部");
+  await click("未看");
+  await click("随机选片");
+  const dialog = p.getByRole("dialog", { name: film.title });
+  await dialog.waitFor();
+  assert.deepEqual(requests, [
+    { amount: 1, filters: { categoryId: "fiction", watched: false } },
+  ]);
+  await p.goBack();
+  await dialog.waitFor({ state: "hidden" });
+  await click("再抽一部");
+  await p.getByText("请重试").waitFor();
+  await p.locator(".draw-page .vx-cover").waitFor();
+  await click("再抽一部");
+  await dialog.waitFor();
+  assert.deepEqual(requests[1], requests[2]);
+  assert.equal(requests[2].batch, 1);
+  await p.goBack();
+  await dialog.waitFor({ state: "hidden" });
+  await click("调整条件");
+  await click("全部影片");
+  await click("取消");
+  await click("返回");
+  await p.locator('.vx-pagination [aria-current="page"]:text("3")').waitFor();
+  await p.waitForFunction(() =>
+    document.activeElement?.classList.contains("vx-draw-trigger"),
+  );
+  assert.equal(
+    await p.getByRole("button", { name: "科幻" }).getAttribute("aria-pressed"),
+    "true",
+  );
+});
+
+test("发现窄屏可独立重试，抽选不足一批时禁用换批", async (t) => {
+  const fixtures = new Map(responses);
+  let failed = false;
+  fixtures.set("/api/discover/daily", (route) => {
+    if (failed)
+      return route.fulfill({ json: responses.get("/api/discover/daily") });
+    failed = true;
+    return route.fulfill({ status: 503, json: { message: "error" } });
+  });
+  const result = { sessionId: "small", batch: 1, total: 1, items: [film] };
+  fixtures.set("/api/discover/draw", result);
+  fixtures.set("/api/discover/draw/small", result);
+  const p = await openPage(t, "/#/discover", {
+    fixtures,
+    viewport: { width: 320, height: 660 },
+  });
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  await p.locator(".vx-film-grid").waitFor();
+  await click("重试");
+  await p.locator(".discover-feature").waitFor();
+  await click("去选片");
+  await click("20 部");
+  await click("随机选片");
+  await p.getByText("已展示全部匹配影片").waitFor();
+  assert.ok(await p.getByRole("button", { name: "换一批" }).isDisabled());
+  assert.ok(
+    await p.locator("main").evaluate((m) => m.scrollWidth <= m.clientWidth),
+  );
+  await click("返回");
+  await click("继续查看");
+  await p.getByText("已展示全部匹配影片").waitFor();
+});
+
+test("随便看看取消片库草稿保留上一批，过期后沿用原条件重新抽取", async (t) => {
+  const fixtures = new Map(responses);
+  const first = { sessionId: "first", total: 30, batch: 1, items: [film] };
+  const requests = [];
+  fixtures.set("/api/discover/draw", (route) => {
+    requests.push(route.request().postDataJSON());
+    if (requests.length === 2)
+      return route.fulfill({
+        status: 410,
+        json: { code: "PICKS_EXPIRED", message: "选片已过期" },
+      });
+    return route.fulfill({
+      json:
+        requests.length === 1
+          ? first
+          : { ...first, sessionId: "next", total: 0, items: [] },
+    });
+  });
+  fixtures.set("/api/discover/draw/first", first);
+  const p = await openPage(t, "/#/discover/random", { fixtures });
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  await click("20 部");
+  await click("未看");
+  await click("随机选片");
+  await p.locator(".draw-page .vx-cover").waitFor();
+  await click("返回");
+  await click("进入片库");
+  await click("随便看看");
+  await p.locator(".draw-options").waitFor();
+  await click("返回");
+  await p.getByRole("tab", { name: "发现" }).click();
+  await click("继续查看");
+  await click("换一批");
+  await click("重新抽取");
+  await p.getByText("没有匹配的影片，请调整条件").waitFor();
+  assert.deepEqual(requests[2], { amount: 20, filters: { watched: false } });
 });

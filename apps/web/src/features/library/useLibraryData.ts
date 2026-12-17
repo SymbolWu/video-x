@@ -14,6 +14,7 @@ export function useLibraryData({
   panel,
   folderPage,
   detail,
+  discoveryOpen,
 }: {
   nav: ViewerNav;
   entity: LibraryEntity;
@@ -24,6 +25,7 @@ export function useLibraryData({
   draft: Filters;
   panel: string | null;
   folderPage?: number;
+  discoveryOpen: boolean;
   detail: Schemas["Media"] | null;
 }) {
   const facts = useQuery({
@@ -62,13 +64,14 @@ export function useLibraryData({
     };
   }
   const mediaQuery = params(filters);
+  const pageSize = nav === "discover" ? 5 : 48;
   const movies = useQuery({
-    queryKey: ["browse-media", mediaQuery, page],
-    enabled: entity === "film" && !folderPage,
+    queryKey: ["browse-media", mediaQuery, page, pageSize],
+    enabled: !discoveryOpen && nav !== "me" && entity === "film" && !folderPage,
     queryFn: () =>
       unwrap(
         api.GET("/api/media", {
-          params: { query: { ...mediaQuery, page, pageSize: 48 } },
+          params: { query: { ...mediaQuery, page, pageSize } },
         }),
       ),
   });
@@ -142,26 +145,14 @@ export function useLibraryData({
         api.GET("/api/media/{id}", { params: { path: { id: detail!.id } } }),
       ),
   });
-  const continuing = useQuery({
-    queryKey: ["continuing"],
-    enabled: nav === "discover",
-    queryFn: () =>
-      unwrap(
-        api.GET("/api/media", {
-          params: {
-            query: { resumable: true, sort: "lastPlayed", pageSize: 6 },
-          },
-        }),
-      ),
-  });
   const recentFranchise = useQuery({
     queryKey: ["recent-franchise"],
-    enabled: nav === "discover",
+    enabled: nav === "discover" && !discoveryOpen,
     queryFn: () => unwrap(api.GET("/api/discover/recent-franchise")),
   });
   const favoriteActors = useQuery({
     queryKey: ["favorite-actors"],
-    enabled: nav === "discover",
+    enabled: nav === "discover" && !discoveryOpen,
     queryFn: () =>
       unwrap(
         api.GET("/api/people", {
@@ -205,7 +196,7 @@ export function useLibraryData({
     seriesList,
     collectionList,
     detailReq,
-    continuing,
+    mediaQuery,
     recentFranchise,
     favoriteActors,
     films,

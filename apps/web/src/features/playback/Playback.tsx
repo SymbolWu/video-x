@@ -86,8 +86,11 @@ export function Playback({
     });
     void flush(key)
       .then((status) => {
-        if (kind === "ended" || kind === "pause")
-          void cache.invalidateQueries({ queryKey: ["continuing"] });
+        if (kind === "start" || kind === "ended" || kind === "pause") {
+          void cache.invalidateQueries({ queryKey: ["watch-history"] });
+          void cache.invalidateQueries({ queryKey: ["daily-picks"] });
+          void cache.invalidateQueries({ queryKey: ["film-draw"] });
+        }
         if (active.current?.sessionId !== s.sessionId) return;
         if (["taken_over", "closed", "invalid"].includes(status)) {
           active.current = undefined;

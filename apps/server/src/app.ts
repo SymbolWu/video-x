@@ -13,6 +13,7 @@ import { Dictionary } from "./modules/catalog/dictionary.js";
 import { EditionFiles } from "./modules/catalog/edition-files.js";
 import { PlaybackMedia } from "./modules/playback/media-source.js";
 import { MediaReader } from "./modules/imports/media-reader.js";
+import { Discovery } from "./modules/catalog/discovery.js";
 import { Catalog } from "./modules/catalog/service.js";
 import { Replacements } from "./modules/imports/replacements.js";
 import { Imports } from "./modules/imports/service.js";
@@ -489,6 +490,91 @@ export async function createApp(
       );
       return catalog.person(req.viewer.id, req.params.id);
     },
+  );
+  const discovery = new Discovery(db);
+  app.get(
+    "/api/discover/daily",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getDailyPicks",
+        summary: "每日推荐",
+        description: "返回当前用户本期有序片单和下次换期时间。",
+        tags: ["Personal"],
+        response: response(C.DailyPicks),
+      },
+    },
+    (req) => discovery.daily(req.viewer.id),
+  );
+  app.get<{ Querystring: Static<typeof C.HistoryQuery> }>(
+    "/api/discover/history",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getWatchHistory",
+        summary: "最近观看",
+        description: "按作品去重，最近播放的作品排在前面。",
+        tags: ["Personal"],
+        querystring: C.HistoryQuery,
+        response: response(C.HistoryPage),
+      },
+    },
+    (req) => discovery.history(req.viewer.id, req.query),
+  );
+  app.get<{
+    Params: { id: string };
+    Querystring: Static<typeof C.HistoryQuery>;
+  }>(
+    "/api/discover/history/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getFilmVisits",
+        summary: "单片播放记录",
+        description: "按时间倒序分页读取实际起播的版本和位置。",
+        tags: ["Personal"],
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "作品 ID" }) },
+          { additionalProperties: false },
+        ),
+        querystring: C.HistoryQuery,
+        response: response(C.PlaybackVisitPage),
+      },
+    },
+    (req) => discovery.visits(req.viewer.id, req.params.id, req.query),
+  );
+  app.post<{ Body: Static<typeof C.DrawInput> }>(
+    "/api/discover/draw",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "drawFilms",
+        summary: "随机选片",
+        description: "首次提交数量和筛选条件，换批时同时传入会话和当前批次。",
+        tags: ["Personal"],
+        body: C.T.Ref(C.DrawInput),
+        response: { ...response(C.DrawResult), 410: C.T.Ref(C.ErrorResponse) },
+      },
+    },
+    (req) => discovery.draw(req.viewer.id, req.body),
+  );
+  app.get<{ Params: { id: string } }>(
+    "/api/discover/draw/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getFilmDraw",
+        summary: "查看本轮选片",
+        description: "返回最近一次选片结果，不推进批次。",
+        tags: ["Personal"],
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "选片会话 ID" }) },
+          { additionalProperties: false },
+        ),
+        response: { ...response(C.DrawResult), 410: C.T.Ref(C.ErrorResponse) },
+      },
+    },
+    (req) => discovery.current(req.viewer.id, req.params.id),
   );
   app.get(
     "/api/discover/recent-franchise",

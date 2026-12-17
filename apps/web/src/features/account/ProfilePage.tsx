@@ -15,6 +15,7 @@ export function ProfilePage({
   likes,
   folders,
   watched,
+  history,
   logout,
 }: {
   name: string;
@@ -23,6 +24,7 @@ export function ProfilePage({
   likes: () => void;
   folders: () => void;
   watched: () => void;
+  history: () => void;
   logout: () => void;
 }) {
   return (
@@ -45,6 +47,15 @@ export function ProfilePage({
       </div>
       <SectionHeader title="观看与收藏" />
       <div className="vx-profile-actions">
+        <Button
+          variant="ghost"
+          icon={<Icon name="play" />}
+          iconRight={<Icon name="chevron" />}
+          data-discover-link="entry"
+          onClick={history}
+        >
+          <span>观看历史</span>
+        </Button>
         <Button
           variant="ghost"
           icon={<Icon name="folder" />}

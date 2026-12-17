@@ -1,3 +1,8 @@
+import {
+  pickPeriod,
+  selectDaily,
+  drawBatch,
+} from "../src/modules/catalog/discovery.js";
 import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
 import type { MediaDto } from "@video-x/contracts";
@@ -109,6 +114,78 @@ test("private catalog requires a live session and public readiness checks real d
   const r = await request("GET", "/api/auth/me");
   assert.equal(r.json().id, profileId);
   assert.equal(r.json().password_hash, undefined);
+});
+test("discovery rotates at 04:00 Shanghai and deals full cycles without repeats", () => {
+  assert.equal(
+    pickPeriod(new Date("2026-12-16T19:59:59Z")).period,
+    "2026-12-16",
+  );
+  assert.deepEqual(pickPeriod(new Date("2026-12-16T20:00:00Z")), {
+    period: "2026-12-17",
+    nextUpdate: "2026-12-17T20:00:00.000Z",
+  });
+  const pool = Array.from({ length: 210 }, (_, i) => String(i));
+  const ids = selectDaily(
+    pool.map((id, i) => ({
+      id,
+      category: "movie",
+      series: i === 1 || i === 2 ? ["x"] : [],
+      recent: i === 0,
+      watched: i === 3,
+    })),
+  );
+  assert.equal(ids.length, 10);
+  assert.ok(ids.includes("1"));
+  assert.ok(!ids.some((id) => ["0", "2", "3"].includes(id)));
+  let result = { items: [] as string[], seen: [] as string[] };
+  for (let i = 0; i < 10; i++)
+    result = drawBatch(pool, 20, result.seen, result.items);
+  assert.equal(new Set(result.seen).size, 200);
+  result = drawBatch(pool, 20, result.seen, result.items);
+  assert.deepEqual(result.items.slice(0, 10), pool.slice(200));
+  assert.equal(new Set(result.items).size, 20);
+  assert.equal(drawBatch(pool.slice(0, 18), 20, [], []).items.length, 18);
+});
+test("discovery keeps daily order across requests, respects filters and isolates draws from history", async () => {
+  const base = "/api/discover/";
+  const daily = () => request("GET", base + "daily");
+  assert.equal((await app.inject(base + "daily")).statusCode, 401);
+  const [one, two] = await Promise.all([daily(), daily()]);
+  assert.equal(one.statusCode, 200, one.body);
+  assert.equal(one.json().items.length, 3);
+  assert.deepEqual(one.json(), two.json());
+  const draw = (params: object) => request("POST", base + "draw", params);
+  const initial = await draw({ amount: 1, filters: {} });
+  assert.equal(initial.statusCode, 200, initial.body);
+  const { sessionId, batch, items } = initial.json();
+  const next = { sessionId, batch, amount: 1, filters: {} };
+  const second = (await draw(next)).json();
+  assert.equal(second.batch, 2);
+  assert.notEqual(second.items[0].id, items[0].id);
+  assert.deepEqual((await draw(next)).json(), second);
+  assert.deepEqual(
+    (await request("GET", base + "draw/" + sessionId)).json(),
+    second,
+  );
+  assert.equal(
+    (await request("GET", base + "draw/" + randomUUID())).statusCode,
+    410,
+  );
+  const year = await draw({
+    amount: 20,
+    filters: { year: 2024, watched: false },
+  });
+  assert.deepEqual(
+    year.json().items.map((m: MediaDto) => m.id),
+    [ids.media],
+  );
+  assert.equal(
+    (await draw({ amount: 10, filters: { watched: true } })).json().total,
+    0,
+  );
+  assert.equal((await draw({ amount: 3, filters: {} })).statusCode, 400);
+  assert.equal((await request("GET", base + "history")).json().total, 0);
+  assert.deepEqual((await daily()).json(), one.json());
 });
 test("discover stores the most recently opened series and sorts actor favorites by time", async () => {
   assert.equal(
@@ -247,7 +324,7 @@ test("only enabled business tables are applied and each entity category is a sin
   const [count] = await db.query(
     sql`SELECT count(*)::int n FROM information_schema.tables WHERE table_schema='video_x' AND table_type='BASE TABLE'`,
   );
-  assert.equal(count!.n, 38);
+  assert.equal(count!.n, 40);
   const r = await request("POST", "/api/people", {
     fullName: "演员",
     categoryId: randomUUID(),
@@ -2871,6 +2948,17 @@ test("Download selection, target planning, manual publication and recoverable mo
             partId: selected.partId,
           },
         );
+        const history = await ok("GET", "/api/discover/history?pageSize=1");
+        assert.equal(history.items[0].id, mediaId);
+        assert.equal(history.items[0].resumeMs, 800);
+        assert.equal(history.items[0].completed, false);
+        assert.ok(Number.isFinite(Date.parse(history.items[0].playedAt)));
+        const visits = await ok(
+          "GET",
+          "/api/discover/history/" + mediaId + "?pageSize=1",
+        );
+        assert.equal(visits.items[0].positionMs, 800);
+        assert.equal(visits.items[0].completed, false);
         const request = {
           mediaId,
           name: "替换版",

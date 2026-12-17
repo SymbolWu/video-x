@@ -12,7 +12,11 @@ import com.wuxinbo.videox.api.models.CollectionItems
 import com.wuxinbo.videox.api.models.CollectionOption
 import com.wuxinbo.videox.api.models.CollectionPatch
 import com.wuxinbo.videox.api.models.CollectionRef
+import com.wuxinbo.videox.api.models.DailyPicks
+import com.wuxinbo.videox.api.models.DrawInput
+import com.wuxinbo.videox.api.models.DrawResult
 import com.wuxinbo.videox.api.models.ErrorResponse
+import com.wuxinbo.videox.api.models.HistoryPage
 import com.wuxinbo.videox.api.models.ManagementCollection
 import com.wuxinbo.videox.api.models.ManagementCollectionPage
 import com.wuxinbo.videox.api.models.MediaDetail
@@ -20,6 +24,7 @@ import com.wuxinbo.videox.api.models.MediaStatePatch
 import com.wuxinbo.videox.api.models.MembershipPatch
 import com.wuxinbo.videox.api.models.Person
 import com.wuxinbo.videox.api.models.PersonFavorite
+import com.wuxinbo.videox.api.models.PlaybackVisitPage
 import com.wuxinbo.videox.api.models.RecentFranchise
 import com.wuxinbo.videox.api.models.RecentFranchiseInput
 
@@ -47,6 +52,29 @@ interface PersonalApi {
     suspend fun createCollection(@Body collectionCreate: CollectionCreate? = null): Response<Collection>
 
     /**
+     * POST api/discover/draw
+     * 随机选片
+     * 首次提交数量和筛选条件，换批时同时传入会话和当前批次。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 410: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param drawInput  (optional)
+     * @return [DrawResult]
+     */
+    @POST("api/discover/draw")
+    suspend fun drawFilms(@Body drawInput: DrawInput? = null): Response<DrawResult>
+
+    /**
      * PATCH api/collections/{id}
      * 
      * 
@@ -68,6 +96,74 @@ interface PersonalApi {
      */
     @PATCH("api/collections/{id}")
     suspend fun editCollection(@Path("id") id: java.util.UUID, @Body collectionPatch: CollectionPatch? = null): Response<Collection>
+
+    /**
+     * GET api/discover/daily
+     * 每日推荐
+     * 返回当前用户本期有序片单和下次换期时间。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @return [DailyPicks]
+     */
+    @GET("api/discover/daily")
+    suspend fun getDailyPicks(): Response<DailyPicks>
+
+    /**
+     * GET api/discover/draw/{id}
+     * 查看本轮选片
+     * 返回最近一次选片结果，不推进批次。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 410: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 选片会话 ID
+     * @return [DrawResult]
+     */
+    @GET("api/discover/draw/{id}")
+    suspend fun getFilmDraw(@Path("id") id: java.util.UUID): Response<DrawResult>
+
+    /**
+     * GET api/discover/history/{id}
+     * 单片播放记录
+     * 按时间倒序分页读取实际起播的版本和位置。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 作品 ID
+     * @param page  (optional, default to 1)
+     * @param pageSize  (optional, default to 24)
+     * @return [PlaybackVisitPage]
+     */
+    @GET("api/discover/history/{id}")
+    suspend fun getFilmVisits(@Path("id") id: java.util.UUID, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24): Response<PlaybackVisitPage>
 
     /**
      * GET api/manage/collections/{id}
@@ -111,6 +207,29 @@ interface PersonalApi {
      */
     @GET("api/discover/recent-franchise")
     suspend fun getRecentFranchise(): Response<RecentFranchise>
+
+    /**
+     * GET api/discover/history
+     * 最近观看
+     * 按作品去重，最近播放的作品排在前面。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param page  (optional, default to 1)
+     * @param pageSize  (optional, default to 24)
+     * @return [HistoryPage]
+     */
+    @GET("api/discover/history")
+    suspend fun getWatchHistory(@Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24): Response<HistoryPage>
 
     /**
      * GET api/media/{id}/collections
