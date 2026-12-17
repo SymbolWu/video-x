@@ -10509,6 +10509,40 @@ function draftEditorFixture() {
   return { fixtures, draft, path };
 }
 
+test("抓取完成后草稿自动显示剧照，保存时保留未提交的编辑和新剧照", async (t) => {
+  const { draft, fixtures, path } = draftEditorFixture();
+  draft.lookup.state = "running";
+  const completed = draft.lookup.candidate;
+  draft.lookup.candidate = null;
+  let saved;
+  fixtures.set(path, (route) => {
+    if (route.request().method() === "PUT")
+      saved = route.request().postDataJSON();
+    return route.fulfill({ json: draft });
+  });
+  const page = await openPage(t, "/manage/#draft/" + draft.id, { fixtures });
+  const number = page.locator("#film-identifier");
+  await number.fill("VX-EDIT");
+  draft.fields.stillIds.push("summit");
+  draft.revision++;
+  draft.lookup = {
+    ...draft.lookup,
+    state: "succeeded",
+    candidate: completed,
+    message: "已追加 1 张剧照。",
+  };
+  await page.getByRole("button", { name: "预览第 3 张剧照" }).waitFor();
+  await page.getByText("已追加 1 张剧照。").waitFor();
+  assert.equal(await number.inputValue(), "VX-EDIT");
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "PUT"),
+    page.getByRole("button", { name: "保存草稿", exact: true }).click(),
+  ]);
+  assert.equal(saved.expectedRevision, draft.revision);
+  assert.deepEqual(saved.fields.stillIds, ["summer", "rain", "summit"]);
+  assert.equal(saved.fields.identifier, "VX-EDIT");
+});
+
 test("草稿保存要求非空主编号，允许清空发行日期", async (t) => {
   const { draft, fixtures, path } = draftEditorFixture();
   const writes = [];

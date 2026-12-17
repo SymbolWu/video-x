@@ -201,6 +201,9 @@ export function LookupForm({
           />
         </Field>
       ))}
+      <span>
+        抓取成功后，剧照会自动去重并追加到草稿，已有剧照和顺序保留。其他字段需手动采用。
+      </span>
       <QueueError error={error || source.error} />
       <div className="intake-action-footer">
         <Button

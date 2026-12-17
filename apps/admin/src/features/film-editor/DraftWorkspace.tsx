@@ -59,11 +59,38 @@ export function DraftWorkspace({
     cache.setQueryData(["intake", "draft", r.id], r);
   }
   useEffect(() => {
-    if (!dirty && !locked && row.revision > baseline.revision) {
+    if (locked || row.revision <= baseline.revision) return;
+    if (!dirty) {
       setBaseline(row);
       set(row.fields);
+      return;
     }
-  }, [row, baseline.revision, dirty, locked]);
+    // A lookup can finish while the user edits. Merge only a pure append
+    // to this lookup's original list, leaving other edits to conflict checks.
+    if (
+      !fetching(baseline.lookup) ||
+      baseline.lookup?.id !== row.lookup?.id ||
+      row.lookup?.state !== "succeeded"
+    )
+      return;
+    const { stillIds: before = [], ...original } = baseline.fields;
+    const { stillIds: after = [], ...incoming } = row.fields;
+    if (
+      after.length <= before.length ||
+      !before.every((id, i) => after[i] === id) ||
+      JSON.stringify(original) !== JSON.stringify(incoming)
+    )
+      return;
+    const stillIds = [
+      ...new Set([...(d.stillIds ?? []), ...after.slice(before.length)]),
+    ];
+    if (stillIds.length > 100) {
+      fail("合并后剧照超过 100 张，请移除部分剧照再保存。");
+      return;
+    }
+    setBaseline(row);
+    set({ ...d, stillIds });
+  }, [row, baseline, dirty, locked, d]);
   const items = Object.fromEntries(
     [
       [baseline.fields.actorIds, baseline.actors],
@@ -305,7 +332,7 @@ export function DraftWorkspace({
             ),
           source: (
             <SourceReview
-              row={baseline}
+              row={row.revision === baseline.revision ? row : baseline}
               changed={adopt}
               locked={dirty || busy}
             />

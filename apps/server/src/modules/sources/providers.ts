@@ -16,6 +16,7 @@ export interface MetadataProvider {
   code: string;
   name: string;
   lookup(query: string, db: Database): Promise<LookupResult>;
+  downloadPreview?(url: string, deadline: AbortSignal): Promise<Buffer>;
 }
 export const providers: ReadonlyMap<string, MetadataProvider> = new Map([
   [
@@ -23,6 +24,7 @@ export const providers: ReadonlyMap<string, MetadataProvider> = new Map([
     {
       code: javdb.code,
       name: javdb.name,
+      downloadPreview: javdb.downloadPreview,
       lookup: (query, db) => new JavdbSession(db).lookup(query),
     },
   ],

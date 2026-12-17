@@ -10,7 +10,9 @@ import { randomUUID, randomBytes } from "node:crypto";
 import pg from "pg";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Database, sql } from "../src/platform/db.js";
-import { migrationsPath } from "../src/platform/config.js";
+import { artworkDirectory } from "../src/platform/artwork.js";
+import { saveArtwork } from "../src/modules/catalog/art.js";
+import { config, migrationsPath } from "../src/platform/config.js";
 import { migrateQueue } from "../src/platform/queue.js";
 import { createAccount } from "../src/modules/identity/service.js";
 import { seedFixtures, ids } from "../src/platform/fixtures.js";
@@ -1585,6 +1587,141 @@ test("JavDB reads exact identifiers, same-site source references and clearly mis
   assert.equal(candidate.summary, null);
   assert.equal(candidate.supportsChinese, null);
   assert.throws(() => parseDetail("<html></html>", page));
+});
+
+test("JavDB appends validated stills in source order, preserving manual edits and deduplicating retries", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "video-x-stills-"));
+  const original = config.artwork;
+  config.artwork = artworkDirectory(root);
+  t.after(async () => {
+    config.artwork = original;
+    await rm(root, { recursive: true, force: true });
+  });
+  const png = (color: string) =>
+    execFileSync("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=" + color + ":s=16x16",
+      "-frames:v",
+      "1",
+      "-f",
+      "image2pipe",
+      "-vcodec",
+      "png",
+      "pipe:1",
+    ]);
+  const manual = png("red"),
+    first = png("blue"),
+    last = png("green");
+  const { id: manualId } = await saveArtwork(db, manual, "image/png");
+  const draft = (
+    await request("POST", "/api/imports/drafts", {
+      title: "手工片名",
+      identifier: "QA-113",
+    })
+  ).json();
+  const path = "/api/imports/" + draft.id;
+  const get = async () => (await request("GET", path)).json();
+  const start = async () =>
+    (
+      await request("POST", path + "/lookup", {
+        provider: "javdb",
+        query: javdb.origin + "/v/Fixture",
+        expectedRevision: (await get()).revision,
+      })
+    ).json().id;
+  const images = [
+    "first",
+    "invalid",
+    "manual",
+    "last",
+    "first",
+    "same",
+    "redirect",
+  ];
+  const html =
+    '<h2 class="current-title">来源标题</h2><div class="movie-panel-info"><div class="panel-block"><strong>番號:</strong><span class="value">QA-113</span></div></div><div class="preview-images">' +
+    images
+      .map(
+        (name) =>
+          '<a class="tile-item" href="https://c0.jdbstatic.com/' +
+          name +
+          '"></a>',
+      )
+      .join("") +
+    "</div>";
+  const calls: string[] = [];
+  let signalReady!: () => void, resume!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    signalReady = resolve;
+  });
+  const resumed = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  t.mock.method(globalThis, "fetch", async (url: URL, init?: RequestInit) => {
+    if (url.origin === javdb.origin) return new Response(html);
+    calls.push(url.href);
+    assert.equal(new Headers(init?.headers).has("cookie"), false);
+    if (url.pathname === "/first") {
+      signalReady();
+      await resumed;
+    }
+    if (url.pathname === "/redirect")
+      return new Response(null, {
+        status: 302,
+        headers: { location: "https://example.org/bad" },
+      });
+    if (url.pathname === "/invalid") return new Response("not an image");
+    return new Response(
+      new Uint8Array(
+        url.pathname === "/manual"
+          ? manual
+          : url.pathname === "/last"
+            ? last
+            : first,
+      ),
+    );
+  });
+  const job = await start();
+  const running = runLookup(db, job);
+  await Promise.race([
+    ready,
+    running.then(() => assert.fail("missing image request")),
+  ]);
+  const current = await get();
+  const edit = await request("PUT", path, {
+    expectedRevision: current.revision,
+    fields: { ...current.fields, stillIds: [manualId], notes: "编辑期间保存" },
+  });
+  resume();
+  await running;
+  assert.equal(edit.statusCode, 200, edit.body);
+  const row = await get();
+  assert.equal(row.lookup.state, "succeeded");
+  assert.match(row.lookup.message, /已追加 2 张剧照。2 张剧照下载失败/);
+  assert.equal(row.lookup.candidate.previews.length, 6);
+  assert.equal(calls.length, 6);
+  assert.equal(row.fields.title, "手工片名");
+  assert.equal(row.fields.notes, "编辑期间保存");
+  assert.equal(row.fields.stillIds.length, 3);
+  assert.equal(row.fields.stillIds[0], manualId);
+  for (const [i, expected] of [manual, first, last].entries())
+    assert.deepEqual(
+      (await request("GET", "/api/art/" + row.fields.stillIds[i])).rawPayload,
+      expected,
+    );
+  await runLookup(db, job);
+  assert.equal(calls.length, 6);
+  const again = await start();
+  const version = (await get()).revision;
+  await runLookup(db, again);
+  const retried = await get();
+  assert.equal(retried.revision, version);
+  assert.deepEqual(retried.fields.stillIds, row.fields.stillIds);
+  assert.match(retried.lookup.message, /无需重复添加/);
 });
 
 test("JavDB verifies cookies before persisting, uses them in the worker, and keeps secrets out of responses", async (t) => {

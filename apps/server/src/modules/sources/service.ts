@@ -13,6 +13,7 @@ import {
   type Transaction,
 } from "../../platform/db.js";
 import { saveArtwork } from "../catalog/art.js";
+import { appendStills, downloadStills } from "./stills.js";
 import {
   providers,
   type Candidate,
@@ -70,9 +71,10 @@ export async function runLookup(
 ) {
   // A crashed worker can resume a 'running' lookup; completed retries are no-ops.
   const [task] = await db.query(
-    sql`UPDATE video_x.import_lookups SET state='running' WHERE id=${id} AND state IN('queued','running') RETURNING provider,query`,
+    sql`UPDATE video_x.import_lookups SET state='running' WHERE id=${id} AND state IN('queued','running') RETURNING provider,query,item_id`,
   );
   if (!task) return;
+  let stills: Awaited<ReturnType<typeof downloadStills>> | undefined;
   let candidate: Candidate | null = null,
     choices: unknown[] = [],
     message: string | null = null,
@@ -99,6 +101,13 @@ export async function runLookup(
           message = "封面未保存，其余返回字段可核对。";
         }
       }
+      if (candidate.previews?.length && provider.downloadPreview) {
+        stills = await downloadStills(
+          db,
+          candidate.previews,
+          provider.downloadPreview,
+        );
+      }
       state = "succeeded";
     }
   } catch (e) {
@@ -110,9 +119,20 @@ export async function runLookup(
           ? e.message.slice(0, 240)
           : "资料源连接失败，请检查后台网络。";
   }
-  await db.query(
-    sql`UPDATE video_x.import_lookups SET state=${state},candidate=${candidate ? JSON.stringify(candidate) : null}::jsonb,choices=${JSON.stringify(choices)}::jsonb,message=${message} WHERE id=${id} AND state='running'`,
-  );
+  await db.transaction(async (tx) => {
+    if (stills) {
+      const summary = stills.ids.length
+        ? await appendStills(tx, task.item_id, id, stills.ids)
+        : "";
+      const failures = stills.failed
+        ? `${stills.failed} 张剧照下载失败，可重新抓取。`
+        : "";
+      message = [message, summary, failures].filter(Boolean).join("");
+    }
+    await tx.query(
+      sql`UPDATE video_x.import_lookups SET state=${state},candidate=${candidate ? JSON.stringify(candidate) : null}::jsonb,choices=${JSON.stringify(choices)}::jsonb,message=${message} WHERE id=${id} AND state='running'`,
+    );
+  });
 }
 export async function acceptLookup(
   db: Database,

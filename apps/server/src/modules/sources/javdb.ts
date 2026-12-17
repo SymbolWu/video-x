@@ -279,6 +279,19 @@ export function javdbProvider(
         .map((h) => h.trim())
         .filter(Boolean)
         .includes(url.hostname));
+  const downloadImage = async (url: string, deadline?: AbortSignal) => {
+    const timeout = AbortSignal.timeout(18000);
+    return (
+      await readURL(
+        new URL(url),
+        imageAllowed,
+        { accept: "image/jpeg,image/png" },
+        6 * 1024 * 1024,
+        0,
+        deadline ? AbortSignal.any([deadline, timeout]) : timeout,
+      )
+    ).body;
+  };
   const page = async (url: URL, cookie: string | undefined) => {
     const headers: Record<string, string> = {
       accept: "text/html",
@@ -295,6 +308,7 @@ export function javdbProvider(
   return {
     code: "javdb",
     name: "JavDB",
+    downloadPreview: downloadImage,
     origin: base.origin,
     loginUrl: new URL("/login", base.origin).href,
     async checkSession(cookie: string): Promise<JavdbCheckState> {
@@ -346,14 +360,7 @@ export function javdbProvider(
       try {
         return {
           candidate,
-          cover: (
-            await readURL(
-              new URL(coverUrl),
-              imageAllowed,
-              { accept: "image/jpeg,image/png" },
-              6 * 1024 * 1024,
-            )
-          ).body,
+          cover: await downloadImage(coverUrl),
         };
       } catch {
         return { candidate, warning: "封面读取失败，其余返回字段可核对。" };
