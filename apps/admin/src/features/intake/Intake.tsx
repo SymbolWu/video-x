@@ -84,6 +84,7 @@ export function Intake({
     [lookupId, showLookup] = useState(""),
     [batchLookup, setBatchLookup] = useState<Row[] | null>(null);
   const [selection, select] = useState<Row[]>([]);
+  const [linkEdits, setLinkEdits] = useState<Record<string, string>>({});
   const [group, setGroup] = useState<Row[] | null>(null);
   const [batch, setBatch] = useState<"review" | "publish" | null>(null);
   const [batchRows, setBatchRows] = useState<Row[]>([]);
@@ -286,9 +287,11 @@ export function Intake({
       undefined);
   const lookupReason =
     busyReason ??
-    (selection.some((row) => fetching(row.lookup))
-      ? "所选草稿正在抓取资料。"
-      : undefined);
+    (selection.some((row) => linkEdits[row.id] !== undefined)
+      ? "请先保存或取消所选草稿的链接修改。"
+      : selection.some((row) => fetching(row.lookup))
+        ? "所选草稿正在抓取资料。"
+        : undefined);
   const blockingIssue = selection.map(issue).find(Boolean);
   const blockedReason = blockingIssue ? issueHint(blockingIssue) : undefined;
   const reviewReason =
@@ -534,6 +537,8 @@ export function Intake({
                 showLookup={showLookup}
                 setPicker={setPicker}
                 updateCategory={updateCategory}
+                linkEdits={linkEdits}
+                setLinkEdits={setLinkEdits}
               />
             ) : queue.isError ? null : waitingForRows ? (
               <QueueSkeleton rows={placeholderRows} />

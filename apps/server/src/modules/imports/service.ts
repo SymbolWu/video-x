@@ -4,6 +4,7 @@ import type { Static } from "@sinclair/typebox";
 import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
 import type {
   NewDraft,
+  DraftJavdbUrl,
   GroupInput,
   ImportFields,
   ImportEdit,
@@ -21,6 +22,7 @@ import {
 } from "../../platform/db.js";
 import {
   checkDraftSelections,
+  checkSourceTags,
   publishedRelations,
 } from "../sources/service.js";
 import {
@@ -28,6 +30,7 @@ import {
   replaceDictionaryLinks,
 } from "../catalog/dictionary.js";
 import { checkActive } from "../catalog/service.js";
+import { javdb } from "../sources/javdb.js";
 import {
   activeBinding,
   clearDefaultEdition,
@@ -48,7 +51,7 @@ const joins = sql`FROM video_x.import_items i LEFT JOIN video_x.import_item_file
 
 const columns = sql`b.requires_move AS "needsTarget",r.mount_path AS "sourceMount",
   mt.mount_path AS "targetMount",mp.create_dir AS "createDir",
-  CASE WHEN mp.item_id IS NOT NULL OR mr.state IS NOT NULL THEN jsonb_build_object('target',coalesce(mp.target_key,mt.name,'') ,'directory',coalesce(mp.target_path,''),'source',coalesce(mp.source_path,f.relative_path,''),'state',coalesce(mr.state,'planned'),'error',mr.error) END AS move,i.id,i.revision::int,i.draft-'group'-'editionTarget' AS fields,(i.draft->'editionTarget')-'download' AS "editionTarget",i.draft->'group' AS "group",COALESCE(f.relative_path,'') AS "relativePath",COALESCE(f.size_bytes::text,'0') AS "sizeBytes",CASE WHEN l.id IS NOT NULL THEN jsonb_build_object('id',l.id,'provider',l.provider,'query',l.query,'state',l.state,'message',l.message,'choices',l.choices,'candidate',l.candidate,'appliedFields',l.applied_fields) END AS lookup,f.duration_ms::float8 AS "durationMs",f.container_format AS format,COALESCE(f.probe_status,'pending') AS "probeStatus",
+  CASE WHEN mp.item_id IS NOT NULL OR mr.state IS NOT NULL THEN jsonb_build_object('target',coalesce(mp.target_key,mt.name,'') ,'directory',coalesce(mp.target_path,''),'source',coalesce(mp.source_path,f.relative_path,''),'state',coalesce(mr.state,'planned'),'error',mr.error) END AS move,i.id,i.revision::int,i.draft->>'javdbUrl' AS "javdbUrl",i.draft-'group'-'editionTarget'-'javdbUrl' AS fields,(i.draft->'editionTarget')-'download' AS "editionTarget",i.draft->'group' AS "group",COALESCE(f.relative_path,'') AS "relativePath",COALESCE(f.size_bytes::text,'0') AS "sizeBytes",CASE WHEN l.id IS NOT NULL THEN jsonb_build_object('id',l.id,'provider',l.provider,'query',l.query,'state',l.state,'message',l.message,'choices',l.choices,'candidate',l.candidate,'appliedFields',l.applied_fields) END AS lookup,f.duration_ms::float8 AS "durationMs",f.container_format AS format,COALESCE(f.probe_status,'pending') AS "probeStatus",
   CASE WHEN f.id IS NULL THEN 'unbound' WHEN r.status IN ('offline','identity_mismatch') THEN 'offline' ELSE f.availability END AS availability,
   (i.reviewed_revision IS NOT NULL AND i.reviewed_revision=i.draft_revision) AS reviewed,i.published_media_id AS "publishedMediaId",
   (SELECT name FROM video_x.categories WHERE id=(i.draft->>'categoryId')::uuid) AS "categoryName",
@@ -226,6 +229,24 @@ export class Imports {
     await checkActive(tx, "organizations", fields.studioIds ?? []);
     await checkActive(tx, "people", fields.actorIds);
     await checkActive(tx, "franchises", fields.franchiseIds);
+  }
+  saveJavdbUrl(id: string, input: Static<typeof DraftJavdbUrl>) {
+    const url = input.url === null ? null : javdb.detailUrl(input.url)?.href;
+    if (url === undefined)
+      throw new AppError(
+        400,
+        "INVALID_JAVDB_URL",
+        "请填写当前 JavDB 站点的 /v/ 详情页链接。",
+      );
+    return this.db.transaction(async (tx) => {
+      // A future search hint does not change the reviewed metadata or start a job.
+      const [saved] = await tx.query(sql`UPDATE video_x.import_items
+        SET draft=${url ? sql`jsonb_set(draft,'{javdbUrl}',to_jsonb(${url}::text))` : sql`draft-'javdbUrl'`}
+        WHERE id=${id} AND revision=${input.expectedRevision}
+          AND stage<>'published' AND merged_into_id IS NULL RETURNING id`);
+      if (!saved) throw conflict();
+      return this.row(tx, id);
+    });
   }
   edit(id: string, input: Static<typeof ImportEdit>) {
     return this.db.transaction(async (tx) => {
@@ -539,6 +560,7 @@ export class Imports {
     if (!publish || !i.draft.editionTarget?.replacement)
       await this.validateFields(tx, d, !publish);
     if (!publish) {
+      if (!i.draft.editionTarget) await checkSourceTags(tx, d);
       await tx.query(
         sql`UPDATE video_x.import_items SET stage='ready',reviewed_revision=draft_revision,reviewed_at=now(),reviewed_by=(SELECT account_id FROM video_x.profiles WHERE id=${profile}) WHERE id=${id}`,
       );

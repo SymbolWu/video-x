@@ -34,6 +34,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/DirectoryViewEntriesInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DirectoryViewInboxVolumesInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DirectoryViewTargetsInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DownloadDirectory.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/DraftJavdbUrl.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DrawInput.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DrawResult.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/EditionCheck.kt

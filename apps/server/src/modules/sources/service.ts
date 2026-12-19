@@ -13,6 +13,7 @@ import {
   type Transaction,
 } from "../../platform/db.js";
 import { saveArtwork } from "../catalog/art.js";
+import { checkAvailableTags } from "../catalog/dictionary.js";
 import { appendStills, downloadStills } from "./stills.js";
 import {
   providers,
@@ -243,6 +244,52 @@ export function checkDraftSelections(
       if (source) d.sourceNames = { ...source, [kind]: [] };
     }
   }
+}
+
+// Preview the same exact-name match and default-group conflict as publication,
+// without creating dictionary records during review or file preparation.
+export async function checkSourceTags(
+  tx: Transaction,
+  draft: Static<typeof ImportFields>,
+) {
+  const names =
+    draft.sourceNames?.tags?.map((name) => name.trim()).filter(Boolean) ?? [];
+  if (!names.length) return;
+  const wanted = names.map((name) => ({
+    name,
+    normalized: name.normalize("NFKC").toLowerCase(),
+  }));
+  const matches = await tx.query(sql`
+    SELECT w.name, t.id, t.archived_at, t.ambiguous, g.is_enabled
+    FROM jsonb_to_recordset(${JSON.stringify(wanted)}::jsonb) w(name text, normalized text)
+    LEFT JOIN LATERAL (
+      SELECT id, archived_at,
+        count(*) FILTER (WHERE name=w.name AND archived_at IS NULL) OVER () > 1 AS ambiguous
+      FROM video_x.tags
+      WHERE primary_category_id=${draft.categoryId} AND (
+        (name=w.name AND archived_at IS NULL) OR
+        (attribute_group='other' AND normalized_name=w.normalized))
+      ORDER BY (name=w.name AND archived_at IS NULL) DESC LIMIT 1
+    ) t ON true
+    LEFT JOIN video_x.tag_topics g ON g.category_id=${draft.categoryId} AND g.group_key='其他'`);
+  for (const row of matches) {
+    if (row.ambiguous)
+      throw new AppError(
+        409,
+        "AMBIGUOUS_NAME",
+        "同分类内存在重名标签，请在草稿中改选已有记录：" + row.name,
+      );
+    if (row.archived_at || (!row.id && row.is_enabled === false))
+      throw new AppError(
+        400,
+        "INVALID_TAG",
+        `来源标签「${row.name}」不可用，请在草稿中移除或重新选择。`,
+      );
+  }
+  await checkAvailableTags(
+    tx,
+    matches.flatMap((row) => (row.id ? [row.id] : [])),
+  );
 }
 
 // Resolve accepted names only inside the publication transaction, shared by the container and its episodes.

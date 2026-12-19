@@ -48,6 +48,7 @@ import com.squareup.moshi.JsonClass
  * @param actors
  * @param series
  * @param videoCodec
+ * @param javdbUrl
  * @param width
  * @param height
  * @param editionTarget
@@ -105,6 +106,9 @@ data class ImportRow (
 
     @Json(name = "videoCodec")
     val videoCodec: kotlin.String?,
+
+    @Json(name = "javdbUrl")
+    val javdbUrl: kotlin.String? = null,
 
     @Json(name = "width")
     val width: kotlin.Int? = null,

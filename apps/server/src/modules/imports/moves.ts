@@ -11,7 +11,8 @@ import {
   type MediaFilesystem,
 } from "./media-reader.js";
 import { Imports } from "./service.js";
-import { checkDraftSelections } from "../sources/service.js";
+import { checkDraftSelections, checkSourceTags } from "../sources/service.js";
+import { checkAvailableTags } from "../catalog/dictionary.js";
 import {
   layout,
   maybeStat,
@@ -24,6 +25,22 @@ export const inDownload = (root: string, relative: string) => {
   const cfg = layout(root);
   return !!cfg?.inbox && relative.startsWith(cfg.inbox + "/");
 };
+type MoveDraft = {
+  draft: Parameters<typeof checkDraftSelections>[0] & {
+    editionTarget?: unknown;
+  };
+  reviewed_revision: string | null;
+  draft_revision: string;
+};
+async function checkBeforeMove(tx: Transaction, row: MoveDraft) {
+  if (!row.reviewed_revision || row.reviewed_revision !== row.draft_revision)
+    throw problem("请先人工核对全部待发布草稿。");
+  if (!row.draft.editionTarget) {
+    checkDraftSelections(row.draft);
+    await checkAvailableTags(tx, row.draft.tagIds ?? []);
+    await checkSourceTags(tx, row.draft);
+  }
+}
 export async function queueMove(
   tx: Transaction,
   root: string,
@@ -36,6 +53,13 @@ export async function queueMove(
     sql`SELECT id,state FROM video_x.import_move_runs WHERE ${id}::uuid=ANY(members) AND state NOT IN ('done','cancelled') ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
   );
   if (prior) {
+    if (prior.state === "failed") {
+      const members =
+        await tx.query<MoveDraft>(sql`SELECT i.draft,i.reviewed_revision,i.draft_revision FROM video_x.import_items i
+        JOIN video_x.import_move_runs r ON i.id=ANY(r.members)
+        WHERE r.id=${prior.id} ORDER BY i.id FOR UPDATE OF i`);
+      for (const member of members) await checkBeforeMove(tx, member);
+    }
     if (prior.state === "failed" || prior.state === "cleanup") {
       await tx.query(
         sql`UPDATE video_x.import_move_runs SET state=CASE WHEN state='failed' THEN 'queued' ELSE state END,error=null WHERE id=${prior.id}`,
@@ -49,7 +73,17 @@ export async function queueMove(
   );
   if (!current || current.published_media_id) return false;
   if (current.revision !== expected) throw conflict();
-  const rows = await tx.query(
+  const rows = await tx.query<
+    MoveDraft & {
+      id: string;
+      source_mount: string;
+      requires_move: boolean;
+      target_path: string | null;
+      relative_path: string | null;
+      mount_path: string;
+      expected_marker: string;
+    }
+  >(
     sql`SELECT s.mount_path source_mount,b.requires_move,i.id,i.reviewed_revision,i.draft_revision,i.draft,p.target_path,r.mount_path,r.expected_marker,f.relative_path FROM video_x.import_items i LEFT JOIN video_x.import_move_plans p ON p.item_id=i.id LEFT JOIN video_x.import_item_files b ON b.item_id=i.id LEFT JOIN video_x.media_files f ON f.id=b.file_id LEFT JOIN video_x.storage_roots s ON s.id=f.root_id LEFT JOIN video_x.storage_roots r ON r.id=p.target_root WHERE ${current.grp ? sql`i.draft->'group'->>'id'=${current.grp}` : sql`i.id=${id}`} ORDER BY i.id FOR UPDATE OF i`,
   );
   for (const row of rows) {
@@ -63,9 +97,7 @@ export async function queueMove(
   }
   if (!rows.some((row) => row.target_path)) return false;
   for (const row of rows) {
-    if (!row.reviewed_revision || row.reviewed_revision !== row.draft_revision)
-      throw problem("请先人工核对全部待发布草稿。");
-    if (!row.draft.editionTarget) checkDraftSelections(row.draft);
+    await checkBeforeMove(tx, row);
     if (
       row.target_path &&
       (await reader.read(

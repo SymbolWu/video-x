@@ -305,8 +305,16 @@ export function javdbProvider(
       throw new JavdbAccessError("login_required");
     return html;
   };
+  const detailUrl = (input: string) => {
+    const url = URL.parse(input.trim());
+    if (!url || !allowed(url) || !detailPath.test(url.pathname)) return null;
+    url.search = "";
+    url.hash = "";
+    return url;
+  };
   return {
     code: "javdb",
+    detailUrl,
     name: "JavDB",
     downloadPreview: downloadImage,
     origin: base.origin,
@@ -330,11 +338,9 @@ export function javdbProvider(
       const input = query.trim();
       let url: URL, selected: Choice | undefined;
       if (/^https?:/i.test(input)) {
-        url = new URL(input);
-        if (!allowed(url) || !detailPath.test(url.pathname))
-          throw Error("请填写当前 JavDB 站点的 /v/ 详情页地址。");
-        url.search = "";
-        url.hash = "";
+        const detail = detailUrl(input);
+        if (!detail) throw Error("请填写当前 JavDB 站点的 /v/ 详情页地址。");
+        url = detail;
       } else {
         url = new URL("/search", base);
         url.searchParams.set("q", input);

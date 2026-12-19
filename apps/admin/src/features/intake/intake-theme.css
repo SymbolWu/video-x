@@ -628,6 +628,22 @@ body:has(.intake-layout) .select-content {
 .queue-review .field-coverage {
   gap: 2px;
 }
+.queue-javdb-url {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: stretch;
+  min-width: 0;
+}
+.queue-javdb-url .glass-input {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+}
+.queue-javdb-url .glass-button {
+  flex-shrink: 0;
+  padding-inline: 5px;
+}
 .queue-field-list {
   display: inline-flex;
   align-items: center;

@@ -12,6 +12,7 @@ import com.wuxinbo.videox.api.models.BindFile
 import com.wuxinbo.videox.api.models.CheckReplacementName
 import com.wuxinbo.videox.api.models.DirectoryView
 import com.wuxinbo.videox.api.models.DownloadDirectory
+import com.wuxinbo.videox.api.models.DraftJavdbUrl
 import com.wuxinbo.videox.api.models.ErrorResponse
 import com.wuxinbo.videox.api.models.GroupInput
 import com.wuxinbo.videox.api.models.ImportEdit
@@ -531,6 +532,29 @@ interface ImportsApi {
      */
     @POST("api/imports/{id}/review")
     suspend fun reviewImport(@Path("id") id: java.util.UUID, @Body revisionInput: RevisionInput? = null): Response<ImportRow>
+
+    /**
+     * PUT api/imports/{id}/javdb-url
+     * 保存或清除草稿的 JavDB 详情页链接
+     * 仅供后续查询预填，传入 null 清除链接。保存不会触发抓取或修改已确认的资料。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 未发布草稿 ID
+     * @param draftJavdbUrl  (optional)
+     * @return [ImportRow]
+     */
+    @PUT("api/imports/{id}/javdb-url")
+    suspend fun saveDraftJavdbUrl(@Path("id") id: java.util.UUID, @Body draftJavdbUrl: DraftJavdbUrl? = null): Response<ImportRow>
 
     /**
      * PUT api/sources/javdb/session

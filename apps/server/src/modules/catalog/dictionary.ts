@@ -166,12 +166,26 @@ export async function checkAvailableTags(tx: Transaction, ids: string[]) {
   const rows = await tx.query(sql`SELECT t.id FROM ${tagFrom}
     WHERE t.id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::uuid)
     AND t.archived_at IS NULL AND t.is_visible AND g.is_enabled FOR SHARE OF t,g`);
-  if (rows.length !== new Set(ids).size)
+  if (rows.length !== new Set(ids).size) {
+    const unavailable = ids.filter((id) => !rows.some((r) => r.id === id));
+    const details =
+      await tx.query(sql`SELECT t.name, g.name AS topic, g.is_enabled
+      FROM video_x.tags t LEFT JOIN video_x.tag_topics g
+      ON g.category_id=t.primary_category_id AND g.group_key=video_x.tag_group_label(t.attribute_group)
+      WHERE t.id IN (SELECT jsonb_array_elements_text(${JSON.stringify(unavailable)}::jsonb)::uuid)`);
+    const names = details
+      .map((t) =>
+        t.is_enabled === false
+          ? `「${t.name}」（主题「${t.topic}」已禁用）`
+          : `「${t.name}」`,
+      )
+      .join("、");
     throw new AppError(
       400,
       "INVALID_TAG",
-      "标签或所属主题已禁用或不可用，请重新选择。",
+      `标签${names}已禁用或不可用，请移除或重新选择。`,
     );
+  }
 }
 
 export async function replaceDictionaryLinks(

@@ -977,6 +977,24 @@ export async function createApp(
       return imports.get(r.params.id);
     },
   );
+  app.put<{ Params: { id: string }; Body: Static<typeof C.DraftJavdbUrl> }>(
+    "/api/imports/:id/javdb-url",
+    {
+      schema: {
+        ...operation("saveDraftJavdbUrl"),
+        summary: "保存或清除草稿的 JavDB 详情页链接",
+        description:
+          "仅供后续查询预填，传入 null 清除链接。保存不会触发抓取或修改已确认的资料。",
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "未发布草稿 ID" }) },
+          { additionalProperties: false },
+        ),
+        body: C.T.Ref(C.DraftJavdbUrl),
+        response: response(C.ImportRow),
+      },
+    },
+    (r) => imports.saveJavdbUrl(r.params.id, r.body),
+  );
   app.post<{ Params: { id: string }; Body: Static<typeof C.RunLookup> }>(
     "/api/imports/:id/lookup",
     {

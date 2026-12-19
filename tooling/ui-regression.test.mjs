@@ -994,6 +994,74 @@ test("录入批量操作复用按钮，并在鼠标和键盘操作时说明禁�
   await confirmation.waitFor({ state: "hidden" });
 });
 
+test("录入列表保存和清除 JavDB 链接，刷新后批量抓取优先使用保存的地址", async (t) => {
+  const { fixtures, draft, path } = draftEditorFixture();
+  draft.lookup = null;
+  const other = {
+    ...draft,
+    id: "other",
+    fields: { ...draft.fields, title: "灯塔", identifier: "LIGHT-2" },
+  };
+  const link = "https://javdb.com/v/Fixture";
+  const lookups = [];
+  fixtures.set("/api/imports", (route) =>
+    route.fulfill({ json: { ...pageOf([draft, other]), groups: [] } }),
+  );
+  fixtures.set("/api/sources", [{ code: "javdb", name: "JavDB" }]);
+  fixtures.set(path + "/javdb-url", (route) => {
+    const { url, expectedRevision } = route.request().postDataJSON();
+    assert.equal(expectedRevision, draft.revision);
+    if (url && url !== link)
+      return route.fulfill({
+        status: 400,
+        json: { message: "请填写 JavDB 详情页链接。" },
+      });
+    draft.revision++;
+    draft.javdbUrl = url;
+    return route.fulfill({ json: draft });
+  });
+  for (const r of [draft, other]) {
+    fixtures.set("/api/imports/" + r.id + "/lookup", (route) => {
+      lookups.push(route.request().postDataJSON());
+      return route.fulfill({ json: { id: r.id } });
+    });
+  }
+  const p = await openPage(t, "/manage/#ingest", { fixtures });
+  const input = p.getByRole("textbox", { name: "云海之上 的 JavDB 链接" });
+  await input.fill("https://example.org/v/invalid");
+  await input.press("Enter");
+  await p.getByText("请填写 JavDB 详情页链接。").waitFor();
+  assert.equal(await input.inputValue(), "https://example.org/v/invalid");
+  await input.fill(link);
+  await p.getByRole("button", { name: "保存", exact: true }).click();
+  await p.getByText(/JavDB 链接已保存/).waitFor();
+  await p.reload();
+  await input.waitFor();
+  assert.equal(await input.inputValue(), link);
+  assert.equal(lookups.length, 0);
+  await captureUi(p.locator(".queue-review").first(), "queue-javdb-link");
+  await p.getByRole("checkbox", { name: "选择当前页可操作草稿" }).click();
+  await p.getByRole("button", { name: "抓取所选", exact: true }).click();
+  const dialog = p.getByRole("dialog", { name: "抓取所选 2 条草稿" });
+  assert.equal(
+    await dialog.getByRole("textbox", { name: "云海之上" }).inputValue(),
+    link,
+  );
+  await dialog.getByRole("button", { name: "开始抓取 · 2 条" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(
+    lookups.map((x) => [x.query, x.expectedRevision]),
+    [
+      [link, 4],
+      ["LIGHT-2", 3],
+    ],
+  );
+  await input.fill("");
+  await p.getByRole("button", { name: "清除", exact: true }).click();
+  await p.getByText("已清除 JavDB 链接。").waitFor();
+  assert.equal(draft.javdbUrl, null);
+});
+
 test("主分类和批量抓取弹窗使用共享控件，提交和重试保留对应草稿", async (t) => {
   const fixtures = new Map(responses);
   const draftRows = ["潮汐来信", "灯塔档案"].map((title, index) => ({

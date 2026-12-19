@@ -107,11 +107,20 @@ function SourceFacts({
   );
 }
 const defaultQuery = (r: Row) =>
+  r.javdbUrl ||
   r.fields.identifier ||
   r.fields.title.match(
     /(?:^|[^A-Za-z0-9])([A-Za-z]{2,12}[-_ ]\d{2,8})(?!\d)/,
   )?.[1] ||
   r.fields.title;
+export function saveJavdbUrl(row: Row, value: string) {
+  return unwrap(
+    api.PUT("/api/imports/{id}/javdb-url", {
+      params: { path: { id: row.id } },
+      body: { url: value.trim() || null, expectedRevision: row.revision },
+    }),
+  );
+}
 function useProviders() {
   return useQuery({
     queryKey: ["metadata-providers"],
@@ -137,6 +146,23 @@ export function LookupForm({
   const provider = code || source.data?.[0]?.code || "";
   const formId = useId();
   const providerId = formId + "-provider";
+  const single = rows.length === 1 ? rows[0] : undefined;
+  const link = single ? (queries[single.id]?.trim() ?? "") : "";
+  async function saveOnly(row: Row) {
+    wait(true);
+    fail("");
+    try {
+      const updated = await saveJavdbUrl(row, link);
+      cache.setQueryData(["intake", "draft", row.id], updated);
+      set({ [row.id]: defaultQuery(updated) });
+      await cache.invalidateQueries({ queryKey: ["intake"] });
+      finish();
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   async function submit() {
     wait(true);
     fail("");
@@ -206,6 +232,18 @@ export function LookupForm({
       </span>
       <QueueError error={error || source.error} />
       <div className="intake-action-footer">
+        {single &&
+          provider === "javdb" &&
+          link !== (single.javdbUrl ?? "") &&
+          (/^https?:/i.test(link) || (!link && single.javdbUrl)) && (
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => void saveOnly(single)}
+            >
+              {link ? "只保存链接" : "清除已存链接"}
+            </Button>
+          )}
         <Button
           type="submit"
           variant="primary"

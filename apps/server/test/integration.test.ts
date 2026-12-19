@@ -1845,6 +1845,61 @@ test("JavDB verifies cookies before persisting, uses them in the worker, and kee
   );
 });
 
+test("a saved JavDB link survives editing without enqueueing a lookup or changing draft fields", async () => {
+  const draft = (
+    await request("POST", "/api/imports/drafts", {
+      title: "详情页测试",
+      identifier: "URL-101",
+    })
+  ).json();
+  const path = "/api/imports/" + draft.id;
+  const endpoint = path + "/javdb-url";
+  const url = javdb.origin + "/v/Fixture";
+  for (const invalid of [
+    "https://example.org/v/Fixture",
+    javdb.origin + "/login",
+    "http://javdb.com/v/Fixture",
+    "https://user@javdb.com/v/Fixture",
+  ]) {
+    const result = await request("PUT", endpoint, {
+      url: invalid,
+      expectedRevision: draft.revision,
+    });
+    assert.equal(result.json().code, "INVALID_JAVDB_URL");
+  }
+  const saved = await request("PUT", endpoint, {
+    url: url + "?from=search#images",
+    expectedRevision: draft.revision,
+  });
+  assert.equal(saved.statusCode, 200, saved.body);
+  assert.equal(saved.json().javdbUrl, url);
+  assert.equal(saved.json().lookup, null);
+  assert.deepEqual(saved.json().fields, draft.fields);
+  assert.equal(
+    (
+      await request("PUT", endpoint, {
+        url: null,
+        expectedRevision: draft.revision,
+      })
+    ).statusCode,
+    409,
+  );
+  const edit = await request("PUT", path, {
+    fields: { ...draft.fields, title: "手改标题" },
+    expectedRevision: saved.json().revision,
+  });
+  assert.equal(edit.json().javdbUrl, url);
+  const list = (await request("GET", "/api/imports?q=URL-101")).json();
+  assert.equal(list.items[0].javdbUrl, url);
+  const cleared = await request("PUT", endpoint, {
+    url: null,
+    expectedRevision: edit.json().revision,
+  });
+  assert.equal(cleared.json().javdbUrl, null);
+  assert.equal(cleared.json().fields.title, "手改标题");
+  assert.equal(cleared.json().lookup, null);
+});
+
 test("fileless drafts, source proposals, late binding and manual publication share one draft", async () => {
   const root = await mkdtemp(join(tmpdir(), "video-x-draft-"));
   const local = await createApp(db, false, root);
@@ -2892,6 +2947,63 @@ test("Download selection, target planning, manual publication and recoverable mo
         })
       ).statusCode,
       409,
+    );
+    await t.test(
+      "disabled source tags and topics are named before review and before a move is queued",
+      async () => {
+        const current = await row(a);
+        const name = "来源测试标签";
+        const [tag] =
+          await db.query(sql`INSERT INTO video_x.tags (name,normalized_name,attribute_group,primary_category_id,is_visible)
+        VALUES(${name},${name},'测试主题',${current.fields.categoryId},false) RETURNING id`);
+        const sources = {
+          actors: [],
+          directors: [],
+          series: [],
+          studios: [],
+          tags: [name, "新来源标签"],
+        };
+        const saved = await local.inject({
+          method: "PUT",
+          url: "/api/imports/" + a,
+          headers: headers(),
+          payload: {
+            fields: { ...current.fields, sourceNames: sources },
+            expectedRevision: current.revision,
+          },
+        });
+        assert.equal(saved.statusCode, 200, saved.body);
+        const denied = await call("POST", "/api/imports/" + a + "/review", {
+          expectedRevision: saved.json().revision,
+        });
+        assert.equal(denied.json().code, "INVALID_TAG", denied.body);
+        assert.match(denied.json().message, /来源测试标签/);
+        assert.equal((await row(a)).reviewed, false);
+        await db.query(
+          sql`UPDATE video_x.tags SET is_visible=true WHERE id=${tag!.id}`,
+        );
+        const approved = await act(a, "review");
+        await db.query(
+          sql`UPDATE video_x.tag_topics SET is_enabled=false WHERE category_id=${current.fields.categoryId} AND group_key='测试主题'`,
+        );
+        const blocked = await call("POST", "/api/imports/" + a + "/publish", {
+          expectedRevision: approved.revision,
+        });
+        assert.equal(blocked.json().code, "INVALID_TAG", blocked.body);
+        assert.match(blocked.json().message, /测试主题/);
+        assert.equal(await runId(a), null);
+        assert.equal(
+          (
+            await db.query(
+              sql`SELECT id FROM video_x.tags WHERE name='新来源标签'`,
+            )
+          ).length,
+          0,
+        );
+        await db.query(
+          sql`UPDATE video_x.tag_topics SET is_enabled=true WHERE category_id=${current.fields.categoryId} AND group_key='测试主题'`,
+        );
+      },
     );
     await act(a, "review");
     const reviewed = await ok(

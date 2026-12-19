@@ -710,6 +710,10 @@ export const NewDraft = obj("NewDraft", {
   title: T.String({ minLength: 1, maxLength: 1000 }),
   identifier: T.String({ minLength: 1, maxLength: 160 }),
 });
+export const DraftJavdbUrl = obj("DraftJavdbUrl", {
+  url: nullable(T.String({ minLength: 1, maxLength: 420 })),
+  expectedRevision: T.Integer({ minimum: 1 }),
+});
 export const RunLookup = obj("RunLookup", {
   provider: T.String({ minLength: 1, maxLength: 64 }),
   query: T.String({ minLength: 1, maxLength: 420 }),
@@ -848,6 +852,7 @@ export const MoveInfo = obj("MoveInfo", {
   error: nullable(T.String()),
 });
 export const ImportRow = obj("ImportRow", {
+  javdbUrl: T.Optional(nullable(T.String())),
   width: T.Optional(nullable(T.Integer())),
   height: T.Optional(nullable(T.Integer())),
   editionTarget: T.Optional(nullable(T.Ref(EditionTarget))),
@@ -1070,6 +1075,7 @@ export const schemas = [
   JavdbSessionStatus,
   JavdbCookie,
   NewDraft,
+  DraftJavdbUrl,
   RunLookup,
   ApplyLookup,
   BindFile,
