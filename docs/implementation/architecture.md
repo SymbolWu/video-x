@@ -51,7 +51,7 @@ flowchart LR
   prodApi -->|"浏览、探测、播放"| prodMedia
   testMedia -->|"取任务、回写进度"| testRelay
   prodMedia -->|"取任务、回写进度"| prodRelay
-  testMedia -->|"读取样片"| devDownload
+  testMedia -->|"读取样片，同卷移动发布成功后移除原路径"| devDownload
   testMedia -->|"写入整理结果"| devTarget
   testMedia -->|"已登记影片只读播放"| prod12
   testMedia -->|"已登记影片只读播放"| disk8
@@ -60,7 +60,7 @@ flowchart LR
   lan -->|"观看端接口"| prodGateway
 ```
 
-测试从 `/Volumes/WD_12T_DISK/DevDownload` 读取样片，仅向同一盘的 `DevTarget` 写入媒体文件。生产可浏览两块登记盘，通过已登记的整理目标写盘。外置下载源在整理后保留。部署与回退步骤见 [运维手册](deployment-runbook.md)。
+测试从 `/Volumes/WD_12T_DISK/DevDownload` 读取样片，仅向同一盘的 `DevTarget` 写入媒体文件。生产可浏览两块登记盘，通过已登记的整理目标写盘。新提交的普通下载草稿同卷移动时先独占建立目标硬链接，入库成功后核验并移除下载路径。跨盘整理保留外置下载源，历史任务和追加、替换版本沿用原规则。部署与回退步骤见 [运维手册](deployment-runbook.md)。
 
 ## 目录和职责
 

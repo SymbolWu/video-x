@@ -30,6 +30,11 @@ import { tmpdir } from "node:os";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { runMove, recoverMoves } from "../src/modules/imports/moves.js";
+import {
+  filePlans,
+  stageFile,
+  cleanSource,
+} from "../src/modules/imports/move-files.js";
 import { stat, mkdir, readFile, rename } from "node:fs/promises";
 import { spawn, execFileSync } from "node:child_process";
 import { createHostPlaybackReader } from "../src/modules/playback/host-reader.js";
@@ -2639,6 +2644,17 @@ test("host media jobs publish a verified copy between mapped volumes and preserv
     roots,
   );
   assert.throws(() => jobs.filesystem.root(source, "write"));
+  assert.throws(() =>
+    jobs.filesystem.root(source, "remove-download", "Download/sample.mp4"),
+  );
+  for (const file of [
+    "DevTarget/sample.mp4",
+    "DevDownload-other/sample.mp4",
+    "DevDownload/../sample.mp4",
+  ])
+    assert.throws(() =>
+      isolated.filesystem.root(target, "remove-download", file),
+    );
   const host = createHostPlaybackReader(roots, token);
   const env = {
     VIDEO_X_STORAGE_LAYOUT: jobs.layoutJson,
@@ -2742,6 +2758,107 @@ test("host media jobs publish a verified copy between mapped volumes and preserv
     mount_path: target,
     relative_path: "Library/sample.mp4",
   });
+
+  process.env.VIDEO_X_STORAGE_LAYOUT = isolated.layoutJson;
+  await mkdir(join(targetMount, "DevDownload"));
+  await mkdir(join(targetMount, "DevTarget"));
+  const { inboxVolumeId } = await ok("GET", "/api/storage/browse");
+  const fs = isolated.filesystem;
+  async function queueSample(name: string) {
+    const relativePath = "DevDownload/" + name + ".mp4";
+    const src = join(targetMount, relativePath);
+    const dest = join(targetMount, "DevTarget", name + ".mp4");
+    await writeFile(src, await readFile(input), { flag: "wx" });
+    const { id } = await ok("POST", "/api/imports/manual", {
+      relativePath,
+      expectedInbox: "DevDownload",
+      inboxVolumeId,
+    });
+    const path = "/api/imports/" + id;
+    const draft = await ok("GET", path);
+    const saved = await ok("PUT", path, {
+      expectedRevision: draft.revision,
+      fields: { ...draft.fields, identifier: name },
+    });
+    await ok("POST", "/api/imports/targets", {
+      target: "dev",
+      dir: "",
+      members: [{ id, revision: saved.revision }],
+    });
+    const reviewed = await ok("POST", path + "/review", {
+      expectedRevision: (await ok("GET", path)).revision,
+    });
+    await ok("POST", path + "/publish", {
+      expectedRevision: reviewed.revision,
+    });
+    const [run] = await db.query<{ id: string }>(
+      sql`SELECT run_id AS id FROM video_x.import_move_plans WHERE item_id=${id}`,
+    );
+    const job = run!.id;
+    const plan = async () => (await filePlans(db, job))[0]!;
+    assert.equal((await plan()).scratch?.moveFrom, "DevDownload");
+    return { job, src, dest, plan, path };
+  }
+  await t.test(
+    "same-volume host move resumes a staged link, removing the download only after publication",
+    async () => {
+      const { job, src, dest, plan, path } = await queueSample("FAST-001");
+      const original = await stat(src, { bigint: true });
+      const noCopy = async () => assert.fail("unexpected file copy");
+      await stageFile(db, primary, await plan(), fs, noCopy);
+      const staged = await plan();
+      assert.equal(staged.verified?.linked, true);
+      assert.equal(staged.verified?.digest, undefined);
+      assert.equal(staged.scratch?.partial, undefined);
+      assert.equal((await stat(dest, { bigint: true })).ino, original.ino);
+      await assert.rejects(cleanSource(db, primary, staged, fs), /尚未发布/);
+      assert.equal((await stat(src, { bigint: true })).ino, original.ino);
+      // Simulate an interruption immediately after link() but before verification.
+      await db.query(
+        sql`UPDATE video_x.import_move_plans SET verified=null WHERE run_id=${job}`,
+      );
+      await runMove(db, primary, job, noCopy, fs);
+      const published = await ok("GET", path);
+      assert.equal(published.move.state, "done", published.move.error);
+      assert.ok(published.publishedMediaId);
+      await assert.rejects(stat(src), { code: "ENOENT" });
+      assert.equal((await stat(dest, { bigint: true })).ino, original.ino);
+      assert.deepEqual(await readFile(dest), await readFile(input));
+      await cleanSource(db, primary, { ...(await plan()), cleaned: false }, fs);
+    },
+  );
+  await t.test(
+    "cleanup preserves a replacement at the original path",
+    async () => {
+      const { job, src, dest, plan } = await queueSample("FAST-002");
+      await stageFile(db, primary, await plan(), fs);
+      await rename(src, src + ".old");
+      await writeFile(src, "replacement", { flag: "wx" });
+      await assert.rejects(
+        cleanSource(db, primary, { ...(await plan()), published: true }, fs),
+        /替换|改变/,
+      );
+      assert.equal(await readFile(src, "utf8"), "replacement");
+      assert.deepEqual(await readFile(dest), await readFile(input));
+      await runMove(db, primary, job, undefined, fs);
+      assert.equal((await plan()).published, false);
+    },
+  );
+  await t.test(
+    "older external jobs without a move decision still copy and keep the download",
+    async () => {
+      const { job, src, dest, plan } = await queueSample("FAST-003");
+      await db.query(
+        sql`UPDATE video_x.import_move_plans SET scratch=null WHERE run_id=${job}`,
+      );
+      await runMove(db, primary, job, undefined, fs);
+      const result = await plan();
+      assert.equal(result.published, true);
+      assert.ok(result.verified?.digest);
+      assert.notEqual((await stat(src)).ino, (await stat(dest)).ino);
+      assert.deepEqual(await readFile(dest), await readFile(src));
+    },
+  );
 });
 
 test("Download selection, target planning, manual publication and recoverable moves", async (t) => {

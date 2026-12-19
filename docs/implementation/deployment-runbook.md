@@ -49,7 +49,7 @@ curl -fsS http://127.0.0.1:8380/api/health/ready
 - 管理端路径为 `/manage/`。两套环境有各自的登录文件 `$state/deploy/<环境>/login.json`，它们是账号密码的来源。项目内的私有登记文档由本机维护，并由 Git 忽略。 [本机管理员账号与密码](../local-deployment-credentials.md)
 - 四个卷均由各自 Compose 以 `external: true` 引用。数据库卷挂到 `db:/var/lib/postgresql/data`，图片卷挂到本环境 API 和 Worker 的 `/var/lib/video-x/art`。命名卷的数据在 Docker Desktop 的 `Docker.raw` 中。宿主机备份目录独立于这个文件。
 - 两套 API 经 `host.docker.internal` 和各自的密钥访问 macOS 媒体盘服务。服务从各自数据库取文件任务，并在核对盘标识后访问外置盘。容器挂载本机工作区 `$state/workspaces/<环境>/media` 作兼容读取，外置媒体由宿主服务直接访问。程序在各自部署目录的 `playback-reader/app/dist/entrypoints/playback-reader.js`，由登录启动项启动，使用 macOS 上的 FFprobe 检测文件。配置可通过 `ffprobe` 指定绝对路径，默认查找 Homebrew 的安装路径。
-- 管理端「系统状态 → 媒体存储」显示盘状态和目录。整理任务校验目标文件并保留外置下载源，允许写入的目录取自 `VIDEO_X_STORAGE_LAYOUT.targets`。服务关系见 [当前媒体部署](architecture.md#当前媒体部署)。
+- 管理端「系统状态 → 媒体存储」显示盘状态和目录。新提交的普通下载草稿在同卷发布成功后移除原下载路径。跨盘整理保留外置下载源。追加、替换版本和历史任务沿用原规则。整理目标取自 `VIDEO_X_STORAGE_LAYOUT.targets`。服务关系见 [当前媒体部署](architecture.md#当前媒体部署)。
 - 局域网代理程序与证书在 `$state/deploy/production/android-lan`，负责把 `https://192.168.1.2:8381/` 的观看端接口转发到 8380。管理端路径应返回 404。IP 变化时同时核对监听地址、证书和 Android 打包配置。重新打包在 `apps/android` 运行 `./gradlew :app:assembleDebug -PvideoXLanResources="$state/deploy/production/android-lan/android-res"`。
 - `com.video-x.storage-status` 独立采集两块盘的容量。脚本在 `$state/macos-storage-snapshot.mjs`，盘 UUID 登记在 `$state/storage-status/volume-identities.json`，`storage.json` 是可重新生成的输出。此采集器的启动项与登记文件随宿主机配置单独保管。
 - 系统状态会列出当前环境通过 macOS 媒体服务登记的影片盘。「可读取」表示 API 能读到正确的磁盘标识。测试中的 WD 8T 盘仅供已登记影片播放读取。
@@ -103,7 +103,7 @@ macOS 媒体盘服务独立于 API 镜像更新。涉及读取协议或文件任
 
 播放读取入口支持可选的 `mediaJobs` 配置。测试与生产均已启用。同一 macOS 进程处理读取请求并消费该环境的 `media.scan` 和 `media.move`。盘别名、数据库中的相对路径、整理任务与恢复记录沿用现有格式。状态页优先通过宿主服务取外置盘容量，采集快照用于兼容和回退。容器 Worker 设置 `VIDEO_X_MEDIA_JOB_OWNER=host` 后只处理资料等非媒体任务。旧版 Docker 任务模式由容器 Worker 消费媒体任务。
 
-在相应环境的宿主配置中，`mediaJobs` 包含环境 `environment`、本机回环地址或 Unix socket 的 `databaseUrl`、逻辑工作区 `primaryRoot`、实际内置盘路径 `workspace`、允许写入的别名 `writableRoots` 和与 API 一致的 `storageLayout`。外置盘别名对应现有的 `roots`。测试可启用外置样片区，下载来源固定为 `WD_12T_DISK/DevDownload`，写入范围限于同一盘的 `DevTarget`，保留下载源。生产只开放已登记的目标盘和目录。宿主配置与数据库连接凭据按现有私有配置权限保管。
+在相应环境的宿主配置中，`mediaJobs` 包含环境 `environment`、本机回环地址或 Unix socket 的 `databaseUrl`、逻辑工作区 `primaryRoot`、实际内置盘路径 `workspace`、允许写入的别名 `writableRoots` 和与 API 一致的 `storageLayout`。外置盘别名对应现有的 `roots`。测试可启用外置样片区，下载来源固定为 `WD_12T_DISK/DevDownload`，目标仅限同一盘的 `DevTarget`。仅普通下载草稿新提交同卷移动、发布事务已提交且两端仍为同一文件时，允许移除 `DevDownload` 中对应的原路径。验收使用可丢弃样片。回退前先排空整理及清理队列，再回退 API 和宿主服务，已完成的移动不会自动撤销。生产只开放已登记的目标盘和目录。宿主配置与数据库连接凭据按现有私有配置权限保管。
 
 使用独立的容器转发进程连接环境各自的 PostgreSQL 时，只向 Mac 回环地址发布端口。测试使用 15432，生产使用 15433，两者均转发到各自 Compose 网络的 `db:5432`。保留 PostgreSQL 认证和环境独立的数据库卷。转发进程使用同一后端镜像的 `dist/entrypoints/media-db-relay.js`。
 

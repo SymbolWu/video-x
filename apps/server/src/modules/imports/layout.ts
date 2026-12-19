@@ -422,7 +422,7 @@ export async function setTargets(
       );
       if (previous) {
         const [artifacts] = await tx.query(
-          sql`SELECT 1 FROM video_x.import_move_plans WHERE run_id=${previous.id} AND (scratch IS NOT NULL OR verified IS NOT NULL) LIMIT 1`,
+          sql`SELECT 1 FROM video_x.import_move_plans WHERE run_id=${previous.id} AND (scratch-'moveFrom' <> '{}'::jsonb OR verified IS NOT NULL) LIMIT 1`,
         );
         if (previous.state !== "failed" || artifacts)
           throw problem("当前文件已有整理任务，请从队列重试。");
@@ -430,7 +430,7 @@ export async function setTargets(
           sql`UPDATE video_x.import_move_runs SET state='cancelled' WHERE id=${previous.id}`,
         );
         await tx.query(
-          sql`UPDATE video_x.import_move_plans SET run_id=null WHERE run_id=${previous.id}`,
+          sql`UPDATE video_x.import_move_plans SET run_id=null,scratch=null WHERE run_id=${previous.id}`,
         );
       }
       const dest = path.join(dir, path.basename(r.relative_path));

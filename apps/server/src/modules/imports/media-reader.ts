@@ -6,7 +6,11 @@ import {
 } from "./media-operations.js";
 
 export type MediaFilesystem = {
-  root(alias: string, mode: "read" | "write", relative?: string): string;
+  root(
+    alias: string,
+    mode: "read" | "write" | "remove-download",
+    relative?: string,
+  ): string;
   ffprobe?: string;
 };
 

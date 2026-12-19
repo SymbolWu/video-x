@@ -14,6 +14,7 @@ import { Imports } from "./service.js";
 import { checkDraftSelections, checkSourceTags } from "../sources/service.js";
 import { checkAvailableTags } from "../catalog/dictionary.js";
 import {
+  activeInbox,
   layout,
   maybeStat,
   problem,
@@ -110,11 +111,29 @@ export async function queueMove(
       throw problem("目标已有同名文件：" + path.basename(row.target_path));
   }
   const ids = rows.map((r) => r.id);
+  // Snapshot the user's move decision only on first submission. A retry of a
+  // previous copy job must never acquire permission to remove its source.
+  const inbox = await activeInbox(tx, root);
+  const moveIds = rows
+    .filter(
+      (row) =>
+        inbox &&
+        row.requires_move &&
+        !row.draft.editionTarget &&
+        row.source_mount === inbox.mount &&
+        row.mount_path === inbox.mount &&
+        row.relative_path?.startsWith(inbox.dir + "/"),
+    )
+    .map((row) => row.id);
   const [run] = await tx.query(
     sql`INSERT INTO video_x.import_move_runs(item_id,profile_id,members,state) VALUES(${id},${profile},ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::uuid),'queued') RETURNING id`,
   );
   await tx.query(
-    sql`UPDATE video_x.import_move_plans SET run_id=${run!.id} WHERE item_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::uuid)`,
+    sql`UPDATE video_x.import_move_plans SET run_id=${run!.id},
+        scratch=CASE WHEN source_root=target_root AND scratch IS NULL AND verified IS NULL
+          AND item_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(moveIds)}::jsonb)::uuid)
+          THEN jsonb_build_object('moveFrom', ${inbox?.dir ?? null}::text) ELSE scratch END
+      WHERE item_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::uuid)`,
   );
   await tx.enqueue("media.move", { id: run!.id });
   return true;
