@@ -3181,6 +3181,7 @@ test("Download selection, target planning, manual publication and recoverable mo
       "same-volume move preserves inode and publishes only after manual confirmation",
       async () => {
         const before = await stat(source);
+        const logs = t.mock.method(console, "log", () => {});
         await act(a, "publish");
         assert.equal((await row(a)).publishedMediaId, null);
         const id = await runId(a);
@@ -3201,6 +3202,22 @@ test("Download selection, target planning, manual publication and recoverable mo
         await runMove(db, root, id);
         const item = await row(a);
         assert.equal(item.move.state, "done", JSON.stringify(item.move));
+        logs.mock.restore();
+        const events = logs.mock.calls.map((call) =>
+          JSON.parse(call.arguments[0]),
+        );
+        assert.deepEqual(
+          events.map((e) => e.outcome),
+          ["queued", "failed", "queued", "done"],
+        );
+        assert.ok(events.every((e) => e.runId === id && e.itemId === a));
+        assert.equal(events[1].failedPhase, "publish");
+        assert.equal(events[1].errorCode, "INVALID_TAG");
+        assert.ok(!JSON.stringify(events).includes(sourceTagName));
+        assert.equal(events[3].fastMoves, 1);
+        assert.equal(events[3].reusedTargets, 1);
+        assert.equal(events[3].copiedBytes, 0);
+        assert.equal(events[3].counts["prepare.digest"], undefined);
         const tags = await sourceTagState();
         assert.equal(tags.length, 2);
         assert.ok(tags.every((tag) => tag.is_visible));
@@ -3814,13 +3831,42 @@ test("Download selection, target planning, manual publication and recoverable mo
         await assert.rejects(stat(join(other, name)), { code: "ENOENT" });
         assert.equal((await row(c)).publishedMediaId, null);
         await recoverMoves(db);
-        const [delivery] = await db.boss.fetch<{ id: string }>("media.move");
+        const [delivery] = await db.boss.fetch<{ id: string }>("media.move", {
+          includeMetadata: true,
+        });
         assert.equal(delivery?.data.id, id);
         assert.notEqual(delivery.id, originalJob.id);
         const offsets: number[] = [];
-        await runMove(db, root, delivery.data.id, async (bytes) => {
-          offsets.push(bytes);
-        });
+        const logs = t.mock.method(console, "log", () => {});
+        try {
+          await runMove(
+            db,
+            root,
+            delivery.data.id,
+            async (bytes) => {
+              offsets.push(bytes);
+            },
+            undefined,
+            delivery,
+          );
+        } finally {
+          logs.mock.restore();
+        }
+        const log = JSON.parse(logs.mock.calls.at(-1)!.arguments[0]);
+        assert.equal(log.event, "import.publish");
+        assert.equal(log.runId, id);
+        assert.equal(log.jobId, delivery.id);
+        assert.equal(log.outcome, "done");
+        assert.equal(log.copiedBytes, content.length - partial.size);
+        assert.equal(
+          log.queueMs,
+          delivery.startedOn.getTime() - delivery.createdOn.getTime(),
+        );
+        assert.ok(log.totalMs >= log.durationMs);
+        assert.ok(log.operationsMs["prepare.copy"] >= 0);
+        assert.ok(log.counts["prepare.digest"] >= 2);
+        assert.ok(log.counts["cleanup.digest"] >= 1);
+        assert.ok(!JSON.stringify(log).includes(name));
         await db.boss.complete("media.move", delivery.id);
         assert.equal(offsets[0], 2 * 1048576);
         assert.equal(

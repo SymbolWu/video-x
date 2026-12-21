@@ -147,6 +147,21 @@ node "$bundle/deployment-data.mjs" restore \
 3. 正式重装或换盘先演练，准备 macOS、Node、Docker Desktop 和原命名的两块外置媒体盘，确认宿主机可读取正确的卷标识。使用同一命令，将 `--drill` 改成 `--install`。目标项目、部署目录、工作区和命名卷需要是全新的；同名旧数据先按单独确认的方案导出、保全或切换。工具拒绝覆盖已有目标。
 4. 正式恢复会注册媒体服务和数据库回环转发，生产还会注册 Android 局域网代理。检查真实入口、盘标识、图片和播放。配置了宿主任务的媒体服务先以只读模式运行。核对恢复出的待处理任务、下载目录和目标目录后，将对应环境的 `playback-reader/active-host.with-media-jobs.json` 改名为 `active-host.json`，重启该环境的媒体服务以恢复文件任务，再用目标环境的 `./compose up -d --no-deps worker` 启动资料 Worker。
 
+## 查看录入发布耗时
+
+在运行服务的 Mac 项目目录执行以下只读命令。将 `production` 改成 `test` 可查看测试环境。
+
+```sh
+pnpm logs:publish --env production
+pnpm logs:publish --env production --follow
+pnpm --silent logs:publish --env production --json
+```
+
+- 默认取当前 API 容器最后 1000 行和宿主 `playback-reader/stdout.log` 最后 100 行，按时间显示其中最近 40 条 `import.publish` 记录。`--follow` 只输出启动后完成的请求和任务，Ctrl+C 停止。服务更换后重新执行命令。日志随容器和宿主日志保留，不补写历史任务。
+- 提交请求与后台整理通过 `runId` 关联，原位发布只有请求记录。每次后台投递独立记录 `jobId` 和重试计数。后台合计为队列等待加本次处理，手动重试从新投递开始计时。API 接口时间可能与排队重叠，不能直接累加。录入列表活跃时约每秒刷新一次，页面刷新耗时另计。
+- 阶段以毫秒计。等锁包括获取数据库连接，预检包含目录容量检查。文件准备、入库事务、清理和收尾分开记录。操作明细属于所在阶段，不能重复累加。copy 是实际复制，digest 是全文摘要，sync 是落盘，link 是建链接，publishLock 是等发布锁，relations 是匹配与同步来源资料。
+- `fastMoves` 计同卷快速就位的文件数，`reusedTargets` 计已存在且归任务所有的目标，`copiedBytes` 计本次复制写入字节。复用旧目标仍可能计算全文摘要。失败记录保留阶段和错误码。`cleanupPending` 表示发布已提交，需检查清理状态。日志不含片名、路径、抓取内容或凭据。
+
 ## 影片盘故障
 
 - 用 `test -r /Volumes/WD_12T_DISK/.video-x-root` 和 8T 对应的路径检查 macOS 是否能读到盘标识。无法读取时核对盘名、挂载和服务用户权限，保留原盘标识。

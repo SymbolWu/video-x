@@ -1,3 +1,4 @@
+import { PublishTiming, timed, type Delivery } from "./publish-timing.js";
 import path from "node:path";
 import {
   Database,
@@ -53,7 +54,9 @@ export async function queueMove(
   const [prior] = await tx.query(
     sql`SELECT id,state FROM video_x.import_move_runs WHERE ${id}::uuid=ANY(members) AND state NOT IN ('done','cancelled') ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
   );
+  const timing = PublishTiming.current();
   if (prior) {
+    if (timing) timing.runId = prior.id;
     if (prior.state === "failed") {
       const members =
         await tx.query<MoveDraft>(sql`SELECT i.draft,i.reviewed_revision,i.draft_revision FROM video_x.import_items i
@@ -66,7 +69,7 @@ export async function queueMove(
         sql`UPDATE video_x.import_move_runs SET state=CASE WHEN state='failed' THEN 'queued' ELSE state END,error=null WHERE id=${prior.id}`,
       );
       await tx.enqueue("media.move", { id: prior.id });
-    }
+    } else if (timing) timing.outcome = "inProgress";
     return true;
   }
   const [current] = await tx.query(
@@ -135,6 +138,7 @@ export async function queueMove(
           THEN jsonb_build_object('moveFrom', ${inbox?.dir ?? null}::text) ELSE scratch END
       WHERE item_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::uuid)`,
   );
+  if (timing) timing.runId = run!.id;
   await tx.enqueue("media.move", { id: run!.id });
   return true;
 }
@@ -175,15 +179,37 @@ export async function runMove(
   id: string,
   step?: (bytes: number) => Promise<void>,
   filesystem = localMediaFilesystem,
+  job?: Delivery,
+) {
+  const timing = new PublishTiming("move", job);
+  timing.runId = id;
+  return timing.track(() =>
+    executeMove(db, root, id, step, filesystem, timing),
+  );
+}
+
+async function executeMove(
+  db: Database,
+  root: string,
+  id: string,
+  step: ((bytes: number) => Promise<void>) | undefined,
+  filesystem: MediaFilesystem,
+  timing: PublishTiming,
 ) {
   const lock = await db.pool.connect();
   try {
     await lock.query("SELECT pg_advisory_lock(hashtextextended($1,17))", [id]);
+    timing.next("preflight");
     const [run] = await db.query(
       sql`SELECT run.*,i.draft->'editionTarget'->'replacement'->>'editionId' AS replacement_id
       FROM video_x.import_move_runs run JOIN video_x.import_items i ON i.id=run.item_id WHERE run.id=${id}`,
     );
-    if (!run || !["queued", "running", "cleanup"].includes(run.state)) return;
+    if (!run || !["queued", "running", "cleanup"].includes(run.state)) {
+      timing.outcome = "skipped";
+      return;
+    }
+    timing.itemId = run.item_id;
+    let cleanup = run.state === "cleanup";
     try {
       if (run.state !== "cleanup") {
         await db.query(
@@ -201,10 +227,17 @@ export async function runMove(
               AND regexp_replace(file.relative_path,'[^/]+$','')=regexp_replace(plan.target_path,'[^/]+$','')`);
           if (!valid) throw problem("原版本的文件位置已变更，请重新选择。");
         }
-        for (const p of await filePlans(db, id))
+        timing.next("prepare");
+        for (const p of await filePlans(db, id)) {
+          timing.files++;
+          timing.bytes += Number(p.size_bytes);
           await stageFile(db, root, p, filesystem, step);
+        }
+        timing.next("publish");
         await db.transaction(async (tx) => {
-          await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+          await timed("publishLock", () =>
+            tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`),
+          );
           await tx.query(
             sql`UPDATE video_x.media_files f SET root_id=p.target_root,relative_path=p.target_path,mtime_ns=(p.verified->>'mtime')::bigint,last_seen_at=now() FROM video_x.import_move_plans p WHERE p.file_id=f.id AND p.run_id=${id} AND p.verified IS NOT NULL`,
           );
@@ -221,12 +254,17 @@ export async function runMove(
           );
         });
       }
+      cleanup = true;
+      timing.next("cleanup");
       for (const p of await filePlans(db, id))
         await cleanSource(db, root, p, filesystem);
+      timing.next("finish");
       await db.query(
         sql`UPDATE video_x.import_move_runs SET state='done',error=null WHERE id=${id}`,
       );
+      timing.outcome = "done";
     } catch (e) {
+      timing.fail(e, cleanup);
       const code = (e as NodeJS.ErrnoException).code;
       const msg =
         code === "EEXIST"

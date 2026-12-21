@@ -1,3 +1,4 @@
+import { PublishTiming, timed } from "./publish-timing.js";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Static } from "@sinclair/typebox";
@@ -320,8 +321,10 @@ export class Imports {
     publish: boolean,
     edition?: Target,
   ) {
-    return this.db.transaction(async (tx) => {
+    const timing = publish ? new PublishTiming("request") : undefined;
+    const decide = async (tx: Transaction) => {
       await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+      timing?.next("preflight");
       if (edition) {
         const row = await this.row(tx, id);
         const name = edition.name.trim();
@@ -397,7 +400,17 @@ export class Imports {
         (await queueMove(tx, this.root, id, revision, profile, this.reader))
       )
         return this.row(tx, id);
+      timing?.next("publish");
       return this.decideTx(tx, id, revision, profile, publish);
+    };
+    const submit = () => this.db.transaction(decide);
+    if (!timing) return submit();
+    timing.itemId = id;
+    return timing.track(async () => {
+      const result = await submit();
+      if (timing.outcome !== "inProgress")
+        timing.outcome = timing.runId ? "queued" : "published";
+      return result;
     });
   }
   async decideTx(
@@ -446,7 +459,7 @@ export class Imports {
     return this.row(tx, id);
   }
   private async attachMetadata(tx: Transaction, media: string, d: Fields) {
-    d = await publishedRelations(tx, d);
+    d = await timed("relations", () => publishedRelations(tx, d));
     for (const [i, asset] of (d.stillIds ?? []).entries())
       await tx.query(
         sql`INSERT INTO video_x.media_images(media_id,asset_id,purpose,position,is_manual) VALUES(${media},${asset},'still',${i + 1},true)`,

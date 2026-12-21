@@ -17,6 +17,7 @@
     "db:local": "node tooling/local-db.mjs start",
     "db:stop": "node tooling/local-db.mjs stop",
     "restore:test": "node tooling/restore-test.mjs",
+    "logs:publish": "node tooling/publish-timings.mjs",
     "deploy:test": "node tooling/restore-test.mjs --deploy",
     "deploy:layout": "node tooling/deployment-layout.mjs",
     "backup:deployment": "node tooling/deployment-data.mjs backup",

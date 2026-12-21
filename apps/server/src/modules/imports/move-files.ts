@@ -1,3 +1,4 @@
+import { PublishTiming, timed } from "./publish-timing.js";
 import path from "node:path";
 import { constants } from "node:fs";
 import {
@@ -78,19 +79,21 @@ const matches = (s: BigStat | null, i: Identity | undefined) =>
 async function syncDir(dir: string) {
   const f = await open(dir, "r");
   try {
-    await f.sync();
+    await timed("sync", () => f.sync());
   } finally {
     await f.close();
   }
 }
-async function digest(file: FileHandle) {
-  const hash = createHash("sha256");
-  for await (const chunk of file.createReadStream({
-    autoClose: false,
-    start: 0,
-  }))
-    hash.update(chunk);
-  return hash.digest("hex");
+function digest(file: FileHandle) {
+  return timed("digest", async () => {
+    const hash = createHash("sha256");
+    for await (const chunk of file.createReadStream({
+      autoClose: false,
+      start: 0,
+    }))
+      hash.update(chunk);
+    return hash.digest("hex");
+  });
 }
 async function targetDirectory(
   primary: string,
@@ -144,25 +147,34 @@ async function copyFrom(
 ) {
   let offset = Number((await dest.stat({ bigint: true })).size);
   if (offset > size) throw problem("暂存文件长度异常。");
-  const buffer = Buffer.alloc(1024 * 1024);
-  while (offset < size) {
-    const { bytesRead } = await source.read(
-      buffer,
-      0,
-      Math.min(buffer.length, size - offset),
-      offset,
-    );
-    if (!bytesRead) throw problem("复制时源文件发生变化。");
-    let done = 0;
-    while (done < bytesRead) {
-      const n = await dest.write(buffer, done, bytesRead - done, offset + done);
-      if (!n.bytesWritten) throw problem("目标磁盘写入失败。");
-      done += n.bytesWritten;
+  const timing = PublishTiming.current();
+  await timed("copy", async () => {
+    const buffer = Buffer.alloc(1024 * 1024);
+    while (offset < size) {
+      const { bytesRead } = await source.read(
+        buffer,
+        0,
+        Math.min(buffer.length, size - offset),
+        offset,
+      );
+      if (!bytesRead) throw problem("复制时源文件发生变化。");
+      let done = 0;
+      while (done < bytesRead) {
+        const n = await dest.write(
+          buffer,
+          done,
+          bytesRead - done,
+          offset + done,
+        );
+        if (!n.bytesWritten) throw problem("目标磁盘写入失败。");
+        done += n.bytesWritten;
+        if (timing) timing.copiedBytes += n.bytesWritten;
+      }
+      offset += bytesRead;
+      if (step) await step(offset);
     }
-    offset += bytesRead;
-    if (step) await step(offset);
-  }
-  await dest.sync();
+  });
+  await timed("sync", () => dest.sync());
 }
 async function ownedOutput(
   db: Database,
@@ -265,6 +277,8 @@ export async function stageFile(
       (move ? !sameSource || !p.scratch?.linkSource : !sameSource && !owned)
     )
       throw problem("目标已有同名文件：" + path.basename(dest));
+    const timing = PublishTiming.current();
+    if (existing && timing) timing.reusedTargets++;
     if (move) {
       if (
         filesystem.root(p.source_mount, "remove-download", p.source_path) !==
@@ -285,7 +299,7 @@ export async function stageFile(
     let linked = sameSource;
     if (!existing && (move || !keepSource) && here?.dev === original.dev) {
       try {
-        await link(srcPath, dest);
+        await timed("link", () => link(srcPath, dest));
         linked = true;
       } catch (e) {
         if (!unsupported(e)) throw e;
@@ -309,11 +323,11 @@ export async function stageFile(
         await copyFrom(src.file, part, Number(original.size), step);
         if ((await digest(src.file)) !== (await digest(part))) {
           await part.truncate(0);
-          await part.sync();
+          await timed("sync", () => part.sync());
           throw problem("暂存内容校验失败，重试将重新复制。");
         }
         try {
-          if (!existing) await link(tmp, dest);
+          if (!existing) await timed("link", () => link(tmp, dest));
           else if (!p.scratch?.final) throw problem("目标文件发生变化。");
         } catch (e) {
           if (!unsupported(e)) throw e;
@@ -358,6 +372,7 @@ export async function stageFile(
       )
         throw problem("源和目标文件校验不一致。");
       await syncDir(dir);
+      if (move && timing) timing.fastMoves++;
       const verified: Verified = {
         identity: identity(target),
         source: identity(original),
