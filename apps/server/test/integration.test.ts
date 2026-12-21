@@ -41,7 +41,10 @@ import { createHostPlaybackReader } from "../src/modules/playback/host-reader.js
 import { configureHostMediaJobs } from "../src/modules/imports/host-media-jobs.js";
 import { MediaReader } from "../src/modules/imports/media-reader.js";
 import { runScan, startScan } from "../src/modules/imports/scan.js";
-import { runLookup } from "../src/modules/sources/service.js";
+import {
+  publishedRelations,
+  runLookup,
+} from "../src/modules/sources/service.js";
 import {
   javdb,
   parseSearch,
@@ -3065,20 +3068,68 @@ test("Download selection, target planning, manual publication and recoverable mo
       ).statusCode,
       409,
     );
+    const sourceTagName = "来源测试标签";
+    const category = (await row(a)).fields.categoryId;
+    const [sourceTag] =
+      await db.query(sql`INSERT INTO video_x.tags (name,normalized_name,attribute_group,primary_category_id,is_visible)
+        VALUES(${sourceTagName},${sourceTagName},'测试主题',${category},false) RETURNING id`);
+    const sourceTagState = () =>
+      db.query(sql`
+      SELECT id,name,is_visible FROM video_x.tags WHERE primary_category_id=${category}
+      AND name IN (${sourceTagName},'新来源标签')`);
+    const unchanged = [
+      { id: sourceTag!.id, name: sourceTagName, is_visible: false },
+    ];
     await t.test(
-      "disabled source tags and topics are named before review and before a move is queued",
+      "source tag synchronization rolls back with publication",
       async () => {
         const current = await row(a);
-        const name = "来源测试标签";
-        const [tag] =
-          await db.query(sql`INSERT INTO video_x.tags (name,normalized_name,attribute_group,primary_category_id,is_visible)
-        VALUES(${name},${name},'测试主题',${current.fields.categoryId},false) RETURNING id`);
+        await assert.rejects(
+          db.transaction(async (tx) => {
+            const linked = await publishedRelations(tx, {
+              ...current.fields,
+              sourceNames: {
+                actors: [],
+                directors: [],
+                series: [],
+                studios: [],
+                tags: [sourceTagName, "新来源标签", sourceTagName],
+              },
+            });
+            assert.ok(linked.tagIds);
+            assert.equal(linked.tagIds.length, 2);
+            assert.ok(linked.tagIds.includes(sourceTag!.id));
+            const visible = await tx.query(sql`SELECT id FROM video_x.tags
+          WHERE primary_category_id=${category} AND is_visible
+          AND name IN (${sourceTagName},'新来源标签')`);
+            assert.equal(visible.length, 2);
+            throw new Error("abort after tag synchronization");
+          }),
+          /abort after tag synchronization/,
+        );
+        assert.deepEqual(await sourceTagState(), unchanged);
+      },
+    );
+    await t.test(
+      "only accepted source names may restore hidden tags, and review and enqueue never write tags",
+      async () => {
+        const current = await row(a);
+        const manual = await local.inject({
+          method: "PUT",
+          url: "/api/imports/" + a,
+          headers: headers(),
+          payload: {
+            fields: { ...current.fields, tagIds: [sourceTag!.id] },
+            expectedRevision: current.revision,
+          },
+        });
+        assert.equal(manual.json().code, "INVALID_TAG", manual.body);
         const sources = {
           actors: [],
           directors: [],
           series: [],
           studios: [],
-          tags: [name, "新来源标签"],
+          tags: [sourceTagName, "新来源标签"],
         };
         const saved = await local.inject({
           method: "PUT",
@@ -3090,16 +3141,8 @@ test("Download selection, target planning, manual publication and recoverable mo
           },
         });
         assert.equal(saved.statusCode, 200, saved.body);
-        const denied = await call("POST", "/api/imports/" + a + "/review", {
-          expectedRevision: saved.json().revision,
-        });
-        assert.equal(denied.json().code, "INVALID_TAG", denied.body);
-        assert.match(denied.json().message, /来源测试标签/);
-        assert.equal((await row(a)).reviewed, false);
-        await db.query(
-          sql`UPDATE video_x.tags SET is_visible=true WHERE id=${tag!.id}`,
-        );
         const approved = await act(a, "review");
+        assert.deepEqual(await sourceTagState(), unchanged);
         await db.query(
           sql`UPDATE video_x.tag_topics SET is_enabled=false WHERE category_id=${current.fields.categoryId} AND group_key='测试主题'`,
         );
@@ -3109,14 +3152,7 @@ test("Download selection, target planning, manual publication and recoverable mo
         assert.equal(blocked.json().code, "INVALID_TAG", blocked.body);
         assert.match(blocked.json().message, /测试主题/);
         assert.equal(await runId(a), null);
-        assert.equal(
-          (
-            await db.query(
-              sql`SELECT id FROM video_x.tags WHERE name='新来源标签'`,
-            )
-          ).length,
-          0,
-        );
+        assert.deepEqual(await sourceTagState(), unchanged);
         await db.query(
           sql`UPDATE video_x.tag_topics SET is_enabled=true WHERE category_id=${current.fields.categoryId} AND group_key='测试主题'`,
         );
@@ -3148,9 +3184,37 @@ test("Download selection, target planning, manual publication and recoverable mo
         await act(a, "publish");
         assert.equal((await row(a)).publishedMediaId, null);
         const id = await runId(a);
+        assert.deepEqual(await sourceTagState(), unchanged);
+        // The topic can be disabled after enqueue. Retry the same failed task.
+        await db.query(sql`UPDATE video_x.tag_topics SET is_enabled=false
+          WHERE category_id=${category} AND group_key='测试主题'`);
+        await runMove(db, root, id);
+        const failed = await row(a);
+        assert.equal(failed.move.state, "failed");
+        assert.match(failed.move.error, /测试主题/);
+        assert.equal(failed.publishedMediaId, null);
+        assert.deepEqual(await sourceTagState(), unchanged);
+        await db.query(sql`UPDATE video_x.tag_topics SET is_enabled=true
+          WHERE category_id=${category} AND group_key='测试主题'`);
+        await act(a, "publish");
+        assert.equal(await runId(a), id);
         await runMove(db, root, id);
         const item = await row(a);
         assert.equal(item.move.state, "done", JSON.stringify(item.move));
+        const tags = await sourceTagState();
+        assert.equal(tags.length, 2);
+        assert.ok(tags.every((tag) => tag.is_visible));
+        assert.equal(
+          tags.find((tag) => tag.name === sourceTagName)?.id,
+          sourceTag!.id,
+        );
+        const links = await db.query(
+          sql`SELECT tag_id FROM video_x.media_tags WHERE media_id=${item.publishedMediaId}`,
+        );
+        assert.deepEqual(
+          links.map((t) => t.tag_id).sort(),
+          tags.map((t) => t.id).sort(),
+        );
         assert.equal(
           (await stat(join(root, "Library", "A.mp4"))).ino,
           before.ino,

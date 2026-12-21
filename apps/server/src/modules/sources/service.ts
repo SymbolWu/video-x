@@ -13,7 +13,6 @@ import {
   type Transaction,
 } from "../../platform/db.js";
 import { saveArtwork } from "../catalog/art.js";
-import { checkAvailableTags } from "../catalog/dictionary.js";
 import { appendStills, downloadStills } from "./stills.js";
 import {
   providers,
@@ -246,24 +245,32 @@ export function checkDraftSelections(
   }
 }
 
-// Preview the same exact-name match and default-group conflict as publication,
-// without creating dictionary records during review or file preparation.
+// Review, move retries and publication all use the same read-only match.
+// A hidden source tag can be restored, but a disabled topic remains off limits.
 export async function checkSourceTags(
   tx: Transaction,
   draft: Static<typeof ImportFields>,
 ) {
   const names =
     draft.sourceNames?.tags?.map((name) => name.trim()).filter(Boolean) ?? [];
-  if (!names.length) return;
-  const wanted = names.map((name) => ({
+  if (!names.length) return [];
+  const wanted = [...new Set(names)].map((name) => ({
     name,
     normalized: name.normalize("NFKC").toLowerCase(),
   }));
-  const matches = await tx.query(sql`
-    SELECT w.name, t.id, t.archived_at, t.ambiguous, g.is_enabled
+  const matches = await tx.query<{
+    name: string;
+    normalized: string;
+    id: string | null;
+    archived_at: Date | null;
+    ambiguous: boolean | null;
+    topic: string | null;
+    is_enabled: boolean | null;
+  }>(sql`
+    SELECT w.name, w.normalized, t.id, t.archived_at, t.ambiguous, g.name AS topic, g.is_enabled
     FROM jsonb_to_recordset(${JSON.stringify(wanted)}::jsonb) w(name text, normalized text)
     LEFT JOIN LATERAL (
-      SELECT id, archived_at,
+      SELECT id, archived_at, attribute_group,
         count(*) FILTER (WHERE name=w.name AND archived_at IS NULL) OVER () > 1 AS ambiguous
       FROM video_x.tags
       WHERE primary_category_id=${draft.categoryId} AND (
@@ -271,7 +278,8 @@ export async function checkSourceTags(
         (attribute_group='other' AND normalized_name=w.normalized))
       ORDER BY (name=w.name AND archived_at IS NULL) DESC LIMIT 1
     ) t ON true
-    LEFT JOIN video_x.tag_topics g ON g.category_id=${draft.categoryId} AND g.group_key='其他'`);
+    LEFT JOIN video_x.tag_topics g ON g.category_id=${draft.categoryId}
+      AND g.group_key=coalesce(video_x.tag_group_label(t.attribute_group),'其他')`);
   for (const row of matches) {
     if (row.ambiguous)
       throw new AppError(
@@ -279,17 +287,49 @@ export async function checkSourceTags(
         "AMBIGUOUS_NAME",
         "同分类内存在重名标签，请在草稿中改选已有记录：" + row.name,
       );
-    if (row.archived_at || (!row.id && row.is_enabled === false))
+    if (row.is_enabled === false)
+      throw new AppError(
+        400,
+        "INVALID_TAG",
+        `来源标签「${row.name}」所属主题「${row.topic}」已禁用，请移除标签或先启用主题。`,
+      );
+    if (row.archived_at || (row.id && row.is_enabled === null))
       throw new AppError(
         400,
         "INVALID_TAG",
         `来源标签「${row.name}」不可用，请在草稿中移除或重新选择。`,
       );
   }
-  await checkAvailableTags(
-    tx,
-    matches.flatMap((row) => (row.id ? [row.id] : [])),
-  );
+  return matches;
+}
+
+// Only the publication transaction may change the catalog. The final link
+// validation also checks the topic if it changed after the preview.
+async function publishSourceTags(
+  tx: Transaction,
+  draft: Static<typeof ImportFields>,
+) {
+  const matches = await checkSourceTags(tx, draft);
+  const ids = new Set(draft.tagIds ?? []);
+  const existing = matches.flatMap((row) => (row.id ? [row.id] : []));
+  if (existing.length) {
+    await tx.query(sql`UPDATE video_x.tags SET is_visible=true
+      WHERE primary_category_id=${draft.categoryId} AND archived_at IS NULL AND NOT is_visible
+        AND id IN (SELECT jsonb_array_elements_text(${JSON.stringify(existing)}::jsonb)::uuid)`);
+    for (const id of existing) ids.add(id);
+  }
+  for (const { id, name, normalized } of matches) {
+    if (id) continue;
+    const [created] = await tx.query<{
+      id: string;
+    }>(sql`INSERT INTO video_x.tags(name,normalized_name,primary_category_id)
+      VALUES(${name},${normalized},${draft.categoryId})
+      ON CONFLICT(primary_category_id,attribute_group,normalized_name)
+      DO UPDATE SET is_visible=true WHERE tags.archived_at IS NULL RETURNING id`);
+    if (!created) throw conflict();
+    ids.add(created.id);
+  }
+  return [...ids];
 }
 
 // Resolve accepted names only inside the publication transaction, shared by the container and its episodes.
@@ -303,15 +343,16 @@ export async function publishedRelations(
   // Serialize creation across simultaneous publications of the same catalog names.
   if (Object.values(pending).some((names) => names.length))
     await tx.query(sql`SELECT pg_advisory_xact_lock(72649002)`);
-  const resolve = async (kind: keyof typeof pending, name: string) => {
+  const resolve = async (
+    kind: Exclude<keyof typeof pending, "tags">,
+    name: string,
+  ) => {
     const table =
       kind === "actors" || kind === "directors"
         ? "people"
         : kind === "series"
           ? "franchises"
-          : kind === "tags"
-            ? "tags"
-            : "organizations";
+          : "organizations";
     const field = table === "people" ? "full_name" : "name",
       tbl = sql.identifier(table),
       col = sql.identifier(field);
@@ -332,21 +373,18 @@ export async function publishedRelations(
     const insert =
       table === "organizations"
         ? sql`(name) VALUES(${name})`
-        : table === "tags"
-          ? sql`(name,normalized_name,primary_category_id) VALUES(${name},${name.normalize("NFKC").toLowerCase()},${d.categoryId}) ON CONFLICT(primary_category_id,attribute_group,normalized_name) DO UPDATE SET name=tags.name WHERE tags.archived_at IS NULL`
-          : sql`(${col},primary_category_id) VALUES(${name},${d.categoryId})`;
+        : sql`(${col},primary_category_id) VALUES(${name},${d.categoryId})`;
     const [row] = await tx.query(
       sql`INSERT INTO video_x.${tbl} ${insert} RETURNING id`,
     );
     if (!row) throw conflict();
     return row.id as string;
   };
-  const merged = { ...d };
+  const merged = { ...d, tagIds: await publishSourceTags(tx, d) };
   for (const [kind, field] of [
     ["actors", "actorIds"],
     ["directors", "directorIds"],
     ["series", "franchiseIds"],
-    ["tags", "tagIds"],
     ["studios", "studioIds"],
   ] as const) {
     // Older drafts may still contain source names alongside a manual selection.
