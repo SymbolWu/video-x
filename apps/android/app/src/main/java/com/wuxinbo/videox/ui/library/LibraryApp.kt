@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,15 +37,16 @@ import com.wuxinbo.videox.ui.detail.FilmDetail
 
 @Composable
 fun LibraryApp(vm: LibraryViewModel = viewModel()) {
-    val holder = rememberSaveableStateHolder()
+    val holder = key(vm.profile?.id) { rememberSaveableStateHolder() }
     var search by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf("") }
     var newFolder by rememberSaveable { mutableStateOf(false) }
+    val subpage = vm.discoveryPage
     val discover = vm.nav == LibraryDestination.DISCOVER
     val libraryHome = vm.nav == LibraryDestination.LIBRARY && vm.scope == null
     val folderGrid = vm.nav == LibraryDestination.COLLECTIONS && vm.scope == null && vm.section == Section.COLLECTIONS
     val signedIn = vm.profile != null
-    val showBottomNavigation = signedIn && vm.scope == null && vm.detail == null
+    val showBottomNavigation = signedIn && subpage == null && vm.scope == null && vm.detail == null
     val contentLayer = if (signedIn && Build.VERSION.SDK_INT >= 31) rememberGraphicsLayer() else null
     val safeInsets = WindowInsets.safeDrawing
     val safePadding = safeInsets.asPaddingValues()
@@ -73,15 +75,16 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
 
     val backFromDetail = {
         if (!vm.saving) {
-            if (vm.detail != null) holder.removeState("film/${vm.filmEntryId}")
+            if (vm.detail != null) holder.removeState(filmStateKey)
+            else if (subpage != null) holder.removeState("discover/$subpage")
             vm.back()
         }
     }
-    BackHandler(enabled = vm.playback == null && (vm.detail != null || vm.scope != null || search || vm.nav != LibraryDestination.LIBRARY)) {
+    BackHandler(enabled = signedIn && vm.playback == null && (vm.detail != null || subpage != null || vm.scope != null || search || !discover)) {
         when {
-            vm.detail != null || vm.scope != null -> backFromDetail()
+            vm.detail != null || subpage != null || vm.scope != null -> backFromDetail()
             search -> search = false
-            else -> vm.navigate(LibraryDestination.LIBRARY)
+            else -> vm.navigate(LibraryDestination.DISCOVER)
         }
     }
 
@@ -93,6 +96,9 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                 Box(Modifier.fillMaxSize().then(detailMotion)) {
                     FilmDetail(vm, contentLayer, contentBottom, onBack = backFromDetail) { sheet = "collection" }
                 }
+            }
+            subpage != null -> holder.SaveableStateProvider("discover/$subpage") {
+                DiscoveryScreen(vm, subpage, contentLayer, statusPadding, contentBottom, detailMotion, backFromDetail)
             }
             else -> {
                 val scope = vm.scope
@@ -113,7 +119,11 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                     else -> 12.dp
                 }
                 holder.SaveableStateProvider(listKey) {
+                    val listState = key(if (libraryHome) vm.libraryStart else null) {
+                        rememberLazyListState()
+                    }
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize().then(detailMotion).recordBackdrop(contentLayer),
                         contentPadding = PaddingValues(
                             start = contentInset,

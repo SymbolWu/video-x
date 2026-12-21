@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wuxinbo.videox.DiscoveryPage
 import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
@@ -59,7 +60,9 @@ internal fun LazyListScope.profileContent(vm: LibraryViewModel, openServer: () -
     item(key = "profile-watching") {
         ProfileSection("观看与收藏") {
             Column(Modifier.fillMaxWidth().cinemaPanel(Color.Transparent)) {
-                ProfileLine(R.drawable.vx_play, "继续观看", "${vm.resumableCount} 部") { vm.navigate(LibraryDestination.DISCOVER) }
+                ProfileLine(R.drawable.vx_play, "观看历史", vm.discovery.recent.data?.let { "${it.total} 部" }.orEmpty()) {
+                    vm.enterDiscovery(DiscoveryPage.HISTORY)
+                }
                 HorizontalDivider(color = GlassLine)
                 ProfileLine(R.drawable.vx_folder, "收藏夹", "${vm.facts?.collections ?: 0} 个") { vm.navigate(LibraryDestination.COLLECTIONS) }
             }
@@ -155,7 +158,7 @@ private fun ProfileSection(title: String, content: @Composable ColumnScope.() ->
 @Composable
 private fun ProfileLine(icon: Int, label: String, value: String = "", action: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(role = Role.Button, onClick = action)
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).browseLink(icon, open = action)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -2,7 +2,6 @@ package com.wuxinbo.videox.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wuxinbo.videox.DiscoveryPage
 import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
@@ -67,6 +67,9 @@ internal fun LibraryBrowseControls(
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
 
+        if (vm.nav == LibraryDestination.LIBRARY && vm.scope == null && vm.section == Section.MEDIA) {
+            BrowseAction(R.drawable.vx_discover, "随便看看") { vm.enterDiscovery(DiscoveryPage.RANDOM) }
+        }
         val sortLabel = librarySortOptions(vm.section).firstOrNull { it.first == vm.sort }?.second.orEmpty()
         BrowseAction(R.drawable.vx_sort, "$sortLabel ${if (vm.ascending) "↑" else "↓"}") { openSheet("sort") }
         if (vm.section != Section.SERIES) {
@@ -107,7 +110,7 @@ private fun CategoryPill(label: String, selected: Boolean, onSelect: () -> Unit)
 @Composable
 private fun BrowseAction(icon: Int, label: String, onClick: () -> Unit) {
     Row(
-        Modifier.heightIn(min = 38.dp).clickable(role = Role.Button, onClick = onClick),
+        Modifier.heightIn(min = 38.dp).browseLink(icon, open = onClick),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

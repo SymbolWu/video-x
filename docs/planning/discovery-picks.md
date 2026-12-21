@@ -1,6 +1,6 @@
 # 观看端发现页、每日推荐与随便看看
 
-2026-12-17 · 终版规划 · 适用于 Web 和 Android 观看端。Web 已实现首版，见[Web 实施和验收](../implementation/discovery-web.md)。Android 界面待实施。相关规则见[产品需求](product-requirements.md)、[列表筛选与排序](list-query-spec.md)和[播放与续播](playback.md)。
+2026-12-17 · 终版规划 · 适用于 Web 和 Android 观看端。两端已实现首版，见 [Web 实施和验收](../implementation/discovery-web.md) 和 [Android 实施和验收](../implementation/discovery-android.md)。相关规则见[产品需求](product-requirements.md)、[列表筛选与排序](list-query-spec.md)和[播放与续播](playback.md)。
 
 ## 1. 页面结构
 
