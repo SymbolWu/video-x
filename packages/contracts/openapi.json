@@ -1814,6 +1814,162 @@
             "minLength": 1,
             "maxLength": 2048,
             "type": "string"
+          },
+          "batchId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      },
+      "SelectedImport": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "batchId",
+          "existing"
+        ],
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "batchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "existing": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ImportSummary": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "all",
+          "pending",
+          "reviewed",
+          "published",
+          "remaining",
+          "failedMoves",
+          "active",
+          "latestBatchId",
+          "latestRemaining",
+          "canAppend"
+        ],
+        "properties": {
+          "all": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "reviewed": {
+            "type": "integer"
+          },
+          "published": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "failedMoves": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "latestBatchId": {
+            "format": "uuid",
+            "type": "string",
+            "nullable": true
+          },
+          "latestRemaining": {
+            "type": "integer"
+          },
+          "canAppend": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ImportBatch": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "all",
+          "pending",
+          "reviewed",
+          "published",
+          "remaining",
+          "failedMoves",
+          "active",
+          "id",
+          "createdAt",
+          "mode",
+          "sample"
+        ],
+        "properties": {
+          "all": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "reviewed": {
+            "type": "integer"
+          },
+          "published": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "failedMoves": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "sample": {
+            "type": "string"
+          }
+        }
+      },
+      "ImportBatches": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportBatch"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
           }
         }
       },
@@ -2078,6 +2234,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "batchId",
           "id",
           "revision",
           "fields",
@@ -2095,6 +2252,10 @@
           "videoCodec"
         ],
         "properties": {
+          "batchId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "javdbUrl": {
             "type": "string",
             "nullable": true
@@ -5532,7 +5693,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScanResult"
+                  "$ref": "#/components/schemas/SelectedImport"
                 }
               }
             }
@@ -12084,6 +12245,316 @@
         }
       }
     },
+    "/api/imports/summary": {
+      "get": {
+        "operationId": "importSummary",
+        "summary": "读取录入进度",
+        "tags": [
+          "Imports"
+        ],
+        "description": "提供批次标识时统计整个批次，省略时仅统计未完成记录，包含仍需整理的已发布文件。",
+        "parameters": [
+          {
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "batchId",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/batches": {
+      "get": {
+        "operationId": "listImportBatches",
+        "summary": "分页查询录入批次",
+        "tags": [
+          "Imports"
+        ],
+        "description": "默认查询未完成的批次。历史只包含已全部发布并结束整理的批次。起始时间包含在内，结束时间不包含在内。",
+        "parameters": [
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "history",
+            "required": false
+          },
+          {
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "until",
+            "required": false
+          },
+          {
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "integer"
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 24,
+              "type": "integer"
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportBatches"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/imports": {
       "get": {
         "operationId": "listImports",
@@ -12091,6 +12562,23 @@
           "Imports"
         ],
         "parameters": [
+          {
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "batchId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "unfinished",
+            "required": false
+          },
           {
             "schema": {
               "format": "uuid",

@@ -1,3 +1,4 @@
+import { unfinishedItems } from "./batches.js";
 import { PublishTiming, timed } from "./publish-timing.js";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -48,9 +49,9 @@ type StoredRow = Row & {
   createDir: boolean | null;
 };
 type Target = Static<typeof EditionTarget>;
-const joins = sql`FROM video_x.import_items i LEFT JOIN video_x.import_item_files b ON b.item_id=i.id LEFT JOIN video_x.media_files f ON f.id=b.file_id LEFT JOIN video_x.storage_roots r ON r.id=f.root_id LEFT JOIN video_x.import_move_plans mp ON mp.item_id=i.id LEFT JOIN video_x.storage_roots mt ON mt.id=mp.target_root LEFT JOIN LATERAL (SELECT state,error FROM video_x.import_move_runs WHERE i.id=ANY(members) AND state<>'cancelled' ORDER BY created_at DESC LIMIT 1) mr ON true LEFT JOIN LATERAL (SELECT * FROM video_x.import_lookups WHERE item_id=i.id ORDER BY created_at DESC,id DESC LIMIT 1) l ON true LEFT JOIN LATERAL (SELECT codec,width,height FROM video_x.media_streams WHERE file_id=f.id AND kind='video' ORDER BY stream_index LIMIT 1) video ON true`;
+const details = sql`LEFT JOIN video_x.import_item_files b ON b.item_id=i.id LEFT JOIN video_x.media_files f ON f.id=b.file_id LEFT JOIN video_x.storage_roots r ON r.id=f.root_id LEFT JOIN video_x.import_move_plans mp ON mp.item_id=i.id LEFT JOIN video_x.storage_roots mt ON mt.id=mp.target_root LEFT JOIN LATERAL (SELECT state,error FROM video_x.import_move_runs WHERE members @> ARRAY[i.id] AND state<>'cancelled' ORDER BY created_at DESC LIMIT 1) mr ON true LEFT JOIN LATERAL (SELECT * FROM video_x.import_lookups WHERE item_id=i.id ORDER BY created_at DESC,id DESC LIMIT 1) l ON true LEFT JOIN LATERAL (SELECT codec,width,height FROM video_x.media_streams WHERE file_id=f.id AND kind='video' ORDER BY stream_index LIMIT 1) video ON true`;
 
-const columns = sql`b.requires_move AS "needsTarget",r.mount_path AS "sourceMount",
+const columns = sql`i.batch_id AS "batchId",b.requires_move AS "needsTarget",r.mount_path AS "sourceMount",
   mt.mount_path AS "targetMount",mp.create_dir AS "createDir",
   CASE WHEN mp.item_id IS NOT NULL OR mr.state IS NOT NULL THEN jsonb_build_object('target',coalesce(mp.target_key,mt.name,'') ,'directory',coalesce(mp.target_path,''),'source',coalesce(mp.source_path,f.relative_path,''),'state',coalesce(mr.state,'planned'),'error',mr.error) END AS move,i.id,i.revision::int,i.draft->>'javdbUrl' AS "javdbUrl",i.draft-'group'-'editionTarget'-'javdbUrl' AS fields,(i.draft->'editionTarget')-'download' AS "editionTarget",i.draft->'group' AS "group",COALESCE(f.relative_path,'') AS "relativePath",COALESCE(f.size_bytes::text,'0') AS "sizeBytes",CASE WHEN l.id IS NOT NULL THEN jsonb_build_object('id',l.id,'provider',l.provider,'query',l.query,'state',l.state,'message',l.message,'choices',l.choices,'candidate',l.candidate,'appliedFields',l.applied_fields) END AS lookup,f.duration_ms::float8 AS "durationMs",f.container_format AS format,COALESCE(f.probe_status,'pending') AS "probeStatus",
   CASE WHEN f.id IS NULL THEN 'unbound' WHEN r.status IN ('offline','identity_mismatch') THEN 'offline' ELSE f.availability END AS availability,
@@ -86,12 +87,22 @@ export class Imports {
     };
     const term = q.q?.trim() ?? "";
     const pattern = "%" + term.replace(/[%_\\]/g, "\\$&") + "%";
-    const where = sql`i.merged_into_id IS NULL AND ${q.groupId ? sql`i.draft->'group'->>'id'=${q.groupId}` : sql`true`} AND (${filters[q.status ?? "all"]}) AND (${filters[q.stage ?? "all"]}) AND ${term ? sql`(i.draft->>'title' ILIKE ${pattern} OR i.draft->>'identifier' ILIKE ${pattern} OR f.relative_path ILIKE ${pattern} OR EXISTS(SELECT 1 FROM video_x.people p WHERE ((i.draft->'actorIds') ? p.id::text OR (i.draft->'directorIds') ? p.id::text) AND p.full_name ILIKE ${pattern}))` : sql`true`}`;
+    const scope = sql`i.merged_into_id IS NULL AND ${q.batchId ? sql`i.batch_id=${q.batchId}` : sql`true`} AND ${q.unfinished ? sql`i.id IN (${unfinishedItems})` : sql`true`}`;
+    const where = sql`${q.unfinished ? sql`true` : scope} AND ${q.groupId ? sql`i.draft->'group'->>'id'=${q.groupId}` : sql`true`} AND (${filters[q.status ?? "all"]}) AND (${filters[q.stage ?? "all"]}) AND ${term ? sql`(i.draft->>'title' ILIKE ${pattern} OR i.draft->>'identifier' ILIKE ${pattern} OR f.relative_path ILIKE ${pattern} OR mp.source_path ILIKE ${pattern} OR EXISTS(SELECT 1 FROM video_x.people p WHERE ((i.draft->'actorIds') ? p.id::text OR (i.draft->'directorIds') ? p.id::text) AND p.full_name ILIKE ${pattern}))` : sql`true`}`;
+    // Materialize just the unfinished drafts before the per-row lookups.
+    // An ordered scan of the entire archive is expensive when few are left.
+    const subset = q.unfinished
+      ? sql`WITH work AS MATERIALIZED (SELECT i.* FROM video_x.import_items i WHERE ${scope})`
+      : sql``;
+    const source = q.unfinished ? sql`work i` : sql`video_x.import_items i`;
+    const needsDetails =
+      term ||
+      !["all", "pending", "reviewed", "published"].includes(q.status ?? "all");
     const items = await this.db.query<StoredRow>(
-      sql`SELECT ${columns} ${joins} WHERE ${where} ORDER BY i.created_at DESC,i.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
+      sql`${subset} SELECT ${columns} FROM ${source} ${details} WHERE ${where} ORDER BY i.created_at DESC,i.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
     );
     const [info] = await this.db.query(
-      sql`SELECT (SELECT count(*)::int ${joins} WHERE ${where}) total,EXISTS(SELECT 1 FROM video_x.import_batches WHERE finished_at IS NULL) scanning,EXISTS(SELECT 1 FROM video_x.import_lookups WHERE state IN ('queued','running')) AS "lookingUp",COALESCE((SELECT status FROM video_x.storage_roots WHERE mount_path=${this.root} LIMIT 1),'unregistered') AS "rootStatus"`,
+      sql`${subset} SELECT (SELECT count(*)::int FROM ${source} ${needsDetails ? details : sql``} WHERE ${where}) total,EXISTS(SELECT 1 FROM video_x.import_batches WHERE finished_at IS NULL AND ${q.batchId ? sql`id=${q.batchId}` : sql`true`}) scanning,EXISTS(SELECT 1 FROM video_x.import_lookups a JOIN video_x.import_items i ON i.id=a.item_id WHERE a.state IN ('queued','running') AND ${scope}) AS "lookingUp",COALESCE((SELECT status FROM video_x.storage_roots WHERE mount_path=${this.root} LIMIT 1),'unregistered') AS "rootStatus"`,
     );
     return {
       rootPath: this.root,
@@ -175,7 +186,7 @@ export class Imports {
   }
   async row(tx: Pick<Transaction, "query">, id: string) {
     const [row] = await tx.query<StoredRow>(
-      sql`SELECT ${columns} ${joins} WHERE i.id=${id} AND i.merged_into_id IS NULL`,
+      sql`SELECT ${columns} FROM video_x.import_items i ${details} WHERE i.id=${id} AND i.merged_into_id IS NULL`,
     );
     if (!row) throw notFound();
     return this.describe(row);

@@ -22,6 +22,7 @@ import {
 } from "../features/catalog/CatalogTools";
 import { SystemStatus } from "../features/operations/SystemStatus";
 import { JobsPage } from "../features/operations/JobsPage";
+import { useImportSummary } from "../features/intake/useIntakeQueue";
 import { Intake } from "../features/intake/Intake";
 
 export function Admin({
@@ -31,29 +32,22 @@ export function Admin({
   userName: string;
   logout: () => Promise<void>;
 }) {
-  const { kind, recordId, filmId, draft } = useAdminRoute();
+  const { kind, recordId, filmId, draft, intakePath } = useAdminRoute();
   const [person, setPerson] = useState<Schemas["Person"] | null>(null);
   const categories = useQuery({
     queryKey: ["categories"],
     queryFn: () => unwrap(api.GET("/api/categories")),
   });
-  const pending = useQuery({
-    queryKey: ["intake", "pending-count"],
-    queryFn: async () =>
-      (
-        await unwrap(
-          api.GET("/api/imports", {
-            params: { query: { status: "pending", pageSize: 1 } },
-          }),
-        )
-      ).total,
-  });
+  const pending = useImportSummary();
   const options = categories.data ?? [];
   function page() {
     switch (kind) {
       case "intake":
         return (
           <Intake
+            key={intakePath}
+            path={intakePath}
+            overview={pending}
             categories={options}
             toMedia={openFilm}
             returnToEdition={
@@ -118,7 +112,7 @@ export function Admin({
       kind={kind}
       draftEditing={draft}
       filmEditing={!!filmId}
-      pending={pending.data}
+      pending={pending.data?.remaining}
       userName={userName}
       logout={logout}
     >

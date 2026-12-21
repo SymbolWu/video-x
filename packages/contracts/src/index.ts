@@ -764,13 +764,22 @@ export const ImportEdit = obj("ImportEdit", {
   ...RevisionInput.properties,
   fields: T.Ref(ImportFields),
 });
-export const ManualFile = obj("ManualFile", {
+const fileSelection = {
   inboxVolumeId: T.Optional(id()),
   expectedInbox: T.Optional(T.String({ maxLength: 2048 })),
   relativePath: T.String({ minLength: 1, maxLength: 2048 }),
+};
+export const ManualFile = obj("ManualFile", {
+  ...fileSelection,
+  batchId: T.Optional(id()),
+});
+export const SelectedImport = obj("SelectedImport", {
+  id: id(),
+  batchId: id(),
+  existing: T.Boolean(),
 });
 export const BindFile = obj("BindFile", {
-  ...ManualFile.properties,
+  ...fileSelection,
   ...RevisionInput.properties,
 });
 export const ScanResult = obj("ScanResult", { id: id() });
@@ -852,6 +861,7 @@ export const MoveInfo = obj("MoveInfo", {
   error: nullable(T.String()),
 });
 export const ImportRow = obj("ImportRow", {
+  batchId: id(),
   javdbUrl: T.Optional(nullable(T.String())),
   width: T.Optional(nullable(T.Integer())),
   height: T.Optional(nullable(T.Integer())),
@@ -887,8 +897,53 @@ export const ImportQueue = obj("ImportQueue", {
   lookingUp: T.Boolean(),
   rootStatus: T.String(),
 });
+const batchCounts = {
+  all: T.Integer(),
+  pending: T.Integer(),
+  reviewed: T.Integer(),
+  published: T.Integer(),
+  remaining: T.Integer(),
+  failedMoves: T.Integer(),
+  active: T.Boolean(),
+};
+export const ImportSummary = obj("ImportSummary", {
+  ...batchCounts,
+  latestBatchId: nullable(id()),
+  latestRemaining: T.Integer(),
+  canAppend: T.Boolean(),
+});
+export const ImportSummaryQuery = T.Object(
+  { batchId: T.Optional(id()) },
+  { additionalProperties: false },
+);
+export const ImportBatch = obj("ImportBatch", {
+  ...batchCounts,
+  id: id(),
+  createdAt: T.String(),
+  mode: T.String(),
+  sample: T.String(),
+});
+export const ImportBatches = obj("ImportBatches", {
+  items: T.Array(T.Ref(ImportBatch)),
+  total: T.Integer(),
+  page: T.Integer(),
+  pageSize: T.Integer(),
+});
+export const ImportBatchQuery = T.Object(
+  {
+    history: T.Optional(T.Boolean()),
+    q: commonQuery.q,
+    from: T.Optional(T.String({ format: "date-time" })),
+    until: T.Optional(T.String({ format: "date-time" })),
+    page: commonQuery.page,
+    pageSize: commonQuery.pageSize,
+  },
+  { additionalProperties: false },
+);
 export const ImportQuery = T.Object(
   {
+    batchId: T.Optional(id()),
+    unfinished: T.Optional(T.Boolean()),
     groupId: T.Optional(id()),
     stage: T.Optional(
       T.Union([
@@ -1083,6 +1138,10 @@ export const schemas = [
   RevisionInput,
   ImportEdit,
   ManualFile,
+  SelectedImport,
+  ImportSummary,
+  ImportBatch,
+  ImportBatches,
   ScanResult,
   MoveInfo,
   DirectoryView,

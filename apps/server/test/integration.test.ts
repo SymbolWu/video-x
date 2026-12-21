@@ -1221,11 +1221,19 @@ test("manual file intake and episode containers keep review, order and publicati
       400,
     );
     const drafts = [];
+    let batchId: string | undefined;
     for (const relativePath of ["下集.mp4", "上集.mp4"]) {
-      const { id } = await ok("POST", "/api/imports/manual", { relativePath });
-      assert.equal(
-        (await ok("POST", "/api/imports/manual", { relativePath })).id,
-        id,
+      const selected = await ok("POST", "/api/imports/manual", {
+        relativePath,
+        batchId,
+      });
+      const { id } = selected;
+      batchId ??= selected.batchId;
+      assert.equal(selected.batchId, batchId);
+      assert.equal(selected.existing, false);
+      assert.deepEqual(
+        await ok("POST", "/api/imports/manual", { relativePath }),
+        { id, batchId, existing: true },
       );
       const draft = await ok("GET", "/api/imports/" + id);
       drafts.push(
@@ -1240,6 +1248,26 @@ test("manual file intake and episode containers keep review, order and publicati
         }),
       );
     }
+    const batchSummary = () =>
+      ok("GET", "/api/imports/summary?batchId=" + batchId);
+    const batches = (history: boolean, extra = "") =>
+      ok("GET", "/api/imports/batches?q=VC-021&history=" + history + extra);
+    const before = await batchSummary();
+    assert.equal(before.pending, 2);
+    assert.equal(before.canAppend, true);
+    assert.equal(
+      (await ok("GET", "/api/imports/summary")).latestBatchId,
+      batchId,
+    );
+    assert.equal(
+      (await ok("GET", "/api/imports?batchId=" + batchId + "&unfinished=true"))
+        .total,
+      2,
+    );
+    assert.equal(
+      (await ok("GET", "/api/imports?batchId=" + randomUUID())).total,
+      0,
+    );
     const source = drafts[1];
     const fields = {
       ...source.fields,
@@ -1265,6 +1293,11 @@ test("manual file intake and episode containers keep review, order and publicati
       (await ok("GET", "/api/imports?q=vc-021")).items[0].id,
       source.id,
     );
+    const open = await batches(false);
+    assert.equal(open.items[0].id, batchId);
+    assert.equal(open.items[0].all, 2);
+    assert.equal((await batches(true)).total, 0);
+    assert.equal((await batches(false, "&page=2&pageSize=1")).items.length, 0);
     const group = await ok("POST", "/api/imports/groups", {
       title: "分集验收",
       startNumber: 3,
@@ -1308,6 +1341,39 @@ test("manual file intake and episode containers keep review, order and publicati
     assert.equal((await decide(drafts[1].id, "review")).statusCode, 200);
     const published = await decide(drafts[1].id, "publish");
     assert.equal(published.statusCode, 200, published.body);
+    assert.equal((await batchSummary()).remaining, 0);
+    assert.equal((await batchSummary()).canAppend, false);
+    const another = "新一批.mp4";
+    await writeFile(
+      join(root, another),
+      await readFile(join(root, "上集.mp4")),
+    );
+    const refused = await call("POST", "/api/imports/manual", {
+      relativePath: another,
+      batchId,
+    });
+    assert.equal(refused.statusCode, 409);
+    assert.equal(
+      (await ok("GET", "/api/imports?q=" + encodeURIComponent(another))).total,
+      0,
+    );
+    const nextBatch = await ok("POST", "/api/imports/manual", {
+      relativePath: another,
+    });
+    assert.notEqual(nextBatch.batchId, batchId);
+    assert.equal(
+      (await ok("GET", "/api/imports/" + nextBatch.id)).batchId,
+      nextBatch.batchId,
+    );
+    assert.equal((await batches(false)).total, 0);
+    assert.equal((await batches(true)).items[0].published, 2);
+    assert.equal((await batches(true, "&until=2000-01-01T00:00:00Z")).total, 0);
+    assert.equal(
+      (await ok("GET", "/api/imports?batchId=" + batchId + "&unfinished=true"))
+        .total,
+      0,
+    );
+    assert.equal((await ok("GET", "/api/imports?batchId=" + batchId)).total, 2);
     const item = await ok("GET", "/api/media/" + group.id);
     assert.deepEqual(
       item.episodes.map((e: { episodeNumber: number; title: string }) => [
@@ -2824,6 +2890,23 @@ test("host media jobs publish a verified copy between mapped volumes and preserv
       const published = await ok("GET", path);
       assert.equal(published.move.state, "done", published.move.error);
       assert.ok(published.publishedMediaId);
+      const history = () =>
+        ok("GET", "/api/imports/batches?history=true&q=FAST-001");
+      assert.equal((await history()).total, 1);
+      await db.query(
+        sql`UPDATE video_x.import_move_runs SET state='cleanup',error='test cleanup' WHERE id=${job}`,
+      );
+      const pending = await ok("GET", "/api/imports/batches?q=FAST-001");
+      assert.equal(pending.items[0].failedMoves, 1);
+      assert.equal(pending.items[0].remaining, 1);
+      assert.equal((await history()).total, 0);
+      assert.equal(
+        (await ok("GET", "/api/imports?unfinished=true&q=FAST-001")).total,
+        1,
+      );
+      await db.query(
+        sql`UPDATE video_x.import_move_runs SET state='done',error=null WHERE id=${job}`,
+      );
       await assert.rejects(stat(src), { code: "ENOENT" });
       assert.equal((await stat(dest, { bigint: true })).ino, original.ino);
       assert.deepEqual(await readFile(dest), await readFile(input));

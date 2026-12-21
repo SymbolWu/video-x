@@ -43,6 +43,7 @@ export async function manualFile(
   expectedInbox?: string,
   inboxVolumeId?: string,
   reader = new MediaReader(),
+  batchId?: string,
 ) {
   if (
     !relative ||
@@ -77,7 +78,7 @@ export async function manualFile(
       "找不到此 MP4 / MKV 文件，请核对相对路径。",
     );
   }
-  const batch = await db.transaction(async (tx) => {
+  const rootId = await db.transaction(async (tx) => {
     await tx.query(
       sql`INSERT INTO video_x.storage_roots(library_id,name,mount_path,expected_marker) VALUES(${library},'本地媒体目录',${mount},${marker}) ON CONFLICT(library_id,mount_path) DO NOTHING`,
     );
@@ -86,25 +87,23 @@ export async function manualFile(
     );
     if (r?.expected_marker !== marker)
       throw new AppError(409, "WRONG_ROOT", "媒体盘标识已改变。");
-    const [b] = await tx.query(
-      sql`INSERT INTO video_x.import_batches(library_id,root_id,created_by,mode,finished_at) SELECT ${library},${r.id},account_id,'selected_files',now() FROM video_x.profiles WHERE id=${profile} RETURNING id`,
-    );
-    return { id: b!.id, root: r.id };
+    return r.id as string;
   });
-  await catalogFile(
+  const created = await catalogFile(
     db,
     mount,
-    batch.root,
-    batch.id,
+    rootId,
+    batchId,
     relative,
     target,
     requiresMove,
     reader,
     marker,
+    profile,
   );
   if (target) return { id: target.id };
   const [i] = await db.query(
-    sql`SELECT i.id,i.stage FROM video_x.media_files f JOIN video_x.import_item_files l ON l.file_id=f.id JOIN video_x.import_items i ON i.id=l.item_id WHERE f.root_id=${batch.root} AND f.relative_path=${relative} ORDER BY i.created_at DESC LIMIT 1`,
+    sql`SELECT i.id,i.stage,i.batch_id FROM video_x.media_files f JOIN video_x.import_item_files l ON l.file_id=f.id JOIN video_x.import_items i ON i.id=l.item_id WHERE f.root_id=${rootId} AND f.relative_path=${relative} ORDER BY i.created_at DESC LIMIT 1`,
   );
   if (!i || i.stage === "published")
     throw new AppError(
@@ -112,7 +111,11 @@ export async function manualFile(
       "ALREADY_IN_LIBRARY",
       "这个文件已经入库，请到影片资料库编辑。",
     );
-  return { id: i.id as string };
+  return {
+    id: i.id as string,
+    batchId: i.batch_id as string,
+    existing: !created,
+  };
 }
 export async function storeProbe(
   tx: Pick<Database, "query">,
@@ -142,12 +145,13 @@ async function catalogFile(
   db: Database,
   root: string,
   rootId: string,
-  batchId: string,
+  batchId: string | undefined,
   relative: string,
   target?: { id: string; revision: number },
   requiresMove = false,
   reader = new MediaReader(),
   marker?: string,
+  profile?: string,
 ) {
   const { size, mtime } = await reader.read("file", root, relative, marker);
 
@@ -184,7 +188,7 @@ async function catalogFile(
     size,
     mtime,
   });
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
     if (await reserved(tx)) {
       if (target) throw new AppError(409, "FILE_MOVING", "文件正在整理。");
@@ -266,6 +270,23 @@ async function catalogFile(
         );
       return;
     }
+    // Only allocate a selection batch when its first new draft is inserted.
+    // A retry, a previously selected file or a failed probe cannot orphan one.
+    if (profile && batchId) {
+      const [batch] = await tx.query(sql`
+        SELECT b.id FROM video_x.import_batches b
+        JOIN video_x.profiles p ON p.account_id=b.created_by
+        WHERE b.id=${batchId} AND b.library_id=${library} AND b.root_id=${rootId}
+          AND b.mode='selected_files' AND p.id=${profile}
+          AND EXISTS (SELECT 1 FROM video_x.import_items i WHERE i.batch_id=b.id
+            AND i.merged_into_id IS NULL AND i.stage<>'published') FOR UPDATE OF b`);
+      if (!batch) throw problem("此批次已完成或下载盘已改变，请开始新的录入。");
+    } else if (profile) {
+      const [batch] =
+        await tx.query(sql`INSERT INTO video_x.import_batches(library_id,root_id,created_by,mode,finished_at)
+        SELECT ${library},${rootId},account_id,'selected_files',now() FROM video_x.profiles WHERE id=${profile} RETURNING id`);
+      batchId = batch!.id;
+    }
     const draft = {
       title: path.parse(relative).name,
       summary: null,
@@ -282,6 +303,7 @@ async function catalogFile(
     await tx.query(
       sql`INSERT INTO video_x.import_item_files(item_id,file_id,part_no,requires_move) VALUES(${i!.id},${f!.id},1,${requiresMove})`,
     );
+    return true;
   });
 }
 export async function runScan(

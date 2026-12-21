@@ -585,6 +585,7 @@ export function QueueTable({
                   onClick={() => open(r, r.reviewed ? "publish" : "review")}
                 />
                 <Button
+                  data-draft-edit={r.id}
                   aria-label="完整编辑"
                   icon={<Icon name="edit" size={16} />}
                   size="sm"
@@ -637,6 +638,9 @@ export function QueueTable({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+                {r.move?.source && r.move.source !== r.relativePath && (
+                  <p className="ig-muted">原文件路径 · {r.move.source}</p>
+                )}
                 {r.fields.notes && <p>{r.fields.notes}</p>}
                 {problem && <p className="ig-error">{issueLabels[problem]}</p>}
               </div>
@@ -674,7 +678,7 @@ export function QueueTable({
       />
       <div className="ig-bottom">
         <span>
-          {data.total} 条符合条件 · {count} 条草稿
+          {data.total} 条符合条件 · 共 {count} 条记录
         </span>
         <Button
           variant="ghost"

@@ -15,9 +15,11 @@ import com.wuxinbo.videox.api.models.DownloadDirectory
 import com.wuxinbo.videox.api.models.DraftJavdbUrl
 import com.wuxinbo.videox.api.models.ErrorResponse
 import com.wuxinbo.videox.api.models.GroupInput
+import com.wuxinbo.videox.api.models.ImportBatches
 import com.wuxinbo.videox.api.models.ImportEdit
 import com.wuxinbo.videox.api.models.ImportQueue
 import com.wuxinbo.videox.api.models.ImportRow
+import com.wuxinbo.videox.api.models.ImportSummary
 import com.wuxinbo.videox.api.models.InspectAppendEdition
 import com.wuxinbo.videox.api.models.InspectReplacement
 import com.wuxinbo.videox.api.models.JavdbCookie
@@ -31,6 +33,7 @@ import com.wuxinbo.videox.api.models.ReplacementNameCheck
 import com.wuxinbo.videox.api.models.RevisionInput
 import com.wuxinbo.videox.api.models.RunLookup
 import com.wuxinbo.videox.api.models.ScanResult
+import com.wuxinbo.videox.api.models.SelectedImport
 import com.wuxinbo.videox.api.models.SourceProvider
 import com.wuxinbo.videox.api.models.SubmitAppendEdition
 import com.wuxinbo.videox.api.models.SubmitReplacement
@@ -254,6 +257,28 @@ interface ImportsApi {
     suspend fun groupDrafts(@Body groupInput: GroupInput? = null): Response<ScanResult>
 
     /**
+     * GET api/imports/summary
+     * 读取录入进度
+     * 提供批次标识时统计整个批次，省略时仅统计未完成记录，包含仍需整理的已发布文件。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param batchId  (optional)
+     * @return [ImportSummary]
+     */
+    @GET("api/imports/summary")
+    suspend fun importSummary(@Query("batchId") batchId: java.util.UUID? = null): Response<ImportSummary>
+
+    /**
      * POST api/media/{id}/editions/inspect
      * 检查追加版本的下载文件
      * 核对下载文件并返回默认版本所在目录下的入库路径。
@@ -300,6 +325,33 @@ interface ImportsApi {
     @POST("api/media/{id}/editions/{editionId}/replacement/inspect")
     suspend fun inspectReplacement(@Path("id") id: java.util.UUID, @Path("editionId") editionId: java.util.UUID, @Body inspectReplacement: InspectReplacement? = null): Response<ReplacementFileInfo>
 
+    /**
+     * GET api/imports/batches
+     * 分页查询录入批次
+     * 默认查询未完成的批次。历史只包含已全部发布并结束整理的批次。起始时间包含在内，结束时间不包含在内。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param history  (optional)
+     * @param q  (optional)
+     * @param from  (optional)
+     * @param until  (optional)
+     * @param page  (optional, default to 1)
+     * @param pageSize  (optional, default to 24)
+     * @return [ImportBatches]
+     */
+    @GET("api/imports/batches")
+    suspend fun listImportBatches(@Query("history") history: kotlin.Boolean? = null, @Query("q") q: kotlin.String? = null, @Query("from") from: java.time.OffsetDateTime? = null, @Query("until") until: java.time.OffsetDateTime? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24): Response<ImportBatches>
+
 
     /**
     * enum for parameter stage
@@ -344,6 +396,8 @@ interface ImportsApi {
      *  - 429: Default Response
      *  - 500: Default Response
      *
+     * @param batchId  (optional)
+     * @param unfinished  (optional)
      * @param groupId  (optional)
      * @param stage  (optional)
      * @param q  (optional)
@@ -353,7 +407,7 @@ interface ImportsApi {
      * @return [ImportQueue]
      */
     @GET("api/imports")
-    suspend fun listImports(@Query("groupId") groupId: java.util.UUID? = null, @Query("stage") stage: StageListImports? = null, @Query("q") q: kotlin.String? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("status") status: StatusListImports? = null): Response<ImportQueue>
+    suspend fun listImports(@Query("batchId") batchId: java.util.UUID? = null, @Query("unfinished") unfinished: kotlin.Boolean? = null, @Query("groupId") groupId: java.util.UUID? = null, @Query("stage") stage: StageListImports? = null, @Query("q") q: kotlin.String? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("status") status: StatusListImports? = null): Response<ImportQueue>
 
     /**
      * GET api/sources
@@ -416,10 +470,10 @@ interface ImportsApi {
      *  - 500: Default Response
      *
      * @param manualFile  (optional)
-     * @return [ScanResult]
+     * @return [SelectedImport]
      */
     @POST("api/imports/manual")
-    suspend fun manualFile(@Body manualFile: ManualFile? = null): Response<ScanResult>
+    suspend fun manualFile(@Body manualFile: ManualFile? = null): Response<SelectedImport>
 
     /**
      * POST api/imports/targets

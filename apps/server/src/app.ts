@@ -16,6 +16,7 @@ import { MediaReader } from "./modules/imports/media-reader.js";
 import { Discovery } from "./modules/catalog/discovery.js";
 import { Catalog } from "./modules/catalog/service.js";
 import { Replacements } from "./modules/imports/replacements.js";
+import { importSummary, listImportBatches } from "./modules/imports/batches.js";
 import { Imports } from "./modules/imports/service.js";
 import { providers } from "./modules/sources/providers.js";
 import { JavdbSession } from "./modules/sources/javdb-session.js";
@@ -359,7 +360,7 @@ export async function createApp(
         operationId: "manualFile",
         tags: ["Imports"],
         body: C.T.Ref(C.ManualFile),
-        response: response(C.ScanResult),
+        response: response(C.SelectedImport),
       },
     },
     (req) =>
@@ -372,6 +373,7 @@ export async function createApp(
         req.body.expectedInbox,
         req.body.inboxVolumeId,
         reader,
+        req.body.batchId,
       ),
   );
   app.post<{ Body: Static<typeof C.CategoryCreate> }>(
@@ -1055,6 +1057,34 @@ export async function createApp(
       },
     },
     (r) => imports.ungroup(r.params.id),
+  );
+  app.get<{ Querystring: Static<typeof C.ImportSummaryQuery> }>(
+    "/api/imports/summary",
+    {
+      schema: {
+        ...operation("importSummary"),
+        summary: "读取录入进度",
+        description:
+          "提供批次标识时统计整个批次，省略时仅统计未完成记录，包含仍需整理的已发布文件。",
+        querystring: C.ImportSummaryQuery,
+        response: response(C.ImportSummary),
+      },
+    },
+    (req) => importSummary(db, req.query.batchId),
+  );
+  app.get<{ Querystring: Static<typeof C.ImportBatchQuery> }>(
+    "/api/imports/batches",
+    {
+      schema: {
+        ...operation("listImportBatches"),
+        summary: "分页查询录入批次",
+        description:
+          "默认查询未完成的批次。历史只包含已全部发布并结束整理的批次。起始时间包含在内，结束时间不包含在内。",
+        querystring: C.ImportBatchQuery,
+        response: response(C.ImportBatches),
+      },
+    },
+    (req) => listImportBatches(db, req.query),
   );
   app.get<{ Querystring: Static<typeof C.ImportQuery> }>(
     "/api/imports",

@@ -51,12 +51,31 @@ export function openIntakeForEdition() {
 }
 
 export function openDraft(id: string) {
-  navigate("#draft/" + id, { returnToQueue: location.hash === "#ingest" });
+  const queueHash = location.hash.startsWith("#ingest")
+    ? location.hash
+    : "#ingest";
+  history.replaceState(
+    { ...history.state, queueScroll: window.scrollY, queueFocus: id },
+    "",
+  );
+  navigate("#draft/" + id, {
+    returnToQueue: true,
+    queueHash,
+    intakeFilters: history.state?.intakeFilters,
+  });
 }
 
-export function returnFromDraft() {
+export function goToIntake(path: string, state: object = {}) {
+  const hash = path ? "#ingest/" + path : "#ingest";
+  if (history.state?.returnToEdition) {
+    history.replaceState({ ...state, returnToEdition: true }, "", hash);
+    window.dispatchEvent(new Event("hashchange"));
+  } else navigate(hash, state);
+}
+
+export function returnFromDraft(batchId?: string) {
   if (history.state?.returnToQueue) history.back();
-  else location.hash = "ingest";
+  else location.hash = batchId ? "ingest/batch/" + batchId : "ingest/drafts";
 }
 
 export function returnFromFilm() {
@@ -70,6 +89,14 @@ export function useAdminRoute() {
       recordId: profileId(),
       filmId: filmId(),
       draft: location.hash.startsWith("#draft/"),
+      intakePath: String(
+        location.hash.startsWith("#draft/")
+          ? (history.state?.queueHash ?? "#ingest")
+          : location.hash,
+      )
+        .split("/")
+        .slice(1)
+        .join("/"),
     };
   }
   const [route, setRoute] = useState(current);

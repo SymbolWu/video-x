@@ -25,7 +25,7 @@ export function IntakeCover({
 }) {
   const [open, setOpen] = useState(false);
   const draft = row.fields.posterId,
-    source = row.lookup?.candidate?.posterId;
+    source = row.publishedMediaId ? undefined : row.lookup?.candidate?.posterId;
   const ids = [...new Set([draft, source].filter((id): id is string => !!id))];
   if (!ids.length)
     return (
@@ -50,7 +50,7 @@ export function IntakeCover({
             ) : (
               <img src={"/api/art/" + ids[0]} alt="" />
             )}
-            <small>{draft ? "草稿" : "候选"}</small>
+            {!row.publishedMediaId && <small>{draft ? "草稿" : "候选"}</small>}
           </span>
         }
       />
@@ -63,11 +63,13 @@ export function IntakeCover({
             {ids.map((id) => (
               <figure key={id}>
                 <figcaption>
-                  {id === draft
-                    ? id === source
-                      ? "草稿与来源封面"
-                      : "当前草稿"
-                    : "来源候选"}
+                  {row.publishedMediaId
+                    ? "录入时的封面"
+                    : id === draft
+                      ? id === source
+                        ? "草稿与来源封面"
+                        : "当前草稿"
+                      : "来源候选"}
                 </figcaption>
                 <img src={"/api/art/" + id} alt={row.fields.title + "封面"} />
               </figure>

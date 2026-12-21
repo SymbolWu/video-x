@@ -53,10 +53,13 @@ src/main/kotlin/com/wuxinbo/videox/api/models/GroupMember.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Health.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/HistoryItem.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/HistoryPage.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ImportBatch.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ImportBatches.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportEdit.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportFields.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportQueue.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportRow.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ImportSummary.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/InspectAppendEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/InspectReplacement.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/JavdbCookie.kt
@@ -116,6 +119,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/RuntimeStatusMediaRootsInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/RuntimeStatusMediaSpace.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/RuntimeStatusWorker.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ScanResult.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SelectedImport.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceCandidate.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceCandidateReferencesInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceLookup.kt

@@ -57,12 +57,16 @@ export function MoveStatus({ row, action }: { row: Row; action?: ReactNode }) {
   );
 }
 type PickerProps = {
+  batchId?: string;
+  onAdded?: (id: string) => void;
   bind?: Row;
   configure?: boolean;
   close: () => void;
   finished: (message: string, row?: Row) => void;
 };
 export function StoragePicker({
+  batchId,
+  onAdded,
   bind,
   configure = false,
   close,
@@ -99,6 +103,13 @@ export function StoragePicker({
           ? [file]
           : [...old, file],
     );
+  }
+  const [addedTo, setAddedTo] = useState<string>();
+  const [existing, setExisting] = useState<string>();
+  function dismiss() {
+    if (busy) return;
+    if (addedTo && onAdded) onAdded(addedTo);
+    else close();
   }
   const ready = configure
     ? !!dir && (volumes.length === 0 || !!chosenVolume)
@@ -139,21 +150,34 @@ export function StoragePicker({
         await cache.invalidateQueries({ queryKey: ["intake"] });
         finished("已绑定文件。", result);
         return;
-      } else
-        for (const file of selected) {
-          await unwrap(
-            api.POST("/api/imports/manual", {
-              body: {
-                relativePath: [inbox, file].join("/"),
-                expectedInbox: inbox!,
-                inboxVolumeId,
-              },
-            }),
-          );
-          setSelected((old) => old.filter((x) => x !== file));
+      }
+      let current = addedTo ?? batchId;
+      setExisting(undefined);
+      for (const file of selected) {
+        const result = await unwrap(
+          api.POST("/api/imports/manual", {
+            body: {
+              batchId: current,
+              relativePath: [inbox, file].join("/"),
+              expectedInbox: inbox!,
+              inboxVolumeId,
+            },
+          }),
+        );
+        setSelected((old) => old.filter((x) => x !== file));
+        if (result.existing && result.batchId !== current) {
+          setExisting(result.id);
+          throw new Error(file + " 已在其他批次，未重复加入。");
         }
-      await cache.invalidateQueries({ queryKey: ["intake"] });
-      finished("所选文件已加入录入队列。");
+        current = result.batchId;
+        setAddedTo(current);
+      }
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ["intake"] }),
+        cache.invalidateQueries({ queryKey: ["storage", "tree"] }),
+      ]);
+      if (current && onAdded) onAdded(current);
+      else finished("所选文件已加入录入队列。");
     } catch (e) {
       fail((e as Error).message);
       void cache.invalidateQueries({ queryKey: ["storage"] });
@@ -167,9 +191,7 @@ export function StoragePicker({
       title={
         configure ? "选择下载目录" : bind ? "绑定下载文件" : "从下载目录导入"
       }
-      close={() => {
-        if (!busy) close();
-      }}
+      close={dismiss}
     >
       <fieldset className="storage-picker" disabled={busy}>
         {!configure && (
@@ -247,14 +269,24 @@ export function StoragePicker({
           </div>
         )}
         <ErrorNotice error={error || config.error} />
+        {existing && (
+          <a href={"#draft/" + existing} onClick={close}>
+            查看已有草稿
+          </a>
+        )}
+        {addedTo && error && (
+          <p className="vx-storage-hint">
+            已加入的文件已保存，可继续提交剩余文件。
+          </p>
+        )}
         <div className="vx-picker-actions">
           <span>
             {configure
               ? dir || "选择一个文件夹"
               : "已选 " + selected.length + " 个文件"}
           </span>
-          <FormAction type="button" onClick={close}>
-            取消
+          <FormAction type="button" onClick={dismiss}>
+            {addedTo ? "查看本次录入" : "取消"}
           </FormAction>
           <FormAction
             type="button"

@@ -41,7 +41,32 @@ const catalog = [
   })),
   film,
 ];
+const testBatchId = "cd111111-1111-4111-8111-111111111111";
+const batchPath = "/manage/#ingest/batch/" + testBatchId;
+const emptySummary = {
+  all: 0,
+  pending: 0,
+  reviewed: 0,
+  published: 0,
+  remaining: 0,
+  active: false,
+  failedMoves: 0,
+  latestBatchId: null,
+  latestRemaining: 0,
+  canAppend: false,
+};
 const responses = new Map([
+  [
+    "/api/imports/summary",
+    (route) =>
+      route.fulfill({
+        json: {
+          ...emptySummary,
+          canAppend: new URL(route.request().url()).searchParams.has("batchId"),
+        },
+      }),
+  ],
+  ["/api/imports/batches", pageOf([])],
   ["/api/auth/me", { id: "reviewer", displayName: "验收" }],
   ["/api/categories", []],
   ["/api/people", pageOf([])],
@@ -202,7 +227,7 @@ async function assertBorderedSimpleTriggers(controls, count) {
 }
 
 test("更多状态使用有边框的简洁版，文字完整，菜单向内展开并完整显示八项", async (t) => {
-  const p = await openPage(t, "/manage/#ingest", {
+  const p = await openPage(t, batchPath, {
     viewport: { width: 1440, height: 900 },
   });
   await p.emulateMedia({ reducedMotion: "no-preference" });
@@ -289,7 +314,7 @@ test("弹窗内长分类列表隐藏滚动条，减少动效时仍可用键盘�
     ]),
     groups: [],
   });
-  const p = await openPage(t, "/manage/#ingest", {
+  const p = await openPage(t, batchPath, {
     fixtures,
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -359,6 +384,13 @@ test("录入工作台只显示一套队列骨架，数据返回时保持筛选�
     actors: [],
     series: [],
   };
+  fixtures.set("/api/imports/summary", {
+    ...emptySummary,
+    all: 1,
+    pending: 1,
+    remaining: 1,
+    canAppend: true,
+  });
   const result = { ...pageOf([draft]), groups: [] };
   let requests = 0;
   fixtures.set("/api/storage/browse", async (route) => {
@@ -379,7 +411,7 @@ test("录入工作台只显示一套队列骨架，数据返回时保持筛选�
     await refresh.promise;
     return route.fulfill({ json: result });
   });
-  const p = await openPage(t, "/manage/#ingest", {
+  const p = await openPage(t, batchPath, {
     fixtures,
     viewport: { width: 1440, height: 900 },
   });
@@ -420,7 +452,7 @@ test("录入工作台只显示一套队列骨架，数据返回时保持筛选�
   await p.getByRole("button", { name: "打开侧栏" }).waitFor();
   const narrow = await geometry();
   storage.resolve();
-  await p.getByRole("button", { name: "从 Download 选择文件" }).waitFor();
+  await p.getByRole("button", { name: "继续添加文件" }).waitFor();
   assert.deepEqual(await geometry(), narrow);
   const polling = p.waitForRequest((request) => {
     const url = new URL(request.url());
@@ -457,12 +489,16 @@ test("录入工作台只显示一套队列骨架，数据返回时保持筛选�
 
 test("空录入队列提供下一步，隐藏无可操作的表格与批量按钮", async (t) => {
   const p = await openPage(t, "/manage/#ingest");
-  await p.getByRole("heading", { name: "还没有录入记录" }).waitFor();
+  await p.getByRole("heading", { name: "开始一次新的录入" }).waitFor();
   assert.equal(await p.getByRole("table").count(), 0);
   assert.equal(await p.getByRole("group", { name: "批量操作" }).count(), 0);
   assert.ok(await p.getByRole("button", { name: "选择下载文件" }).isEnabled());
-  await p.getByRole("radio", { name: "待核对 0" }).click();
-  await p.getByRole("heading", { name: "还没有录入记录" }).waitFor();
+  assert.equal(
+    await p.getByRole("radiogroup", { name: "录入队列状态" }).count(),
+    0,
+  );
+  await p.getByRole("radio", { name: "未完成 0" }).click();
+  await p.getByRole("heading", { name: "没有未完成的录入" }).waitFor();
 
   const fixtures = new Map(responses);
   fixtures.set("/api/storage/browse", {
@@ -500,7 +536,9 @@ test("录入文件树保留跨目录的文件选择，过滤和已有草稿不�
   });
   fixtures.set("/api/imports/manual", (route) => {
     requests.push(route.request().postDataJSON());
-    return route.fulfill({ json: {} });
+    return route.fulfill({
+      json: { id: film.id, batchId: testBatchId, existing: false },
+    });
   });
   const p = await openPage(t, "/manage/#ingest", { fixtures });
   await p.getByRole("button", { name: "选择下载文件" }).click();
@@ -533,6 +571,288 @@ test("录入文件树保留跨目录的文件选择，过滤和已有草稿不�
   assert.deepEqual(requests, [
     { expectedInbox: "Download", relativePath: "Download/样片/片段.mkv" },
   ]);
+});
+
+test("录入批次首页不请求明细，跨批次与历史查询隔离，刷新和编辑返回保留范围", async (t) => {
+  const { draft, fixtures } = draftEditorFixture();
+  const old = "ab111111-1111-4111-8111-111111111111";
+  const queries = [],
+    directories = [];
+  const unfinished = {
+    ...emptySummary,
+    all: 2,
+    pending: 1,
+    reviewed: 1,
+    remaining: 2,
+    latestBatchId: testBatchId,
+    latestRemaining: 2,
+    canAppend: true,
+  };
+  const complete = { ...emptySummary, all: 1, published: 1 };
+  fixtures.set("/api/imports/summary", (route) =>
+    route.fulfill({
+      json:
+        new URL(route.request().url()).searchParams.get("batchId") === old
+          ? complete
+          : unfinished,
+    }),
+  );
+  const reviewed = {
+    ...draft,
+    fields: {
+      ...draft.fields,
+      title: "盛夏公路",
+      identifier: "VX-238",
+      posterId: "summer",
+    },
+    id: "22111111-1111-4111-8111-111111111111",
+    reviewed: true,
+    relativePath: "Download/盛夏公路.mp4",
+  };
+  const published = {
+    ...reviewed,
+    publishedMediaId: film.id,
+    relativePath: "影片/盛夏公路.mp4",
+    move: {
+      source: "Download/盛夏公路.mp4",
+      target: "资料盘",
+      directory: "影片/盛夏公路.mp4",
+      state: "done",
+      error: null,
+    },
+  };
+  fixtures.set("/api/imports", (route) => {
+    const params = Object.fromEntries(
+      new URL(route.request().url()).searchParams,
+    );
+    queries.push(params);
+    const rows =
+      params.batchId === old
+        ? [published]
+        : params.q
+          ? [draft]
+          : [draft, reviewed];
+    return route.fulfill({ json: pageOf(rows) });
+  });
+  fixtures.set("/api/imports/batches", (route) => {
+    const params = Object.fromEntries(
+      new URL(route.request().url()).searchParams,
+    );
+    directories.push(params);
+    const completed = params.history === "true";
+    const batch = {
+      ...(completed ? complete : unfinished),
+      id: completed ? old : testBatchId,
+      createdAt: "2026-12-18T09:48:00Z",
+      mode: "selected_files",
+      sample: completed ? "盛夏公路" : "云海之上",
+    };
+    return route.fulfill({ json: pageOf([batch]) });
+  });
+  const p = await openPage(t, "/manage/#ingest", {
+    fixtures,
+    viewport: { width: 1440, height: 840 },
+  });
+  const radio = (name) => p.getByRole("radio", { name });
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  await button("继续处理").waitFor();
+  assert.deepEqual(queries, []);
+  assert.deepEqual(directories, []);
+  await captureUi(p, "intake-start");
+  await button("继续处理").click();
+  const row = p.getByRole("checkbox", { name: "选择云海之上" });
+  await row.waitFor();
+  assert.equal(queries.at(-1).batchId, testBatchId);
+  assert.equal(queries.length, 1);
+  await captureUi(p, "intake-current");
+  const search = p.getByRole("searchbox", { name: "搜索录入队列" });
+  await search.fill("VX-237");
+  await search.press("Enter");
+  await button("完整编辑").click();
+  await button("保存草稿").waitFor();
+  await p.getByRole("button", { name: /返回录入队列/ }).click();
+  await row.waitFor();
+  assert.equal(await search.inputValue(), "VX-237");
+  await p.reload();
+  await row.waitFor();
+  assert.equal(queries.at(-1).batchId, testBatchId);
+  assert.equal(queries.at(-1).q, "VX-237");
+  await row.check();
+  await radio(/未完成 2/).click();
+  await button("继续处理").waitFor();
+  await captureUi(p, "intake-unfinished");
+  await radio("全部草稿").click();
+  await row.waitFor();
+  assert.equal(queries.at(-1).unfinished, "true");
+  assert.equal(queries.at(-1).batchId, undefined);
+  assert.equal(await row.isChecked(), false);
+  await radio("录入历史").click();
+  await button("查看记录").waitFor();
+  const keyword = p.getByRole("searchbox", { name: "搜索录入批次" });
+  await keyword.fill("公路");
+  await keyword.press("Enter");
+  await button("查看记录").waitFor();
+  assert.equal(directories.at(-1).q, "公路");
+  assert.equal(directories.at(-1).history, "true");
+  await captureUi(p, "intake-history");
+  const date = p.getByRole("textbox", { name: "录入日期" });
+  await date.fill("2026-12-18");
+  const dated = p.waitForRequest((request) =>
+    new URL(request.url()).searchParams.has("until"),
+  );
+  await date.press("Enter");
+  const range = new URL((await dated).url()).searchParams;
+  assert.equal(range.get("q"), "公路");
+  assert.deepEqual(
+    [range.get("from"), range.get("until")],
+    await p.evaluate(() => [
+      new Date(2026, 11, 18).toISOString(),
+      new Date(2026, 11, 19).toISOString(),
+    ]),
+  );
+  await button("查看记录").click();
+  await button("打开作品").waitFor();
+  await p.getByText("Download/盛夏公路.mp4", { exact: true }).waitFor();
+  await p.getByText("资料盘 / 影片/盛夏公路.mp4", { exact: true }).waitFor();
+  assert.equal(await p.getByRole("checkbox").count(), 0);
+  assert.equal(await p.locator(".queue-cover").getByText("草稿").count(), 0);
+  await captureUi(p, "intake-record");
+  await p.setViewportSize({ width: 320, height: 740 });
+  await p.getByRole("button", { name: "打开侧栏" }).waitFor();
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  await captureUi(p, "intake-record-phone");
+  assert.equal(queries.at(-1).batchId, old);
+  assert.equal(await button("继续添加文件").count(), 0);
+  await button("返回录入历史").click();
+  await button("查看记录").waitFor();
+  assert.equal(await keyword.inputValue(), "公路");
+  assert.equal(await date.inputValue(), "2026-12-18");
+  for (const width of [390, 320]) {
+    await p.setViewportSize({ width, height: 844 });
+    await p.getByRole("button", { name: "打开侧栏" }).waitFor();
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    if (width === 390) await captureUi(p, "intake-history-phone");
+  }
+  await radio("本次录入").click();
+  await row.waitFor();
+  await button("结束本次录入").click();
+  await p.getByRole("heading", { name: "开始一次新的录入" }).waitFor();
+  assert.equal(await row.count(), 0);
+  await button("继续处理").click();
+  await row.waitFor();
+  await p.setViewportSize({ width: 1440, height: 840 });
+  await p
+    .getByRole("navigation", { name: "管理导航" })
+    .getByRole("link", { name: /录入工作台/ })
+    .click();
+  await p.getByRole("heading", { name: "开始一次新的录入" }).waitFor();
+  assert.equal(await row.count(), 0);
+});
+
+test("录入批次多选部分失败后只重试剩余文件，继续添加沿用同一批次", async (t) => {
+  const { draft, fixtures } = draftEditorFixture();
+  const requests = [];
+  const entries = ["甲.mp4", "乙.mp4", "丙.mp4"].map((name) => ({
+    name,
+    folder: false,
+  }));
+  fixtures.set("/api/storage/browse", {
+    ...responses.get("/api/storage/browse"),
+    entries,
+  });
+  fixtures.set("/api/imports/manual", (route) => {
+    requests.push(route.request().postDataJSON());
+    if (requests.length === 2)
+      return route.fulfill({ status: 409, json: { message: "临时读取失败" } });
+    return route.fulfill({
+      json: { id: draft.id, batchId: testBatchId, existing: false },
+    });
+  });
+  const p = await openPage(t, "/manage/#ingest", { fixtures });
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const tree = p.getByRole("tree", { name: "下载文件树" });
+  await button("选择下载文件").click();
+  await tree.getByText("甲.mp4").click();
+  await tree.getByText("乙.mp4").click();
+  await button("加入录入队列").click();
+  await p.getByText("临时读取失败").waitFor();
+  await p.getByText("已选 1 个文件").waitFor();
+  await button("加入录入队列").click();
+  await button("继续添加文件").click();
+  await tree.getByText("丙.mp4").click();
+  await button("加入录入队列").click();
+  await p.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.deepEqual(
+    requests.map((x) => x.batchId),
+    [undefined, testBatchId, testBatchId, testBatchId],
+  );
+  assert.deepEqual(
+    requests.map((x) => x.relativePath),
+    [
+      "Download/甲.mp4",
+      "Download/乙.mp4",
+      "Download/乙.mp4",
+      "Download/丙.mp4",
+    ],
+  );
+});
+
+test("录入批次发布后仍保留清理失败项，处理完后可直接开始下一次录入", async (t) => {
+  const { draft, fixtures } = draftEditorFixture();
+  let done = false;
+  const move = {
+    state: "cleanup",
+    error: "源路径需要检查",
+    source: draft.relativePath,
+    directory: "影片/云海之上.mp4",
+    target: "资料盘",
+  };
+  fixtures.set("/api/imports", (route) =>
+    route.fulfill({
+      json: pageOf([
+        {
+          ...draft,
+          publishedMediaId: film.id,
+          move: done ? { ...move, state: "done", error: null } : move,
+        },
+      ]),
+    }),
+  );
+  fixtures.set("/api/imports/summary", (route) => {
+    const scoped = new URL(route.request().url()).searchParams.has("batchId");
+    const count = scoped || !done ? 1 : 0;
+    return route.fulfill({
+      json: {
+        ...emptySummary,
+        all: count,
+        published: count,
+        remaining: done ? 0 : 1,
+        failedMoves: done ? 0 : 1,
+      },
+    });
+  });
+  fixtures.set("/api/imports/" + draft.id + "/publish", (route) => {
+    done = true;
+    return route.fulfill({ json: {} });
+  });
+  const p = await openPage(t, batchPath, { fixtures });
+  await p.getByText(/1 条整理失败/).waitFor();
+  assert.equal(
+    await p.getByRole("button", { name: "开始下一次录入" }).count(),
+    0,
+  );
+  await p.getByRole("button", { name: "重试整理" }).click();
+  await p.getByText(/全部完成/).waitFor();
+  await p.getByRole("radio", { name: "未完成 0" }).waitFor();
+  await p.getByRole("button", { name: "开始下一次录入" }).click();
+  await p.getByRole("heading", { name: "开始一次新的录入" }).waitFor();
+  assert.equal(await p.getByRole("table").count(), 0);
 });
 
 test("录入跨页勾选只核对选中的版本，发布仍需另行确认", async (t) => {
@@ -583,7 +903,7 @@ test("录入跨页勾选只核对选中的版本，发布仍需另行确认", as
       return route.fulfill({ json: row });
     });
   }
-  const p = await openPage(t, "/manage/#ingest", { fixtures });
+  const p = await openPage(t, batchPath, { fixtures });
   await p.getByRole("checkbox", { name: "选择片段 1", exact: true }).check();
   await p.getByRole("button", { name: "下一页" }).click();
   const skeleton = p.getByRole("status", { name: "正在加载录入队列" });
@@ -709,7 +1029,7 @@ test("整理目标使用共享目录树，展开与选中独立并仅保存草�
       ? route.fulfill({ status: 409, json: { message: "目标已有同名文件" } })
       : route.fulfill({ json: { count: 1 } });
   });
-  const page = await openPage(t, "/manage/#ingest", {
+  const page = await openPage(t, batchPath, {
     viewport: { width: 1440, height: 900 },
     fixtures,
   });
@@ -888,7 +1208,7 @@ test("录入批量操作复用按钮，并在鼠标和键盘操作时说明禁�
     reviewed: true,
   };
   fixtures.set("/api/imports", { ...pageOf([draft, ready]), groups: [] });
-  const p = await openPage(t, "/manage/#ingest", {
+  const p = await openPage(t, batchPath, {
     viewport: { width: 1440, height: 900 },
     fixtures,
   });
@@ -1026,7 +1346,7 @@ test("录入列表保存和清除 JavDB 链接，刷新后批量抓取优先使�
       return route.fulfill({ json: { id: r.id } });
     });
   }
-  const p = await openPage(t, "/manage/#ingest", { fixtures });
+  const p = await openPage(t, batchPath, { fixtures });
   const input = p.getByRole("textbox", { name: "云海之上 的 JavDB 链接" });
   await input.fill("https://example.org/v/invalid");
   await input.press("Enter");
@@ -1104,7 +1424,7 @@ test("主分类和批量抓取弹窗使用共享控件，提交和重试保留�
     });
   }
 
-  const p = await openPage(t, "/manage/#ingest", { fixtures });
+  const p = await openPage(t, batchPath, { fixtures });
   await setAdminAppearance(p, "浅色");
   for (const row of draftRows) {
     await p
@@ -1246,7 +1566,7 @@ test("分集容器弹窗使用共享表单和圆角预览，并可调整来源�
     requests.push(route.request().postDataJSON());
     return route.fulfill({ json: { id: "group-1" } });
   });
-  const p = await openPage(t, "/manage/#ingest", {
+  const p = await openPage(t, batchPath, {
     viewport: { width: 1440, height: 900 },
     fixtures,
   });
@@ -1438,7 +1758,7 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60"><rect width="40" height="60" fill="#255aa7"/></svg>',
     }),
   );
-  const p = await openPage(t, "/manage/#ingest", {
+  const p = await openPage(t, batchPath, {
     viewport: { width: 1440, height: 900 },
     fixtures,
   });
@@ -4792,7 +5112,7 @@ test("浅色管理片库面板下拉使用有边框的简洁版，与搜索框�
 });
 
 test("录入、片库复用导航，平铺工具与结果对齐并保留返回位置", async (t) => {
-  const p = await openPage(t, "/manage/#ingest");
+  const p = await openPage(t, batchPath);
   const workbench = p.locator(".ig-page .glass-page-layout");
   const header = workbench.locator("header");
   const intakeTitle = header.getByRole("heading", {
@@ -4802,7 +5122,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const results = workbench.locator(".queue-content");
   const actions = header;
   const directory = header.locator(".inbox-location");
-  const entry = actions.getByRole("button", { name: "从 Download 选择文件" });
+  const entry = actions.getByRole("button", { name: "继续添加文件" });
   await entry.waitFor();
   assert.equal(await directory.textContent(), "测试盘 / Download");
   assert.ok(await directory.locator('svg[aria-hidden="true"]').isVisible());
@@ -4839,7 +5159,9 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   const titleBounds = await intakeTitle.boundingBox();
   const headerBounds = await header.boundingBox();
   const resultBounds = await results.boundingBox();
-  assert.equal(queue.y - headerBounds.y - headerBounds.height, 16);
+  const scopeRow = await workbench.locator(".intake-navigation").boundingBox();
+  assert.equal(scopeRow.y - headerBounds.y - headerBounds.height, 16);
+  assert.ok(queue.y >= scopeRow.y + scopeRow.height);
   assert.equal(resultBounds.y - queue.y - queue.height, 16);
   assert.deepEqual([headerBounds.x, queue.x], [resultBounds.x, resultBounds.x]);
   assert.ok(directoryBounds.x > titleBounds.x + titleBounds.width);
@@ -4959,7 +5281,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   await p.keyboard.press("Escape");
   await picker.waitFor({ state: "hidden" });
   await p.waitForFunction(
-    () => document.activeElement?.textContent === "从 Download 选择文件",
+    () => document.activeElement?.textContent === "继续添加文件",
   );
   await p.setViewportSize({ width: 390, height: 844 });
   await p.getByRole("button", { name: "打开侧栏" }).waitFor();
@@ -7181,9 +7503,9 @@ test("管理标签编辑发生版本冲突保留输入，重新读取可恢复",
 test("管理分类表格可改名、取消隐藏并确认隐藏和显示", async (t) => {
   const fixtures = new Map(responses);
   let pendingReads = 0;
-  fixtures.set("/api/imports", (route) => {
+  fixtures.set("/api/imports/summary", (route) => {
     pendingReads++;
-    return route.fulfill({ json: responses.get("/api/imports") });
+    return route.fulfill({ json: emptySummary });
   });
   const row = {
     id: "drama",
@@ -10514,6 +10836,7 @@ function draftEditorFixture() {
   const fixtures = new Map(responses);
   const draft = {
     id: "12111111-1111-4111-8111-111111111111",
+    batchId: testBatchId,
     revision: 3,
     fields: {
       title: "云海之上",
@@ -10683,7 +11006,7 @@ test("手动发布分行展示原路径与整理目标，混合批次只统计�
       return route.fulfill({ json: { id: row.id } });
     });
   }
-  const p = await openPage(t, "/manage/#ingest", {
+  const p = await openPage(t, batchPath, {
     fixtures,
     viewport: { width: 1440, height: 900 },
   });
@@ -10803,7 +11126,7 @@ test("手动发布展开整个分集容器，未核对和离线分集在清单�
       : [draft];
     return route.fulfill({ json: pageOf(items) });
   });
-  const p = await openPage(t, "/manage/#ingest", { fixtures });
+  const p = await openPage(t, batchPath, { fixtures });
   const trigger = p.getByRole("button", { name: "发布整个容器", exact: true });
   await trigger.click();
   const modal = p.getByRole("dialog", { name: "手动发布所选资料" });
@@ -10856,7 +11179,7 @@ test("录入单条核对用共享草稿预览和固定页脚，返回不提交�
     draft.reviewed = true;
     return route.fulfill({ json: draft });
   });
-  const p = await openPage(t, "/manage/#ingest", { fixtures });
+  const p = await openPage(t, batchPath, { fixtures });
   await setAdminAppearance(p, "浅色", "珊瑚");
   const review = p.getByRole("button", { name: "核对确认", exact: true });
   const modal = p.getByRole("dialog", { name: "核对当前草稿" });
@@ -11333,7 +11656,7 @@ test("草稿演职员分组展示来源候选和库内已选，独立移除并�
     }
     return route.fulfill({ json: draft });
   });
-  const page = await openPage(t, "/manage/#ingest", {
+  const page = await openPage(t, batchPath, {
     fixtures,
     viewport: { width: 1440, height: 900 },
   });
@@ -11646,6 +11969,8 @@ test("完整草稿在版本与文件设置整理目标，回显修改后保留�
   assert.equal(plans.length, 2);
 
   await p.getByRole("button", { name: /返回录入队列/ }).click();
+  await p.getByRole("region", { name: "录入草稿表格" }).waitFor();
+  assert.equal(new URL(p.url()).hash, "#ingest/batch/" + testBatchId);
   await p.getByRole("button", { name: "更改目标", exact: true }).click();
   await tree.getByRole("treeitem", { name: /风景/, selected: true }).waitFor();
   assert.ok(await save.isDisabled());
@@ -11679,7 +12004,7 @@ test("完整草稿从队列进入，分区跳转、错误定位、保存和核�
     draft.revision++;
     return route.fulfill({ json: draft });
   });
-  const p = await openPage(t, "/manage/#ingest", {
+  const p = await openPage(t, batchPath, {
     fixtures,
     viewport: { width: 1440, height: 900 },
   });

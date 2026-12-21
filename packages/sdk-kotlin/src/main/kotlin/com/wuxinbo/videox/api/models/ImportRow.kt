@@ -33,6 +33,7 @@ import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 
 /**
+ * @param batchId
  * @param id
  * @param revision
  * @param fields
@@ -61,6 +62,9 @@ import com.squareup.moshi.JsonClass
 
 
 data class ImportRow (
+
+    @Json(name = "batchId")
+    val batchId: java.util.UUID,
 
     @Json(name = "id")
     val id: java.util.UUID,

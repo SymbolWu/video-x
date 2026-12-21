@@ -31,6 +31,7 @@ import com.squareup.moshi.JsonClass
  * @param relativePath
  * @param inboxVolumeId
  * @param expectedInbox
+ * @param batchId
  */
 
 
@@ -43,7 +44,10 @@ data class ManualFile (
     val inboxVolumeId: java.util.UUID? = null,
 
     @Json(name = "expectedInbox")
-    val expectedInbox: kotlin.String? = null
+    val expectedInbox: kotlin.String? = null,
+
+    @Json(name = "batchId")
+    val batchId: java.util.UUID? = null
 
 ) {
 
