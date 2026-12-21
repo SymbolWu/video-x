@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
@@ -31,10 +30,12 @@ import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.ui.components.Art
+import com.wuxinbo.videox.ui.components.CardFill
 import com.wuxinbo.videox.ui.components.CinemaSheet
 import com.wuxinbo.videox.ui.components.ControlShape
 import com.wuxinbo.videox.ui.components.CoralTint
 import com.wuxinbo.videox.ui.components.Dim
+import com.wuxinbo.videox.ui.components.FieldFill
 import com.wuxinbo.videox.ui.components.Glyph
 import com.wuxinbo.videox.ui.components.Pink
 import com.wuxinbo.videox.ui.components.SecondaryText
@@ -91,7 +92,7 @@ internal fun FolderSheet(vm: LibraryViewModel, contentLayer: GraphicsLayer?, clo
                 decorationBox = { field ->
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .background(Color.Black.copy(alpha = .22f), ControlShape)
+                            .background(FieldFill, ControlShape)
                             .border(1.dp, SubtleLine, ControlShape).padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -131,7 +132,7 @@ internal fun FolderSheet(vm: LibraryViewModel, contentLayer: GraphicsLayer?, clo
                 val checked = draft[folder.id] ?: folder.included
                 Row(
                     Modifier.fillMaxWidth().clip(ControlShape)
-                        .background(if (checked) CoralTint else Color.White.copy(alpha = .04f))
+                        .background(if (checked) CoralTint else CardFill)
                         .border(1.dp, if (checked) Pink.copy(alpha = .4f) else SubtleLine, ControlShape)
                         .toggleable(checked, enabled = !vm.saving, role = Role.Checkbox) { draft[folder.id] = it }
                         .padding(6.dp),
@@ -209,8 +210,8 @@ internal fun NewFolderSheet(vm: LibraryViewModel, contentLayer: GraphicsLayer?, 
                     decorationBox = { field ->
                         Box(
                             Modifier.fillMaxWidth().heightIn(min = 38.dp)
-                                .background(Color.Black.copy(alpha = .22f), fieldShape)
-                                .border(1.dp, if (focused) Pink.copy(alpha = .6f) else SubtleLine, fieldShape)
+                                .background(FieldFill, fieldShape)
+                                .border(1.dp, if (focused) Pink else SubtleLine, fieldShape)
                                 .padding(horizontal = 9.dp, vertical = 7.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) { field() }

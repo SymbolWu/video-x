@@ -29,6 +29,7 @@ import com.wuxinbo.videox.ui.collections.FolderSheet
 import com.wuxinbo.videox.ui.collections.NewFolderSheet
 import com.wuxinbo.videox.ui.components.Bg
 import com.wuxinbo.videox.ui.components.CoralTint
+import com.wuxinbo.videox.ui.components.LightAppearance
 import com.wuxinbo.videox.ui.components.Pink
 import com.wuxinbo.videox.ui.components.recordBackdrop
 import com.wuxinbo.videox.ui.detail.FilmDetail
@@ -63,7 +64,7 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
         vm.detail != null -> SolidColor(Bg)
         discover -> with(LocalDensity.current) {
             Brush.linearGradient(
-                listOf(Color(0xFF1D1F23), Color.Transparent),
+                listOf(if (LightAppearance) CoralTint else Color(0xFF1D1F23), Color.Transparent),
                 end = Offset(270.dp.toPx(), 170.dp.toPx()),
             )
         }

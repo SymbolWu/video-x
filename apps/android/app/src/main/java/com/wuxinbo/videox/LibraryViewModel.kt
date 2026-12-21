@@ -42,6 +42,14 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     private var request: Job? = null
     private var mutation: Job? = null
     var server by mutableStateOf(store.server); private set
+    internal var lightMode by mutableStateOf(store.lightMode)
+        private set
+
+    internal fun chooseLightMode(enabled: Boolean) {
+        lightMode = enabled
+        store.lightMode = enabled
+    }
+
     internal var palette by mutableStateOf(CinemaPalette.entries.find { it.name == store.theme } ?: CinemaPalette.ROSE)
         private set
     internal fun choosePalette(next: CinemaPalette) {

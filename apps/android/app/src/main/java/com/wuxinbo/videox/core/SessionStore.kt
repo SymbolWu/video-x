@@ -22,6 +22,9 @@ class SessionStore(context: Context) {
     var theme: String
         get() = prefs.getString("viewer-theme", "ROSE") ?: "ROSE"
         set(value) { prefs.edit().putString("viewer-theme", value).apply() }
+    var lightMode: Boolean
+        get() = prefs.getString("viewer-appearance", null) == "light"
+        set(value) { prefs.edit().putString("viewer-appearance", if (value) "light" else "dark").apply() }
     val installationId: UUID = UUID.fromString(prefs.getString("installation", null)
         ?: UUID.randomUUID().toString().also { prefs.edit().putString("installation", it).apply() })
     private fun key(): SecretKey {

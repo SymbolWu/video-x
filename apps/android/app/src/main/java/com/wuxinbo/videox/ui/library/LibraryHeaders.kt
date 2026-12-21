@@ -50,7 +50,9 @@ import com.wuxinbo.videox.ui.components.Bg
 import com.wuxinbo.videox.ui.components.CoralTint
 import com.wuxinbo.videox.ui.components.Dim
 import com.wuxinbo.videox.ui.components.Glyph
+import com.wuxinbo.videox.ui.components.LightAppearance
 import com.wuxinbo.videox.ui.components.MutedText
+import com.wuxinbo.videox.ui.components.Panel
 import com.wuxinbo.videox.ui.components.Pink
 import com.wuxinbo.videox.ui.components.SecondaryText
 import com.wuxinbo.videox.ui.components.SmallButton
@@ -67,7 +69,11 @@ internal fun BrowseHeaderSurface(
 ) {
     Column(
         modifier.fillMaxWidth().clipToBounds()
-            .backdropGlass(contentLayer, Alignment.TopCenter, Bg.copy(alpha = .64f), Bg.copy(alpha = .94f))
+            .backdropGlass(
+                contentLayer, Alignment.TopCenter,
+                tint = Bg.copy(alpha = if (LightAppearance) .88f else .64f),
+                fallbackTint = Bg,
+            )
             .background(Brush.linearGradient(listOf(Color.White.copy(alpha = .075f), Color.White.copy(alpha = .018f))))
             // Covered content must not receive taps through the header.
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
@@ -201,8 +207,8 @@ private fun LibrarySearchField(vm: LibraryViewModel, label: String, onDone: () -
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .background(Color.White.copy(alpha = .055f), shape)
-            .border(1.dp, Pink.copy(alpha = .55f), shape)
+            .background(if (LightAppearance) Panel else Color.White.copy(alpha = .055f), shape)
+            .border(1.dp, if (LightAppearance) Pink else Pink.copy(alpha = .55f), shape)
             .padding(start = 11.dp, end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalAlignment = Alignment.CenterVertically,

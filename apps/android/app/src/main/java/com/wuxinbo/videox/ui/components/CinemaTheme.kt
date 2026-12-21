@@ -2,13 +2,11 @@ package com.wuxinbo.videox.ui.components
 
 import android.os.Build
 import android.view.WindowManager
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,49 +28,7 @@ import java.util.UUID
 
 internal fun durationLabel(ms: Long) = if (ms < 60000) "${ms/1000} 秒" else "${(ms+30000)/60000} 分钟"
 
-internal val Bg = Color(0xFF08090C)
-internal val Panel = Color(0xFF13161D)
-internal val Chip = Color(0xFF1A1E27)
-internal val TextColor = Color(0xFFF4F5F8)
-internal val SecondaryText = Color(0xFFBCC2CE)
-internal val Dim = Color(0xFF9AA2B1)
-internal val MutedText = Color(0xFF7B8494)
-internal enum class CinemaPalette(val label: String, val accent: Color) {
-    ROSE("玫瑰", Color(0xFFFF7096)),
-    AMBER("琥珀", Color(0xFFF0B072)),
-    CORAL("珊瑚", Color(0xFFFF8F6B)),
-    JADE("翡翠", Color(0xFF5FD3A8)),
-    BLUE("天青", Color(0xFF6FA8FF)),
-    ORCHID("紫罗兰", Color(0xFFA98BFA)),
-}
-
-internal val Pink: Color
-    @Composable get() = MaterialTheme.colorScheme.primary
-internal val AccentInk = Color(0xFF1A0A0E)
-internal val CoralTint: Color
-    @Composable get() = Pink.copy(alpha = .14f)
-internal val Glass = Color(0xCC101218)
-internal val GlassLine = Color(0x20FFFFFF)
-internal val SubtleLine = Color(0x12FFFFFF)
 internal val ControlShape = RoundedCornerShape(9.dp)
-internal val Gold = Color(0xFFDFC69A)
-internal fun cinemaColors(palette: CinemaPalette) =
-    darkColorScheme(
-        primary = palette.accent,
-        onPrimary = AccentInk,
-        primaryContainer = Color(0xFF38232C),
-        onPrimaryContainer = TextColor,
-        secondary = Color(0xFFFFA0B0),
-        onSecondary = AccentInk,
-        background = Bg,
-        surface = Panel,
-        surfaceVariant = Chip,
-        onSurface = TextColor,
-        onSurfaceVariant = Dim,
-        onBackground = TextColor,
-        outline = Color(0xFF777985),
-        outlineVariant = GlassLine,
-    )
 
 @Composable
 internal fun Glyph(id: Int, label: String? = null, size: Int = 20, color: Color = TextColor) {
@@ -156,6 +112,7 @@ internal fun Choice(
     }
 }
 
+@Composable
 internal fun Modifier.cinemaPanel(color: Color = Panel) =
     clip(ControlShape).background(color).border(1.dp, GlassLine, ControlShape)
 

@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.invisibleToUser
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wuxinbo.videox.ui.components.cinemaColors
 import com.wuxinbo.videox.ui.library.LibraryApp
@@ -25,14 +26,25 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val vm: LibraryViewModel = viewModel()
-            MaterialTheme(colorScheme = cinemaColors(vm.palette)) {
+            val light = vm.lightMode
+            val lightBars = light && vm.playback == null
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightStatusBars = lightBars
+                controller.isAppearanceLightNavigationBars = lightBars
+            }
+            MaterialTheme(colorScheme = cinemaColors(vm.palette, light)) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val playback = vm.playback
                     Box(Modifier.fillMaxSize()) {
                         Box(if (playback == null) Modifier else Modifier.clearAndSetSemantics { invisibleToUser() }) {
                             LibraryApp(vm)
                         }
-                        if (playback != null) key(playback.sessionId) { PlaybackScreen(vm, playback) }
+                        if (playback != null) key(playback.sessionId) {
+                            MaterialTheme(colorScheme = cinemaColors(vm.palette, light = false)) {
+                                PlaybackScreen(vm, playback)
+                            }
+                        }
                     }
                 }
             }

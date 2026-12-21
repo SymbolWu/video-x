@@ -46,10 +46,14 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.ui.components.Art
+import com.wuxinbo.videox.ui.components.ControlFill
 import com.wuxinbo.videox.ui.components.ControlShape
 import com.wuxinbo.videox.ui.components.GlassLine
 import com.wuxinbo.videox.ui.components.Glyph
+import com.wuxinbo.videox.ui.components.LightAppearance
 import com.wuxinbo.videox.ui.components.SecondaryText
+import com.wuxinbo.videox.ui.components.SheetBackground
+import com.wuxinbo.videox.ui.components.SheetTint
 import com.wuxinbo.videox.ui.components.SubtleLine
 import com.wuxinbo.videox.ui.components.TextColor
 import com.wuxinbo.videox.ui.components.backdropGlass
@@ -92,7 +96,8 @@ private fun StillGallery(
 ) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(.32f) }
+        val light = LightAppearance
+        SideEffect { window?.setDimAmount(if (light) .14f else .32f) }
 
         val screenHeight = LocalConfiguration.current.screenHeightDp.dp
         val looping = ids.size > 1
@@ -110,7 +115,8 @@ private fun StillGallery(
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(max = screenHeight * .90f)
                 .clip(shape)
-                .backdropGlass(contentLayer, Alignment.Center, Color(0xAB0E1118), Color(0xF20E1118))
+                .backdropGlass(contentLayer, Alignment.Center,
+                    if (light) SheetTint else Color(0xAB0E1118), SheetBackground)
                 .background(Brush.linearGradient(listOf(Color.White.copy(alpha = .09f), Color.Transparent)))
                 .border(1.dp, GlassLine, shape)
                 .verticalScroll(rememberScrollState())
@@ -130,7 +136,7 @@ private fun StillGallery(
                 )
                 IconButton(
                     onClick = close,
-                    modifier = Modifier.size(48.dp).background(Color.White.copy(alpha = .065f), CircleShape),
+                    modifier = Modifier.size(48.dp).background(ControlFill, CircleShape),
                 ) {
                     Glyph(R.drawable.vx_close, "关闭剧照预览", 18, SecondaryText)
                 }
@@ -142,7 +148,7 @@ private fun StillGallery(
                 HorizontalPager(
                     state = pager,
                     modifier = Modifier.fillMaxWidth().height(imageHeight)
-                        .clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = .27f)),
+                        .clip(RoundedCornerShape(11.dp)).background(if (light) ControlFill else Color.Black.copy(alpha = .27f)),
                 ) { page ->
                     val index = page % ids.size
                     Art(
@@ -169,7 +175,7 @@ private fun RowScope.StillStep(label: String, previous: Boolean, onClick: () -> 
     TextButton(
         onClick = onClick,
         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-            .background(Color.White.copy(alpha = .065f), ControlShape),
+            .background(ControlFill, ControlShape),
         shape = ControlShape,
         contentPadding = PaddingValues(horizontal = 8.dp),
     ) {

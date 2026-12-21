@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,6 +24,7 @@ import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.Section
+import com.wuxinbo.videox.ui.components.CardFill
 import com.wuxinbo.videox.ui.components.Glyph
 import com.wuxinbo.videox.ui.components.MutedText
 import com.wuxinbo.videox.ui.components.Pink
@@ -90,7 +90,7 @@ private fun CategoryPill(label: String, selected: Boolean, onSelect: () -> Unit)
                     if (selected) Modifier.background(
                         Brush.verticalGradient(listOf(accent.copy(alpha = .24f), accent.copy(alpha = .14f))),
                         CircleShape,
-                    ) else Modifier.background(Color.White.copy(alpha = .03f), CircleShape),
+                    ) else Modifier.background(CardFill, CircleShape),
                 )
                 .border(1.dp, if (selected) accent.copy(alpha = .45f) else SubtleLine, CircleShape)
                 .padding(horizontal = 10.dp, vertical = 2.dp),

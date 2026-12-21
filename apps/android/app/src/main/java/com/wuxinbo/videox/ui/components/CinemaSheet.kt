@@ -54,32 +54,33 @@ internal fun CinemaSheet(
         shape = RectangleShape,
         containerColor = Color.Transparent,
         contentColor = TextColor,
-        scrimColor = Color(0x52030407),
+        scrimColor = SheetScrim,
         dragHandle = null,
         contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) },
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissEnabled),
     ) {
         val view = LocalView.current
+        val light = LightAppearance
         SideEffect {
             val window = (view.parent as? DialogWindowProvider)?.window
             if (window != null) {
                 val insets = WindowCompat.getInsetsController(window, view)
-                insets.isAppearanceLightStatusBars = false
-                insets.isAppearanceLightNavigationBars = false
+                insets.isAppearanceLightStatusBars = light
+                insets.isAppearanceLightNavigationBars = light
             }
         }
         Column(
             Modifier.fillMaxWidth().padding(start = inset, end = inset, bottom = inset)
                 .heightIn(max = (LocalConfiguration.current.screenHeightDp * .86f).dp)
                 .clip(shape)
-                .backdropGlass(contentLayer, Alignment.BottomCenter, Color(0xDF0F1219), Color(0xFF111319),
+                .backdropGlass(contentLayer, Alignment.BottomCenter, SheetTint, SheetBackground,
                     offsetY = -(bottomInset + inset))
                 .background(Brush.linearGradient(listOf(Color.White.copy(alpha = .075f), Color.Transparent)))
                 .border(1.dp, GlassLine, shape)
                 .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
         ) {
             Box(Modifier.fillMaxWidth().height(22.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(36.dp, 4.dp).background(Color.White.copy(alpha = .28f), CircleShape))
+                Box(Modifier.size(36.dp, 4.dp).background(TextColor.copy(alpha = .28f), CircleShape))
             }
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 9.dp),
@@ -98,7 +99,7 @@ internal fun CinemaSheet(
                 IconButton(
                     enabled = dismissEnabled,
                     onClick = { scope.launch { sheetState.hide(); if (!sheetState.isVisible) close() } },
-                    modifier = Modifier.size(48.dp).background(Color.White.copy(alpha = .07f), CircleShape),
+                    modifier = Modifier.size(48.dp).background(ControlFill, CircleShape),
                 ) {
                     Glyph(R.drawable.vx_close, "关闭", 18, SecondaryText)
                 }
@@ -111,7 +112,7 @@ internal fun CinemaSheet(
 
 @Composable
 internal fun SheetAction(label: String, primary: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    val background = if (primary && enabled) Pink else Color.White.copy(alpha = .07f)
+    val background = if (primary && enabled) Pink else ControlFill
     val color = when {
         !enabled -> Dim
         primary -> AccentInk
