@@ -1,6 +1,7 @@
 import path from "node:path";
 import { lstat, readdir, statfs } from "node:fs/promises";
 import { AppError } from "../../platform/db.js";
+import { readVideoFrame, type FrameOptions } from "./video-frame.js";
 import { openVideo, probeVideo, rootMarker } from "./files.js";
 import {
   directory,
@@ -15,6 +16,7 @@ export type ReadRequest = {
   relative: string;
   marker?: string;
   version?: FileVersion;
+  frame?: FrameOptions;
 };
 
 const missing = (error: unknown) =>
@@ -59,6 +61,7 @@ function parent(relative: string) {
 }
 
 export const mediaOperations = {
+  frame: readVideoFrame,
   marker: (root: string) => rootMarker(root),
   directory: async (root: string, input: ReadRequest) => {
     await directory(root, input.relative);

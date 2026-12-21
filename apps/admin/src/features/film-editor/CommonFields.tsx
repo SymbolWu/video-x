@@ -10,6 +10,7 @@ import {
 import { normalizeReleaseDate, validReleaseDate } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import type { FieldIssue, Fields } from "./FilmWorkspace";
+import type { FrameOption } from "./FramePicker";
 import { FilmArtwork } from "./FilmArtwork";
 import {
   RelationList,
@@ -34,6 +35,7 @@ export function useCommonSections({
   draft = false,
   issue,
   onUploading,
+  sources,
 }: {
   d: Fields;
   patch: (p: Partial<Fields>) => void;
@@ -43,6 +45,7 @@ export function useCommonSections({
   legacyYear?: number | null;
   issue?: FieldIssue | null;
   onUploading: (uploading: boolean) => void;
+  sources: FrameOption[];
 }) {
   const [added, remember] = useState<Record<string, RelationItem>>({});
   const items = { ...initialItems, ...added };
@@ -206,7 +209,13 @@ export function useCommonSections({
       </div>
     ),
     cover: (
-      <FilmArtwork mode="cover" d={d} patch={patch} onUploading={onUploading} />
+      <FilmArtwork
+        sources={sources}
+        mode="cover"
+        d={d}
+        patch={patch}
+        onUploading={onUploading}
+      />
     ),
     stills: (
       <FilmArtwork

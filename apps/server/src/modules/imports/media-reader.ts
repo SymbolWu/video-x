@@ -3,6 +3,7 @@ import {
   runMediaOperation,
   type FileVersion,
   type ReadOperation,
+  type ReadRequest,
 } from "./media-operations.js";
 
 export type MediaFilesystem = {
@@ -32,8 +33,9 @@ export class MediaReader {
     relative = "",
     marker?: string,
     version?: FileVersion,
+    frame?: ReadRequest["frame"],
   ) {
-    const input = { root, relative, marker, version };
+    const input = { root, relative, marker, version, frame };
     if (this.playback?.usesHostReader(root))
       return this.playback.readStorage(operation, input);
     return runMediaOperation(

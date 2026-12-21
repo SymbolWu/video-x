@@ -297,6 +297,23 @@ function Editor({
     legacyYear: base.releaseDate ? null : base.releaseYear,
     issue,
     onUploading: setUploading,
+    sources: (base.editions ?? []).flatMap((edition) => {
+      const revision = edition.revision;
+      if (!revision) return [];
+      const count = edition.partCount ?? 1;
+      return Array.from({ length: count }, (_, i) => ({
+        label:
+          edition.name +
+          (edition.isDefault ? " · 默认" : "") +
+          (count > 1 ? " · 第 " + (i + 1) + " 段" : ""),
+        source: {
+          kind: "edition" as const,
+          id: edition.id,
+          revision,
+          part: i + 1,
+        },
+      }));
+    }),
   });
   return (
     <Frame

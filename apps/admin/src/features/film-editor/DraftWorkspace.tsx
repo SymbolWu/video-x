@@ -240,6 +240,20 @@ export function DraftWorkspace({
     d,
     categories,
     draft: true,
+    sources:
+      baseline.availability === "unbound" || baseline.publishedMediaId
+        ? []
+        : [
+            {
+              label: baseline.relativePath,
+              source: {
+                kind: "draft",
+                id: baseline.id,
+                revision: baseline.revision,
+                part: 1,
+              },
+            },
+          ],
     initialItems: items,
     issue,
     onUploading: setUploading,

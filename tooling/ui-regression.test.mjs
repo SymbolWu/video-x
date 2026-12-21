@@ -10900,6 +10900,156 @@ function draftEditorFixture() {
   return { fixtures, draft, path };
 }
 
+test("视频封面换批、逐帧、取消和失败重试不改动其他资料", async (t) => {
+  const { fixtures, draft, path } = draftEditorFixture();
+  const requests = [];
+  let uploads = 0,
+    saved;
+  const jpeg = (
+    await readFile("apps/admin/src/features/glass-ui-v2/art/summer.jpg")
+  ).toString("base64");
+  fixtures.set("/api/art/frame", (route) => {
+    const input = route.request().postDataJSON();
+    requests.push(input);
+    const timeUs =
+      input.fraction !== undefined
+        ? Math.round(input.fraction * 10000000)
+        : input.timeUs +
+          (input.mode === "next"
+            ? 40000
+            : input.mode === "previous"
+              ? -40000
+              : 0);
+    return route.fulfill({ json: { timeUs, durationMs: 10000, jpeg } });
+  });
+  fixtures.set("/api/art", (route) => {
+    uploads++;
+    assert.equal(route.request().postDataBuffer().readUInt16BE(0), 0xffd8);
+    return uploads === 1
+      ? route.fulfill({ status: 409, json: { message: "图片服务暂不可用" } })
+      : route.fulfill({ json: { id: "rain" } });
+  });
+  fixtures.set(path, (route) => {
+    if (route.request().method() === "PUT")
+      saved = route.request().postDataJSON();
+    return route.fulfill({ json: draft });
+  });
+  const page = await openPage(t, "/manage/#draft/" + draft.id, { fixtures });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.getByLabel("作品标题").fill("保留手工修改");
+  const trigger = button("从视频截取");
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  const ready = dialog.getByText("选择一张画面，可继续逐帧微调。");
+  await ready.waitFor();
+  assert.equal(requests.length, 12);
+  assert.equal(requests[0].kind, "draft");
+  assert.equal(requests[0].id, draft.id);
+  assert.equal(await dialog.locator(".frame-grid button").count(), 1);
+  await button("换一批").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".frame-grid time")?.textContent !==
+      "00:00:00.875",
+  );
+  await ready.waitFor();
+  assert.notEqual(requests[0].fraction, requests[12].fraction);
+  await dialog.locator(".frame-grid button").first().click();
+  await dialog.getByRole("img", { name: "当前视频帧" }).waitFor();
+  await button("下一帧").click();
+  await button("上一帧").click();
+  await button("截取当前画面").click();
+  await dialog.getByRole("img", { name: "片库卡片预览" }).waitFor();
+  assert.deepEqual(
+    requests.slice(-3).map((r) => r.mode),
+    ["frame", "next", "previous"],
+  );
+  assert.equal(requests.at(-1).timeUs, requests.at(-2).timeUs + 40000);
+  await button("重新选图").click();
+  await dialog.getByRole("radio", { name: "自动选帧" }).check();
+  await ready.waitFor();
+  assert.equal(requests.length, 27);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert(await trigger.evaluate((el) => el === document.activeElement));
+  assert.equal(uploads, 0);
+  assert.equal(saved, undefined);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button("从剧照选择").click();
+  await button("选择剧照 1").click();
+  await dialog.getByRole("radio", { name: "竖版海报" }).check();
+  const crop = dialog.locator(".crop-window");
+  const x = await crop.locator("img").evaluate((el) => el.style.left);
+  await crop.press("ArrowLeft");
+  assert.notEqual(await crop.locator("img").evaluate((el) => el.style.left), x);
+  await button("重置取景").click();
+  assert.equal(await crop.locator("img").evaluate((el) => el.style.left), x);
+  assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await button("设为竖版海报").click();
+  await dialog.getByText("图片服务暂不可用").waitFor();
+  assert.equal(saved, undefined);
+  await button("设为竖版海报").click();
+  await dialog.waitFor({ state: "hidden" });
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "PUT"),
+    button("保存草稿").click(),
+  ]);
+  assert.equal(saved.fields.title, "保留手工修改");
+  assert.equal(saved.fields.posterId, "rain");
+  assert.equal(saved.fields.backdropId, "summit");
+  assert.deepEqual(saved.fields.stillIds, ["summer", "rain"]);
+});
+
+test("视频封面按正式版本和文件段切换，离线可重试，未绑定草稿仍能选剧照", async (t) => {
+  const { fixtures, draft } = draftEditorFixture();
+  draft.availability = "unbound";
+  const editor = await openPage(t, "/manage/#draft/" + draft.id, { fixtures });
+  assert(await editor.getByRole("button", { name: "从视频截取" }).isDisabled());
+  assert(await editor.getByRole("button", { name: "从剧照选择" }).isEnabled());
+  const movie = {
+    ...film,
+    ...draft.fields,
+    revision: 4,
+    editions: film.editions.map((edition, i) => ({
+      ...edition,
+      revision: i + 2,
+      partCount: i + 1,
+    })),
+  };
+  fixtures.set("/api/media/" + movie.id, movie);
+  const requests = [];
+  fixtures.set("/api/art/frame", (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 409,
+      json: { code: "ROOT_OFFLINE", message: "样片离线" },
+    });
+  });
+  const page = await openPage(t, "/manage/#media/" + movie.id, { fixtures });
+  await page.getByRole("button", { name: "从视频截取" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("样片离线").waitFor();
+  assert.equal(requests[0].kind, "edition");
+  assert.equal(requests[0].id, "one");
+  await dialog.getByRole("combobox", { name: "截取视频版本" }).press("Enter");
+  await page
+    .locator(".glass-select-dropdown")
+    .getByText("4K · 第 2 段")
+    .click();
+  await dialog.getByText("样片离线").waitFor();
+  await dialog.getByRole("button", { name: "重试" }).click();
+  await dialog.getByText("样片离线").waitFor();
+  assert.equal(requests.length, 3);
+  assert.deepEqual(
+    requests.map((r) => [r.id, r.revision, r.part]),
+    [
+      ["one", 2, 1],
+      ["two", 3, 2],
+      ["two", 3, 2],
+    ],
+  );
+});
+
 test("抓取完成后草稿自动显示剧照，保存时保留未提交的编辑和新剧照", async (t) => {
   const { draft, fixtures, path } = draftEditorFixture();
   draft.lookup.state = "running";

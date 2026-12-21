@@ -24,6 +24,7 @@ import { acceptLookup, enqueueLookup } from "./modules/sources/service.js";
 import { startScan, manualFile } from "./modules/imports/scan.js";
 import { selectInbox, browse, setTargets } from "./modules/imports/layout.js";
 import { readStatus } from "./modules/operations/status.js";
+import { frameSource, extractArtworkFrame } from "./modules/catalog/frames.js";
 import { registerArt } from "./modules/catalog/art.js";
 import { registerPlayback } from "./modules/playback/routes.js";
 import { Personal } from "./modules/personal/service.js";
@@ -1401,6 +1402,36 @@ export async function createApp(
     },
   });
   registerArt(app, db);
+  app.post<{ Body: Static<typeof C.ArtworkFrameRequest> }>(
+    "/api/art/frame",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "extractArtworkFrame",
+        tags: ["Catalog"],
+        summary: "从已绑定的草稿或版本提取单帧，不写入素材或播放记录",
+        description:
+          "缩略图按文件段相对位置取样，高清图按微秒时间点定位。逐帧操作使用上次返回的实际帧时间。",
+        body: C.T.Ref(C.ArtworkFrameRequest),
+        response: {
+          ...response(C.ArtworkFrame),
+          503: C.T.Ref(C.ErrorResponse),
+        },
+      },
+    },
+    (req) => extractArtworkFrame(db, reader, mediaRoot, req.body),
+  );
+  app.route<{ Querystring: Static<typeof C.FrameVideoQuery> }>({
+    method: ["GET", "HEAD"],
+    url: "/api/art/video",
+    schema: { hide: true, querystring: C.FrameVideoQuery },
+    handler: async (req, reply) =>
+      playback.send(
+        req,
+        reply,
+        await frameSource(db, reader, mediaRoot, req.query),
+      ),
+  });
   registerPlayback(app, db, mediaRoot, authSchema, playback);
   app.get(
     "/api/catalog/archive",

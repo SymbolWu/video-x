@@ -1085,7 +1085,46 @@ export const ReplacementNameCheck = obj("ReplacementNameCheck", {
   error: nullable(T.String()),
 });
 
+const frameSource = {
+  kind: T.Union([T.Literal("draft"), T.Literal("edition")]),
+  id: id(),
+  revision: T.Integer({ minimum: 1 }),
+  part: T.Integer({ minimum: 1 }),
+};
+export const FrameVideoQuery = T.Object(frameSource, {
+  additionalProperties: false,
+});
+export const ArtworkFrameRequest = obj("ArtworkFrameRequest", {
+  ...frameSource,
+  mode: T.Union([
+    T.Literal("thumbnail"),
+    T.Literal("frame"),
+    T.Literal("previous"),
+    T.Literal("next"),
+  ]),
+  timeUs: T.Integer({
+    format: "int64",
+    minimum: 0,
+    maximum: Number.MAX_SAFE_INTEGER,
+    description: "微秒时间点。取样时由 fraction 指定，传 0。",
+  }),
+  fraction: T.Optional(
+    T.Number({
+      minimum: 0,
+      maximum: 1,
+      description: "缩略图在当前文件段中的相对位置",
+    }),
+  ),
+});
+export const ArtworkFrame = obj("ArtworkFrame", {
+  timeUs: T.Integer({ format: "int64" }),
+  durationMs: T.Integer({ format: "int64" }),
+  jpeg: T.String({ description: "Base64 编码的 JPEG，不含 data URL 前缀" }),
+});
+
 export const schemas = [
+  ArtworkFrameRequest,
+  ArtworkFrame,
   GroupMember,
   GroupInput,
   GroupInfo,

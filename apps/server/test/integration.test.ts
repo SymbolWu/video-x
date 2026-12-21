@@ -885,6 +885,76 @@ test("real MP4/MKV scans are repeatable, isolate bad inputs and require current 
     assert.equal((await review(bad.id, bad.revision)).statusCode, 409);
     const item = rows.items.find((r: { format: string }) => r.format === "mp4");
     assert.equal(item.videoCodec, "h264");
+
+    await t.test(
+      "cover frames use the bound file and reject stale or untrusted input",
+      async () => {
+        const source = {
+          kind: "draft",
+          id: item.id,
+          revision: item.revision,
+          part: 1,
+        };
+        const data = { ...source, mode: "thumbnail", fraction: 0.5, timeUs: 0 };
+        const path = "/api/art/frame";
+        for (const row of rows.items.filter(
+          (r: { format: string }) =>
+            r.format === "mp4" || r.format === "matroska",
+        )) {
+          const frame = await call("POST", path, {
+            ...data,
+            id: row.id,
+            revision: row.revision,
+          });
+          assert.equal(frame.statusCode, 200, frame.body);
+          assert.equal(frame.json().timeUs, 11000000);
+          assert.equal(frame.json().durationMs, row.durationMs);
+          assert.equal(
+            Buffer.from(frame.json().jpeg, "base64").readUInt16BE(0),
+            0xffd8,
+          );
+        }
+        const preview = await local.inject({
+          url: "/api/art/video",
+          query: { ...source, revision: String(item.revision), part: "1" },
+          headers: { ...headers(), range: "bytes=0-15" },
+        });
+        assert.equal(preview.statusCode, 206);
+        assert.deepEqual(
+          preview.rawPayload,
+          (await readFile(mp4)).subarray(0, 16),
+        );
+        assert.equal(
+          (await local.inject({ url: path, method: "POST", payload: data }))
+            .statusCode,
+          401,
+        );
+        for (const invalid of [
+          { fraction: -1 },
+          { path: mp4 },
+          { timeUs: -2 },
+          { mode: "frame" },
+        ]) {
+          assert.equal(
+            (await call("POST", path, { ...data, ...invalid })).statusCode,
+            400,
+          );
+        }
+        assert.equal(
+          (await call("POST", path, { ...data, revision: item.revision + 1 }))
+            .statusCode,
+          409,
+        );
+        assert.equal(
+          (await call("POST", path, { ...data, part: 2 })).statusCode,
+          409,
+        );
+        assert.equal(
+          (await call("GET", "/api/imports/" + item.id)).json().revision,
+          item.revision,
+        );
+      },
+    );
     assert.ok(item.durationMs >= 1000);
     assert.ok(
       rows.items.some((r: { format: string }) => r.format === "matroska"),
@@ -950,6 +1020,34 @@ test("real MP4/MKV scans are repeatable, isolate bad inputs and require current 
     assert.equal(saved[1]!.json().publishedMediaId, media);
     const formal = (await call("GET", "/api/media/" + media)).json();
     assert.equal(formal.title, fields.title);
+
+    const edition = formal.editions[0];
+    const capture = {
+      kind: "edition",
+      id: edition.id,
+      revision: edition.revision,
+      part: 1,
+      timeUs: 0,
+      mode: "frame",
+    };
+    const still = await call("POST", "/api/art/frame", capture);
+    assert.equal(still.statusCode, 200, still.body);
+    assert.equal(still.json().timeUs, 0);
+    assert.equal(
+      (
+        await call("POST", "/api/art/frame", {
+          ...capture,
+          kind: "draft",
+          id: item.id,
+          revision: saved[0]!.json().revision,
+        })
+      ).statusCode,
+      409,
+    );
+    assert.equal(
+      (await call("GET", "/api/media/" + media)).json().resumeMs,
+      formal.resumeMs,
+    );
     assert.deepEqual(
       formal.franchises.map((f: { id: string }) => f.id),
       [ids.franchise],
@@ -2585,6 +2683,32 @@ test("an API without a media bind browses and verifies files through the host re
   const draftPath = "/api/imports/" + id;
   const draft = await ok("GET", draftPath);
   assert.equal(draft.probeStatus, "succeeded");
+
+  const frameSource = {
+    kind: "draft",
+    id,
+    revision: draft.revision,
+    part: 1,
+    timeUs: 350000,
+    mode: "frame",
+  };
+  const originalBytes = await readFile(video);
+  const frame = await ok("POST", "/api/art/frame", frameSource);
+  assert.equal(frame.timeUs, 400000);
+  const after = await ok("POST", "/api/art/frame", {
+    ...frameSource,
+    mode: "next",
+    timeUs: frame.timeUs,
+  });
+  assert.equal(after.timeUs, 500000);
+  assert.notEqual(frame.jpeg, after.jpeg);
+  const previousFrame = await ok("POST", "/api/art/frame", {
+    ...frameSource,
+    mode: "previous",
+    timeUs: after.timeUs,
+  });
+  assert.deepEqual(previousFrame, frame);
+  assert.deepEqual(await readFile(video), originalBytes);
   const edited = await ok("PUT", draftPath, {
     expectedRevision: draft.revision,
     fields: {
@@ -2614,6 +2738,15 @@ test("an API without a media bind browses and verifies files through the host re
     });
   assert.equal((await check()).status, "present");
   await rename(volume, volume + "-offline");
+
+  const offline = await call("POST", "/api/art/frame", {
+    ...frameSource,
+    kind: "edition",
+    id: edition.id,
+    revision: edition.revision,
+  });
+  assert.equal(offline.statusCode, 409);
+  assert.equal(offline.json().code, "ROOT_OFFLINE");
   assert.equal((await ok("GET", "/api/health/ready")).status, "ok");
   assert.equal((await check()).status, "offline");
   assert.equal((await call("GET", browse)).statusCode, 409);

@@ -95,7 +95,11 @@ export class PlaybackMedia {
         },
         body: JSON.stringify({ operation, ...input }),
         signal: AbortSignal.timeout(
-          operation === "probe" || operation === "summary" ? 35000 : 5000,
+          operation === "probe" ||
+            operation === "summary" ||
+            operation === "frame"
+            ? 35000
+            : 5000,
         ),
         redirect: "error",
       });

@@ -7,6 +7,8 @@ import okhttp3.RequestBody
 import com.squareup.moshi.Json
 
 import com.wuxinbo.videox.api.models.ArchiveEntry
+import com.wuxinbo.videox.api.models.ArtworkFrame
+import com.wuxinbo.videox.api.models.ArtworkFrameRequest
 import com.wuxinbo.videox.api.models.BrowseFacts
 import com.wuxinbo.videox.api.models.Category
 import com.wuxinbo.videox.api.models.CategoryCreate
@@ -220,6 +222,29 @@ interface CatalogApi {
      */
     @PATCH("api/tag-topics/{id}")
     suspend fun editTagTopic(@Path("id") id: java.util.UUID, @Body tagTopicEdit: TagTopicEdit? = null): Response<TagTopic>
+
+    /**
+     * POST api/art/frame
+     * 从已绑定的草稿或版本提取单帧，不写入素材或播放记录
+     * 缩略图按文件段相对位置取样，高清图按微秒时间点定位。逐帧操作使用上次返回的实际帧时间。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *  - 503: Default Response
+     *
+     * @param artworkFrameRequest  (optional)
+     * @return [ArtworkFrame]
+     */
+    @POST("api/art/frame")
+    suspend fun extractArtworkFrame(@Body artworkFrameRequest: ArtworkFrameRequest? = null): Response<ArtworkFrame>
 
     /**
      * GET api/browse/facts

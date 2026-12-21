@@ -16,6 +16,8 @@ import { MediaArtwork } from "@video-x/glass-ui/v2";
 import { EditorError } from "./EditorParts";
 import { moveItem } from "./moveItem";
 import type { Fields } from "./FilmWorkspace";
+import { ArtworkStudio } from "./ArtworkStudio";
+import type { FrameOption } from "./FramePicker";
 import "./film-artwork.css";
 
 type CoverKey = "posterId" | "backdropId";
@@ -95,13 +97,16 @@ export function FilmArtwork({
   d,
   patch,
   onUploading,
+  sources = [],
 }: {
   mode: "cover" | "stills";
+  sources?: FrameOption[];
   d: Fields;
   patch: (p: Partial<Fields>) => void;
   onUploading: (uploading: boolean) => void;
 }) {
   const coverPickerId = useId();
+  const [studio, openStudio] = useState<"video" | "stills">();
   const [error, setError] = useState("");
   const [ordering, setOrdering] = useState(false);
   const [preview, setPreview] = useState<CoverKey | number>();
@@ -185,6 +190,37 @@ export function FilmArtwork({
       <EditorError error={error} />
       {mode === "cover" ? (
         <div className="cover-studio">
+          <div className="cover-tools">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!sources.length}
+              onClick={() => openStudio("video")}
+            >
+              从视频截取
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!stills.length}
+              onClick={() => openStudio("stills")}
+            >
+              从剧照选择
+            </Button>
+            {!sources.length && <small>暂无绑定视频</small>}
+            {!stills.length && <small>暂无剧照</small>}
+          </div>
+          {studio && (
+            <ArtworkStudio
+              sources={sources}
+              video={studio === "video"}
+              d={d}
+              patch={patch}
+              close={() => openStudio(undefined)}
+              onUploading={onUploading}
+              limit={stillLimit}
+            />
+          )}
           <div
             className="cover-grid"
             data-empty={(!d.posterId && !d.backdropId) || undefined}

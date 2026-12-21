@@ -10,6 +10,8 @@ src/main/kotlin/com/wuxinbo/videox/api/infrastructure/UUIDAdapter.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/AppendEditionFile.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ApplyLookup.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ArchiveEntry.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ArtworkFrame.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ArtworkFrameRequest.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/BindFile.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/BrowseFacts.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Category.kt
