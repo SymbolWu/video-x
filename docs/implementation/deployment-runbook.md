@@ -50,9 +50,21 @@ curl -fsS http://127.0.0.1:8380/api/health/ready
 - 四个卷均由各自 Compose 以 `external: true` 引用。数据库卷挂到 `db:/var/lib/postgresql/data`，图片卷挂到本环境 API 和 Worker 的 `/var/lib/video-x/art`。命名卷的数据在 Docker Desktop 的 `Docker.raw` 中。宿主机备份目录独立于这个文件。
 - 两套 API 经 `host.docker.internal` 和各自的密钥访问 macOS 媒体盘服务。服务从各自数据库取文件任务，并在核对盘标识后访问外置盘。容器挂载本机工作区 `$state/workspaces/<环境>/media` 作兼容读取，外置媒体由宿主服务直接访问。程序在各自部署目录的 `playback-reader/app/dist/entrypoints/playback-reader.js`，由登录启动项启动，使用 macOS 上的 FFprobe 检测文件。配置可通过 `ffprobe` 指定绝对路径，默认查找 Homebrew 的安装路径。
 - 管理端「系统状态 → 媒体存储」显示盘状态和目录。新提交的普通下载草稿在同卷发布成功后移除原下载路径。跨盘整理保留外置下载源。追加、替换版本和历史任务沿用原规则。整理目标取自 `VIDEO_X_STORAGE_LAYOUT.targets`。服务关系见 [当前媒体部署](architecture.md#当前媒体部署)。
-- 局域网代理程序与证书在 `$state/deploy/production/android-lan`，负责把 `https://192.168.1.2:8381/` 的观看端接口转发到 8380。管理端路径应返回 404。IP 变化时同时核对监听地址、证书和 Android 打包配置。重新打包在 `apps/android` 运行 `./gradlew :app:assembleDebug -PvideoXLanResources="$state/deploy/production/android-lan/android-res"`。
+- 局域网代理程序与证书在 `$state/deploy/production/android-lan`，负责把 `https://192.168.1.2:8381/` 的观看端接口转发到 8380。放行范围和日志见下方「安卓局域网请求排查」。IP 变化时同时核对监听地址、证书和 Android 打包配置。重新打包在 `apps/android` 运行 `./gradlew :app:assembleDebug -PvideoXLanResources="$state/deploy/production/android-lan/android-res"`。
 - `com.video-x.storage-status` 独立采集两块盘的容量。脚本在 `$state/macos-storage-snapshot.mjs`，盘 UUID 登记在 `$state/storage-status/volume-identities.json`，`storage.json` 是可重新生成的输出。此采集器的启动项与登记文件随宿主机配置单独保管。
 - 系统状态会列出当前环境通过 macOS 媒体服务登记的影片盘。「可读取」表示 API 能读到正确的磁盘标识。测试中的 WD 8T 盘仅供已登记影片播放读取。
+
+## 安卓局域网请求排查
+
+生产 Mac 上的 `com.video-x.production-android-lan` 只接收指定网段的 HTTPS 请求，按请求方法和路径匹配 `tooling/android-lan-proxy.mjs`，通过后转至本机 `127.0.0.1:8380`。增加安卓功能时核对涉及的读写接口，运行 `node --test tooling/android-lan-proxy.test.mjs`。代理脚本单独安装，更新 APK 或容器不会替换已安装的 `proxy.mjs`。
+
+- `GET /api/manage/collections` 是三端共用的个人收藏夹分页查询。影片勾选状态由 `GET /api/media/{id}/collections` 读取，`PATCH` 同一路径保存。API 校验登录状态与收藏夹归属。管理页面 `/manage/`、`/api/manage/media` 和 `/api/manage/collections/{id}` 仍应在 8381 返回 404。
+- 在 Mac 上复现时查看下列日志。`android.lan.denied` 的 `subnet` 表示来源网段被拒绝（403），`route` 表示请求方法或路径未列入允许范围（404）。记录使用 UTC 时间，每分钟最多 60 条，隐藏资源标识和未知路径段，不记录查询参数、请求头、正文或客户端地址。代理直接拒绝的请求不会出现在网关日志中。请求转发后，在生产网关日志核对时间、方法、路径和状态码。受保护接口在未登录时应返回 401。
+
+```sh
+lan="$HOME/Library/Application Support/video-x/deploy/production/android-lan"
+tail -n 60 "$lan/stderr.log" | grep -F 'android.lan.denied'
+```
 
 ## JavDB 登录凭据
 
