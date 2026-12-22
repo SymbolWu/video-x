@@ -138,7 +138,7 @@
   stroke-width: 2;
 }
 .glass-select-item + .glass-select-item {
-  margin-block-start: var(--space-1);
+  margin-block-start: 2px;
 }
 .glass-select-item-option-active:not(.glass-select-item-option-disabled) {
   background: color-mix(in srgb, var(--text) 7%, transparent);
@@ -168,21 +168,16 @@
   }
 }
 
-[data-glass-version="2"] .glass-select-dropdown .glass-select-item {
+.glass-select-dropdown .glass-select-item {
   font-size: var(--glass-ui-font-body);
-}
-[data-glass-version="2"] .glass-select-item + .glass-select-item {
-  margin-block-start: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
   /* Esc can interrupt opening before opacity changes. rc still needs an
      end event to finish closing even when no transition starts. */
-  [data-glass-version="2"]
-    .glass-select-dropdown.glass-overlay-motion-leave-active {
+  .glass-select-dropdown.glass-overlay-motion-leave-active {
     animation: g2-select-hide var(--glass-motion-duration) step-end both;
   }
-  [data-glass-version="2"]
-    .glass-select-dropdown:is(
+  .glass-select-dropdown:is(
       .glass-overlay-motion-appear-active,
       .glass-overlay-motion-enter-active
     )
@@ -190,8 +185,8 @@
     animation: g2-select-options var(--glass-motion-duration) var(--ease-out)
       both;
   }
-  [data-glass-version="2"] .glass-select-dropdown-placement-topLeft,
-  [data-glass-version="2"] .glass-select-dropdown-placement-topRight {
+  .glass-select-dropdown-placement-topLeft,
+  .glass-select-dropdown-placement-topRight {
     --select-enter-offset: 5px;
   }
 }

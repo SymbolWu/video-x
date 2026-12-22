@@ -1,6 +1,6 @@
-import { ComponentIndex } from "../glass-ui/ComponentIndex";
-import { referencePages } from "../glass-ui/Reference";
-import type { ComponentName } from "../glass-ui/sections";
+import { ComponentIndex } from "./ComponentIndex";
+import { referencePages } from "./Reference";
+import type { ComponentName } from "./sections";
 import { layoutComponents } from "./Navigation";
 
 export default function Catalog({ name }: { name?: ComponentName }) {

@@ -1,20 +1,20 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AppearanceControls } from "@video-x/glass-ui/appearance-controls";
-import { Segmented } from "@video-x/glass-ui/segmented";
 import {
+  AppearanceControls,
+  Segmented,
   saveAppearancePreferences,
   type AppearancePreferences,
-} from "@video-x/glass-ui/appearance";
+} from "@video-x/glass-ui";
 import { categories, componentHref } from "./sections";
 
-export function usePreviewSettings(
-  scope: "glass-ui" | "glass-ui-v2",
-  initial: AppearancePreferences,
-) {
+// Keep the saved appearance of the studio used before consolidation.
+export const previewScope = "glass-ui-v2";
+
+export function usePreviewSettings(initial: AppearancePreferences) {
   const [appearance, setAppearance] = useState(initial);
   const [density, setDensity] = useState<"compact" | "standard">("compact");
   function updateAppearance(next: AppearancePreferences) {
-    saveAppearancePreferences(scope, next);
+    saveAppearancePreferences(previewScope, next);
     setAppearance(next);
   }
   return { appearance, updateAppearance, density, setDensity };
@@ -23,23 +23,17 @@ type Settings = ReturnType<typeof usePreviewSettings>;
 
 export function PreviewFrame({
   settings,
-  brand = "Glass UI",
-  home = "./glass-ui.html",
   menu,
   rail,
   title,
   intro,
-  kicker,
   children,
 }: {
   settings: Settings;
-  brand?: string;
-  home?: string;
   menu?: ReactNode;
   rail: ReactNode;
   title: string;
   intro?: string;
-  kicker?: string;
   children: ReactNode;
 }) {
   const { density, setDensity, appearance, updateAppearance } = settings;
@@ -47,8 +41,8 @@ export function PreviewFrame({
     <div className="glass-preview">
       <header className="glass-preview-top">
         {menu}
-        <a className="glass-preview-brand" href={home}>
-          video—x <span>{brand}</span>
+        <a className="glass-preview-brand" href="#overview">
+          video—x <span>Glass UI</span>
         </a>
         <div className="glass-preview-settings">
           <div className="glass-preview-density">
@@ -74,7 +68,6 @@ export function PreviewFrame({
         {rail}
         <main className="glass-preview-main">
           <header className="glass-preview-header">
-            {kicker && <span className="glass-preview-kicker">{kicker}</span>}
             <h1>{title}</h1>
             {intro && <p>{intro}</p>}
           </header>
@@ -85,29 +78,19 @@ export function PreviewFrame({
   );
 }
 
-export const foundations = [
-  { id: "color", title: "颜色令牌" },
-  { id: "scale", title: "排版" },
-  { id: "focus", title: "间距与圆角" },
-  { id: "glass", title: "毛玻璃" },
-  { id: "theme", title: "主色与焦点" },
-];
-
 export function PreviewRail({
   hash,
-  sections = foundations,
+  sections,
   top,
   extra,
   results,
-  previous,
   close,
 }: {
   hash: string;
-  sections?: typeof foundations;
+  sections: { id: string; title: string }[];
   top?: ReactNode;
   extra?: ReactNode;
   results?: ReactNode;
-  previous?: ReactNode;
   close?: () => void;
 }) {
   const componentNav = useRef<HTMLElement>(null);
@@ -206,11 +189,9 @@ export function PreviewRail({
           </nav>
         </>
       )}
-      {previous ?? (
-        <a className="glass-preview-previous" href="./gallery.html">
-          现有组件库 <span aria-hidden="true">↗</span>
-        </a>
-      )}
+      <a className="glass-preview-previous" href="./gallery.html">
+        现有组件库 <span aria-hidden="true">↗</span>
+      </a>
     </aside>
   );
 }

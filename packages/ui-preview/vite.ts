@@ -3,7 +3,12 @@ import { posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizePath, type Plugin } from "vite";
 
-const pages = ["gallery.html", "glass-ui.html", "glass-ui-v2.html"];
+const pages = ["gallery.html", "glass-ui.html"];
+// Old bookmarks and dated acceptance records can target individual components.
+const oldPage = "glass-ui-v2.html";
+const redirect = `<!doctype html><meta charset="utf-8">
+<script>location.replace("./glass-ui.html" + location.search + location.hash)</script>
+<a href="./glass-ui.html">Glass UI</a>`;
 const directory = fileURLToPath(new URL(".", import.meta.url));
 const source = normalizePath(resolve(directory, "src"));
 
@@ -33,12 +38,17 @@ export function uiPreview(): Plugin {
         return readFile(file, "utf8");
       }
     },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: oldPage, source: redirect });
+    },
     transformIndexHtml: {
       order: "pre",
       async handler(html, { server, originalUrl }) {
         // In dev the SPA fallback keeps the requested URL for HTML transforms.
         if (!server) return;
         const path = originalUrl?.split("?")[0];
+        if (path === "/" + oldPage || path + ".html" === "/" + oldPage)
+          return redirect;
         const page = pages.find(
           (name) => path === "/" + name || path + ".html" === "/" + name,
         );

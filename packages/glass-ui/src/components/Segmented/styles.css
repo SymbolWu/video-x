@@ -1,32 +1,34 @@
 .glass-segmented-group {
-  --glass-segmented-selection-bg: var(--panel);
+  --glass-segmented-selection-bg: light-dark(#fff, #ffffff20);
   display: inline-flex;
   gap: 3px;
   padding: 3px;
-  border: var(--glass-ui-control-border);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: var(--glass-segmented-radius, 99px);
+  color: var(--muted);
+  background: light-dark(#4a457515, #03031242);
   position: relative;
 }
 .glass-segmented-item {
   position: relative;
-  border-radius: var(--radius-xs);
-  padding: 4px 9px;
+  border-radius: var(--glass-segmented-radius, 99px);
+  padding: 4px 11px;
   cursor: pointer;
   white-space: nowrap;
   transition: color var(--duration-fast) var(--ease-out);
 }
 .glass-segmented-item:not(.glass-segmented-item-disabled):has(:checked) {
-  color: var(--accent);
+  color: var(--text);
 }
 .glass-segmented-item-disabled {
   color: var(--text-4);
   cursor: not-allowed;
 }
-.glass-segmented-group:has(.glass-segmented-item-disabled :checked) {
-  --glass-segmented-selection-bg: var(--surface-3);
-}
-.glass-segmented-item-selected {
+.glass-segmented-item-selected,
+.glass-segmented-thumb {
+  box-shadow:
+    inset 0 1px 1px #ffffff30,
+    0 2px 6px #0001;
   background: var(--glass-segmented-selection-bg);
 }
 .glass-segmented-item input {
@@ -38,19 +40,20 @@
 .glass-segmented:focus-visible {
   outline: none;
 }
-.glass-segmented:is(
+.glass-segmented[data-variant="segmented"]:is(
     :focus-visible,
     :has(.glass-segmented-item-input:focus-visible)
   )
   > .glass-segmented-group {
-  border-color: var(--focus-border);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .glass-segmented-thumb {
   position: absolute;
   inset-block: 3px;
   inset-inline-start: 0;
-  border-radius: var(--radius-xs);
-  background: var(--glass-segmented-selection-bg);
+  border-radius: var(--glass-segmented-radius, 99px);
+  padding-inline: 11px;
   pointer-events: none;
 }
 .glass-segmented-thumb-motion-appear-active {
@@ -88,6 +91,7 @@
   align-items: center;
   justify-content: center;
   min-height: 26px;
+  box-shadow: none;
   padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -129,4 +133,12 @@
 }
 .glass-segmented[data-variant="pills"] .glass-segmented-thumb {
   display: none;
+}
+
+@media (pointer: coarse) {
+  .glass-segmented-item {
+    min-height: 36px;
+    display: grid;
+    place-items: center;
+  }
 }

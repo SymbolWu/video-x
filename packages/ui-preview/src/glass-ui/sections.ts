@@ -100,6 +100,7 @@ export const components = categories.flatMap(({ components }) => [
 export type ComponentName = (typeof components)[number][0];
 
 export function resolvePreviewHash(hash: string) {
+  if (hash === "#glass") return "#materials";
   if (hash === "#component-segmented-control")
     return componentHref("Segmented");
   if (hash === "#component-icon-button" || hash === "#component-button-link")

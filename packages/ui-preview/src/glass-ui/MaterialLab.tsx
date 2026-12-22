@@ -1,6 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button, Icon, Slider, type IconName } from "@video-x/glass-ui";
-import { GlassSurface, type GlassMaterial } from "@video-x/glass-ui/v2";
+import {
+  Button,
+  Icon,
+  Slider,
+  type IconName,
+  GlassSurface,
+  type GlassMaterial,
+} from "@video-x/glass-ui";
 import { useSamples } from "./useSamples";
 import "./materials.css";
 

@@ -1,7 +1,6 @@
 import { BlockApi, type BlockName } from "./BlockApi";
 import { useState } from "react";
-import { Modal } from "@video-x/glass-ui";
-import { MediaCard } from "@video-x/glass-ui/v2";
+import { Modal, MediaCard } from "@video-x/glass-ui";
 import { MaterialLab } from "./MaterialLab";
 import { LayoutDemo, MenuDemo } from "./LayoutDemo";
 import { useSamples } from "./useSamples";
@@ -38,11 +37,10 @@ function Materials() {
       <Usage
         names={["GlassSurface"]}
         example={
-          'import "@video-x/glass-ui/v2.css";\nimport { GlassSurface } from "@video-x/glass-ui/v2";'
+          'import "@video-x/glass-ui/styles.css";\nimport { GlassSurface } from "@video-x/glass-ui";'
         }
       >
-        在页面根元素设置
-        data-glass-version="2"，让弹窗和下拉菜单同步使用凝霜。画面上用深色映像保证字幕可读。系统要求减少透明度或不支持背景模糊时，材质自动使用实底。
+        引入共享样式后，弹窗默认使用凝霜，下拉菜单和提示使用较轻的磨砂材质。画面上用深色映像保证字幕可读。系统要求减少透明度或不支持背景模糊时，材质自动使用实底。
       </Usage>
     </>
   );
@@ -66,7 +64,7 @@ export default function Blocks({
         <Usage
           names={["AppShell"]}
           example={
-            'import { AppShell } from "@video-x/glass-ui/v2";\n\n<AppShell sideMenu={menu} topBar={{ leading: <Trail />, actions: <Account /> }}>\n  <Library />\n</AppShell>'
+            'import { AppShell } from "@video-x/glass-ui";\n\n<AppShell sideMenu={menu} topBar={{ leading: <Trail />, actions: <Account /> }}>\n  <Library />\n</AppShell>'
           }
         >
           外层容器决定框架高度，内容和侧栏分别滚动。容器宽度小于 680 px
@@ -83,7 +81,7 @@ export default function Blocks({
         <Usage
           names={["SideMenu"]}
           example={
-            'import { SideMenu } from "@video-x/glass-ui/v2";\n\n<SideMenu label="管理端导航" activeKey={page} onSelect={setPage}\n  groups={[{ title: "资料管理", items: [\n    { key: "films", label: "影片资料库", icon: "film", count: 5 },\n    { key: "actors", label: "演员资料", icon: "users" },\n  ] }]} />'
+            'import { SideMenu } from "@video-x/glass-ui";\n\n<SideMenu label="管理端导航" activeKey={page} onSelect={setPage}\n  groups={[{ title: "资料管理", items: [\n    { key: "films", label: "影片资料库", icon: "film", count: 5 },\n    { key: "actors", label: "演员资料", icon: "users" },\n  ] }]} />'
           }
         >
           两个菜单共用当前页。点击任一项对照展开和收起状态，也可以用 Tab
@@ -98,7 +96,7 @@ export default function Blocks({
         <Usage
           names={["TopBar"]}
           example={
-            'import { TopBar } from "@video-x/glass-ui/v2";\n\n<TopBar\n  leading={<Brand />}\n  navigation={<ViewerNav />}\n  actions={<><ViewerTools /><Account /></>}\n/>'
+            'import { TopBar } from "@video-x/glass-ui";\n\n<TopBar\n  leading={<Brand />}\n  navigation={<ViewerNav />}\n  actions={<><ViewerTools /><Account /></>}\n/>'
           }
         >
           管理端左侧显示当前位置，右侧搜索当前资料。观看端用下划线标出当前页，右侧可搜索影片、演员和系列，打开播放列表或点击头像切换外观。放入
@@ -113,7 +111,7 @@ export default function Blocks({
         <Usage
           names={["MediaPlayer", "MediaAction"]}
           example={
-            'import { MediaPlayer } from "@video-x/glass-ui/v2";\n\n<MediaPlayer {...controls} title="云海之上" poster={cover} />'
+            'import { MediaPlayer } from "@video-x/glass-ui";\n\n<MediaPlayer {...controls} title="云海之上" poster={cover} />'
           }
         >
           静帧模拟播放。点击画面播放或暂停，悬停进度条预览时间。画面获得焦点后，空格切换播放，左右键跳转
@@ -146,7 +144,7 @@ export default function Blocks({
         <Usage
           names={["ActorCard"]}
           example={
-            'import { ActorCard } from "@video-x/glass-ui/v2";\n\n<ActorCard variant="viewer" name={name} portrait={photo} meta={role} onOpen={openProfile} />'
+            'import { ActorCard } from "@video-x/glass-ui";\n\n<ActorCard variant="viewer" name={name} portrait={photo} meta={role} onOpen={openProfile} />'
           }
         >
           观看端显示角色，点击可浏览参演作品。管理端演员列表使用
@@ -194,7 +192,7 @@ export default function Blocks({
       <Usage
         names={["MediaCard", "MediaArtwork"]}
         example={
-          'import { MediaCard } from "@video-x/glass-ui/v2";\n\n<MediaCard variant="landscape" title={title} cover={cover} poster={poster}\n  meta={year} rating={score} favorite={liked} onFavoriteChange={setLiked} onOpen={openDetail} />'
+          'import { MediaCard } from "@video-x/glass-ui";\n\n<MediaCard variant="landscape" title={title} cover={cover} poster={poster}\n  meta={year} rating={score} favorite={liked} onFavoriteChange={setLiked} onOpen={openDetail} />'
         }
       >
         横图与海报互为后备，均缺失或加载失败时保留卡位。管理端完整显示原图，资料状态通过

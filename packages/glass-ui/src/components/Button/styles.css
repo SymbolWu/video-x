@@ -56,3 +56,20 @@
 .glass-disabled-trigger > :is(button, a) {
   pointer-events: none;
 }
+
+.glass-button[data-disabled] {
+  opacity: 1;
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+.glass-button[data-variant="primary"][data-disabled] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  color: var(--muted);
+}
+.glass-button[data-variant="secondary"] {
+  background-color: color-mix(in srgb, var(--text) 7%, transparent);
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+.glass-button[data-variant="secondary"]:not([data-disabled]):hover {
+  background-color: color-mix(in srgb, var(--text) 14%, transparent);
+}

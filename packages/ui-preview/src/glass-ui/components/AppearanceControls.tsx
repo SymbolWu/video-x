@@ -1,10 +1,11 @@
 import * as UI from "@video-x/glass-ui";
 import { useState } from "react";
+import { previewScope } from "../PreviewFrame";
 import type { ComponentReference } from "../Reference";
 
 function AppearanceControlsExample() {
   const [value, setValue] = useState(() =>
-    UI.loadAppearancePreferences("glass-ui"),
+    UI.loadAppearancePreferences(previewScope),
   );
   return (
     <div className="glass-demo-form">

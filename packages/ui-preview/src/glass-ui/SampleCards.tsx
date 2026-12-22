@@ -1,11 +1,16 @@
 import { useState } from "react";
-import { Tag, Button, Field, Icon, Input, Modal } from "@video-x/glass-ui";
 import {
+  Tag,
+  Button,
+  Field,
+  Icon,
+  Input,
+  Modal,
   ActorCard,
   GlassSurface,
   MediaCard,
   type ActorCardProps,
-} from "@video-x/glass-ui/v2";
+} from "@video-x/glass-ui";
 import type { Film, Person } from "./data";
 import { useSamples } from "./useSamples";
 import { SampleSearch } from "./SampleSearch";

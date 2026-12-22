@@ -8,8 +8,8 @@ import type {
   MediaArtworkProps,
   MediaCardProps,
   MediaPlayerProps,
-} from "@video-x/glass-ui/v2";
-import { ApiTable } from "../glass-ui/Reference";
+} from "@video-x/glass-ui";
+import { ApiTable } from "./Reference";
 
 type Properties<T> = readonly [keyof T & string, string, string, string][];
 const props = {

@@ -10,9 +10,9 @@ import {
   Icon,
   Input,
   useSortable,
+  MediaArtwork,
 } from "@video-x/glass-ui";
 import { uploadArtwork } from "../../shared/Artwork";
-import { MediaArtwork } from "@video-x/glass-ui/v2";
 import { EditorError } from "./EditorParts";
 import { moveItem } from "./moveItem";
 import type { Fields } from "./FilmWorkspace";

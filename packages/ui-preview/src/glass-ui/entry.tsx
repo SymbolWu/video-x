@@ -1,103 +1,127 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { componentHref, components, resolvePreviewHash } from "./sections";
-import { ComponentIndex } from "./ComponentIndex";
-import { Foundations } from "./Foundations";
-import { referencePages } from "./Reference";
 import { createRoot } from "react-dom/client";
-import { PreviewFrame, PreviewRail, usePreviewSettings } from "./PreviewFrame";
 import {
+  AppearanceControls,
   applyAppearancePreferences,
   loadAppearancePreferences,
-} from "@video-x/glass-ui/appearance";
+} from "@video-x/glass-ui";
+import { PreviewFrame, previewScope, usePreviewSettings } from "./PreviewFrame";
+import { Foundations } from "./Foundations";
+import { previewRoute, Navigation, MenuButton } from "./Navigation";
+import { Library, Showcase } from "./Showcase";
+import { SampleProvider, useSamples } from "./useSamples";
+import { SampleDialog } from "./SampleCards";
 import "@video-x/glass-ui/styles.css";
 import "./preview.css";
+import "./studio.css";
 
-const Scenarios = lazy(() =>
-  import("./Scenarios").then((module) => ({ default: module.Scenarios })),
+const Catalog = lazy(() => import("./Catalog"));
+const Blocks = lazy(() => import("./Blocks"));
+const LayoutScene = lazy(() =>
+  import("./LayoutDemo").then(({ LayoutScene }) => ({ default: LayoutScene })),
 );
+const Scenarios = lazy(() =>
+  import("./Scenarios").then((module) => ({
+    default: module.Scenarios,
+  })),
+);
+const initial = loadAppearancePreferences(previewScope);
+applyAppearancePreferences(initial);
 
-const initialAppearance = loadAppearancePreferences("glass-ui");
-
-function GlassPreview() {
-  const settings = usePreviewSettings("glass-ui", initialAppearance);
-  const { appearance, updateAppearance, density } = settings;
-
-  const [hash, setHash] = useState(() => resolvePreviewHash(location.hash));
+function Studio() {
+  const settings = usePreviewSettings(initial);
+  const [route, setRoute] = useState(previewRoute);
+  const { id, hash, title, component, foundation } = route;
+  const { select, setAutoplay, current, setSaved } = useSamples();
   useEffect(() => {
-    function updateHash(event?: HashChangeEvent) {
-      const focused = document.activeElement;
-      // Let the current demo handle blur before React unmounts its controls.
+    function update() {
+      const next = previewRoute();
+      const active = document.activeElement;
       if (
-        event &&
-        focused instanceof HTMLElement &&
-        !focused.closest(".glass-preview-rail")
-      ) {
-        focused.blur();
-      }
-      const next = resolvePreviewHash(location.hash);
-      if (next !== location.hash) history.replaceState(null, "", next);
-      setHash(next);
-      if (next.startsWith("#component") || next === "#scenarios")
-        window.scrollTo(0, 0);
+        active instanceof HTMLElement &&
+        !active.closest(".glass-preview-rail")
+      )
+        active.blur();
+      select(undefined);
+      setSaved(undefined);
+      if (next.id !== "cinema") setAutoplay(false);
+      setRoute(next);
     }
-    updateHash();
-    window.addEventListener("hashchange", updateHash);
-    return () => window.removeEventListener("hashchange", updateHash);
-  }, []);
-  const component = components.find(([name]) => componentHref(name) === hash);
-  const Page = component && referencePages.get(component[0]);
-  const catalog = hash === "#components" || !!Page;
-  const scenario = hash === "#scenarios";
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, [select, setAutoplay, setSaved]);
   useEffect(() => {
-    if (!catalog && !scenario && hash)
-      document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [catalog, scenario, hash]);
-  return (
-    <PreviewFrame
-      settings={settings}
-      rail={<PreviewRail hash={hash} />}
-      title={
-        component
-          ? component[0] + " " + component[1]
-          : scenario
-            ? "组合场景"
-            : catalog
-              ? "组件目录"
-              : "令牌与材质"
-      }
-      kicker={!catalog && !scenario ? "Foundations" : undefined}
-      intro={
-        component?.[2] ??
-        (scenario
-          ? "用样例验证表格、弹窗与文件选择等组合。"
-          : catalog
-            ? undefined
-            : "颜色、字号、间距、圆角和毛玻璃材质均由共享令牌定义。")
-      }
-    >
-      {catalog || scenario ? (
-        <Suspense fallback={<p role="status">加载预览…</p>}>
-          {scenario ? (
-            <Scenarios
-              appearance={appearance}
-              onAppearanceChange={updateAppearance}
+    if (route.redirect) history.replaceState(null, "", route.hash);
+    document.title = route.title + " · Glass UI";
+    if (route.foundation) document.getElementById(route.id)?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [route]);
+  const appearance = {
+    appearance: settings.appearance,
+    onAppearanceChange: settings.updateAppearance,
+  };
+  const controls = (
+    <AppearanceControls
+      value={settings.appearance}
+      onChange={settings.updateAppearance}
+    />
+  );
+  const halo = (
+    <div className="studio-halo" aria-hidden="true">
+      <img src={current.cover} alt="" />
+    </div>
+  );
+  if (id === "layout-admin" || id === "layout-viewer") {
+    return (
+      <div className="studio">
+        {halo}
+        <div className="glass-preview">
+          <Suspense fallback={<p role="status">加载预览…</p>}>
+            <LayoutScene
+              key={id}
+              mode={id === "layout-admin" ? "admin" : "viewer"}
+              controls={controls}
+              standalone
             />
-          ) : Page ? (
-            <Page key={hash} />
+          </Suspense>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="studio">
+      {halo}
+      <PreviewFrame
+        settings={settings}
+        title={title}
+        intro={component?.[2]}
+        menu={<MenuButton hash={hash} />}
+        rail={<Navigation hash={hash} />}
+      >
+        <Suspense fallback={<p role="status">加载预览…</p>}>
+          {foundation ? (
+            <Foundations {...appearance} density={settings.density} />
+          ) : id === "scenarios" ? (
+            <Scenarios {...appearance} />
+          ) : id === "components" || component ? (
+            <Catalog name={component?.[0]} key={hash} />
+          ) : id === "library" ? (
+            <Library />
+          ) : id === "overview" || id === "cinema" ? (
+            <Showcase key={id} cinema={id === "cinema"} />
           ) : (
-            <ComponentIndex />
+            <Blocks page={id} key={id} controls={controls} />
           )}
         </Suspense>
-      ) : (
-        <Foundations
-          appearance={appearance}
-          onAppearanceChange={updateAppearance}
-          density={density}
-        />
+      </PreviewFrame>
+      {id !== "component-app-shell" && id !== "component-top-bar" && (
+        <SampleDialog />
       )}
-    </PreviewFrame>
+    </div>
   );
 }
-
-applyAppearancePreferences(initialAppearance);
-createRoot(document.getElementById("root")!).render(<GlassPreview />);
+createRoot(document.getElementById("root")!).render(
+  <SampleProvider>
+    <Studio />
+  </SampleProvider>,
+);

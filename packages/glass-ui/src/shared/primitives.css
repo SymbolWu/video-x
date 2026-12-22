@@ -25,7 +25,6 @@
 .glass-file-picker:not([data-disabled]):hover {
   background: var(--surface-2);
 }
-.glass-button[data-disabled],
 .glass-file-picker[data-disabled] {
   opacity: 0.55;
   cursor: not-allowed;

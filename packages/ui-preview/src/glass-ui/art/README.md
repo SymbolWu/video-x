@@ -1,6 +1,6 @@
 # 预览图片
 
-仅用于 Glass UI 2.0 的虚构样例。下列三张原图由内置 imagegen 工具生成，使用 FFmpeg 按网格拆分并编码为 JPEG。图片在构建时随独立预览打包。
+仅用于 Glass UI 预览的虚构样例。下列三张原图由内置 imagegen 工具生成，使用 FFmpeg 按网格拆分并编码为 JPEG。图片在构建时随独立预览打包。
 
 ## summit.jpg
 

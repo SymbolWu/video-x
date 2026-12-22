@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Drawer, Icon } from "@video-x/glass-ui";
 import { useSearchShortcut } from "./useSearchShortcut";
-import { foundations, PreviewRail } from "../glass-ui/PreviewFrame";
-import {
-  componentHref,
-  components,
-  resolvePreviewHash,
-} from "../glass-ui/sections";
+import { PreviewRail } from "./PreviewFrame";
+import { componentHref, components, resolvePreviewHash } from "./sections";
 
 const basics = [
   { id: "overview", title: "组件总览" },
-  ...foundations.map((item) =>
-    item.id === "glass" ? { id: "materials", title: "玻璃材质" } : item,
-  ),
+  { id: "color", title: "颜色令牌" },
+  { id: "scale", title: "排版" },
+  { id: "focus", title: "间距与圆角" },
+  { id: "materials", title: "玻璃材质" },
+  { id: "theme", title: "主色与焦点" },
 ];
 export const layoutComponents = [
   [
@@ -69,15 +67,17 @@ const pages = [
   })),
 ];
 export function previewRoute() {
-  const hash = resolvePreviewHash(
-    location.hash === "#glass" ? "#materials" : location.hash,
-  );
+  const hash = resolvePreviewHash(location.hash);
   const page = pages.find((item) => "#" + item.id === hash) ?? pages[0]!;
   const component = components.find(([name]) => componentHref(name) === hash);
-  const foundation = foundations.some((item) => item.id === page.id);
+  const foundation =
+    page.id !== "overview" &&
+    page.id !== "materials" &&
+    basics.some((item) => item.id === page.id);
   return {
     id: page.id,
     hash: "#" + page.id,
+    redirect: hash !== location.hash,
     foundation,
     title: foundation ? "令牌与材质" : page.title,
     component,
@@ -167,11 +167,6 @@ export function Navigation({
           {group.links.map(navLink)}
         </div>
       ))}
-      previous={
-        <a className="glass-preview-previous" href="./glass-ui.html">
-          Glass UI 1.0 <span aria-hidden="true">↗</span>
-        </a>
-      }
     />
   );
 }
@@ -192,7 +187,7 @@ export function MenuButton({ hash }: { hash: string }) {
       <Drawer
         open={open}
         placement="left"
-        title="Glass UI 2.0"
+        title="Glass UI"
         onClose={() => setOpen(false)}
       >
         <div className="studio-drawer">

@@ -1,6 +1,6 @@
 /* Materials are also available on native buttons and labels. Cinema stays dark on light pages. */
 [data-glass-material],
-[data-glass-version="2"]
+:root
   :is(
     .glass-ui-surface,
     .glass-tooltip-surface,
@@ -27,17 +27,17 @@
   -webkit-backdrop-filter: blur(var(--g2-blur)) saturate(155%);
   backdrop-filter: blur(var(--g2-blur)) saturate(155%);
 }
-[data-glass-version="2"] :is(.glass-select-dropdown, .glass-tooltip) {
+:root :is(.glass-select-dropdown, .glass-tooltip) {
   --glass-motion-duration: 190ms;
 }
-[data-glass-version="2"] .glass-card:where(:not([data-solid])) {
+:root .glass-card:where(:not([data-solid])) {
   --g2-tint: var(--panel);
   --g2-opacity: 68%;
   --g2-blur: 18px;
   --g2-sheen: light-dark(#ffffff26, #ffffff08);
 }
 /* Floating controls share a lighter glass than modal surfaces. */
-[data-glass-version="2"]
+:root
   :is(
     .glass-select-dropdown.glass-ui-surface,
     .glass-tooltip .glass-tooltip-surface
@@ -76,7 +76,7 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   [data-glass-material],
-  [data-glass-version="2"]
+  :root
     :is(
       .glass-ui-surface,
       .glass-tooltip-surface,
@@ -91,7 +91,7 @@
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   [data-glass-material],
-  [data-glass-version="2"]
+  :root
     :is(
       .glass-ui-surface,
       .glass-tooltip-surface,

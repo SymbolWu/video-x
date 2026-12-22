@@ -8,7 +8,7 @@
 | 各 Web 应用的 `src/features/<业务>` | 页面、领域组件、查询、状态转换和本功能的样式放在一起 | 追加版本归影片编辑，目标目录树归存储，播放会话归播放。 |
 | 各 Web 应用的 `src/shared` | 该应用多个功能共用、与具体页面无关的组件和展示逻辑 | 图标、图片和格式化。业务页面的提交与发布规则归对应功能。 |
 | `packages/glass-ui`、`packages/ui`、`packages/design-tokens` | 双 Web 共用的选择框、弹窗、反馈、基础视觉值 | 修复下拉框和按钮时，先检查公共实现能否覆盖同类入口。 |
-| `packages/ui-preview` | 组件库的 HTML 入口、预览文档、组合示例和样例图片 | 两版 Glass UI 和旧版组件库通过工作区包的公开入口使用组件。管理端通过 `@video-x/ui-preview/vite` 提供开发和构建入口。 |
+| `packages/ui-preview` | 组件库的 HTML 入口、预览文档、组合示例和样例图片 | Glass UI 和旧版组件库的预览通过各自的公开入口使用组件。管理端通过 `@video-x/ui-preview/vite` 提供开发和构建入口。 |
 | Android 的 `ui/<业务>`、`ui/components`、`core` | Compose 界面、共享控件、网络与持久化。ViewModel 管理界面状态和用户事件 | 播放器和详情独立，返回后仍能定位影片。 |
 | `apps/server/src/modules`、`platform`、`entrypoints` | 业务用例、数据库/队列适配、进程装配 | API 与 Worker 复用同一套整理及发布约束。 |
 | `packages/contracts`、`packages/sdk-*` | 契约来源、客户端生成物与适配器 | 修改请求或响应，同时更新校验、生成结果和消费者。 |
@@ -30,4 +30,4 @@
 
 共享 UI 的公开入口 `packages/ui/src/index.ts` 和 `packages/glass-ui/src/index.ts` 只显式转出公共 API。弹窗、选择框、分页等独立交互各自拥有实现模块。边界检查会阻止在入口中再定义组件。
 
-Glass UI 每个组件在 `packages/glass-ui/src/components/<组件名>/` 中维护实现和专用样式。跨组件共用的交互、类型和基础样式归 `shared/`，独立 Hook 归 `hooks/`。两版预览共用的组件文档按组件放在 `packages/ui-preview/src/glass-ui/components/`，2.0 专用示例放在 `packages/ui-preview/src/glass-ui-v2/`。
+Glass UI 每个组件在 `packages/glass-ui/src/components/<组件名>/` 中维护实现和专用样式。跨组件共用的交互、类型和基础样式归 `shared/`，独立 Hook 归 `hooks/`。应用和预览从 `@video-x/glass-ui` 导入组件和类型，从 `@video-x/glass-ui/styles.css` 加载样式。预览和组合示例放在 `packages/ui-preview/src/glass-ui/`，各组件示例和 API 表归入其中的 `components/`。

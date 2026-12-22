@@ -14,7 +14,7 @@ M2 进行中，本地扫描、草稿编辑、人工发布以及 Web 和 Android 
 
 ### Glass UI 组件库预览
 
-后续按 [Glass UI 统一与迁移计划](docs/planning/glass-ui-migration.md) 分五步推进，进度和各阶段验收条件见计划中的清单。
+Glass UI 已统一到原 2.0 的视觉和交互。两端迁移进度和验收条件见 [Glass UI 统一与迁移计划](docs/planning/glass-ui-migration.md)。
 
 使用 Node 24 和 pnpm 9，在仓库根目录执行以下命令。
 
@@ -23,11 +23,11 @@ pnpm install --frozen-lockfile
 pnpm --filter @video-x/admin dev
 ```
 
-打开 [Glass UI 2.0 总览](http://localhost:5181/glass-ui-v2.html) 或[组件目录](http://localhost:5181/glass-ui-v2.html#components)。可以在[玻璃材质](http://localhost:5181/glass-ui-v2.html#materials)切换背景、分别调节四种材质并对照默认值，或试用[家庭影院](http://localhost:5181/glass-ui-v2.html#cinema)和[资料管理](http://localhost:5181/glass-ui-v2.html#library)。播放器使用静帧和模拟时间轴，收藏、播放和资料修改只在预览中生效。详见[设计与验收记录](docs/implementation/glass-ui-v2.md)。
+打开 [Glass UI 总览](http://localhost:5181/glass-ui.html)，从[组件目录](http://localhost:5181/glass-ui.html#components)查看示例、用法与 API，或进入[组合场景](http://localhost:5181/glass-ui.html#scenarios)。在[玻璃材质](http://localhost:5181/glass-ui.html#materials)中可以切换背景、调节四种材质并对照默认值。
 
-对照 1.0 时，打开 [Glass UI 预览](http://localhost:5181/glass-ui.html)，也可直接进入[组件目录](http://localhost:5181/glass-ui.html#components)或[组合场景](http://localhost:5181/glass-ui.html#scenarios)。
+[家庭影院](http://localhost:5181/glass-ui.html#cinema)和[资料管理](http://localhost:5181/glass-ui.html#library)使用内置样例。播放器采用静帧和模拟时间轴，收藏、播放和资料修改只在预览中生效。详见[设计与验收记录](docs/implementation/glass-ui-v2.md)。
 
-组件实现在 [packages/glass-ui](packages/glass-ui/src/)，两版 Glass UI 和[旧版组件库](http://localhost:5181/gallery.html)的预览入口、文档和样例放在 [packages/ui-preview](packages/ui-preview/)。预览使用内置样例，启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动开发环境，直接打开同一地址。
+组件实现在 [packages/glass-ui](packages/glass-ui/src/)，Glass UI 和[旧版组件库](http://localhost:5181/gallery.html)的预览入口、文档和样例放在 [packages/ui-preview](packages/ui-preview/)。启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动开发环境，直接打开同一地址。
 
 ### 日常开发
 

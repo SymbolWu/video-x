@@ -13,8 +13,8 @@ import {
   Modal,
   Select,
   Textarea,
+  MediaArtwork,
 } from "@video-x/glass-ui";
-import { MediaArtwork } from "@video-x/glass-ui/v2";
 import { uploadArtwork } from "../../shared/Artwork";
 import "./profile-editor.css";
 

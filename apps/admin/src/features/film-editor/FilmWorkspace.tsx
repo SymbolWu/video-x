@@ -17,8 +17,8 @@ import {
   Select,
   Skeleton,
   Tag,
+  MediaArtwork,
 } from "@video-x/glass-ui";
-import { MediaArtwork } from "@video-x/glass-ui/v2";
 import { validReleaseDate } from "@video-x/ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import { QueueContext } from "../intake/QueueContext";

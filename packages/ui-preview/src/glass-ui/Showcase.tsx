@@ -7,8 +7,8 @@ import {
   Segmented,
   Table,
   Tag,
+  GlassSurface,
 } from "@video-x/glass-ui";
-import { GlassSurface } from "@video-x/glass-ui/v2";
 import { useSamples } from "./useSamples";
 import { ActorTile, FilmTile } from "./SampleCards";
 import { PlayerDemo } from "./PlayerDemo";

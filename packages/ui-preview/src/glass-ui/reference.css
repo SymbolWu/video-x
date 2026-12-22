@@ -127,7 +127,6 @@
   width: 100%;
   min-height: 64px;
   padding: 6px;
-  border-color: var(--line);
 }
 .glass-doc-icons .glass-button[aria-pressed="true"] {
   background: var(--accent-soft);

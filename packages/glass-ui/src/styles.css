@@ -43,6 +43,17 @@
 @import "./shared/motion.css";
 @import "./shared/preferences.css";
 
+@import "./shared/media.css";
+@import "./components/GlassSurface/styles.css";
+@import "./components/SideMenu/styles.css";
+@import "./components/TopBar/styles.css";
+@import "./components/AppShell/styles.css";
+@import "./components/AppShell/shell.css";
+@import "./components/MediaArtwork/styles.css";
+@import "./components/MediaCard/styles.css";
+@import "./components/ActorCard/styles.css";
+@import "./components/MediaPlayer/styles.css";
+
 :root {
   --glass-ui-font-caption: 10px;
   --glass-ui-font-label: 11px;
@@ -61,12 +72,20 @@
   --glass-ui-control-height: var(--glass-ui-control-height-compact);
 }
 
+/* Scope the palette to Glass UI while an application also uses legacy controls.
+   The preview applies this class to the document so portals inherit it too. */
+:root.glass-ui-controls,
+.glass-ui-controls {
+  --glass-ui-control-radius: 11px;
+  --glass-ui-control-border: 1px solid var(--line-2);
+  --glass-scrim-bg: light-dark(rgb(36 33 58 / 18%), rgb(4 4 14 / 42%));
+  --glass-scrim-blur: blur(4px);
+  --panel: light-dark(#fff, #191a26);
+  --surface-2: light-dark(#edf0f7, #242637);
+  --surface-4: light-dark(#dfe1eb, #38394b);
+}
+
 .glass-ui-surface {
   color: var(--text);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-line);
   border-radius: var(--radius-lg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
 }

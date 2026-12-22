@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { Breadcrumb } from "@video-x/glass-ui/breadcrumb";
 import {
+  Breadcrumb,
   AppShell,
   LibrarySource,
   ShellBrand,
   type SideMenuProps,
-} from "@video-x/glass-ui/v2";
+} from "@video-x/glass-ui";
 import { studioNavIcons } from "../shared/StudioIcon";
 import { AdminUserMenu } from "./AdminUserMenu";
 import "./admin-shell.css";

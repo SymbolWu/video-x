@@ -56,6 +56,8 @@ body {
 @media (prefers-reduced-transparency: reduce) {
   .studio .glass-preview-top {
     background: var(--panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 @supports not (

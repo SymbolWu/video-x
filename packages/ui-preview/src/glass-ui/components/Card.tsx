@@ -28,7 +28,7 @@ export default {
   props: [
     ["title", "ReactNode", "—", "显示卡片标题"],
     ["actions", "ReactNode", "—", "标题栏右侧操作"],
-    ["solid", "boolean", "false", "2.0 默认使用磨砂背景，开启后使用实底和描边"],
+    ["solid", "boolean", "false", "默认使用磨砂背景，开启后使用实底和描边"],
     ["children", "ReactNode", "必填", "卡片内容"],
   ],
 } satisfies ComponentReference;

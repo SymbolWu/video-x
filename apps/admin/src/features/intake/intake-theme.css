@@ -920,8 +920,7 @@ body:has(.intake-layout) .select-content {
     width: 100%;
     gap: 0;
   }
-  [data-glass-version="2"]
-    .queue-status-filters
+  .queue-status-filters
     .glass-segmented[data-variant="segmented"]
     .glass-segmented-item {
     flex: 1;

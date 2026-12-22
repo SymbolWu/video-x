@@ -2,12 +2,12 @@ import { useState } from "react";
 import {
   loadAppearancePreferences,
   saveAppearancePreferences,
-} from "@video-x/glass-ui/appearance";
-import { AppearanceControls } from "@video-x/glass-ui/appearance-controls";
-import { Avatar } from "@video-x/glass-ui/avatar";
-import { Button } from "@video-x/glass-ui/button";
-import { Icon } from "@video-x/glass-ui/icon";
-import { Popover } from "@video-x/glass-ui/popover";
+  AppearanceControls,
+  Avatar,
+  Button,
+  Icon,
+  Popover,
+} from "@video-x/glass-ui";
 import { viewerBase } from "./viewer-link";
 
 export function AdminUserMenu({

@@ -7,8 +7,8 @@ import {
   Icon,
   SectionHeader,
   Tag,
+  MediaArtwork,
 } from "@video-x/glass-ui";
-import { MediaArtwork } from "@video-x/glass-ui/v2";
 import { FileLocations } from "./FileLocations";
 import { QueueDialog, QueueError } from "./QueueControls";
 import { moveDestination, moveStateLabel } from "../storage/StoragePicker";

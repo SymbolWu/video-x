@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { MediaAction, MediaPlayer } from "@video-x/glass-ui/v2";
+import { MediaAction, MediaPlayer } from "@video-x/glass-ui";
 import { useSamples } from "./useSamples";
 import { SampleQueue } from "./SampleQueue";
 

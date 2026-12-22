@@ -8,8 +8,6 @@ import {
   Popover,
   SearchField,
   Segmented,
-} from "@video-x/glass-ui";
-import {
   AppShell,
   LibrarySource,
   ShellBrand,
@@ -17,7 +15,7 @@ import {
   TopBar,
   type SideMenuProps,
   type TopBarProps,
-} from "@video-x/glass-ui/v2";
+} from "@video-x/glass-ui";
 import { ActorTile, FilmTile, SampleDialog } from "./SampleCards";
 import { ViewerTools } from "./ViewerTools";
 import { PlayerDemo } from "./PlayerDemo";
