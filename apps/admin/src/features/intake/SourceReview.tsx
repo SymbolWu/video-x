@@ -1,3 +1,5 @@
+import { FormDialog } from "../../shared/FormDialog";
+import { RequestError } from "../../shared/RequestError";
 import { StoragePicker, useStorage } from "../storage/StoragePicker";
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,7 +17,6 @@ import {
   Tag,
   Tooltip,
 } from "@video-x/glass-ui";
-import { QueueDialog, QueueError } from "./QueueControls";
 type Row = Schemas["ImportRow"];
 type Lookup = Schemas["SourceLookup"];
 type Key = Schemas["ApplyLookup"]["fields"][number];
@@ -230,7 +231,7 @@ export function LookupForm({
       <span>
         抓取成功后，剧照会自动去重并追加到草稿，已有剧照和顺序保留。其他字段需手动采用。
       </span>
-      <QueueError error={error || source.error} />
+      <RequestError error={error || source.error} />
       <div className="intake-action-footer">
         {single &&
           provider === "javdb" &&
@@ -571,7 +572,7 @@ function Proposal({
           ]}
         />
       </div>
-      <QueueError error={err} />
+      <RequestError error={err} />
       {message && <Alert tone="success">{message}</Alert>}
       <Button
         type="button"
@@ -630,7 +631,7 @@ export function SourceReview({
         />
       )}
       {locked && <Alert>请先保存当前编辑，再查询或采用来源资料。</Alert>}
-      <QueueError error={err} />
+      <RequestError error={err} />
       {l?.state === "choices" && (
         <section>
           <h3>选择匹配影片</h3>
@@ -685,7 +686,7 @@ export function QueueSource({
     refetchInterval: (q) => (fetching(q.state.data?.lookup) ? 900 : false),
   });
   return (
-    <QueueDialog
+    <FormDialog
       title={
         (q.data?.lookup?.candidate ? "核对字段 · " : "在线抓取 · ") +
         (q.data?.fields.title ?? "读取中")
@@ -693,7 +694,7 @@ export function QueueSource({
       close={close}
     >
       <div className="intake-form">
-        <QueueError error={q.error} />
+        <RequestError error={q.error} />
         {q.data && (
           <SourceReview
             row={q.data}
@@ -704,7 +705,7 @@ export function QueueSource({
           />
         )}
       </div>
-    </QueueDialog>
+    </FormDialog>
   );
 }
 export function BindForm({
@@ -785,7 +786,7 @@ export function BindForm({
           ? "请先保存当前编辑。"
           : "支持 MP4、MKV。若扫描已为此文件生成未经编辑的草稿，会合并到当前草稿。"}
       </p>
-      <QueueError error={error} />
+      <RequestError error={error} />
       <Button
         type="submit"
         variant="primary"

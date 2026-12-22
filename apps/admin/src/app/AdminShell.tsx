@@ -5,10 +5,25 @@ import {
   LibrarySource,
   ShellBrand,
   type SideMenuProps,
+  type IconName,
 } from "@video-x/glass-ui";
-import { studioNavIcons } from "../shared/StudioIcon";
 import { AdminUserMenu } from "./AdminUserMenu";
 import "./admin-shell.css";
+const studioNavIcons = {
+  intake: "inbox",
+  media: "grid",
+  people: "users",
+  franchises: "layers",
+  categories: "folderRounded",
+  collections: "bookmark",
+  tags: "tag",
+  organizations: "film",
+  enrich: "refresh",
+  jobs: "activity",
+  archive: "folder",
+  settings: "cpu",
+} as const satisfies Record<string, IconName>;
+
 export type Kind = keyof typeof studioNavIcons;
 export const routes: Record<Kind, string> = {
   intake: "ingest",

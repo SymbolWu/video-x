@@ -1,9 +1,9 @@
-import { QueueContext, FormAction } from "../intake/QueueContext";
-import { useContext, useState, type ReactNode } from "react";
+import { FormDialog } from "../../shared/FormDialog";
+import { RequestError } from "../../shared/RequestError";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Modal as LegacyModal, ErrorNotice as LegacyError } from "@video-x/ui";
-import { StudioIcon } from "../../shared/StudioIcon";
+import { Button, Icon } from "@video-x/glass-ui";
 import { DirectoryTree } from "./DirectoryTree";
 import "./storage.css";
 
@@ -72,10 +72,6 @@ export function StoragePicker({
   close,
   finished,
 }: PickerProps) {
-  const controls = useContext(QueueContext);
-  const Modal = controls?.Modal ?? LegacyModal;
-  const ErrorNotice = controls?.ErrorNotice ?? LegacyError;
-  const Icon = controls?.Icon ?? StudioIcon;
   const config = useStorage(),
     cache = useQueryClient(),
     inbox = config.data?.inbox ?? null,
@@ -187,7 +183,7 @@ export function StoragePicker({
     }
   }
   return (
-    <Modal
+    <FormDialog
       title={
         configure ? "选择下载目录" : bind ? "绑定下载文件" : "从下载目录导入"
       }
@@ -206,7 +202,7 @@ export function StoragePicker({
         {configure && !!volumes.length && (
           <section className="storage-volume-selection" aria-label="选择媒体盘">
             {volumes.map((disk) => (
-              <FormAction
+              <Button
                 type="button"
                 key={disk.id}
                 aria-pressed={chosenVolume === disk.id}
@@ -224,7 +220,7 @@ export function StoragePicker({
                     ? "检查连接"
                     : "浏览目录"}
                 </small>
-              </FormAction>
+              </Button>
             ))}
           </section>
         )}
@@ -256,7 +252,7 @@ export function StoragePicker({
         {area === "inbox" && selected.length > 0 && (
           <div className="vx-picked">
             {selected.map((f) => (
-              <FormAction
+              <Button
                 type="button"
                 key={f}
                 onClick={() => pick(f)}
@@ -264,11 +260,11 @@ export function StoragePicker({
               >
                 {f}
                 <span>×</span>
-              </FormAction>
+              </Button>
             ))}
           </div>
         )}
-        <ErrorNotice error={error || config.error} />
+        <RequestError error={error || config.error} />
         {existing && (
           <a href={"#draft/" + existing} onClick={close}>
             查看已有草稿
@@ -285,13 +281,12 @@ export function StoragePicker({
               ? dir || "选择一个文件夹"
               : "已选 " + selected.length + " 个文件"}
           </span>
-          <FormAction type="button" onClick={dismiss}>
+          <Button type="button" onClick={dismiss}>
             {addedTo ? "查看本次录入" : "取消"}
-          </FormAction>
-          <FormAction
+          </Button>
+          <Button
             type="button"
             variant="primary"
-            legacyClass="primary"
             disabled={!ready || busy}
             onClick={() => void apply()}
           >
@@ -302,9 +297,9 @@ export function StoragePicker({
                 : bind
                   ? "绑定文件"
                   : "加入录入队列"}
-          </FormAction>
+          </Button>
         </div>
       </fieldset>
-    </Modal>
+    </FormDialog>
   );
 }

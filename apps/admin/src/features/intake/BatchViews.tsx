@@ -1,3 +1,4 @@
+import { RequestError } from "../../shared/RequestError";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
@@ -12,7 +13,6 @@ import {
   Skeleton,
 } from "@video-x/glass-ui";
 import { goToIntake } from "../../app/AdminRoute";
-import { QueueError } from "./QueueControls";
 import "./batches.css";
 
 type Summary = Schemas["ImportSummary"];
@@ -305,7 +305,7 @@ export function BatchDirectory({ view }: { view: View }) {
       </div>
       {batches.isError && (
         <div>
-          <QueueError error={batches.error} />
+          <RequestError error={batches.error} />
           <Button onClick={() => void batches.refetch()}>重新加载</Button>
         </div>
       )}

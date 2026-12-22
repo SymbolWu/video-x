@@ -19,10 +19,8 @@ import {
   Tag,
   MediaArtwork,
 } from "@video-x/glass-ui";
-import { validReleaseDate } from "@video-x/ui";
+import { validReleaseDate } from "@video-x/contracts/release-date";
 import type { Schemas } from "@video-x/sdk-ts";
-import { QueueContext } from "../intake/QueueContext";
-import { queueControls } from "../intake/QueueControls";
 import { singleRelation } from "./relationChoices";
 import "./film-workspace.css";
 
@@ -328,75 +326,73 @@ export function Frame({
       </div>
     );
   return (
-    <QueueContext.Provider value={queueControls}>
-      <section className="film-editor">
-        <PageLayout
-          header={
-            <PageHeader
-              leading={
-                <>
-                  <Button
-                    aria-label={"← " + backLabel}
-                    icon={<Icon name="chevronLeft" />}
-                    onClick={back}
-                    disabled={locked}
-                  />
-                  {poster && (
-                    <div className="editor-head-art">
-                      <MediaArtwork src={"/api/art/" + poster} alt="" />
-                    </div>
-                  )}
-                </>
-              }
-              title={
-                <bdi className="editor-title" title={title}>
-                  {title}
+    <section className="film-editor">
+      <PageLayout
+        header={
+          <PageHeader
+            leading={
+              <>
+                <Button
+                  aria-label={"← " + backLabel}
+                  icon={<Icon name="chevronLeft" />}
+                  onClick={back}
+                  disabled={locked}
+                />
+                {poster && (
+                  <div className="editor-head-art">
+                    <MediaArtwork src={"/api/art/" + poster} alt="" />
+                  </div>
+                )}
+              </>
+            }
+            title={
+              <bdi className="editor-title" title={title}>
+                {title}
+              </bdi>
+            }
+            description={
+              description && (
+                <bdi className="editor-description" title={description}>
+                  {description}
                 </bdi>
-              }
-              description={
-                description && (
-                  <bdi className="editor-description" title={description}>
-                    {description}
-                  </bdi>
-                )
-              }
-              actions={headerActions}
-            />
-          }
+              )
+            }
+            actions={headerActions}
+          />
+        }
+      >
+        <EditorLayout
+          keys={keys}
+          locked={locked}
+          aside={aside}
+          feedback={feedback}
+          actionsLabel={actionsLabel}
+          actions={actions}
         >
-          <EditorLayout
-            keys={keys}
-            locked={locked}
-            aside={aside}
-            feedback={feedback}
-            actionsLabel={actionsLabel}
-            actions={actions}
-          >
-            {keys.map((key) => (
-              <div key={key} className="editor-section" id={sectionId(key)}>
-                <Card
-                  title={
-                    <span className="editor-section-title" tabIndex={-1}>
-                      {editorSections[key]}
-                    </span>
-                  }
-                  ariaLabel={editorSections[key]}
-                  actions={
-                    key === "stills" ? (
-                      <Tag>{stillCount} 张</Tag>
-                    ) : key === "basic" ? (
-                      <Tag>必填 2</Tag>
-                    ) : undefined
-                  }
-                >
-                  {sections[key]}
-                </Card>
-              </div>
-            ))}
-          </EditorLayout>
-        </PageLayout>
-      </section>
-    </QueueContext.Provider>
+          {keys.map((key) => (
+            <div key={key} className="editor-section" id={sectionId(key)}>
+              <Card
+                title={
+                  <span className="editor-section-title" tabIndex={-1}>
+                    {editorSections[key]}
+                  </span>
+                }
+                ariaLabel={editorSections[key]}
+                actions={
+                  key === "stills" ? (
+                    <Tag>{stillCount} 张</Tag>
+                  ) : key === "basic" ? (
+                    <Tag>必填 2</Tag>
+                  ) : undefined
+                }
+              >
+                {sections[key]}
+              </Card>
+            </div>
+          ))}
+        </EditorLayout>
+      </PageLayout>
+    </section>
   );
 }
 export function useLeaveGuard(dirty: boolean, locked = false) {

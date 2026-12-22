@@ -1,3 +1,5 @@
+import { FormDialog } from "../../shared/FormDialog";
+import { RequestError } from "../../shared/RequestError";
 import { useState, type MouseEvent } from "react";
 import {
   Alert,
@@ -10,7 +12,6 @@ import {
   MediaArtwork,
 } from "@video-x/glass-ui";
 import { FileLocations } from "./FileLocations";
-import { QueueDialog, QueueError } from "./QueueControls";
 import { moveDestination, moveStateLabel } from "../storage/StoragePicker";
 import { DraftCoverage, draftNames } from "./SourceReview";
 import { issue, issueLabels, type Row } from "./queueModel";
@@ -55,7 +56,7 @@ export function IntakeCover({
         }
       />
       {open && (
-        <QueueDialog
+        <FormDialog
           title={"封面预览 · " + row.fields.title}
           close={() => setOpen(false)}
         >
@@ -75,7 +76,7 @@ export function IntakeCover({
               </figure>
             ))}
           </div>
-        </QueueDialog>
+        </FormDialog>
       )}
     </>
   );
@@ -241,7 +242,7 @@ export function DraftReviewDialog({
   edit?: () => void;
 }) {
   return (
-    <QueueDialog
+    <FormDialog
       title="核对当前草稿"
       close={close}
       footer={
@@ -268,7 +269,7 @@ export function DraftReviewDialog({
           ? `${row.group.title} · 第 ${row.group.position} 集。发布将提交整个已核对容器。`
           : "确认后仍需在录入队列中单独发布。"}
       </p>
-      <QueueError error={error} />
-    </QueueDialog>
+      <RequestError error={error} />
+    </FormDialog>
   );
 }

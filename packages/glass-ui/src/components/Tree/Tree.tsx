@@ -1,4 +1,10 @@
-import { lazy, Suspense, useRef, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useRef,
+  type AriaAttributes,
+  type ReactNode,
+} from "react";
 import type { DataNode, TreeProps } from "@rc-component/tree";
 import { Spinner } from "../Spinner/Spinner";
 import { Icon } from "../Icon/Icon";
@@ -9,11 +15,12 @@ const RcTree = lazy(async () => {
   return { default: (props: TreeProps<TreeNode>) => <Tree {...props} /> };
 });
 
-export type TreeNode = Omit<DataNode, "key" | "children"> & {
-  key: string;
-  children?: TreeNode[];
-  title: ReactNode;
-};
+export type TreeNode = Omit<DataNode, "key" | "children"> &
+  AriaAttributes & {
+    key: string;
+    children?: TreeNode[];
+    title: ReactNode;
+  };
 
 function findNode(nodes: TreeNode[], key: string): TreeNode | undefined {
   for (const node of nodes) {

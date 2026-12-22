@@ -1,0 +1,20 @@
+{
+  "name": "@video-x/web-auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/AuthGate.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@video-x/glass-ui": "workspace:*",
+    "@video-x/sdk-ts": "workspace:*",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2"
+  }
+}

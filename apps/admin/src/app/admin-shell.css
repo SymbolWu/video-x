@@ -1,4 +1,4 @@
-html {
+html:has(.vx-admin) {
   scrollbar-gutter: stable;
 }
 /* Keep the reserved gutter while standalone selects hand off the scroll lock. */

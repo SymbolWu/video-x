@@ -1,8 +1,9 @@
+import { FormDialog } from "../../shared/FormDialog";
+import { RequestError } from "../../shared/RequestError";
 import { useId, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Button, Divider, Field, Icon, Input, Select } from "@video-x/glass-ui";
-import { QueueDialog, QueueError } from "../intake/QueueControls";
 import { formatBytes } from "../../shared/formatBytes";
 import { moveDestination, useStorage } from "./StoragePicker";
 import { DirectoryTree, directoryQuery } from "./DirectoryTree";
@@ -116,7 +117,7 @@ export function OrganizeTargetDialog({
   }
 
   return (
-    <QueueDialog
+    <FormDialog
       width={520}
       className="organize-target-dialog"
       title="设置整理目标"
@@ -180,7 +181,7 @@ export function OrganizeTargetDialog({
           </div>
           {config.isError ? (
             <div className="organize-target-feedback">
-              <QueueError error={config.error} />
+              <RequestError error={config.error} />
               <Button
                 size="sm"
                 loading={config.isFetching}
@@ -259,7 +260,7 @@ export function OrganizeTargetDialog({
             ))}
           </ul>
         </details>
-        <QueueError error={error} />
+        <RequestError error={error} />
         <footer className="organize-target-actions">
           <p>保存只记录目标，文件将在发布时整理。</p>
           <div>
@@ -275,6 +276,6 @@ export function OrganizeTargetDialog({
           </div>
         </footer>
       </fieldset>
-    </QueueDialog>
+    </FormDialog>
   );
 }

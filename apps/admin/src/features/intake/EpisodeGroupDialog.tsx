@@ -1,7 +1,8 @@
+import { FormDialog } from "../../shared/FormDialog";
+import { RequestError } from "../../shared/RequestError";
 import { useId, useState } from "react";
 import { api, unwrap } from "@video-x/sdk-ts";
 import { Button, Card, Field, Input, Select } from "@video-x/glass-ui";
-import { QueueDialog, QueueError } from "./QueueControls";
 import { poster, type Row, type Perform } from "./queueModel";
 
 export function EpisodeGroupDialog({
@@ -39,7 +40,7 @@ export function EpisodeGroupDialog({
   const startId = fieldsId + "-start";
   const source = groupRows.find((r) => r.id === sourceId);
   return (
-    <QueueDialog
+    <FormDialog
       className="episode-group-dialog"
       title={existingGroup ? "调整分集容器" : "创建分集容器"}
       close={() => !busy && close()}
@@ -156,7 +157,7 @@ export function EpisodeGroupDialog({
           </ol>
         </div>
 
-        <QueueError error={error} />
+        <RequestError error={error} />
         <div className="episode-group-footer">
           <small>各集保留自己的文件</small>
           <div className="episode-group-actions">
@@ -175,6 +176,6 @@ export function EpisodeGroupDialog({
           </div>
         </div>
       </form>
-    </QueueDialog>
+    </FormDialog>
   );
 }

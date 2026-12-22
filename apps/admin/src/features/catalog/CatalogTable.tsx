@@ -1,5 +1,5 @@
 import type { Schemas } from "@video-x/sdk-ts";
-import { StudioIcon } from "../../shared/StudioIcon";
+import { Icon, Button, Table, Tag, type TableColumn } from "@video-x/glass-ui";
 import { CatalogCover } from "./CatalogCover";
 
 type Rows = { type: "media"; items: Schemas["ManagementMedia"][] };
@@ -26,17 +26,14 @@ function FilmFileStatus({ film }: { film: Film }) {
     ready: "记录正常",
   };
   const tone =
-    state === "ready"
-      ? "ok"
-      : state === "check" || state === "unbound"
-        ? "warn"
-        : "";
+    state === "ready" ? "success" : state === "group" ? "neutral" : "warning";
   return (
     <span
-      className={`catalog-status ${tone}`}
       title={group ? "文件挂在各集上" : "按最近记录的挂载、文件和探测状态汇总"}
     >
-      {labels[state]}
+      <Tag variant="status" tone={tone} dot>
+        {labels[state]}
+      </Tag>
     </span>
   );
 }
@@ -133,7 +130,7 @@ export function FilmCards({
                 <FilmFileStatus film={film} />
                 <span className="film-edition">{editionLabel(film)}</span>
                 <span className="film-edit">
-                  <StudioIcon name="edit" />
+                  <Icon size={16} name="edit" />
                   编辑
                 </span>
               </span>
@@ -152,68 +149,74 @@ export function CatalogTable({
   rows: Rows;
   edit: (id: string) => void;
 }) {
-  const columns = [
-    "作品",
-    "分类",
-    "年份",
-    "参演演员",
-    "播放版本",
-    "文件状态",
-    "操作",
+  const columns: TableColumn<Film>[] = [
+    {
+      key: "name",
+      title: "作品",
+      render: (m) => (
+        <div className="catalog-identity">
+          <span className="catalog-art">
+            <CatalogCover film={m} compact />
+          </span>
+          <div className="catalog-name">
+            <strong title={m.title}>{m.title}</strong>
+            {m.special && <small>特辑 · {m.special.title}</small>}
+            {m.identifier && <small title={m.identifier}>{m.identifier}</small>}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "category",
+      title: "分类",
+      width: 100,
+      render: (m) => m.categoryName,
+    },
+    {
+      key: "year",
+      title: "年份",
+      width: 68,
+      render: (m) => m.releaseYear ?? "—",
+    },
+    {
+      key: "cast",
+      title: "参演演员",
+      width: 164,
+      render: (m) => <FilmCast names={m.actorNames} />,
+    },
+    { key: "editions", title: "播放版本", width: 88, render: editionLabel },
+    {
+      key: "files",
+      title: "文件状态",
+      width: 116,
+      render: (m) => <FilmFileStatus film={m} />,
+    },
+    {
+      key: "edit",
+      title: "操作",
+      width: 96,
+      align: "right",
+      render: (m) => (
+        <Button
+          id={"catalog-" + m.id}
+          size="sm"
+          variant="ghost"
+          onClick={() => edit(m.id)}
+        >
+          编辑资料
+        </Button>
+      ),
+    },
   ];
   return (
-    <div className="catalog-table-frame">
-      <table className="catalog-table films" aria-label="影片资料">
-        <thead>
-          <tr>
-            {columns.map((t) => (
-              <th key={t} scope="col">
-                {t}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.items.map((m) => {
-            return (
-              <tr key={m.id}>
-                <td>
-                  <div className="catalog-identity">
-                    <span className="catalog-art">
-                      <CatalogCover film={m} compact />
-                    </span>
-                    <div className="catalog-name">
-                      <strong title={m.title}>{m.title}</strong>
-                      {m.special && <small>特辑 · {m.special.title}</small>}
-                      {m.identifier && (
-                        <small title={m.identifier}>{m.identifier}</small>
-                      )}
-                    </div>
-                  </div>
-                </td>
-                <td>{m.categoryName}</td>
-                <td className="catalog-number">{m.releaseYear ?? "—"}</td>
-                <td>
-                  <FilmCast names={m.actorNames} />
-                </td>
-                <td className="catalog-number">{editionLabel(m)}</td>
-                <td>
-                  <FilmFileStatus film={m} />
-                </td>
-                <td>
-                  <button
-                    id={"catalog-" + m.id}
-                    className="catalog-action"
-                    onClick={() => edit(m.id)}
-                  >
-                    编辑资料
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className="catalog-film-table glass-ui-controls">
+      <Table
+        label="影片资料"
+        columns={columns}
+        rows={rows.items}
+        rowKey={(film) => film.id}
+        minWidth={850}
+      />
     </div>
   );
 }

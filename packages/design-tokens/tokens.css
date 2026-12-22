@@ -119,35 +119,6 @@ small,
   font-size: 30px;
   margin-right: 12px;
 }
-.login-shell {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 25px;
-  background: radial-gradient(
-    ellipse at 25% 5%,
-    light-dark(var(--accent-soft), #41233455),
-    transparent 55%
-  );
-}
-.login-card {
-  width: min(430px, 100%);
-  padding: 36px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  display: grid;
-  gap: 24px;
-}
-.login-card h1 {
-  font-size: 26px;
-  margin: 10px 0;
-}
-.login-card p {
-  font-size: 13px;
-  line-height: 1.8;
-  color: var(--muted);
-}
 .actions {
   display: flex;
   gap: 10px;
@@ -346,9 +317,6 @@ small,
   .brand {
     font-size: 21px;
   }
-  .login-card {
-    padding: 26px;
-  }
 }
 
 /* Select menus share one visual and accessibility foundation across both Web apps. */
@@ -513,20 +481,6 @@ small,
     width: 100%;
     min-height: 44px;
   }
-}
-
-.login-shell {
-  padding-inline: 16px;
-  background:
-    radial-gradient(ellipse at 50% 18%, var(--accent-soft), transparent 54%),
-    var(--bg);
-}
-.login-card {
-  border: 1px solid var(--glass-line);
-  border-radius: 16px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
 }
 
 /* ---------- 共享 UI 原语：毛玻璃、头像、芯片、分区导航 ---------- */
@@ -2890,10 +2844,6 @@ table :is(th, td)[data-fixed-edge="right"] {
   background: var(--accent-hi);
 }
 
-:root[data-vx-appearance="light"] .login-card input {
-  border-color: var(--line);
-}
-
 :root[data-vx-appearance="light"]
   .vx-search:hover:not(:focus-within, [data-disabled], [data-borderless]) {
   border-color: var(--line-2);
@@ -2904,8 +2854,7 @@ table :is(th, td)[data-fixed-edge="right"] {
   border-color: var(--control-edge);
 }
 
-:root[data-vx-appearance="light"]
-  :is(.vx-input, .vx-textarea, .login-card input):focus,
+:root[data-vx-appearance="light"] :is(.vx-input, .vx-textarea):focus,
 :root[data-vx-appearance="light"] .vx-search:focus-within,
 :root[data-vx-appearance="light"]
   .select-trigger:is(:focus-visible, [data-state="open"]),

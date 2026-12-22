@@ -4985,10 +4985,10 @@ test("浅色登录页的品牌、字段和主按钮可以读清", async (t) => {
   );
   await p.reload();
   for (const selector of [
-    ".login-card .brand",
-    ".login-card label",
-    ".login-card h1",
-    ".login-card button.primary",
+    ".auth-panel .layout-brand",
+    ".auth-panel label",
+    ".auth-panel h1",
+    '.auth-panel button[type="submit"]',
   ]) {
     await textContrast(p.locator(selector).first());
   }
@@ -4998,6 +4998,179 @@ test("浅色登录页的品牌、字段和主按钮可以读清", async (t) => {
     await account.evaluate((field) => getComputedStyle(field).borderColor),
     "rgba(0, 0, 0, 0)",
   );
+});
+
+for (const [client, path, title] of [
+  ["管理端", "/manage/#media", "登录管理端"],
+  ["观看端", "/#/me", "回到你的片库"],
+]) {
+  test(client + "登录保留入口，支持密码显隐、失败重试和退出", async (t) => {
+    const admin = client === "管理端";
+    const fixtures = new Map(responses);
+    fixtures.set("/api/auth/me", (route) =>
+      route.fulfill({ status: 401, json: { message: "请先登录" } }),
+    );
+    const requests = [];
+    const complete = Promise.withResolvers();
+    const profile = {
+      id: "11111111-2222-4333-8444-555555555555",
+      displayName: "测试用户",
+      username: "demo",
+    };
+    fixtures.set("/api/auth/login", async (route) => {
+      requests.push(route.request().postDataJSON());
+      if (requests.length === 1) {
+        await complete.promise;
+        return route.fulfill({
+          status: 401,
+          json: { code: "INVALID_CREDENTIALS", message: "账号或密码不正确" },
+        });
+      }
+      return route.fulfill({ json: { profile, token: null } });
+    });
+    fixtures.set("/api/auth/logout", { ok: true });
+    const p = await openPage(t, path, {
+      fixtures,
+      viewport: admin
+        ? { width: 1280, height: 800 }
+        : { width: 390, height: 844 },
+    });
+    const form = p.getByRole("form", { name: title });
+    await form.waitFor();
+    const account = form.getByLabel("账号", { exact: true });
+    const password = form.getByLabel("密码", { exact: true });
+    const login = form.getByRole("button", { name: "登录", exact: true });
+    assert.equal(await account.getAttribute("autocomplete"), "username");
+    assert.equal(
+      await password.getAttribute("autocomplete"),
+      "current-password",
+    );
+    await login.click();
+    assert.equal(requests.length, 0);
+    await account.fill("demo");
+    await password.fill("test-only");
+    await form.getByRole("button", { name: "显示密码" }).click();
+    assert.equal(await password.getAttribute("type"), "text");
+    await form.getByRole("button", { name: "隐藏密码" }).click();
+    assert.equal(await password.getAttribute("type"), "password");
+    const firstLogin = p.waitForRequest("**/api/auth/login");
+    await password.press("Enter");
+    await form
+      .getByRole("button", { name: "正在登录…", disabled: true })
+      .waitFor();
+    await firstLogin;
+    await form.evaluate((node) => node.requestSubmit());
+    complete.resolve();
+    await form.getByRole("alert").getByText("账号或密码不正确").waitFor();
+    assert.equal(requests.length, 1);
+    assert.equal(await account.inputValue(), "demo");
+    assert.equal(await password.getAttribute("type"), "password");
+    const id = await p.evaluate(() =>
+      localStorage.getItem("video-x-installation"),
+    );
+    assert.match(
+      id,
+      /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i,
+    );
+    assert.deepEqual(requests[0], {
+      username: "demo",
+      password: "test-only",
+      clientKind: "web",
+      deviceName: "Web 浏览器",
+      installationId: id,
+    });
+    await password.fill("test-retry");
+    await login.click();
+    await form.waitFor({ state: "hidden" });
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].installationId, id);
+    assert.equal(requests[1].password, "test-retry");
+    assert.equal(new URL(p.url()).hash, new URL(base + path).hash);
+    if (admin) await p.getByRole("button", { name: "用户菜单" }).click();
+    await p.getByRole("button", { name: "退出登录" }).click();
+    await form.waitFor();
+    assert.equal(await password.inputValue(), "");
+    assert.equal(await form.getByRole("alert").count(), 0);
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  });
+}
+
+test("登录页连接失败有提示，窄屏和减少透明度下仍可输入", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/auth/me", (route) =>
+    route.fulfill({ status: 503, json: { message: "暂时不可用" } }),
+  );
+  const p = await openPage(t, "/manage/", {
+    fixtures,
+    hasTouch: true,
+    viewport: { width: 320, height: 568 },
+  });
+  await p
+    .getByRole("alert")
+    .getByText(/暂时无法连接服务器/)
+    .waitFor();
+  const panel = p.locator(".auth-panel");
+  await assertQueueGlass(panel);
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  assert.equal(
+    await panel.evaluate((n) => getComputedStyle(n).backdropFilter),
+    "none",
+  );
+  await p.getByRole("textbox", { name: "账号" }).fill("demo");
+  const submit = await p
+    .getByRole("button", { name: "登录", exact: true })
+    .boundingBox();
+  assert.ok(
+    submit.x >= 0 &&
+      submit.x + submit.width <= 320 &&
+      submit.y + submit.height <= 568,
+  );
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+});
+
+test("管理端演员补全可翻页、搜索和清空，归档页区分空结果和读取失败", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/people", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const page = Number(query.get("page"));
+    const name = query.get("q");
+    const person = {
+      id: "21111111-1111-4111-8111-111111111111",
+      fullName: name || "演员 " + page,
+    };
+    return route.fulfill({
+      json: { ...pageOf([person]), page, total: name ? 1 : 25 },
+    });
+  });
+  fixtures.set("/api/catalog/archive", []);
+  const p = await openPage(t, "/manage/#enrich", { fixtures });
+  await p.getByRole("button", { name: /演员 1/ }).waitFor();
+  await p.getByRole("button", { name: "下一页" }).click();
+  await p.getByRole("button", { name: /演员 2/ }).waitFor();
+  const input = p.getByRole("searchbox", { name: "查找演员" });
+  await input.fill("林夏");
+  await input.press("Enter");
+  await p.getByRole("button", { name: /林夏.*缺头像/ }).waitFor();
+  assert.ok(await p.getByRole("button", { name: "上一页" }).isDisabled());
+  await p.getByRole("button", { name: "清空搜索" }).click();
+  await p.getByRole("button", { name: /演员 1/ }).waitFor();
+  await p.goto(base + "/manage/#archive");
+  await p.getByText("暂无已归档资料").waitFor();
+  fixtures.set("/api/catalog/archive", (route) =>
+    route.fulfill({ status: 503, json: { message: "归档读取失败" } }),
+  );
+  await p.reload();
+  await p.getByRole("alert").getByText("归档读取失败").waitFor();
+  assert.equal(await p.getByText("暂无已归档资料").count(), 0);
 });
 
 test("管理片库的标题和影片总数与 Glass UI 页面布局示例一致", async (t) => {
@@ -5069,7 +5242,7 @@ test("浅色管理片库面板下拉使用有边框的简洁版，与搜索框�
     fixtures,
   });
   await p
-    .locator(".film-cover-art img")
+    .locator(".film-cover img")
     .nth(2)
     .evaluate((image) => image.decode());
   await setAdminAppearance(p, "浅色", "天青");
@@ -5924,7 +6097,7 @@ test("管理片库分页支持点页码、原页重试、编辑后返回，切�
   assert.ok(await next.isDisabled());
 });
 
-test("管理片库按视图取图，缺图和图片请求失败可回退", async (t) => {
+test("管理片库横图居中铺满卡片，缺图和图片请求失败可回退", async (t) => {
   const fixtures = new Map(responses);
   const covers = [
     { posterId: "poster", backdropId: "scene" },
@@ -5965,28 +6138,30 @@ test("管理片库按视图取图，缺图和图片请求失败可回退", async
     await page.waitForFunction((ids) => {
       const boxes = Array.from(document.querySelectorAll(".film-cover"));
       return ids.every((id, i) => {
-        const art = boxes[i]?.querySelector(".film-cover-art");
-        const img = art?.querySelector("img");
-        return (
-          img?.naturalWidth > 0 &&
-          img.src.endsWith("/api/art/" + id) &&
-          getComputedStyle(art, "::before").backgroundImage.includes(img.src)
-        );
+        const img = boxes[i]?.querySelector("img");
+        return img?.naturalWidth > 0 && img.src.endsWith("/api/art/" + id);
       });
     }, ids);
     assert.equal(await boxes.last().innerText(), "暂无封面");
-    assert.equal(await boxes.last().locator(".film-cover-art").count(), 0);
+    assert.equal(await boxes.last().locator("img").count(), 0);
     for (const box of await boxes.all()) {
       const rect = await box.boundingBox();
       assert.ok(Math.abs(rect.width / rect.height - ratio) < 0.02);
     }
-    assert.equal(
-      await boxes
-        .first()
-        .locator("img")
-        .evaluate((el) => getComputedStyle(el).objectFit),
-      "contain",
-    );
+    for (const img of await boxes.locator("img").all()) {
+      const art = await img.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const frame = el.closest(".film-cover");
+        return {
+          fit: style.objectFit,
+          position: style.objectPosition,
+          fills:
+            el.clientWidth === frame.clientWidth &&
+            el.clientHeight === frame.clientHeight,
+        };
+      });
+      assert.deepEqual(art, { fit: "cover", position: "50% 50%", fills: true });
+    }
   }
 
   await checkCovers("横图", 3 / 2, ["scene", "poster", "scene", "poster"]);
@@ -6002,9 +6177,11 @@ test("管理片库按视图取图，缺图和图片请求失败可回退", async
   await pick("横图").press("ArrowRight");
   assert.ok(await pick("列表").isChecked());
   await page.getByRole("table", { name: "影片资料" }).waitFor();
+  const thumbnail = page.locator(".catalog-art img").first();
+  assert.equal(await thumbnail.getAttribute("src"), "/api/art/scene");
   assert.equal(
-    await page.locator(".catalog-art img").first().getAttribute("src"),
-    "/api/art/scene",
+    await thumbnail.evaluate((el) => getComputedStyle(el).objectFit),
+    "contain",
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await group.getByText("横图", { exact: true }).click();
@@ -12724,7 +12901,7 @@ test("管理端从头像面板退出，失败可重试，成功返回登录页",
   await logout.tap();
   await panel.getByRole("alert").waitFor();
   await logout.tap();
-  await page.getByRole("heading", { name: "回到你的片库" }).waitFor();
+  await page.getByRole("heading", { name: "登录管理端" }).waitFor();
   assert.equal(attempts, 2);
   assert.equal(await panel.count(), 0);
 });

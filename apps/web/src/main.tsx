@@ -6,9 +6,9 @@ import "./app/base.css";
 import { Experience } from "./app/Experience";
 import {
   applyAppearancePreferences,
-  AuthGate,
   loadAppearancePreferences,
-} from "@video-x/ui";
+} from "@video-x/design-tokens/appearance";
+import { AuthGate } from "@video-x/web-auth";
 
 applyAppearancePreferences(loadAppearancePreferences("viewer"));
 
@@ -18,7 +18,7 @@ const client = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={client}>
-      <AuthGate>
+      <AuthGate client="viewer">
         {(profile, logout) => (
           <Experience
             key={profile.id}

@@ -1,3 +1,5 @@
+import { FormDialog } from "../../shared/FormDialog";
+import { RequestError } from "../../shared/RequestError";
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
@@ -11,7 +13,6 @@ import {
   Tag,
   Textarea,
 } from "@video-x/glass-ui";
-import { QueueDialog, QueueError } from "./QueueControls";
 import { IntakeCover } from "./ReviewCard";
 import { issue, issueLabels, type Row, type Perform } from "./queueModel";
 import "./special-dialog.css";
@@ -122,14 +123,14 @@ export function SpecialDialog({
       close();
     }, "所选草稿已加入特辑。请核对后手动发布。");
   return (
-    <QueueDialog
+    <FormDialog
       title="加入特辑"
       width={780}
       className="special-dialog"
       close={() => !busy && close()}
       footer={
         <>
-          <QueueError error={error} />
+          <RequestError error={error} />
           <div className="glass-actions">
             <Button disabled={busy} onClick={close}>
               取消
@@ -218,7 +219,7 @@ export function SpecialDialog({
               </>
             ) : existing.isError ? (
               <>
-                <QueueError error={existing.error} />
+                <RequestError error={existing.error} />
                 <Button onClick={() => void existing.refetch()}>重试</Button>
               </>
             ) : existing.isPending ? (
@@ -336,6 +337,6 @@ export function SpecialDialog({
           </>
         )}
       </div>
-    </QueueDialog>
+    </FormDialog>
   );
 }

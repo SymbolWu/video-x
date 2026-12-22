@@ -14,9 +14,9 @@
     "@video-x/design-tokens": "workspace:*",
     "@video-x/glass-ui": "workspace:*",
     "@video-x/sdk-ts": "workspace:*",
-    "@video-x/ui": "workspace:*",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@video-x/web-auth": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.2.2",

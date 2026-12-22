@@ -15,7 +15,7 @@ import {
   normalizeReleaseDate,
   releaseDateValue,
   validReleaseDate,
-} from "./releaseDate";
+} from "@video-x/contracts/release-date";
 
 const monthNames = [
   "一月",

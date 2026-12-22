@@ -15,7 +15,8 @@
     "@video-x/design-tokens": "workspace:*",
     "@tanstack/react-query": "5.90.10",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@video-x/web-auth": "workspace:*"
   },
   "devDependencies": {
     "vite": "8.3.8",

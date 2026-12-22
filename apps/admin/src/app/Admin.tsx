@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { ErrorNotice } from "@video-x/ui";
+import { RequestError } from "../shared/RequestError";
 import { PublishedWorkspace } from "../features/film-editor/PublishedWorkspace";
 import { AdminShell } from "./AdminShell";
 import {
@@ -117,7 +117,7 @@ export function Admin({
       logout={logout}
     >
       {kind !== "categories" && kind !== "tags" && (
-        <ErrorNotice error={categories.error} />
+        <RequestError error={categories.error} />
       )}
       {page()}
       {kind === "enrich" && person && (

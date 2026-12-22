@@ -8,7 +8,10 @@ import {
   Select,
   Textarea,
 } from "@video-x/glass-ui";
-import { normalizeReleaseDate, validReleaseDate } from "@video-x/ui";
+import {
+  normalizeReleaseDate,
+  validReleaseDate,
+} from "@video-x/contracts/release-date";
 import type { Schemas } from "@video-x/sdk-ts";
 import type { FieldIssue, Fields } from "./FilmWorkspace";
 import type { FrameOption } from "./FramePicker";

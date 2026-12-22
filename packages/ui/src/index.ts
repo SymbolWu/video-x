@@ -1,5 +1,4 @@
 export { Brand } from "./brand/Brand";
-export { AuthGate } from "./auth/AuthGate";
 export { ErrorNotice } from "./feedback/ErrorNotice";
 export { Modal } from "./dialog/Modal";
 export { Select, SelectGroup, type SelectOption } from "./select/Select";
@@ -26,7 +25,7 @@ export { Tabs, TabsList, TabsTrigger, TabsPanel } from "./tabs/Tabs";
 export { Spinner } from "./feedback/Spinner";
 export { Skeleton } from "./feedback/Skeleton";
 export { EmptyState } from "./feedback/EmptyState";
-export { StudioIcon, studioNavIcons } from "./icon/StudioIcon";
+export { StudioIcon } from "./icon/StudioIcon";
 export { Icon, iconNames, type IconName } from "./icon/Icon";
 export { Tooltip } from "./tooltip/Tooltip";
 export { Popover } from "./popover/Popover";
@@ -41,13 +40,6 @@ export {
   type ToastTone,
 } from "./toast/Toast";
 export { DatePicker } from "./date/DatePicker";
-export {
-  validReleaseDate,
-  normalizeReleaseDate,
-  releaseDateValue,
-  earliestReleaseYear,
-  latestReleaseYear,
-} from "./date/releaseDate";
 export {
   SegmentedControl,
   ToggleGroup,

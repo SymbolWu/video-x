@@ -13,8 +13,6 @@ import {
   Tag,
   type Tone,
 } from "@video-x/glass-ui";
-import { QueueContext } from "../intake/QueueContext";
-import { queueControls } from "../intake/QueueControls";
 import "./system-status.css";
 import { StoragePicker, useStorage } from "../storage/StoragePicker";
 import { formatBytes as bytes } from "../../shared/formatBytes";
@@ -190,16 +188,14 @@ export function SystemStatus() {
                 )}
                 {saved && <Alert tone="success">{saved}</Alert>}
                 {picking && (
-                  <QueueContext.Provider value={queueControls}>
-                    <StoragePicker
-                      configure
-                      close={() => pick(false)}
-                      finished={(msg) => {
-                        pick(false);
-                        notice(msg);
-                      }}
-                    />
-                  </QueueContext.Provider>
+                  <StoragePicker
+                    configure
+                    close={() => pick(false)}
+                    finished={(msg) => {
+                      pick(false);
+                      notice(msg);
+                    }}
+                  />
                 )}
                 <Line
                   title="待发布草稿"

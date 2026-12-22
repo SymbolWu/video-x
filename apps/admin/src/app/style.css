@@ -342,20 +342,6 @@ legend {
   width: 55px;
   border-radius: 5px;
 }
-.studio-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: light-dark(var(--muted), #a49fa8);
-  margin: 14px 0;
-  font-size: 12px;
-}
-.studio-extra .actions {
-  justify-content: flex-end;
-}
-.studio-extra .heading {
-  margin-bottom: 24px;
-}
 .runtime-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -432,35 +418,29 @@ legend {
 .studio-cards.compact {
   grid-template-columns: repeat(auto-fill, minmax(210px, 270px));
 }
-.studio-card,
-.ops-panel {
+.studio-card {
   background: light-dark(var(--surface-2), #1c1c23);
   border: 1px solid light-dark(var(--line-2), #302e36);
   border-radius: 9px;
   overflow: hidden;
 }
-.studio-card-copy,
-.ops-panel {
+.studio-card-copy {
   padding: 20px;
 }
-.studio-card-copy h3,
-.ops-panel h3 {
+.studio-card-copy h3 {
   font-size: 17px;
   margin: 8px 0 12px;
 }
-.studio-card-copy p,
-.ops-panel p {
+.studio-card-copy p {
   color: light-dark(var(--muted), #aaa6b0);
   font-size: 13px;
   line-height: 1.7;
 }
-.studio-card-copy small,
-.people-pills small {
+.studio-card-copy small {
   color: light-dark(var(--muted), #afa9b4);
   font-size: 11px;
 }
-.studio-card button,
-.ops-panel button {
+.studio-card button {
   padding: 6px 10px;
   font-size: 12px;
 }
@@ -487,11 +467,7 @@ legend {
     light-dark(var(--panel), #1c1c23)
   );
 }
-.ops-panel {
-  margin: 18px 0;
-}
-.source-stages,
-.people-pills {
+.source-stages {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -503,9 +479,6 @@ legend {
   background: light-dark(var(--surface-2), #28262c);
   border-radius: 6px;
   padding: 18px 8px;
-}
-.people-pills button {
-  padding: 9px 12px;
 }
 .studio-card-copy > button {
   margin-top: 10px;
@@ -521,27 +494,7 @@ legend {
   }
 }
 
-.studio-extra .heading {
-  min-height: 34px;
-  margin: 0 0 12px;
-}
-.studio-extra .heading h1 {
-  margin: 0;
-  letter-spacing: -0.026em;
-  font-size: var(--admin-title);
-}
-.studio-extra .studio-tools {
-  gap: 10px;
-  justify-content: flex-start;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--admin-radius);
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-.studio-card,
-.ops-panel {
+.studio-card {
   background: var(--panel);
   border-color: var(--line);
   border-radius: var(--admin-radius);
@@ -606,9 +559,4 @@ legend {
 .studio-empty p {
   color: var(--muted);
   font-size: 13px;
-}
-.catalog-utility .people-pills button {
-  display: inline-flex;
-  gap: 8px;
-  align-items: baseline;
 }
