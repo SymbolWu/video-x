@@ -11000,11 +11000,217 @@ test("视频封面换批、逐帧、取消和失败重试不改动其他资料",
   assert.deepEqual(saved.fields.stillIds, ["summer", "rain"]);
 });
 
+async function stillPreviewFrames(page, fixtures, requests) {
+  const images = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 36;
+    const ctx = canvas.getContext("2d");
+    return Array.from({ length: 12 }, (_, i) => {
+      for (let x = 0; x < 64; x++) {
+        const value = 22 + 15 * i + (x % 2) * 40;
+        ctx.fillStyle = "rgb(" + value + " " + value + " " + value + ")";
+        ctx.fillRect(x, 0, 1, 36);
+      }
+      return canvas.toDataURL("image/jpeg").split(",")[1];
+    });
+  });
+  fixtures.set("/api/art/frame", (route) => {
+    const input = route.request().postDataJSON();
+    requests.push(input);
+    const timeUs =
+      input.mode === "thumbnail"
+        ? Math.round(input.fraction * 12000000)
+        : input.timeUs;
+    const index = Math.floor(((timeUs / 12000000 - 0.05) * 12) / 0.9);
+    return route.fulfill({
+      json: { timeUs, durationMs: 12000, jpeg: images[index] },
+    });
+  });
+}
+
+test("从视频生成剧照可换批和取消，按时间追加高清帧，失败只重试未完成项", async (t) => {
+  const { fixtures, draft, path } = draftEditorFixture();
+  draft.fields.stillIds = ["rain"];
+  const requests = [],
+    uploads = [];
+  let saved;
+  fixtures.set(path, (route) => {
+    if (route.request().method() === "PUT")
+      saved = route.request().postDataJSON();
+    return route.fulfill({ json: draft });
+  });
+  fixtures.set("/api/art", (route) => {
+    uploads.push(route.request().postDataBuffer());
+    if (uploads.length === 2)
+      return route.fulfill({
+        status: 503,
+        json: { message: "图片服务暂不可用" },
+      });
+    return route.fulfill({
+      json: { id: ["summer", null, "rain", "summit"][uploads.length - 1] },
+    });
+  });
+  const p = await openPage(t, "/manage/#draft/" + draft.id, { fixtures });
+  await stillPreviewFrames(p, fixtures, requests);
+  const trigger = p.getByRole("button", { name: "从视频生成剧照" });
+  const dialog = p.getByRole("dialog", { name: "从视频生成剧照" });
+  const action = (name) => dialog.getByRole("button", { name, exact: true });
+  const choices = dialog.locator(".still-choices button");
+  await p.getByLabel("作品标题").fill("保留当前标题");
+  await trigger.click();
+  await action("添加 12 张剧照").waitFor();
+  assert.equal(await choices.count(), 12);
+  assert.equal(await dialog.locator("[aria-pressed=true]").count(), 12);
+  const firstTime = await choices.first().innerText();
+  await action("换一批").click();
+  await action("添加 12 张剧照").waitFor();
+  assert.notEqual(await choices.first().innerText(), firstTime);
+  await p.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(uploads.length, 0);
+  assert(requests.every((r) => r.mode === "thumbnail"));
+  assert(await trigger.evaluate((el) => document.activeElement === el));
+  await p.setViewportSize({ width: 390, height: 844 });
+  await trigger.click();
+  await action("添加 12 张剧照").waitFor();
+  assert.equal(requests.length, 36);
+  assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await action("取消全选").click();
+  assert(await action("添加剧照").isDisabled());
+  await action("全选").click();
+  await action("取消全选").click();
+  for (const i of [9, 1, 6]) await choices.nth(i).click();
+  await action("添加 3 张剧照").click();
+  await dialog.getByText(/图片服务暂不可用/).waitFor();
+  assert.equal(await p.locator(".editor-still-grid > li").count(), 1);
+  assert.equal(saved, undefined);
+  await action("重试添加").click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(uploads.length, 4);
+  assert(uploads.every((data) => data.readUInt16BE(0) === 0xffd8));
+  assert.deepEqual(
+    requests.filter((r) => r.mode === "frame").map((r) => r.timeUs),
+    [1950000, 6450000, 6450000, 9150000],
+  );
+  assert(
+    requests.every(
+      (r) =>
+        r.kind === "draft" &&
+        r.id === draft.id &&
+        r.revision === draft.revision,
+    ),
+  );
+  assert.equal(saved, undefined);
+  await Promise.all([
+    p.waitForResponse((r) => r.request().method() === "PUT"),
+    p.getByRole("button", { name: "保存草稿", exact: true }).first().click(),
+  ]);
+  assert.deepEqual(saved.fields.stillIds, ["rain", "summer", "summit"]);
+  assert.equal(saved.fields.title, "保留当前标题");
+  assert.equal(saved.fields.posterId, draft.fields.posterId);
+  assert.equal(saved.fields.backdropId, draft.fields.backdropId);
+});
+
+test("从视频生成剧照按正式影片版本和段号取帧，尊重剩余容量并跳过重复图", async (t) => {
+  const { fixtures, draft } = draftEditorFixture();
+  const movie = {
+    ...film,
+    ...draft.fields,
+    revision: 4,
+    stillIds: Array.from({ length: 99 }, (_, i) => "still-" + i),
+    editions: film.editions.map((e, i) => ({
+      ...e,
+      revision: i + 2,
+      partCount: i + 1,
+    })),
+  };
+  fixtures.set("/api/media/" + movie.id, movie);
+  for (const id of movie.stillIds)
+    fixtures.set("/api/art/" + id, fixtures.get("/api/art/rain"));
+  let count = 0;
+  fixtures.set("/api/art", (route) =>
+    route.fulfill({ json: { id: ++count === 1 ? "still-0" : "summer" } }),
+  );
+  const p = await openPage(t, "/manage/#media/" + movie.id, { fixtures });
+  const requests = [];
+  await stillPreviewFrames(p, fixtures, requests);
+  const trigger = p.getByRole("button", { name: "从视频生成剧照" });
+  await trigger.click();
+  const dialog = p.getByRole("dialog", { name: "从视频生成剧照" });
+  const select = dialog.getByRole("combobox", { name: "截取视频版本" });
+  const add = dialog.getByRole("button", { name: "添加 1 张剧照" });
+  await add.waitFor();
+  await select.press("Enter");
+  await p.locator(".glass-select-dropdown").getByText("4K · 第 2 段").click();
+  await add.waitFor();
+  await dialog.getByText(/还可添加 1 张/).waitFor();
+  const choices = dialog.locator(".still-choices button");
+  assert(await choices.nth(1).isDisabled());
+  await add.click();
+  await dialog.getByText(/所选画面已在剧照中/).waitFor();
+  assert.equal(await p.locator(".editor-still-grid > li").count(), 99);
+  await choices.first().click();
+  await choices.nth(1).click();
+  await add.click();
+  await dialog.waitFor({ state: "hidden" });
+  assert(
+    requests
+      .filter((r) => r.mode === "frame")
+      .every(
+        (r) =>
+          r.kind === "edition" &&
+          r.id === "two" &&
+          r.revision === 3 &&
+          r.part === 2,
+      ),
+  );
+  assert.equal(await p.locator(".editor-still-grid > li").count(), 100);
+  assert(await trigger.isDisabled());
+});
+
+test("从视频生成剧照中途取消不追加已上传的部分，返回原表单继续编辑", async (t) => {
+  const { fixtures, draft } = draftEditorFixture();
+  draft.fields.stillIds = [];
+  const p = await openPage(t, "/manage/#draft/" + draft.id, { fixtures });
+  const requests = [];
+  await stillPreviewFrames(p, fixtures, requests);
+  const { promise: held, resolve: started } = Promise.withResolvers();
+  const { promise: resume, resolve: release } = Promise.withResolvers();
+  let uploads = 0;
+  fixtures.set("/api/art", async (route) => {
+    if (++uploads === 2) {
+      started();
+      await resume;
+    }
+    return route.fulfill({ json: { id: uploads === 1 ? "rain" : "summer" } });
+  });
+  const trigger = p.getByRole("button", { name: "从视频生成剧照" });
+  const dialog = p.getByRole("dialog", { name: "从视频生成剧照" });
+  await trigger.click();
+  await dialog.getByRole("button", { name: "添加 12 张剧照" }).click();
+  try {
+    await Promise.race([held, p.waitForTimeout(4000)]);
+    assert.equal(uploads, 2);
+    await dialog.getByRole("button", { name: "取消", exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
+  } finally {
+    release();
+  }
+  await p.getByLabel("作品标题").fill("继续编辑");
+  await p.locator("#film-section-stills").getByText("还没有剧照").waitFor();
+  assert.equal(requests.filter((r) => r.mode === "frame").length, 2);
+  assert.equal(uploads, 2);
+});
+
 test("视频封面按正式版本和文件段切换，离线可重试，未绑定草稿仍能选剧照", async (t) => {
   const { fixtures, draft } = draftEditorFixture();
   draft.availability = "unbound";
   const editor = await openPage(t, "/manage/#draft/" + draft.id, { fixtures });
   assert(await editor.getByRole("button", { name: "从视频截取" }).isDisabled());
+  assert(
+    await editor.getByRole("button", { name: "从视频生成剧照" }).isDisabled(),
+  );
   assert(await editor.getByRole("button", { name: "从剧照选择" }).isEnabled());
   const movie = {
     ...film,

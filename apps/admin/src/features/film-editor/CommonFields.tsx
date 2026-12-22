@@ -230,6 +230,7 @@ export function useCommonSections({
     stills: (
       <FilmArtwork
         mode="stills"
+        sources={sources}
         d={d}
         patch={patch}
         onUploading={onUploading}

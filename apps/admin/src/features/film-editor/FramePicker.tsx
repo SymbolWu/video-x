@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Segmented, Select } from "@video-x/glass-ui";
 import { EditorError } from "./EditorParts";
 import {
+  frameSampleCount,
   frameTime,
   requestFrame,
   sampleFrames,
@@ -12,6 +13,29 @@ import {
 export type FrameOption = { label: string; source: VideoSource };
 type Props = { sources: FrameOption[]; choose: (src: string) => void };
 
+export function FrameSourceSelect({
+  sources,
+  index,
+  select,
+  disabled,
+}: {
+  sources: FrameOption[];
+  index: string;
+  select: (index: string) => void;
+  disabled?: boolean;
+}) {
+  if (sources.length < 2) return null;
+  return (
+    <Select
+      label="截取视频版本"
+      value={index}
+      options={sources.map(({ label }, i) => ({ value: String(i), label }))}
+      onValueChange={select}
+      disabled={disabled}
+    />
+  );
+}
+
 export function FramePicker({ sources, choose }: Props) {
   const [index, select] = useState("0");
   const option = sources[Number(index)] ?? sources[0];
@@ -20,14 +44,7 @@ export function FramePicker({ sources, choose }: Props) {
   const { source } = option;
   return (
     <>
-      {sources.length > 1 && (
-        <Select
-          label="截取视频版本"
-          value={index}
-          options={sources.map(({ label }, i) => ({ value: String(i), label }))}
-          onValueChange={select}
-        />
-      )}
+      <FrameSourceSelect sources={sources} index={index} select={select} />
       <SourcePicker
         key={[source.id, source.revision, source.part].join("/")}
         source={source}
@@ -37,20 +54,12 @@ export function FramePicker({ sources, choose }: Props) {
   );
 }
 
-function SourcePicker({
-  source,
-  choose,
-}: {
-  source: VideoSource;
-  choose: Props["choose"];
-}) {
-  const [manual, setManual] = useState(false);
+export function useFrameSamples(source: VideoSource, manual = false) {
   const [batch, setBatch] = useState(0);
   const completed = useRef(-1);
   const [frames, setFrames] = useState<Frame[]>([]);
   const [error, fail] = useState("");
   const [loading, setLoading] = useState(true);
-  const [position, seek] = useState(0);
   const { kind, id, revision, part } = source;
   useEffect(() => {
     if (manual || completed.current === batch) return;
@@ -70,6 +79,25 @@ function SourcePicker({
       });
     return () => controller.abort();
   }, [kind, id, revision, part, batch, manual]);
+  function refresh() {
+    setFrames([]);
+    setLoading(true);
+    fail("");
+    setBatch((v) => v + 1);
+  }
+  return { frames, loading, error, refresh };
+}
+
+function SourcePicker({
+  source,
+  choose,
+}: {
+  source: VideoSource;
+  choose: Props["choose"];
+}) {
+  const [manual, setManual] = useState(false);
+  const [position, seek] = useState(0);
+  const { frames, loading, error, refresh } = useFrameSamples(source, manual);
   return (
     <>
       <div className="frame-toolbar">
@@ -83,14 +111,7 @@ function SourcePicker({
           onValueChange={(v) => setManual(v === "manual")}
         />
         {!manual && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              setFrames([]);
-              setBatch((v) => v + 1);
-            }}
-          >
+          <Button size="sm" variant="secondary" onClick={refresh}>
             换一批
           </Button>
         )}
@@ -120,9 +141,10 @@ function SourcePicker({
               </button>
             ))}
             {loading &&
-              Array.from({ length: 12 - frames.length }, (_, i) => (
-                <span aria-hidden key={i + "-loading"} />
-              ))}
+              Array.from(
+                { length: frameSampleCount - frames.length },
+                (_, i) => <span aria-hidden key={i + "-loading"} />,
+              )}
           </div>
           <EditorError error={error} />
           <div className="frame-toolbar">
@@ -134,7 +156,7 @@ function SourcePicker({
                   : ""}
             </span>
             {error && (
-              <Button size="sm" onClick={() => setBatch((v) => v + 1)}>
+              <Button size="sm" onClick={refresh}>
                 重试
               </Button>
             )}

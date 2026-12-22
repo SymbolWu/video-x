@@ -243,3 +243,38 @@
     grid-column: 1;
   }
 }
+
+.still-generator small {
+  color: var(--muted);
+}
+.still-choices button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+}
+.still-choices button > span {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: white;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 48%);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 85%);
+}
+.still-choices button[aria-pressed="true"] > span {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+.still-choices button:disabled {
+  cursor: default;
+}
+.still-choices button[aria-pressed="false"]:disabled {
+  opacity: 0.55;
+}

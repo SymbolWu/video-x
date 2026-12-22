@@ -1,3 +1,4 @@
+import { uploadArtwork } from "../../shared/Artwork";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 
 type Request = Schemas["ArtworkFrameRequest"];
@@ -24,6 +25,44 @@ export async function requestFrame(
     timeUs: result.timeUs,
     durationMs: result.durationMs,
   };
+}
+
+export function fullImage(image: HTMLImageElement) {
+  return { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight };
+}
+
+export async function uploadFrameImage(
+  image: HTMLImageElement,
+  box = fullImage(image),
+  signal?: AbortSignal,
+) {
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 2560 / Math.max(box.width, box.height));
+  canvas.width = Math.max(1, Math.round(box.width * scale));
+  canvas.height = Math.max(1, Math.round(box.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw Error("浏览器无法创建图片，请重试。");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(
+    image,
+    box.x,
+    box.y,
+    box.width,
+    box.height,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.94),
+  );
+  if (!blob) throw Error("导出图片失败，请重试。");
+  signal?.throwIfAborted();
+  return uploadArtwork(
+    new File([blob], "cover.jpg", { type: blob.type }),
+    signal,
+  );
 }
 
 // Compare low-resolution luminance and edge contrast without retaining a
@@ -59,6 +98,8 @@ function similar(a: Float32Array, b: Float32Array) {
   return diff / a.length < 8;
 }
 
+export const frameSampleCount = 12;
+
 export async function sampleFrames(
   source: VideoSource,
   batch: number,
@@ -70,8 +111,8 @@ export async function sampleFrames(
   let fallback: Frame | undefined;
   // Keep chronological order. Move within each interval on subsequent batches.
   const offset = (0.5 + batch * 0.61803399) % 1;
-  for (let n = 0; n < 12; n++) {
-    const fraction = 0.05 + (0.9 * (n + offset)) / 12;
+  for (let n = 0; n < frameSampleCount; n++) {
+    const fraction = 0.05 + (0.9 * (n + offset)) / frameSampleCount;
     let frame: Frame;
     try {
       frame = await requestFrame(

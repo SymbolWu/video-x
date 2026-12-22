@@ -17,6 +17,7 @@ import { EditorError } from "./EditorParts";
 import { moveItem } from "./moveItem";
 import type { Fields } from "./FilmWorkspace";
 import { ArtworkStudio } from "./ArtworkStudio";
+import { StillGenerator } from "./StillGenerator";
 import type { FrameOption } from "./FramePicker";
 import "./film-artwork.css";
 
@@ -107,6 +108,7 @@ export function FilmArtwork({
 }) {
   const coverPickerId = useId();
   const [studio, openStudio] = useState<"video" | "stills">();
+  const [generating, generate] = useState(false);
   const [error, setError] = useState("");
   const [ordering, setOrdering] = useState(false);
   const [preview, setPreview] = useState<CoverKey | number>();
@@ -160,6 +162,23 @@ export function FilmArtwork({
           {ordering ? "完成整理" : "调整顺序"}
         </Button>
       )}
+      <Button
+        size="sm"
+        icon={<Icon name="film" size={15} />}
+        disabledReason={
+          !sources.length
+            ? "暂无绑定视频"
+            : stills.length >= stillLimit
+              ? "剧照已满，请先移除部分图片。"
+              : undefined
+        }
+        onClick={() => {
+          setError("");
+          generate(true);
+        }}
+      >
+        从视频生成剧照
+      </Button>
       <FilePicker
         label="添加剧照"
         accept="image/jpeg,image/png"
@@ -318,6 +337,16 @@ export function FilmArtwork({
       ) : (
         <>
           {stillActions}
+          {generating && (
+            <StillGenerator
+              sources={sources}
+              stills={stills}
+              limit={stillLimit}
+              onUploading={onUploading}
+              apply={(stillIds) => patch({ stillIds })}
+              close={() => generate(false)}
+            />
+          )}
           {stills.length ? (
             <ol className="editor-still-grid">
               {stills.map((id, index) => (

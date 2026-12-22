@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button, Segmented } from "@video-x/glass-ui";
-import { uploadArtwork } from "../../shared/Artwork";
+import { fullImage, uploadFrameImage } from "./artworkFrames";
 import { EditorError } from "./EditorParts";
 
 export type ArtworkTarget = "posterId" | "backdropId" | "stillIds";
@@ -38,31 +38,6 @@ function previewStyle(image: HTMLImageElement, box: Crop) {
     top: (-box.y / box.height) * 100 + "%",
   };
 }
-async function exportCrop(image: HTMLImageElement, box: Crop) {
-  const canvas = document.createElement("canvas");
-  const scale = Math.min(1, 2560 / Math.max(box.width, box.height));
-  canvas.width = Math.max(1, Math.round(box.width * scale));
-  canvas.height = Math.max(1, Math.round(box.height * scale));
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw Error("浏览器无法创建图片，请重试。");
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(
-    image,
-    box.x,
-    box.y,
-    box.width,
-    box.height,
-    0,
-    0,
-    canvas.width,
-    canvas.height,
-  );
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/jpeg", 0.94),
-  );
-  if (!blob) throw Error("导出图片失败，请重试。");
-  return uploadArtwork(new File([blob], "cover.jpg", { type: blob.type }));
-}
 
 export function ArtworkCrop({
   image,
@@ -89,9 +64,7 @@ export function ArtworkCrop({
   const portrait = target === "posterId",
     still = target === "stillIds";
   const ratio = portrait ? 2 / 3 : 16 / 9;
-  const box = still
-    ? { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight }
-    : cropBox(image, ratio, zoom, position);
+  const box = still ? fullImage(image) : cropBox(image, ratio, zoom, position);
   const style = previewStyle(image, box);
   const cardWidth = box.height * 1.5;
   function reset() {
@@ -103,7 +76,7 @@ export function ArtworkCrop({
     onSaving(true);
     fail("");
     try {
-      const id = await exportCrop(image, box);
+      const id = await uploadFrameImage(image, box);
       apply(target, id);
     } catch (e) {
       fail((e as Error).message);
