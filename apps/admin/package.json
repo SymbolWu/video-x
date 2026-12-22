@@ -21,6 +21,7 @@
   "devDependencies": {
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
+    "@video-x/ui-preview": "workspace:*",
     "@vitejs/plugin-react": "6.3.0",
     "esbuild": "0.28.2",
     "vite": "8.3.8"

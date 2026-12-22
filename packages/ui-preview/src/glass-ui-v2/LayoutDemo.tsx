@@ -11,12 +11,13 @@ import {
 } from "@video-x/glass-ui";
 import {
   AppShell,
+  LibrarySource,
+  ShellBrand,
   SideMenu,
   TopBar,
   type SideMenuProps,
   type TopBarProps,
 } from "@video-x/glass-ui/v2";
-import { LibrarySource, ShellBrand } from "../../shared/ShellBrand";
 import { ActorTile, FilmTile, SampleDialog } from "./SampleCards";
 import { ViewerTools } from "./ViewerTools";
 import { PlayerDemo } from "./PlayerDemo";

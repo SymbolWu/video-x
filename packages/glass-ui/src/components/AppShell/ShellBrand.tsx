@@ -1,4 +1,4 @@
-import { Icon } from "@video-x/glass-ui/icon";
+import { Icon } from "../Icon/Icon";
 
 export function ShellBrand({ collapsed = false }: { collapsed?: boolean }) {
   return (

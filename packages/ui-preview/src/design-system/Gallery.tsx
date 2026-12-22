@@ -51,6 +51,7 @@ import {
   Sheet,
   Skeleton,
   Spinner,
+  StudioIcon,
   Switch,
   Tabs,
   TabsList,
@@ -62,7 +63,6 @@ import {
   useSortable,
   useToast,
 } from "@video-x/ui";
-import { StudioIcon } from "../../shared/StudioIcon";
 import glassChrome from "./assets/glass-chrome.webp";
 import glassPanel from "./assets/glass-panel.webp";
 import { PageLayoutExample } from "./PageLayoutExample";

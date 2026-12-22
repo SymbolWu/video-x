@@ -1,3 +1,4 @@
+export { LibrarySource, ShellBrand } from "./components/AppShell/ShellBrand";
 export { AppShell, type AppShellProps } from "./components/AppShell/AppShell";
 export {
   SideMenu,

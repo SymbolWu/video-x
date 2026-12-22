@@ -9,6 +9,7 @@ const roots = [
   "apps/admin/src",
   "apps/web/src",
   "packages/ui/src",
+  "packages/ui-preview/src",
   "packages/glass-ui/src",
   "packages/design-tokens",
 ];

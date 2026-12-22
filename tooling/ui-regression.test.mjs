@@ -4975,7 +4975,7 @@ test("浅色管理片库面板下拉使用有边框的简洁版，与搜索框�
   const fixtures = new Map(responses);
   const sample = await readFile(
     new URL(
-      "../apps/admin/src/features/design-system/assets/glass-panel.webp",
+      "../packages/ui-preview/src/design-system/assets/glass-panel.webp",
       import.meta.url,
     ),
   );
@@ -6568,7 +6568,7 @@ test("管理演员编辑保留版本和头像变更，失败后保留输入，�
   fixtures.set("/api/art/face", (route) => route.fulfill({ status: 404 }));
   const portrait = await readFile(
     new URL(
-      "../apps/admin/src/features/glass-ui-v2/art/sora.jpg",
+      "../packages/ui-preview/src/glass-ui-v2/art/sora.jpg",
       import.meta.url,
     ),
   );
@@ -10884,7 +10884,7 @@ function draftEditorFixture() {
   for (const name of ["summit", "summer", "rain"]) {
     fixtures.set("/api/art/" + name, (route) =>
       route.fulfill({
-        path: "apps/admin/src/features/glass-ui-v2/art/" + name + ".jpg",
+        path: "packages/ui-preview/src/glass-ui-v2/art/" + name + ".jpg",
         contentType: "image/jpeg",
       }),
     );
@@ -10906,7 +10906,7 @@ test("视频封面换批、逐帧、取消和失败重试不改动其他资料",
   let uploads = 0,
     saved;
   const jpeg = (
-    await readFile("apps/admin/src/features/glass-ui-v2/art/summer.jpg")
+    await readFile("packages/ui-preview/src/glass-ui-v2/art/summer.jpg")
   ).toString("base64");
   fixtures.set("/api/art/frame", (route) => {
     const input = route.request().postDataJSON();
@@ -11994,7 +11994,7 @@ test("草稿演职员分组展示来源候选和库内已选，独立移除并�
   for (const { portraitId } of cast) {
     fixtures.set("/api/art/" + portraitId, (route) =>
       route.fulfill({
-        path: "apps/admin/src/features/glass-ui-v2/art/" + portraitId + ".jpg",
+        path: "packages/ui-preview/src/glass-ui-v2/art/" + portraitId + ".jpg",
         contentType: "image/jpeg",
       }),
     );

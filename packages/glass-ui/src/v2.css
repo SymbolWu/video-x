@@ -4,6 +4,7 @@
 @import "./components/SideMenu/styles.css";
 @import "./components/TopBar/styles.css";
 @import "./components/AppShell/styles.css";
+@import "./components/AppShell/shell.css";
 @import "./components/MediaArtwork/styles.css";
 @import "./components/MediaCard/styles.css";
 @import "./components/ActorCard/styles.css";

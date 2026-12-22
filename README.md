@@ -14,6 +14,8 @@ M2 进行中，本地扫描、草稿编辑、人工发布以及 Web 和 Android 
 
 ### Glass UI 组件库预览
 
+后续按 [Glass UI 统一与迁移计划](docs/planning/glass-ui-migration.md) 分五步推进，进度和各阶段验收条件见计划中的清单。
+
 使用 Node 24 和 pnpm 9，在仓库根目录执行以下命令。
 
 ```sh
@@ -25,7 +27,7 @@ pnpm --filter @video-x/admin dev
 
 对照 1.0 时，打开 [Glass UI 预览](http://localhost:5181/glass-ui.html)，也可直接进入[组件目录](http://localhost:5181/glass-ui.html#components)或[组合场景](http://localhost:5181/glass-ui.html#scenarios)。
 
-预览使用内置样例，启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动开发环境，直接打开同一地址。
+组件实现在 [packages/glass-ui](packages/glass-ui/src/)，两版 Glass UI 和[旧版组件库](http://localhost:5181/gallery.html)的预览入口、文档和样例放在 [packages/ui-preview](packages/ui-preview/)。预览使用内置样例，启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动开发环境，直接打开同一地址。
 
 ### 日常开发
 

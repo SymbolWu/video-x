@@ -6,7 +6,7 @@
 
 ## 当前预览框架
 
-2026-12-14 更新。两版复用[预览框架和目录](../../apps/admin/src/features/glass-ui/PreviewFrame.tsx)。2.0 在 1.0 的通栏顶栏、分组侧栏和单一内容区中加入媒体区块与组合案例。顶栏直接切换密度、深浅模式和主色，背景保留多层渐变与当前影片的环境色。主色和深浅模式分别存储，切换预览版本不会改动另一版的偏好。
+2026-12-14 更新。两版复用[预览框架和目录](../../packages/ui-preview/src/glass-ui/PreviewFrame.tsx)。2.0 在 1.0 的通栏顶栏、分组侧栏和单一内容区中加入媒体区块与组合案例。顶栏直接切换密度、深浅模式和主色，背景保留多层渐变与当前影片的环境色。主色和深浅模式分别存储，切换预览版本不会改动另一版的偏好。
 
 - 从[组件目录](http://localhost:5181/glass-ui-v2.html#components)查找基础组件。左侧「查找菜单」也能检索媒体区块与案例。打开组件详情后，侧栏定位到对应条目，右侧直接呈现实例与 API。
 - 紧凑模式正文 12 px，片名与演员名 13 px，区块标题 15 px。标准模式分别为 13、14、16 px。紧凑模式的卡片间距为 12 px，区块间距为 16 px。基础令牌页按原始字号展示排版样本。
@@ -390,7 +390,7 @@ Web 观看端浏览器回归覆盖第二页进入详情并返回、影片所属�
 
 - `MediaArtwork` 处理首选图、后备图与缺图。完整展示模式用低亮度模糊图补齐留白。`MediaAction` 提供独立命名的图标按钮。
 - `MediaCard` 与 `ActorCard` 通过 `variant` 区分用途。详情、收藏、编辑均由上层处理。
-- [MediaPlayer](http://localhost:5181/glass-ui-v2.html#player) 使用受控进度、音量和倍速，支持媒体子元素。[播放器示例](../../apps/admin/src/features/glass-ui-v2/PlayerDemo.tsx)管理静帧时钟和全屏展示。播放器和观看端顶栏通过[预览数据](../../apps/admin/src/features/glass-ui-v2/useSamples.tsx)共享播放列表和当前影片。样例中的 4K 等标签用于版式检查，不代表实际解码。
+- [MediaPlayer](http://localhost:5181/glass-ui-v2.html#player) 使用受控进度、音量和倍速，支持媒体子元素。[播放器示例](../../packages/ui-preview/src/glass-ui-v2/PlayerDemo.tsx)管理静帧时钟和全屏展示。播放器和观看端顶栏通过[预览数据](../../packages/ui-preview/src/glass-ui-v2/useSamples.tsx)共享播放列表和当前影片。样例中的 4K 等标签用于版式检查，不代表实际解码。
 - [家庭影院](http://localhost:5181/glass-ui-v2.html#cinema)和[资料管理](http://localhost:5181/glass-ui-v2.html#library)共享内存样例。播放队列切换保留各片进度，编辑取消后回到入口，空名称不能保存。刷新重置业务样例。预览主题和主色使用独立的 `glass-ui-v2` 存储范围。
 
 ## 验收范围与结果
@@ -407,4 +407,4 @@ Web 观看端浏览器回归覆盖第二页进入详情并返回、影片所属�
 - `pnpm test:ui` 通过 75 项。覆盖分页光标、开关圆钮、标签迁移、数字徽标、分段选择、进度条、共享框架、字号密度、菜单定位、主题隔离、减少透明度、材质调节、进度与倍速、队列切换、全屏退出、收藏、搜索、编辑取消与保存，以及 390 px 和 320 px 触屏布局。
 - 对总览、材质、影院、资料管理、影视卡片、演员卡片、播放器、组件目录、颜色令牌、弹窗示例和组合场景，在 320 至 1440 px 间抽取 15 个宽度，分别检查紧凑和标准模式。330 组布局未发现页面横向溢出。另在 390 和 1174 px 视口遍历 46 个基础组件条目，未发现页面级横向溢出。1174 px 下每个当前项均在侧栏滚动区内可见。未验证真机、跨浏览器渲染、视频解码和真实片库。没有发布或迁移业务页面。
 
-[合成图像与生成提示词](../../apps/admin/src/features/glass-ui-v2/art/README.md)
+[合成图像与生成提示词](../../packages/ui-preview/src/glass-ui-v2/art/README.md)

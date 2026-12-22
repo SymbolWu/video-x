@@ -1,4 +1,3 @@
-@import "../../shared/shell.css";
 @import "./examples.css";
 :root {
   --studio-dim: light-dark(#51556d, #b8b9cb);
