@@ -1,0 +1,225 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Button, ChoiceChipGroup, SearchField, Icon } from "@video-x/ui";
+import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import { Art } from "../../shared/Art";
+import { playTime, runtime } from "../../shared/mediaText";
+import type { OpenLibraryScope } from "./libraryModel";
+import "./specials.css";
+
+function metadata(s: Schemas["Special"]) {
+  return [
+    s.categoryName,
+    s.workCount + " 条",
+    runtime(s.durationMs),
+    "已看 " + s.watchedCount + "/" + s.workCount,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+export function SpecialCards({
+  items,
+  explore,
+}: {
+  items: Schemas["Special"][];
+  explore: OpenLibraryScope;
+}) {
+  return (
+    <div className="special-cards">
+      {items.map((s) => (
+        <button
+          key={s.id}
+          data-library-origin={"special:" + s.id}
+          onClick={(e) => explore(s.title, "special", s.id, e.currentTarget)}
+        >
+          <span className="special-cover">
+            <Art id={s.coverId} alt="" />
+            <span>{s.workCount} 条</span>
+          </span>
+          <strong>{s.title}</strong>
+          <small>
+            {[
+              s.categoryName,
+              runtime(s.durationMs),
+              "已看 " + s.watchedCount + "/" + s.workCount,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+        </button>
+      ))}
+    </div>
+  );
+}
+export function SpecialDirectory({
+  id,
+  back,
+  open,
+  query,
+  search,
+}: {
+  id: string;
+  back: () => void;
+  open: (m: Schemas["Media"], play?: boolean) => void;
+  query: string;
+  search: (q: string) => void;
+}) {
+  const [status, setStatus] = useState("全部");
+  const result = useQuery({
+    queryKey: ["specials", id],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/specials/{id}", { signal, params: { path: { id } } }),
+      ),
+  });
+  const up = (
+    <Button
+      variant="ghost"
+      size="sm"
+      icon={<Icon name="arrow" size={15} />}
+      onClick={back}
+    >
+      返回上一页
+    </Button>
+  );
+  if (!result.data)
+    return (
+      <>
+        {up}
+        <div className="vx-empty">
+          {result.isError ? (
+            <>
+              <p role="alert">{result.error.message}</p>
+              <button onClick={() => void result.refetch()}>重新加载</button>
+            </>
+          ) : (
+            "正在读取特辑…"
+          )}
+        </div>
+      </>
+    );
+  const { record, clips, startId } = result.data;
+  const next = clips.find((c) => c.media.id === startId)!.media;
+  const keyword = query.trim().toLowerCase();
+  const visible = clips.filter(
+    ({ media: m, people, seen }) =>
+      [m.title, ...people].some((value) =>
+        value.toLowerCase().includes(keyword),
+      ) &&
+      (status === "全部" ||
+        status === (m.resumeMs ? "观看中" : seen ? "已看" : "未看")),
+  );
+  const label = next.resumeMs
+    ? "继续观看"
+    : record.watchedCount === clips.length
+      ? "从头播放"
+      : "播放首条未看";
+  return (
+    <section className="special-directory">
+      <header className="work-profile">
+        {up}
+        <div className="work-identity">
+          <div className="work-profile-art">
+            <Art id={record.coverId} alt="" />
+          </div>
+          <div>
+            <small>特辑</small>
+            <h1>{record.title}</h1>
+            <p>{metadata(record)}</p>
+            {record.description && <p>{record.description}</p>}
+          </div>
+        </div>
+        <div className="special-start">
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Icon name="play" size={13} />}
+            onClick={() => open(next, true)}
+          >
+            {label}
+          </Button>
+          <span>
+            {next.title}
+            {next.resumeMs ? " · " + playTime(next.resumeMs) : ""}
+          </span>
+        </div>
+      </header>
+      {(clips.length > 2 || query) && (
+        <div className="special-tools">
+          <SearchField
+            label="搜索本特辑"
+            placeholder="搜索短片标题或人物"
+            value={query}
+            onValueChange={search}
+          />
+          <ChoiceChipGroup
+            className="vx-category-bar"
+            label="观看状态"
+            value={status}
+            onValueChange={setStatus}
+            items={["全部", "未看", "观看中", "已看"].map((value) => ({
+              value,
+              label: value,
+            }))}
+          />
+        </div>
+      )}
+      {!visible.length ? (
+        <div className="vx-empty">
+          <h3>没有匹配的短片</h3>
+          <button
+            onClick={() => {
+              setStatus("全部");
+              search("");
+            }}
+          >
+            清除搜索与筛选
+          </button>
+        </div>
+      ) : (
+        <ul className="special-clips">
+          {visible.map(({ media: m, seen, people }) => (
+            <li key={m.id}>
+              <button className="special-open" onClick={() => open(m)}>
+                <span className="special-thumb">
+                  <Art id={m.backdropId ?? m.posterId} alt="" />
+                  {m.resumeMs && m.durationMs ? (
+                    <i
+                      style={{
+                        width:
+                          Math.min(100, (100 * m.resumeMs) / m.durationMs) +
+                          "%",
+                      }}
+                    />
+                  ) : null}
+                </span>
+                <span>
+                  <strong>{m.title}</strong>
+                  {people.length > 0 && <small>{people.join("、")}</small>}
+                  <small>
+                    {[
+                      runtime(m.durationMs),
+                      m.resumeMs
+                        ? "看到 " + playTime(m.resumeMs)
+                        : seen
+                          ? "已看"
+                          : "未看",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                </span>
+              </button>
+              <Button
+                variant="ghost"
+                aria-label={"播放 " + m.title}
+                icon={<Icon name="play" size={16} />}
+                onClick={() => open(m, true)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

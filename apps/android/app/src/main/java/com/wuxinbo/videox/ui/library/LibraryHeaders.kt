@@ -121,7 +121,7 @@ internal fun LibrarySearchTabs(vm: LibraryViewModel, search: Boolean, setSearch:
             val searchColor = if (keyword.isEmpty()) SecondaryText else Pink
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.selectableGroup()) {
-                    listOf(Section.MEDIA, Section.PEOPLE, Section.SERIES).forEach { section ->
+                    listOf(Section.MEDIA, Section.PEOPLE, Section.SERIES, Section.SPECIALS).forEach { section ->
                         LibraryTab(section.label, section == vm.section) { vm.select(section) }
                     }
                 }

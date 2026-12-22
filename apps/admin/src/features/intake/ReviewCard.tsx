@@ -157,6 +157,7 @@ export function ReviewCard({
           />
           <div className="draft-review-meta">
             <Tag>{row.categoryName || "未分类"}</Tag>
+            {row.special && <Tag>特辑 · {row.special.title}</Tag>}
             {fields.identifier !== fields.title && (
               <span>{fields.identifier || "编号未填写"}</span>
             )}

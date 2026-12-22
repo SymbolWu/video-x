@@ -334,7 +334,7 @@ test("only enabled business tables are applied and each entity category is a sin
   const [count] = await db.query(
     sql`SELECT count(*)::int n FROM information_schema.tables WHERE table_schema='video_x' AND table_type='BASE TABLE'`,
   );
-  assert.equal(count!.n, 40);
+  assert.equal(count!.n, 41);
   const r = await request("POST", "/api/people", {
     fullName: "演员",
     categoryId: randomUUID(),
@@ -4299,6 +4299,226 @@ test("management filters use the default edition and apply before pagination", a
       { id: noDefault, supportsChinese: true, defaultEditionHeight: null },
     ],
   );
+});
+
+test("specials allocate stable numbers, keep publication independent and isolate film queries", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vx-special-"));
+  const local = await createApp(db, false, root);
+  const send = (
+    method: "GET" | "POST" | "PUT" | "PATCH",
+    url: string,
+    payload?: object,
+  ) =>
+    local.inject({ method, url: "/api/" + url, headers: headers(), payload });
+  const ok = async (...args: Parameters<typeof send>) => {
+    const result = await send(...args);
+    assert.equal(result.statusCode, 200, result.body);
+    return result.json();
+  };
+  try {
+    const before = await ok("GET", "browse/facts");
+    const actorBefore = (await ok("GET", "people/" + ids.actor)).record
+      .workCount;
+    await writeFile(join(root, ".video-x-root"), randomUUID());
+    execFileSync("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=green:size=160x90:rate=10",
+      "-t",
+      "2",
+      "-c:v",
+      "libx264",
+      join(root, "one.mp4"),
+    ]);
+    const get = (id: string) => ok("GET", "imports/" + id);
+    const create = async (relativePath: string) => {
+      const { id } = await ok("POST", "imports/manual", { relativePath });
+      return get(id);
+    };
+    const video = await readFile(join(root, "one.mp4"));
+    await writeFile(join(root, "two.mp4"), video);
+    await writeFile(join(root, "three.mp4"), video);
+    const first = await create("one.mp4");
+    let second = await create("two.mp4");
+    second = await ok("PUT", "imports/" + second.id, {
+      expectedRevision: second.revision,
+      fields: {
+        ...second.fields,
+        identifier: "OTHER-203",
+        actorIds: [ids.actor],
+        categoryId: ids.cinema,
+      },
+    });
+    const members = [first, second].map(({ id, revision }, index) => ({
+      id,
+      revision,
+      title: "SpecialQA " + index,
+    }));
+    const input = {
+      title: "SpecialQA",
+      categoryId: ids.independent,
+      generateMissing: true,
+      members,
+    };
+    const special = await ok("POST", "imports/specials", input);
+    const directory = "specials/" + special.id;
+    assert.equal(
+      (await send("POST", "imports/specials", input)).statusCode,
+      409,
+    );
+    assert.equal((await ok("GET", "manage/specials?q=SpecialQA")).total, 1);
+    assert.equal((await ok("GET", "specials?q=SpecialQA")).total, 0);
+    assert.equal((await send("GET", directory)).statusCode, 404);
+    const a = await get(first.id),
+      b = await get(second.id);
+    assert.equal(a.fields.categoryId, ids.independent);
+    assert.equal(b.fields.categoryId, ids.cinema);
+    assert.equal(b.fields.identifier, "OTHER-203");
+    assert.equal(b.localIdentifier, false);
+    assert.match(a.fields.identifier, /^VX-[A-HJ-NP-Z2-9]{8}$/);
+    assert.equal(a.localIdentifier, true);
+    assert.equal(
+      (
+        await ok("POST", "imports/" + a.id + "/local-identifier", {
+          expectedRevision: a.revision,
+        })
+      ).fields.identifier,
+      a.fields.identifier,
+    );
+    assert.equal(
+      (
+        await send("POST", "imports/" + a.id + "/lookup", {
+          provider: "javdb",
+          query: a.fields.identifier,
+          expectedRevision: a.revision,
+        })
+      ).json().code,
+      "LOCAL_NUMBER",
+    );
+    assert.equal(
+      (
+        await send("POST", "imports/groups", {
+          title: "invalid",
+          members: [a, b].map(({ id, revision }) => ({ id, revision })),
+        })
+      ).statusCode,
+      409,
+    );
+    const publish = async (id: string) => {
+      const item = await get(id);
+      const reviewed = await ok("POST", "imports/" + id + "/review", {
+        expectedRevision: item.revision,
+      });
+      return (
+        await ok("POST", "imports/" + id + "/publish", {
+          expectedRevision: reviewed.revision,
+        })
+      ).publishedMediaId;
+    };
+    const secondId = await publish(b.id);
+    assert.equal((await ok("GET", directory)).clips.length, 1);
+    assert.equal(
+      (await ok("GET", "people/" + ids.actor)).record.workCount,
+      actorBefore,
+    );
+    assert.equal(
+      (await ok("GET", "media?actorId=" + ids.actor + "&q=SpecialQA")).total,
+      0,
+    );
+    assert.equal(
+      (await ok("GET", "specials?categoryId=" + ids.cinema)).total,
+      1,
+    );
+    const third = await create("three.mp4");
+    await ok("POST", "imports/specials", {
+      specialId: special.id,
+      generateMissing: false,
+      members: [
+        { id: third.id, revision: third.revision, title: "SpecialQA 3" },
+      ],
+    });
+    const late = await get(third.id);
+    assert.ok(!late.fields.identifier);
+    const numbered = await ok(
+      "POST",
+      "imports/" + third.id + "/local-identifier",
+      { expectedRevision: late.revision },
+    );
+    assert.notEqual(numbered.fields.identifier, a.fields.identifier);
+    assert.equal(numbered.reviewed, false);
+    const retract = {
+      members: [{ id: third.id, revision: numbered.revision }],
+    };
+    assert.equal(
+      (
+        await send("POST", "imports/specials/remove", {
+          members: [
+            ...retract.members,
+            { id: b.id, revision: (await get(b.id)).revision },
+          ],
+        })
+      ).statusCode,
+      409,
+    );
+    assert.equal(
+      (await ok("POST", "imports/specials/remove", retract)).count,
+      1,
+    );
+    const detached = await get(third.id);
+    assert.equal(detached.special, null);
+    assert.equal(detached.fields.identifier, numbered.fields.identifier);
+    assert.equal(detached.reviewed, false);
+    await ok("POST", "imports/specials", {
+      specialId: special.id,
+      generateMissing: true,
+      members: [
+        {
+          id: third.id,
+          revision: detached.revision,
+          title: detached.fields.title,
+        },
+      ],
+    });
+    const thirdId = await publish(third.id),
+      firstId = await publish(a.id);
+    const detail = await ok("GET", directory);
+    assert.deepEqual(
+      detail.clips.map((c: { media: MediaDto }) => c.media.id),
+      [firstId, secondId, thirdId],
+    );
+    assert.equal(detail.startId, firstId);
+    assert.equal(detail.record.workCount, 3);
+    assert.equal((await ok("GET", "media/" + firstId)).special.id, special.id);
+    await ok("PATCH", "media/" + firstId + "/state", {
+      expectedRevision: 0,
+      watched: true,
+      isFavorite: true,
+    });
+    const updated = await ok("GET", directory);
+    assert.equal(updated.record.watchedCount, 1);
+    assert.equal(updated.startId, secondId);
+    assert.equal((await ok("GET", "media?q=SpecialQA&favorite=true")).total, 0);
+    assert.equal(
+      (await ok("GET", "media?q=SpecialQA&favorite=true&personal=true")).total,
+      1,
+    );
+    assert.equal(
+      (await ok("GET", "media?q=SpecialQA&includeEpisodes=true")).total,
+      0,
+    );
+    assert.equal(
+      (await ok("GET", "manage/media?q=" + a.fields.identifier)).total,
+      1,
+    );
+    assert.equal((await ok("GET", "browse/facts")).films, before.films);
+    assert.deepEqual(await readFile(join(root, "one.mp4")), video);
+  } finally {
+    await local.close();
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("logout revokes the server session immediately", async () => {

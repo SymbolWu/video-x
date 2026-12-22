@@ -87,6 +87,7 @@ export function Playback({
     void flush(key)
       .then((status) => {
         if (kind === "start" || kind === "ended" || kind === "pause") {
+          void cache.invalidateQueries({ queryKey: ["specials"] });
           void cache.invalidateQueries({ queryKey: ["watch-history"] });
           void cache.invalidateQueries({ queryKey: ["daily-picks"] });
           void cache.invalidateQueries({ queryKey: ["film-draw"] });

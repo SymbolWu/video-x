@@ -31,8 +31,8 @@ enum class LibraryDestination(val label: String) {
     PROFILE("我的"),
 }
 
-enum class Section(val label: String) { MEDIA("影片"), PEOPLE("演员"), SERIES("系列"), COLLECTIONS("收藏夹") }
-data class Scope(val name: String, val actor: UUID? = null, val series: UUID? = null, val collection: UUID? = null)
+enum class Section(val label: String) { MEDIA("影片"), PEOPLE("演员"), SERIES("系列"), SPECIALS("特辑"), COLLECTIONS("收藏夹") }
+data class Scope(val name: String, val actor: UUID? = null, val series: UUID? = null, val collection: UUID? = null, val special: UUID? = null)
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SessionStore(application)
     private var token = store.read()
@@ -120,7 +120,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         categories = emptyList()
         movies = emptyList()
         people = emptyList()
-        series = emptyList()
+        series = emptyList(); specials = emptyList(); specialDetail = null
         collections = emptyList()
         clearDiscovery()
         actorProfile = null
@@ -238,6 +238,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         ).value().total
         else -> client.catalog.listMedia(
             q = query, categoryId = categoryId, episodesOnly = filters.episodesOnly.takeIf { it },
+            personal = true.takeIf { nav == LibraryDestination.COLLECTIONS },
             favorite = if (nav == LibraryDestination.COLLECTIONS && scope == null) true else filters.favorite,
             watched = filters.watched, year = filters.year, ratingMin = filters.rating?.takeIf { it > 0 },
             unrated = true.takeIf { filters.rating == 0 }, actorId = scope?.actor,
@@ -256,13 +257,15 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     var scope by mutableStateOf<Scope?>(null); private set
     var movies by mutableStateOf<List<Media>>(emptyList()); private set
     var people by mutableStateOf<List<Person>>(emptyList()); private set
+    var specials by mutableStateOf<List<Special>>(emptyList()); private set
+    var specialDetail by mutableStateOf<SpecialDetail?>(null); private set
     var series by mutableStateOf<List<Franchise>>(emptyList()); private set
     var collections by mutableStateOf<List<ManagementCollection>>(emptyList()); private set
     var detail by mutableStateOf<MediaDetail?>(null); private set
     init { if (token != null) runRequest { profile = client.identity.getProfile().value(); initialLoad() } }
     private fun failure(t: Throwable) {
         if (t is CancellationException) throw t
-        if (t is ApiFailure && t.status == 401) { store.clear(); token = null; profile = null; detail = null; scope = null; history.clear(); movies = emptyList(); people = emptyList(); series = emptyList(); collections = emptyList(); clearDiscovery() }
+        if (t is ApiFailure && t.status == 401) { store.clear(); token = null; profile = null; detail = null; scope = null; history.clear(); movies = emptyList(); people = emptyList(); series = emptyList(); specials = emptyList(); specialDetail = null; collections = emptyList(); clearDiscovery() }
         error = if (t is ApiFailure || t is IllegalArgumentException) t.message else "无法连接服务器，请检查地址和网络"
     }
     private fun runRequest(background: Boolean = false, block: suspend () -> Unit) {
@@ -310,7 +313,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         runRequest {
             client.identity.logout().value()
             store.clear(); token = null; profile = null; detail = null
-            movies = emptyList(); people = emptyList(); series = emptyList(); collections = emptyList(); scope = null; query = ""; page = 1
+            movies = emptyList(); people = emptyList(); series = emptyList(); specials = emptyList(); specialDetail = null; collections = emptyList(); scope = null; query = ""; page = 1
             clearDiscovery()
             history.clear()
             libraryQueries.clear()
@@ -350,7 +353,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             nav = if (next.collection != null) LibraryDestination.COLLECTIONS else LibraryDestination.LIBRARY
             detail = null
             scope = next
-            section = Section.MEDIA
+            section = if (next.special != null) Section.SPECIALS else Section.MEDIA
             category = null
             extra = FilmConditions()
             query = ""
@@ -439,7 +442,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         actorProfile = scope?.actor?.let { client.catalog.getPersonProfile(it).value().record }
         when (section) {
             Section.MEDIA -> {
-                val result = client.catalog.listMedia(q = query, categoryId = category,episodesOnly=extra.episodesOnly.takeIf{it}, favorite=if (nav == LibraryDestination.COLLECTIONS && scope == null) true else extra.favorite, watched=extra.watched,year=extra.year,ratingMin=extra.rating?.takeIf{it>0},unrated=if(extra.rating==0)true else null,
+                val result = client.catalog.listMedia(q = query, categoryId = category, personal = true.takeIf { nav == LibraryDestination.COLLECTIONS },episodesOnly=extra.episodesOnly.takeIf{it}, favorite=if (nav == LibraryDestination.COLLECTIONS && scope == null) true else extra.favorite, watched=extra.watched,year=extra.year,ratingMin=extra.rating?.takeIf{it>0},unrated=if(extra.rating==0)true else null,
                     sort = CatalogApi.SortListMedia.entries.first { it.value == sort },
                     direction = if(ascending) CatalogApi.DirectionListMedia.ASC else CatalogApi.DirectionListMedia.DESC,
                     page = page, pageSize = 24, actorId = scope?.actor, franchiseId = scope?.series, collectionId = scope?.collection).value()
@@ -450,6 +453,23 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                     sort = CatalogApi.SortListPeople.entries.first { it.value == sort },
                     direction = if(ascending) CatalogApi.DirectionListPeople.ASC else CatalogApi.DirectionListPeople.DESC, page = page, pageSize = 24).value()
                 people = result.items; total = result.total
+            }
+            Section.SPECIALS -> {
+                val id = scope?.special
+                if (id == null) {
+                    val result = client.catalog.listSpecials(
+                        q = query, categoryId = category,
+                        sort = CatalogApi.SortListSpecials.entries.first { it.value == sort },
+                        direction = if (ascending) CatalogApi.DirectionListSpecials.ASC else CatalogApi.DirectionListSpecials.DESC,
+                        page = page, pageSize = 24,
+                    ).value()
+                    specials = result.items
+                    total = result.total
+                } else {
+                    val directory = client.catalog.getSpecial(id).value()
+                    specialDetail = directory
+                    total = directory.clips.size
+                }
             }
             Section.SERIES -> {
                 val result = client.catalog.listFranchises(q = query, categoryId = category,

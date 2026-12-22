@@ -342,9 +342,11 @@ export function QueueTable({
               >
                 <strong>{r.fields.title}</strong>
               </Button>
-              {(g || identifier) && (
+              {(g || identifier || r.special) && (
                 <div className="ig-sub">
                   {g && <Tag>第 {g.position} 集</Tag>}
+                  {r.special && <Tag>特辑 · {r.special.title}</Tag>}
+                  {r.localIdentifier && "本地编号 "}
                   {identifier}
                 </div>
               )}

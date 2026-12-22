@@ -1,3 +1,4 @@
+import { Specials } from "./modules/catalog/specials.js";
 import Fastify from "fastify";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
@@ -107,6 +108,7 @@ export async function createApp(
     ...errors,
   });
   const catalog = new Catalog(db),
+    specials = new Specials(db),
     personal = new Personal(db);
   app.decorateRequest("viewer");
   app.addHook("onRequest", async (request, reply) => {
@@ -389,6 +391,43 @@ export async function createApp(
       },
     },
     (req) => catalog.createCategory(req.body.name),
+  );
+  for (const manage of [false, true]) {
+    app.get<{ Querystring: C.Query }>(
+      manage ? "/api/manage/specials" : "/api/specials",
+      {
+        schema: {
+          ...authSchema,
+          operationId: manage ? "listManagementSpecials" : "listSpecials",
+          summary: manage ? "录入可选特辑" : "观看端特辑列表",
+          description: manage
+            ? "包含尚无已发布短片的特辑，供录入时追加成员。"
+            : "按分类和关键词分页，仅显示已有公开成员的特辑。",
+          tags: ["Catalog"],
+          querystring: C.RelatedListQuery,
+          response: response(C.SpecialPage),
+        },
+      },
+      (req) => specials.list(req.viewer.id, req.query, manage),
+    );
+  }
+  app.get<{ Params: { id: string } }>(
+    "/api/specials/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getSpecial",
+        summary: "特辑目录",
+        description: "按展示顺序返回已发布短片、人物、观看状态和首选播放项。",
+        tags: ["Catalog"],
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "特辑 ID" }) },
+          { additionalProperties: false },
+        ),
+        response: response(C.SpecialDetail),
+      },
+    },
+    (req) => specials.detail(req.viewer.id, req.params.id),
   );
   app.get<{ Querystring: C.Query }>(
     "/api/media",
@@ -1024,6 +1063,52 @@ export async function createApp(
       await acceptLookup(db, r.params.id, r.body);
       return imports.get(r.params.id);
     },
+  );
+  app.post<{ Params: { id: string }; Body: Static<typeof C.RevisionInput> }>(
+    "/api/imports/:id/local-identifier",
+    {
+      schema: {
+        ...operation("generateSpecialIdentifier"),
+        summary: "生成本地编号",
+        description: "只为缺少编号的特辑草稿分配编号，不触发抓取或发布。",
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "草稿 ID" }) },
+          { additionalProperties: false },
+        ),
+        body: C.T.Ref(C.RevisionInput),
+        response: response(C.ImportRow),
+      },
+    },
+    async (req) => {
+      await specials.number(req.params.id, req.body.expectedRevision);
+      return imports.get(req.params.id);
+    },
+  );
+  app.post<{ Body: Static<typeof C.RemoveSpecialDrafts> }>(
+    "/api/imports/specials/remove",
+    {
+      schema: {
+        ...operation("removeSpecialDrafts"),
+        summary: "从特辑移出草稿",
+        description: "校验整个选择范围并解除草稿归属，保留文件和编号。",
+        body: C.T.Ref(C.RemoveSpecialDrafts),
+        response: response(C.PlanCount),
+      },
+    },
+    (req) => specials.removeDrafts(req.body),
+  );
+  app.post<{ Body: Static<typeof C.SpecialInput> }>(
+    "/api/imports/specials",
+    {
+      schema: {
+        ...operation("assignSpecial"),
+        summary: "批量加入特辑",
+        description: "新建或选择已有特辑，按提交顺序追加短片，可补齐缺失编号。",
+        body: C.T.Ref(C.SpecialInput),
+        response: response(C.SpecialRef),
+      },
+    },
+    (req) => specials.assign(req.body),
   );
   app.post<{ Body: Static<typeof C.GroupInput> }>(
     "/api/imports/groups",

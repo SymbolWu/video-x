@@ -1,4 +1,5 @@
 import "./library.css";
+import { SpecialCards } from "./Specials";
 import type { ReactNode } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 
@@ -42,7 +43,9 @@ export function Pagination({
         ? "位演员"
         : entity === "collection"
           ? "个收藏夹"
-          : "个系列";
+          : entity === "special"
+            ? "个特辑"
+            : "个系列";
   const go = (n: number) => {
     if (n < 1 || n > pages || n === page) return;
     setPage(n);
@@ -95,6 +98,7 @@ export function LibraryResults({
   films,
   visiblePeople,
   visibleSeries,
+  specials,
   renderFilm,
   explore,
   resetFilters,
@@ -111,6 +115,7 @@ export function LibraryResults({
   films: Schemas["Media"][];
   visiblePeople: Schemas["Person"][];
   visibleSeries: Schemas["Franchise"][];
+  specials: Schemas["Special"][];
   renderFilm: (film: Schemas["Media"]) => ReactNode;
   explore: OpenLibraryScope;
   resetFilters: () => void;
@@ -143,7 +148,9 @@ export function LibraryResults({
       ? !films.length
       : entity === "actor"
         ? !visiblePeople.length
-        : !visibleSeries.length;
+        : entity === "special"
+          ? !specials.length
+          : !visibleSeries.length;
   if (empty)
     return (
       <div className="vx-empty">
@@ -177,6 +184,8 @@ export function LibraryResults({
             </button>
           ))}
         </div>
+      ) : entity === "special" ? (
+        <SpecialCards items={specials} explore={explore} />
       ) : (
         <div className="vx-series-grid">
           {visibleSeries.map((s) => {

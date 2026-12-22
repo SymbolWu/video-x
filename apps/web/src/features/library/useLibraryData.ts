@@ -44,6 +44,7 @@ export function useLibraryData({
   function params(f: Filters) {
     return {
       q: query || undefined,
+      personal: nav === "collections" || undefined,
       categoryId: f.category === "all" ? undefined : f.category,
       episodesOnly: f.shape === "episodes" || undefined,
       year: f.year === "all" ? undefined : Number(f.year),
@@ -67,7 +68,12 @@ export function useLibraryData({
   const pageSize = nav === "discover" ? 5 : 48;
   const movies = useQuery({
     queryKey: ["browse-media", mediaQuery, page, pageSize],
-    enabled: !discoveryOpen && nav !== "me" && entity === "film" && !folderPage,
+    enabled:
+      !discoveryOpen &&
+      scope?.kind !== "special" &&
+      nav !== "me" &&
+      entity === "film" &&
+      !folderPage,
     queryFn: () =>
       unwrap(
         api.GET("/api/media", {
@@ -107,6 +113,12 @@ export function useLibraryData({
     enabled: entity === "actor",
     queryFn: () =>
       unwrap(api.GET("/api/people", { params: { query: peopleParams } })),
+  });
+  const specialList = useQuery({
+    queryKey: ["specials", "list", rel],
+    enabled: entity === "special" && !scope,
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/specials", { params: { query: rel }, signal })),
   });
   const seriesList = useQuery({
     queryKey: ["series", rel],
@@ -173,7 +185,9 @@ export function useLibraryData({
         ? movies.data?.total
         : entity === "actor"
           ? actorList.data?.total
-          : seriesList.data?.total;
+          : entity === "special"
+            ? specialList.data?.total
+            : seriesList.data?.total;
   const visiblePeople = actorList.data?.items ?? [],
     visibleSeries = seriesList.data?.items ?? [],
     info = detailReq.data;
@@ -194,6 +208,7 @@ export function useLibraryData({
     preview,
     actorList,
     seriesList,
+    specialList,
     collectionList,
     detailReq,
     mediaQuery,

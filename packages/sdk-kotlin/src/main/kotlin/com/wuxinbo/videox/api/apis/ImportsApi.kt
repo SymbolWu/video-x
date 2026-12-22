@@ -28,6 +28,7 @@ import com.wuxinbo.videox.api.models.ManualFile
 import com.wuxinbo.videox.api.models.NewDraft
 import com.wuxinbo.videox.api.models.PlanCount
 import com.wuxinbo.videox.api.models.PublishEdition
+import com.wuxinbo.videox.api.models.RemoveSpecialDrafts
 import com.wuxinbo.videox.api.models.ReplacementFileInfo
 import com.wuxinbo.videox.api.models.ReplacementNameCheck
 import com.wuxinbo.videox.api.models.RevisionInput
@@ -35,6 +36,8 @@ import com.wuxinbo.videox.api.models.RunLookup
 import com.wuxinbo.videox.api.models.ScanResult
 import com.wuxinbo.videox.api.models.SelectedImport
 import com.wuxinbo.videox.api.models.SourceProvider
+import com.wuxinbo.videox.api.models.SpecialInput
+import com.wuxinbo.videox.api.models.SpecialRef
 import com.wuxinbo.videox.api.models.SubmitAppendEdition
 import com.wuxinbo.videox.api.models.SubmitReplacement
 import com.wuxinbo.videox.api.models.TargetPlan
@@ -62,6 +65,28 @@ interface ImportsApi {
      */
     @POST("api/imports/{id}/lookup/apply")
     suspend fun applyDraftCandidate(@Path("id") id: java.util.UUID, @Body applyLookup: ApplyLookup? = null): Response<ImportRow>
+
+    /**
+     * POST api/imports/specials
+     * 批量加入特辑
+     * 新建或选择已有特辑，按提交顺序追加短片，可补齐缺失编号。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param specialInput  (optional)
+     * @return [SpecialRef]
+     */
+    @POST("api/imports/specials")
+    suspend fun assignSpecial(@Body specialInput: SpecialInput? = null): Response<SpecialRef>
 
     /**
      * POST api/imports/{id}/file
@@ -211,6 +236,29 @@ interface ImportsApi {
      */
     @PUT("api/imports/{id}")
     suspend fun editImport(@Path("id") id: java.util.UUID, @Body importEdit: ImportEdit? = null): Response<ImportRow>
+
+    /**
+     * POST api/imports/{id}/local-identifier
+     * 生成本地编号
+     * 只为缺少编号的特辑草稿分配编号，不触发抓取或发布。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 草稿 ID
+     * @param revisionInput  (optional)
+     * @return [ImportRow]
+     */
+    @POST("api/imports/{id}/local-identifier")
+    suspend fun generateSpecialIdentifier(@Path("id") id: java.util.UUID, @Body revisionInput: RevisionInput? = null): Response<ImportRow>
 
     /**
      * GET api/imports/{id}
@@ -563,6 +611,28 @@ interface ImportsApi {
      */
     @GET("api/sources/javdb/session")
     suspend fun readJavdbSession(): Response<JavdbSessionStatus>
+
+    /**
+     * POST api/imports/specials/remove
+     * 从特辑移出草稿
+     * 校验整个选择范围并解除草稿归属，保留文件和编号。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param removeSpecialDrafts  (optional)
+     * @return [PlanCount]
+     */
+    @POST("api/imports/specials/remove")
+    suspend fun removeSpecialDrafts(@Body removeSpecialDrafts: RemoveSpecialDrafts? = null): Response<PlanCount>
 
     /**
      * POST api/imports/{id}/review

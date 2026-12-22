@@ -42,6 +42,18 @@ export async function enqueueLookup(
       sql`SELECT revision::int,stage,merged_into_id FROM video_x.import_items WHERE id=${id} FOR UPDATE`,
     );
     if (!r || r.merged_into_id || r.stage === "published") throw conflict();
+    if (
+      (
+        await tx.query(
+          sql`SELECT 1 FROM video_x.import_items WHERE local_identifier=${input.query.trim().normalize("NFKC").toUpperCase()}`,
+        )
+      ).length
+    )
+      throw new AppError(
+        400,
+        "LOCAL_NUMBER",
+        "本地编号无法抓取资料，请使用片名或详情页地址。",
+      );
     const [running] = await tx.query(
       sql`SELECT id,provider,query FROM video_x.import_lookups WHERE item_id=${id} AND state IN ('queued','running')`,
     );

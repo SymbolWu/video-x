@@ -29,6 +29,7 @@ import com.wuxinbo.videox.api.models.Franchise
 import com.wuxinbo.videox.api.models.Media
 import com.wuxinbo.videox.api.models.MediaDetailPendingEdition
 import com.wuxinbo.videox.api.models.Person
+import com.wuxinbo.videox.api.models.SpecialRef
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -51,6 +52,7 @@ import com.squareup.moshi.JsonClass
  * @param notes
  * @param actors
  * @param franchises
+ * @param specialSeen
  * @param collections
  * @param tagIds
  * @param studioIds
@@ -64,6 +66,7 @@ import com.squareup.moshi.JsonClass
  * @param identifier
  * @param episodes
  * @param linkedFileCount
+ * @param special
  * @param episodeNumber
  * @param posterId
  * @param backdropId
@@ -126,6 +129,9 @@ data class MediaDetail (
     @Json(name = "franchises")
     val franchises: kotlin.collections.List<Franchise>,
 
+    @Json(name = "specialSeen")
+    val specialSeen: kotlin.Boolean? = null,
+
     @Json(name = "collections")
     val collections: kotlin.collections.List<CollectionRef>? = null,
 
@@ -164,6 +170,9 @@ data class MediaDetail (
 
     @Json(name = "linkedFileCount")
     val linkedFileCount: kotlin.Int? = null,
+
+    @Json(name = "special")
+    val special: SpecialRef? = null,
 
     @Json(name = "episodeNumber")
     val episodeNumber: kotlin.Int? = null,

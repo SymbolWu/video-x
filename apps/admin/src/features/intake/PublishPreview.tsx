@@ -23,6 +23,7 @@ function PublishItem({ row, showSize }: { row: Row; showSize: boolean }) {
   const { fields, group, move } = row;
   const blocked = publishBlock(row);
   const details = [
+    row.special && "特辑 · " + row.special.title,
     group && `${group.title} · 第 ${group.position} 集`,
     fields.identifier !== fields.title && fields.identifier,
     row.categoryName,

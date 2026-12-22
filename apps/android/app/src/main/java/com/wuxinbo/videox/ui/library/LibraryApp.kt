@@ -102,7 +102,7 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
             }
             else -> {
                 val scope = vm.scope
-                val listKey = "${vm.nav}/${vm.section}/${scope?.actor}/${scope?.series}/${scope?.collection}/${vm.page}"
+                val listKey = "${vm.nav}/${vm.section}/${scope?.actor}/${scope?.series}/${scope?.collection}/${scope?.special}/${vm.page}"
                 var headerHeightPx by remember(vm.nav, vm.section, vm.scope) { mutableIntStateOf(0) }
                 val headerHeight = if (headerHeightPx == 0) statusPadding + 48.dp
                     else with(LocalDensity.current) { headerHeightPx.toDp() }
@@ -122,6 +122,8 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                     val listState = key(if (libraryHome) vm.libraryStart else null) {
                         rememberLazyListState()
                     }
+                    var clipSearch by rememberSaveable { mutableStateOf("") }
+                    var clipFilter by rememberSaveable { mutableStateOf(ClipFilter.ALL) }
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize().then(detailMotion).recordBackdrop(contentLayer),
@@ -142,6 +144,8 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                             discover -> discoverContent(vm)
                             vm.nav == LibraryDestination.PROFILE -> profileContent(vm) { sheet = "server" }
                             vm.section == Section.COLLECTIONS -> collectionFolders(vm)
+                            scope?.special != null -> specialDirectory(vm, clipSearch, clipFilter,
+                                { clipSearch = it }, { clipFilter = it })
                             else -> libraryResults(vm)
                         }
                     }
@@ -156,7 +160,7 @@ fun LibraryApp(vm: LibraryViewModel = viewModel()) {
                         vm.nav == LibraryDestination.COLLECTIONS -> CollectionHeader(vm) { newFolder = true }
                         else -> BrowseTitle(vm.nav.label)
                     }
-                    if (vm.nav == LibraryDestination.LIBRARY || (vm.nav == LibraryDestination.COLLECTIONS && vm.section == Section.MEDIA)) {
+                    if (scope?.special == null && (vm.nav == LibraryDestination.LIBRARY || (vm.nav == LibraryDestination.COLLECTIONS && vm.section == Section.MEDIA))) {
                         LibraryBrowseControls(vm) { sheet = it }
                     }
                 }

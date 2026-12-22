@@ -111,7 +111,11 @@ export function FilmCards({
               )}
               <span className="film-meta">
                 <span>
-                  {[film.releaseYear, film.categoryName]
+                  {[
+                    film.special && "特辑 · " + film.special.title,
+                    film.releaseYear,
+                    film.categoryName,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
@@ -180,6 +184,7 @@ export function CatalogTable({
                     </span>
                     <div className="catalog-name">
                       <strong title={m.title}>{m.title}</strong>
+                      {m.special && <small>特辑 · {m.special.title}</small>}
                       {m.identifier && (
                         <small title={m.identifier}>{m.identifier}</small>
                       )}

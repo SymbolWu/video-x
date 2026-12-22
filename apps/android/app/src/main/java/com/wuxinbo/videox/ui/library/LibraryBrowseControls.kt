@@ -72,7 +72,7 @@ internal fun LibraryBrowseControls(
         }
         val sortLabel = librarySortOptions(vm.section).firstOrNull { it.first == vm.sort }?.second.orEmpty()
         BrowseAction(R.drawable.vx_sort, "$sortLabel ${if (vm.ascending) "↑" else "↓"}") { openSheet("sort") }
-        if (vm.section != Section.SERIES) {
+        if (vm.section != Section.SERIES && vm.section != Section.SPECIALS) {
             val filterCount = vm.extra.count
             BrowseAction(R.drawable.vx_filter, if (filterCount > 0) "筛选 $filterCount" else "筛选") { openSheet("filters") }
         }

@@ -23,6 +23,7 @@
 
 package com.wuxinbo.videox.api.models
 
+import com.wuxinbo.videox.api.models.SpecialRef
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -47,6 +48,7 @@ import com.squareup.moshi.JsonClass
  * @param editionCount
  * @param fileCount
  * @param needsFileCheck
+ * @param special
  * @param episodeNumber
  * @param posterId
  * @param backdropId
@@ -114,6 +116,9 @@ data class ManagementMedia (
 
     @Json(name = "needsFileCheck")
     val needsFileCheck: kotlin.Boolean,
+
+    @Json(name = "special")
+    val special: SpecialRef? = null,
 
     @Json(name = "episodeNumber")
     val episodeNumber: kotlin.Int? = null,

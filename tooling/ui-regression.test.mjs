@@ -1217,7 +1217,7 @@ test("录入批量操作复用按钮，并在鼠标和键盘操作时说明禁�
 
   const batch = p.getByRole("group", { name: "批量操作" });
   const actions = await batch.getByRole("button").all();
-  assert.equal(actions.length, 7);
+  assert.equal(actions.length, 8);
   const publish = batch.getByRole("button", { name: "发布所选" });
   assert.equal(await publish.getAttribute("data-variant"), "primary");
   assert.ok(await publish.isDisabled());
@@ -13253,4 +13253,104 @@ test("随便看看取消片库草稿保留上一批，过期后沿用原条件�
   await click("重新抽取");
   await p.getByText("没有匹配的影片，请调整条件").waitFor();
   assert.deepEqual(requests[2], { amount: 20, filters: { watched: false } });
+});
+
+test("特辑批量录入保留原编号，取消无写入，新建只提交选中的草稿", async (t) => {
+  const fixtures = new Map(responses);
+  const drafts = ["访谈 10", "访谈 2"].map((title, i) => ({
+    id: "clip-" + i,
+    revision: 3,
+    fields: { title, identifier: i ? "AA-100" : null, categoryId: "doc" },
+    categoryName: "纪录片",
+    relativePath: title + ".mp4",
+    actors: [],
+    series: [],
+    availability: "present",
+    probeStatus: "succeeded",
+  }));
+  fixtures.set("/api/categories", [{ id: "doc", name: "纪录片" }]);
+  fixtures.set("/api/imports", pageOf(drafts));
+  const writes = [];
+  fixtures.set("/api/imports/specials", (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { id: "special", title: "专访" } });
+  });
+  const p = await openPage(t, batchPath, { fixtures });
+  await p.getByRole("checkbox", { name: "选择当前页可操作草稿" }).check();
+  const action = p.getByRole("button", { name: "加入特辑" });
+  await action.click();
+  const dialog = p.getByRole("dialog", { name: "加入特辑" });
+  await dialog.getByText(/为 1 条缺少编号/).waitFor();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  assert.equal(writes.length, 0);
+  await action.click();
+  await dialog.getByLabel("特辑标题").fill("专访");
+  await dialog.getByRole("button", { name: "按文件名排序" }).click();
+  await dialog.getByLabel("短片标题 1").fill("导演专访");
+  await dialog.getByRole("button", { name: "创建并加入 2 条" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [
+    {
+      title: "专访",
+      description: "",
+      categoryId: "doc",
+      generateMissing: true,
+      members: [
+        { id: "clip-1", revision: 3, title: "导演专访" },
+        { id: "clip-0", revision: 3, title: "访谈 10" },
+      ],
+    },
+  ]);
+});
+
+test("特辑目录按人物筛选，短片详情返回保留关键词和焦点", async (t) => {
+  const fixtures = new Map(responses);
+  const record = {
+    id: "interviews",
+    title: "幕后访谈",
+    categoryName: "电影",
+    workCount: 40,
+    watchedCount: 0,
+  };
+  const clips = Array.from({ length: 40 }, (_, i) => ({
+    media: {
+      ...film,
+      id: "clip-" + i,
+      title: "专访 " + i,
+      special: record,
+      resumeMs: i === 23 ? 750000 : null,
+    },
+    people: ["人物 " + i],
+    seen: false,
+  }));
+  fixtures.set("/api/specials", pageOf([record]));
+  fixtures.set("/api/specials/interviews", {
+    record,
+    clips,
+    startId: "clip-23",
+  });
+  fixtures.set("/api/media/clip-23", clips[23].media);
+  const p = await openPage(t, "/#/library", {
+    fixtures,
+    viewport: { width: 390, height: 844 },
+  });
+  await p.getByRole("tab", { name: "特辑" }).click();
+  await p.getByText(record.title, { exact: true }).click();
+  await p.getByText("继续观看", { exact: true }).waitFor();
+  const search = p.getByLabel("搜索本特辑");
+  await search.fill("人物 23");
+  await p.getByRole("button", { name: "观看中", exact: true }).click();
+  const row = p.locator(".special-open");
+  assert.equal(await row.count(), 1);
+  await row.click();
+  await p.locator(".film-detail h1").waitFor();
+  await p.goBack();
+  await p.locator(".film-detail").waitFor({ state: "hidden" });
+  await p.waitForFunction(() =>
+    document.activeElement?.classList.contains("special-open"),
+  );
+  assert.equal(await search.inputValue(), "人物 23");
+  assert.equal(await row.count(), 1);
+  await p.getByRole("button", { name: "返回上一页" }).click();
+  await p.locator(".special-cards").waitFor();
 });

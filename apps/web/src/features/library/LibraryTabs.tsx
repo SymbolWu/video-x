@@ -1,7 +1,7 @@
 import { PageHeader, Tabs, TabsList, TabsTrigger } from "@video-x/ui";
 import { libraryEntityLabels, type LibraryEntity } from "./libraryModel";
 
-const tabs = ["film", "actor", "series"] as const;
+const tabs = ["film", "actor", "series", "special"] as const;
 
 export function LibraryTabs({
   desktop,

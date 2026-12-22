@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Button,
   DatePicker,
   Field,
   Input,
@@ -33,6 +34,7 @@ export function useCommonSections({
   initialItems,
   legacyYear,
   draft = false,
+  generateNumber,
   issue,
   onUploading,
   sources,
@@ -42,6 +44,7 @@ export function useCommonSections({
   categories: Schemas["Category"][];
   initialItems: Record<string, RelationItem>;
   draft?: boolean;
+  generateNumber?: () => void;
   legacyYear?: number | null;
   issue?: FieldIssue | null;
   onUploading: (uploading: boolean) => void;
@@ -129,6 +132,13 @@ export function useCommonSections({
           htmlFor="film-identifier"
           required
           error={identifierError}
+          hint={
+            generateNumber && !d.identifier?.trim() ? (
+              <Button size="sm" variant="link" onClick={generateNumber}>
+                生成本地编号
+              </Button>
+            ) : undefined
+          }
         >
           <Input
             id="film-identifier"

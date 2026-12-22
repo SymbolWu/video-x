@@ -283,6 +283,7 @@ function Editor({
   ];
   const kindLabel = group ? "分集容器" : m.kind === "episode" ? "单集" : null;
   const metaDetail = [
+    m.special && "特辑 · " + m.special.title,
     kindLabel,
     d.releaseDate ?? d.releaseYear,
     group ? episodeCount + " 集" : editionCount + " 个版本",

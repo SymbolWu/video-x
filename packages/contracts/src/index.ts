@@ -174,7 +174,9 @@ export const FranchisePatch = obj("FranchisePatch", {
   description: FranchiseCreate.properties.description,
   categoryId: T.Optional(id()),
 });
+export const SpecialRef = obj("SpecialRef", { id: id(), title: T.String() });
 export const Media = obj("Media", {
+  special: T.Optional(nullable(T.Ref(SpecialRef))),
   episodeNumber: T.Optional(nullable(T.Integer())),
   posterId: T.Optional(nullable(id())),
   backdropId: T.Optional(nullable(id())),
@@ -257,6 +259,7 @@ export const CollectionRef = obj("CollectionRef", {
   name: T.String(),
 });
 export const MediaDetail = obj("MediaDetail", {
+  specialSeen: T.Optional(T.Boolean()),
   collections: T.Optional(T.Array(T.Ref(CollectionRef))),
   ...dictLinks,
   stillIds,
@@ -418,6 +421,7 @@ export const MediaListQuery = T.Object(
     ratingMin: T.Optional(T.Integer({ minimum: 1, maximum: 5 })),
     unrated: T.Optional(T.Boolean()),
     resumable: T.Optional(T.Boolean()),
+    personal: T.Optional(T.Boolean()),
     episodesOnly: T.Optional(T.Boolean()),
     includeEpisodes: T.Optional(T.Boolean()),
     sort: T.Optional(
@@ -608,6 +612,27 @@ export const PublishEdition = obj("PublishEdition", {
   ...EditionTarget.properties,
   expectedRevision: T.Integer({ minimum: 1 }),
 });
+export const Special = obj("Special", {
+  ...SpecialRef.properties,
+  categoryId: id(),
+  categoryName: T.String(),
+  description: nullable(T.String()),
+  coverId: nullable(id()),
+  workCount: T.Integer(),
+  watchedCount: T.Integer(),
+  durationMs: nullable(T.Integer({ format: "int64" })),
+});
+export const SpecialPage = page("SpecialPage", Special);
+export const SpecialClip = obj("SpecialClip", {
+  media: T.Ref(Media),
+  people: T.Array(T.String()),
+  seen: T.Boolean(),
+});
+export const SpecialDetail = obj("SpecialDetail", {
+  record: T.Ref(Special),
+  clips: T.Array(T.Ref(SpecialClip)),
+  startId: id(),
+});
 export const MediaPage = page("MediaPage", Media),
   ManagementCollectionPage = page(
     "ManagementCollectionPage",
@@ -787,6 +812,21 @@ export const GroupMember = obj("GroupMember", {
   id: id(),
   revision: T.Integer({ minimum: 1 }),
 });
+export const SpecialMember = obj("SpecialMember", {
+  ...GroupMember.properties,
+  title: T.String({ minLength: 1, maxLength: 1000 }),
+});
+export const RemoveSpecialDrafts = obj("RemoveSpecialDrafts", {
+  members: T.Array(T.Ref(GroupMember), { minItems: 1, maxItems: 200 }),
+});
+export const SpecialInput = obj("SpecialInput", {
+  specialId: T.Optional(id()),
+  title: T.Optional(T.String({ minLength: 1, maxLength: 300 })),
+  categoryId: T.Optional(id()),
+  description: T.Optional(T.String({ maxLength: 2000 })),
+  generateMissing: T.Boolean(),
+  members: T.Array(T.Ref(SpecialMember), { minItems: 1, maxItems: 200 }),
+});
 export const GroupInput = obj("GroupInput", {
   title: T.String({ minLength: 1, maxLength: 300 }),
   sourceId: T.Optional(id()),
@@ -861,6 +901,8 @@ export const MoveInfo = obj("MoveInfo", {
   error: nullable(T.String()),
 });
 export const ImportRow = obj("ImportRow", {
+  special: T.Optional(nullable(T.Ref(SpecialRef))),
+  localIdentifier: T.Optional(T.Boolean()),
   batchId: id(),
   javdbUrl: T.Optional(nullable(T.String())),
   width: T.Optional(nullable(T.Integer())),
@@ -1125,6 +1167,14 @@ export const ArtworkFrame = obj("ArtworkFrame", {
 export const schemas = [
   ArtworkFrameRequest,
   ArtworkFrame,
+  SpecialRef,
+  Special,
+  SpecialPage,
+  SpecialClip,
+  SpecialDetail,
+  SpecialMember,
+  RemoveSpecialDrafts,
+  SpecialInput,
   GroupMember,
   GroupInput,
   GroupInfo,

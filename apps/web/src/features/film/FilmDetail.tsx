@@ -11,7 +11,7 @@ import {
 } from "@video-x/ui";
 import { Art } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
-import { playTimeLong } from "../../shared/mediaText";
+import { playTimeLong, runtime } from "../../shared/mediaText";
 import type { OpenLibraryScope } from "../library/libraryModel";
 import type { QueueActions } from "../playback/QueueList";
 import { EditionPlayback } from "../playback/EditionPlayback";
@@ -210,16 +210,35 @@ export function FilmDetail({
             </div>
 
             <div className="detail-info">
+              {movie.special && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  data-library-origin={"special:" + movie.special.id}
+                  onClick={(e) =>
+                    explore(
+                      movie.special!.title,
+                      "special",
+                      movie.special!.id,
+                      e.currentTarget,
+                    )
+                  }
+                >
+                  所属特辑 · {movie.special.title}
+                </Button>
+              )}
               <h1>{movie.title}</h1>
               <p className="detail-meta">
                 <span>{movie.releaseYear ?? "—"}</span>
                 <i aria-hidden="true" className="sep" />
                 <span>
-                  {movie.durationMs
-                    ? `${Math.floor(movie.durationMs / 3600000)} 小时 ${Math.round(
-                        (movie.durationMs % 3600000) / 60000,
-                      )} 分`
-                    : "时长未知"}
+                  {movie.special && movie.durationMs
+                    ? runtime(movie.durationMs)
+                    : movie.durationMs
+                      ? `${Math.floor(movie.durationMs / 3600000)} 小时 ${Math.round(
+                          (movie.durationMs % 3600000) / 60000,
+                        )} 分`
+                      : "时长未知"}
                 </span>
                 <i aria-hidden="true" className="sep" />
                 <span>{movie.categoryName}</span>
@@ -230,7 +249,15 @@ export function FilmDetail({
                   </>
                 )}
                 <i aria-hidden="true" className="sep" />
-                <span>{movie.watchedAt ? "已看" : "未看"}</span>
+                <span>
+                  {movie.watchedAt
+                    ? "已看"
+                    : info?.specialSeen
+                      ? "已看完"
+                      : movie.resumeMs && movie.special
+                        ? "观看中"
+                        : "未看"}
+                </span>
                 {!!movie.resumeMs && (
                   <>
                     <i aria-hidden="true" className="sep" />

@@ -18,6 +18,7 @@ type Media = Schemas["MediaDetail"];
 type Row = Schemas["ImportRow"];
 
 function unavailable(row: Row) {
+  if (row.special) return "属于特辑";
   if (row.group) return "属于分集组";
   if (row.editionTarget) return "已有版本整理任务";
   if (row.availability !== "present")

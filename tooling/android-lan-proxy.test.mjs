@@ -90,3 +90,10 @@ test("denial logs retain the route shape without identifiers, raw segments or qu
   assert.ok(!JSON.stringify(entry).includes(id));
   assert.equal(deniedRequestLog("GET", "/manage/", 403).reason, "subnet");
 });
+
+test("Android can browse specials but cannot assign drafts", () => {
+  assert.ok(allowsAndroidRequest("GET", "/api/specials?page=2"));
+  assert.ok(allowsAndroidRequest("GET", "/api/specials/" + id));
+  assert.equal(allowsAndroidRequest("POST", "/api/imports/specials"), false);
+  assert.equal(allowsAndroidRequest("GET", "/api/manage/specials"), false);
+});

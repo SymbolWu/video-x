@@ -61,6 +61,12 @@ internal fun FilmDetail(
             Modifier.fillMaxWidth().padding(start = FilmInset, end = FilmInset, top = 12.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            film.special?.let { special ->
+                Choice("所属特辑 · ${special.title}", false, {
+                    if (vm.scope?.special == special.id) onBack()
+                    else vm.explore(com.wuxinbo.videox.Scope(special.title, special = special.id))
+                }, Modifier.fillMaxWidth())
+            }
             FilmActions(vm, film, collections)
             (vm.error ?: vm.playMessage)?.let { Text(it, color = Pink, fontSize = 12.sp, lineHeight = 18.sp) }
             FilmBadges(film, edition)
@@ -128,7 +134,12 @@ private fun FilmHeading(vm: LibraryViewModel, film: MediaDetail, onBack: () -> U
                     film.durationMs?.let(::filmRuntime),
                     film.categoryName.takeIf { it.isNotBlank() },
                     film.rating?.let { "★ $it" },
-                    if (film.watchedAt == null) "未看" else "已看",
+                    when {
+                        film.watchedAt != null -> "已看"
+                        film.specialSeen == true -> "已看完"
+                        film.resumeMs != null && film.special != null -> "观看中"
+                        else -> "未看"
+                    },
                 )
                 Text(buildAnnotatedString {
                     bits.forEachIndexed { index, bit ->
@@ -148,6 +159,7 @@ private fun FilmHeading(vm: LibraryViewModel, film: MediaDetail, onBack: () -> U
 }
 
 private fun filmRuntime(milliseconds: Long): String {
+    if (milliseconds < 60_000) return com.wuxinbo.videox.ui.components.durationLabel(milliseconds)
     val minutes = milliseconds / 60_000
     return if (minutes < 60) "$minutes 分钟" else "${minutes / 60} 小时 ${minutes % 60} 分"
 }

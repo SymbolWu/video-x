@@ -114,13 +114,13 @@ export class Discovery {
       WHERE profile_id=${profile} AND period >= ${time.period}::date - 7 AND period < ${time.period}
     ), favorites AS (
       SELECT DISTINCT liked.primary_category_id FROM video_x.user_media_state s JOIN video_x.media_items liked ON liked.id=s.media_id
-       WHERE s.profile_id=${profile} AND s.is_favorite AND liked.archived_at IS NULL
+       WHERE s.profile_id=${profile} AND s.is_favorite AND liked.archived_at IS NULL AND liked.special_id IS NULL
     )
     SELECT m.id,m.primary_category_id AS category,u.watched_at IS NOT NULL AS watched,
     ARRAY(SELECT fi.franchise_id FROM video_x.franchise_items fi WHERE fi.media_id=m.id) AS series,
     m.id IN (SELECT id FROM recent) AS recent
     FROM video_x.media_items m ${stateJoin(profile)}
-    WHERE ${live} AND m.parent_id IS NULL
+    WHERE ${live} AND m.parent_id IS NULL AND m.special_id IS NULL
     ORDER BY random() * CASE WHEN m.primary_category_id IN (SELECT primary_category_id FROM favorites)
       OR EXISTS(SELECT 1 FROM video_x.credits cr JOIN video_x.user_person_state ps ON ps.person_id=cr.person_id
        WHERE cr.media_id=m.id AND cr.job='actor' AND ps.profile_id=${profile} AND ps.is_favorite)
@@ -200,7 +200,7 @@ export class Discovery {
       if (input.batch !== undefined && session.batch !== input.batch)
         return this.result(tx, profile, session);
       const pool = await tx.query<{ id: string }>(
-        sql`SELECT m.id FROM video_x.media_items m ${stateJoin(profile)} WHERE ${mediaWhere(profile, session.filters)} ORDER BY random()`,
+        sql`SELECT m.id FROM video_x.media_items m ${stateJoin(profile)} WHERE m.special_id IS NULL AND ${mediaWhere(profile, session.filters)} ORDER BY random()`,
       );
       const batch = drawBatch(
         pool.map((r) => r.id),

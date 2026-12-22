@@ -36,7 +36,13 @@ export function routeFromHash(hash: string): ViewerRoute {
   const name = new URLSearchParams(queryPart).get("name") ?? "";
   if (nav === "library" && id) {
     const kind =
-      subpath === "person" ? "actor" : subpath === "series" ? "series" : null;
+      subpath === "special"
+        ? "special"
+        : subpath === "person"
+          ? "actor"
+          : subpath === "series"
+            ? "series"
+            : null;
     if (kind) return { nav, scope: { kind, id, name } };
   }
   if (nav === "collections" && subpath) {
@@ -56,7 +62,7 @@ export function hashForRoute(
   if (scope.kind === "collection") return "#/collections/" + scope.id + name;
   return (
     "#/library/" +
-    (scope.kind === "actor" ? "person" : "series") +
+    (scope.kind === "actor" ? "person" : scope.kind) +
     "/" +
     scope.id +
     name

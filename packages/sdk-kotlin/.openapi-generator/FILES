@@ -107,6 +107,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/Profile.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PublishEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/RecentFranchise.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/RecentFranchiseInput.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/RemoveSpecialDrafts.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ReplacedEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ReplacementFileInfo.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ReplacementNameCheck.kt
@@ -127,6 +128,13 @@ src/main/kotlin/com/wuxinbo/videox/api/models/SourceCandidateReferencesInner.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceLookup.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceNames.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SourceProvider.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/Special.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SpecialClip.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SpecialDetail.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SpecialInput.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SpecialMember.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SpecialPage.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SpecialRef.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SubmitAppendEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SubmitReplacement.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/TagTopic.kt

@@ -1,3 +1,5 @@
+import { SpecialDirectory } from "../features/library/Specials";
+import { SearchField } from "@video-x/ui";
 import { LibraryToolbar } from "../features/library/LibraryToolbar";
 import { LibraryTabs } from "../features/library/LibraryTabs";
 import { CollectionShelf } from "../features/collections/CollectionShelf";
@@ -237,6 +239,17 @@ export function Experience({
           });
       }
       if (sameRoute(navRef.current, scopeRef.current, route)) return;
+      if (
+        scopeRef.current?.kind === "special" &&
+        !route.scope &&
+        route.nav === "library"
+      ) {
+        const previous = backStack.current.at(-1);
+        if (previous?.id === scopeRef.current.id) {
+          backStack.current.pop()?.restore();
+          return;
+        }
+      }
       setNav(route.nav);
       setScope(route.scope ?? null);
       setPage(1);
@@ -312,6 +325,7 @@ export function Experience({
     preview,
     actorList,
     seriesList,
+    specialList,
     collectionList,
     detailReq,
     mediaQuery,
@@ -457,11 +471,21 @@ export function Experience({
       setPanel(collectTarget || detail ? "collection" : null);
     });
   const browseQuery =
-    entity === "actor" ? actorList : entity === "series" ? seriesList : movies;
+    entity === "special"
+      ? specialList
+      : entity === "actor"
+        ? actorList
+        : entity === "series"
+          ? seriesList
+          : movies;
   const loadError =
     (scope?.kind === "collection" && collectionDetail.error) || facts.error;
   const recentSeriesWrite = useRef(Promise.resolve());
   const explore: OpenLibraryScope = (name, kind, id, trigger) => {
+    if (kind === "special" && scope?.kind === kind && scope.id === id) {
+      closeFilm();
+      return;
+    }
     if (kind === "series") {
       recentSeriesWrite.current = recentSeriesWrite.current
         .then(async () => {
@@ -527,7 +551,8 @@ export function Experience({
     if (entry) {
       stack.length = index;
       entry.restore();
-    } else if (scope?.kind === "collection") openNav("collections");
+    } else if (scope?.kind === "special") setTab("special");
+    else if (scope?.kind === "collection") openNav("collections");
     else if (scope?.kind === "actor") browseActors();
     else {
       setScope(null);
@@ -654,7 +679,7 @@ export function Experience({
           data-scoped={Boolean(scope)}
           data-profile={scope?.kind}
         >
-          {!view && scope && (
+          {!view && scope && scope.kind !== "special" && (
             <WorkProfile
               scope={scope}
               folder={collectionDetail.data}
@@ -672,7 +697,16 @@ export function Experience({
               busy={busy}
             />
           )}
-          {view ? (
+          {!view && scope?.kind === "special" ? (
+            <SpecialDirectory
+              key={scope.id}
+              id={scope.id}
+              back={returnToBrowse}
+              open={openFilm}
+              query={query}
+              search={changeSearch}
+            />
+          ) : view ? (
             <DiscoverDetail
               view={view}
               back={backFromView}
@@ -756,6 +790,16 @@ export function Experience({
                   setTab={setTab}
                 />
               )}
+              {desktop && entity === "special" && (
+                <div className="special-search">
+                  <SearchField
+                    label="搜索特辑"
+                    placeholder="搜索特辑名称或简介"
+                    value={query}
+                    onValueChange={changeSearch}
+                  />
+                </div>
+              )}
               {!foldersOnly && (
                 <>
                   <LibraryToolbar
@@ -795,6 +839,7 @@ export function Experience({
                     films={films}
                     visiblePeople={visiblePeople}
                     visibleSeries={visibleSeries}
+                    specials={specialList.data?.items ?? []}
                     renderFilm={card}
                     explore={explore}
                     resetFilters={() => {
@@ -805,7 +850,9 @@ export function Experience({
                     page={page}
                     setPage={setPage}
                     total={total}
-                    filtered={Boolean(query || active)}
+                    filtered={Boolean(
+                      query || active || filters.category !== "all",
+                    )}
                     emptyTitle={
                       scope
                         ? scope.kind === "collection"

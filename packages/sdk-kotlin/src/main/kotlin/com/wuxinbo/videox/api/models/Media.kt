@@ -23,6 +23,7 @@
 
 package com.wuxinbo.videox.api.models
 
+import com.wuxinbo.videox.api.models.SpecialRef
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -42,6 +43,7 @@ import com.squareup.moshi.JsonClass
  * @param rating
  * @param watchedAt
  * @param stateRevision
+ * @param special
  * @param episodeNumber
  * @param posterId
  * @param backdropId
@@ -94,6 +96,9 @@ data class Media (
 
     @Json(name = "stateRevision")
     val stateRevision: kotlin.Int,
+
+    @Json(name = "special")
+    val special: SpecialRef? = null,
 
     @Json(name = "episodeNumber")
     val episodeNumber: kotlin.Int? = null,

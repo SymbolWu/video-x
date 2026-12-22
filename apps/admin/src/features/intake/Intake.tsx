@@ -16,6 +16,7 @@ import { EditorSkeleton } from "../film-editor/FilmWorkspace";
 import { DraftWorkspace } from "../film-editor/DraftWorkspace";
 import { DraftReviewDialog } from "./ReviewCard";
 import { issue, issueHint, type Row } from "./queueModel";
+import { SpecialDialog } from "./SpecialDialog";
 import { EpisodeGroupDialog } from "./EpisodeGroupDialog";
 import { ReviewPublishDialog } from "./ReviewPublishDialog";
 import { QueueSkeleton, QueueTable } from "./QueueTable";
@@ -109,6 +110,7 @@ export function Intake({
     [batchLookup, setBatchLookup] = useState<Row[] | null>(null);
   const [selection, select] = useState<Row[]>([]);
   const [linkEdits, setLinkEdits] = useState<Record<string, string>>({});
+  const [special, setSpecial] = useState<Row[] | null>(null);
   const [group, setGroup] = useState<Row[] | null>(null);
   const [batch, setBatch] = useState<"review" | "publish" | null>(null);
   const [batchRows, setBatchRows] = useState<Row[]>([]);
@@ -344,6 +346,7 @@ export function Intake({
     busyReason ??
     ((selection.length < 2 && "请至少选择两条草稿。") ||
       (hasUnbound && "请先绑定所选草稿的文件。") ||
+      (selection.some((row) => row.special) && "特辑短片不能加入分集容器。") ||
       (selection.some((row) => row.group) && "有草稿已在分集容器中。") ||
       undefined);
   const lookupReason =
@@ -576,6 +579,26 @@ export function Intake({
                     >
                       创建分集容器
                     </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabledReason={
+                        busyReason ??
+                        (selection.length > 200
+                          ? "一次最多选择 200 条草稿。"
+                          : selection.some((r) => r.group || r.editionTarget)
+                            ? "请移除分集或追加版本草稿。"
+                            : selection.some((r) => fetching(r.lookup))
+                              ? "请等待抓取完成。"
+                              : undefined)
+                      }
+                      onClick={() => {
+                        setError("");
+                        setSpecial([...selection]);
+                      }}
+                    >
+                      加入特辑
+                    </Button>
                   </div>
                   <div role="group" aria-label="资料补充">
                     <Button
@@ -728,6 +751,17 @@ export function Intake({
             </div>
           )}
         </PageLayout>
+        {special && (
+          <SpecialDialog
+            initial={special}
+            categories={categories}
+            busy={busy}
+            error={error}
+            perform={perform}
+            saved={() => select([])}
+            close={() => setSpecial(null)}
+          />
+        )}
         {group && (
           <EpisodeGroupDialog
             initial={group}

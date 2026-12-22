@@ -231,6 +231,7 @@ export function DraftWorkspace({
     { label: "核对", value: reviewed ? "已人工确认" : "待核对" },
   ];
   const metaDetail = [
+    baseline.special && "特辑 · " + baseline.special.title,
     baseline.relativePath?.split("/").at(-1),
     reviewed ? "已人工确认" : "待核对",
   ]
@@ -240,6 +241,30 @@ export function DraftWorkspace({
     d,
     categories,
     draft: true,
+    generateNumber:
+      baseline.special && !baseline.fields.identifier?.trim() && !locked
+        ? async () => {
+            working(true);
+            fail("");
+            try {
+              const next = await unwrap(
+                api.POST("/api/imports/{id}/local-identifier", {
+                  params: { path: { id: row.id } },
+                  body: { expectedRevision: baseline.revision },
+                }),
+              );
+              setBaseline(next);
+              set((old) => ({ ...old, identifier: next.fields.identifier }));
+              setIssue(null);
+              cache.setQueryData(["intake", "draft", row.id], next);
+              void cache.invalidateQueries({ queryKey: ["intake"] });
+            } catch (err) {
+              fail((err as Error).message);
+            } finally {
+              working(false);
+            }
+          }
+        : undefined,
     sources:
       baseline.availability === "unbound" || baseline.publishedMediaId
         ? []

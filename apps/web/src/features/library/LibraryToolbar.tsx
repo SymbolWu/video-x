@@ -47,7 +47,7 @@ export function LibraryToolbar({
       ? `${total ?? 0} 部影片`
       : entity === "actor"
         ? `${total ?? 0} 位演员`
-        : `${total ?? 0} 个系列`;
+        : `${total ?? 0} 个${entity === "special" ? "特辑" : "系列"}`;
   const hasFilters =
     filters.shape !== "all" ||
     filters.year !== "all" ||
@@ -97,7 +97,7 @@ export function LibraryToolbar({
                 {filters.direction === "desc" ? "↓" : "↑"}
               </span>
             </Button>
-            {!scope && entity !== "series" && (
+            {!scope && entity !== "special" && entity !== "series" && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -124,7 +124,7 @@ export function LibraryToolbar({
                 <span>随便看看</span>
               </Button>
             )}
-            {entity !== "actor" ? (
+            {entity !== "actor" && entity !== "special" ? (
               <Button
                 variant="ghost"
                 size="sm"

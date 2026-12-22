@@ -108,7 +108,7 @@ function SourceFacts({
 }
 const defaultQuery = (r: Row) =>
   r.javdbUrl ||
-  r.fields.identifier ||
+  (!r.localIdentifier && r.fields.identifier) ||
   r.fields.title.match(
     /(?:^|[^A-Za-z0-9])([A-Za-z]{2,12}[-_ ]\d{2,8})(?!\d)/,
   )?.[1] ||
