@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@video-x/contracts": "workspace:*",
+    "@video-x/glass-ui": "workspace:*",
     "@video-x/sdk-ts": "workspace:*",
     "@video-x/ui": "workspace:*",
     "@video-x/design-tokens": "workspace:*",

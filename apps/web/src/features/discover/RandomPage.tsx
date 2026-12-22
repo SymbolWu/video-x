@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, ApiError, type Schemas } from "@video-x/sdk-ts";
-import { Button, ChoiceChipGroup, SectionHeader } from "@video-x/ui";
-import { Icon } from "../../shared/Icon";
+import {
+  Button,
+  Card,
+  Icon,
+  SectionHeader,
+  Segmented,
+} from "@video-x/glass-ui";
 import {
   favoriteLabels,
   ratingLabel,
@@ -168,10 +173,10 @@ export function RandomPage({
     <section className="draw-page">
       <SectionHeader
         title="随便看看"
-        count={!form && result ? result.items.length + " 部" : undefined}
         description={
           !form && result
             ? [
+                result.items.length + " 部",
                 selection.filtered ? source?.label : "全部影片",
                 selection.seen === "all" ? "" : seenLabels[selection.seen],
                 "第 " + result.batch + " 批",
@@ -180,7 +185,7 @@ export function RandomPage({
                 .join(" · ")
             : undefined
         }
-        action={
+        actions={
           !form && result ? (
             <div className="draw-actions">
               <Button
@@ -197,7 +202,8 @@ export function RandomPage({
               <Button
                 size="sm"
                 variant="primary"
-                disabled={busy || all}
+                loading={busy}
+                disabled={all}
                 icon={<Icon name="refresh" size={14} />}
                 onClick={() => void draw(selection, result)}
               >
@@ -218,76 +224,82 @@ export function RandomPage({
         </p>
       )}
       {form ? (
-        <fieldset className="draw-options" disabled={busy}>
-          <div>
-            <h3>选片范围</h3>
-            {source ? (
-              <ChoiceChipGroup
-                label="选片范围"
-                value={form.filtered ? "filtered" : "all"}
-                items={[
-                  { value: "filtered", label: "当前筛选结果" },
-                  { value: "all", label: "全部影片" },
-                ]}
+        <Card ariaLabel="选片条件">
+          <fieldset className="draw-options" disabled={busy}>
+            <div>
+              <h3>选片范围</h3>
+              {source ? (
+                <Segmented
+                  block
+                  label="选片范围"
+                  value={form.filtered ? "filtered" : "all"}
+                  options={[
+                    { value: "filtered", label: "当前筛选结果" },
+                    { value: "all", label: "全部影片" },
+                  ]}
+                  onValueChange={(v) =>
+                    edit({ ...form, filtered: v === "filtered" })
+                  }
+                />
+              ) : (
+                <p>全部影片</p>
+              )}
+              {form.filtered && <p>{source?.label}</p>}
+            </div>
+            <div>
+              <h3>选片数量</h3>
+              <Segmented
+                block
+                label="选片数量"
+                value={String(form.amount)}
+                options={[1, 10, 20].map((n) => ({
+                  value: String(n),
+                  label: n + " 部",
+                }))}
                 onValueChange={(v) =>
-                  edit({ ...form, filtered: v === "filtered" })
+                  edit({ ...form, amount: Number(v) as Selection["amount"] })
                 }
               />
-            ) : (
-              <p>全部影片</p>
-            )}
-            {form.filtered && <p>{source?.label}</p>}
-          </div>
-          <div>
-            <h3>选片数量</h3>
-            <ChoiceChipGroup
-              label="选片数量"
-              value={String(form.amount)}
-              items={[1, 10, 20].map((n) => ({
-                value: String(n),
-                label: n + " 部",
-              }))}
-              onValueChange={(v) =>
-                edit({ ...form, amount: Number(v) as Selection["amount"] })
-              }
-            />
-          </div>
-          <div>
-            <h3>观看状态</h3>
-            <ChoiceChipGroup
-              label="观看状态"
-              value={form.seen}
-              items={Object.entries(seenLabels).map(([value, label]) => ({
-                value,
-                label,
-              }))}
-              onValueChange={(v) =>
-                edit({ ...form, seen: v as Filters["seen"] })
-              }
-            />
-          </div>
-          <div className="draw-actions">
-            {result && !expired && (
+            </div>
+            <div>
+              <h3>观看状态</h3>
+              <Segmented
+                block
+                label="观看状态"
+                value={form.seen}
+                options={Object.entries(seenLabels).map(([value, label]) => ({
+                  value,
+                  label,
+                }))}
+                onValueChange={(v) =>
+                  edit({ ...form, seen: v as Filters["seen"] })
+                }
+              />
+            </div>
+            <div className="draw-actions">
+              {result && !expired && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    edit(null);
+                    setError(null);
+                  }}
+                >
+                  取消
+                </Button>
+              )}
               <Button
-                variant="ghost"
-                onClick={() => {
-                  edit(null);
-                  setError(null);
-                }}
+                icon={<Icon name="refresh" size={16} />}
+                loading={busy}
+                size="lg"
+                variant="primary"
+                onClick={() => void draw(form)}
               >
-                取消
+                {busy ? "选片中…" : expired ? "重新抽取" : "随机选片"}
               </Button>
-            )}
-            <Button
-              icon={<Icon name="refresh" size={16} />}
-              disabled={busy}
-              variant="primary"
-              onClick={() => void draw(form)}
-            >
-              {busy ? "选片中…" : expired ? "重新抽取" : "随机选片"}
-            </Button>
-          </div>
-        </fieldset>
+            </div>
+          </fieldset>
+        </Card>
       ) : result ? (
         <>
           {!result.items.length ? (

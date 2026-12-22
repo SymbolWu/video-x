@@ -16,6 +16,7 @@ export type OverlayProps = {
 
 type ModalProps = Omit<OverlayProps, "title"> & {
   title: ReactNode;
+  variant?: "default" | "search";
   width?: number;
   className?: string;
 };
@@ -26,7 +27,8 @@ function ModalDialog({
   onClose,
   children,
   footer,
-  width = 520,
+  variant = "default",
+  width = variant === "search" ? 680 : 520,
   className,
   closeDisabled,
   maskClosable = true,
@@ -38,6 +40,7 @@ function ModalDialog({
   afterClose?: () => void;
   afterOpenChange?: (open: boolean) => void;
 }) {
+  const search = variant === "search";
   const reducedMotion = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
   // A conditionally mounted dialog can unmount without rc-dialog's exit event.
@@ -58,7 +61,11 @@ function ModalDialog({
   return (
     <RcDialog
       prefixCls="glass-dialog"
-      className={className}
+      className={
+        search
+          ? ["glass-dialog-search", className].filter(Boolean).join(" ")
+          : className
+      }
       visible={open}
       title={title}
       onClose={onClose}
@@ -79,11 +86,15 @@ function ModalDialog({
       maskTransitionName={reducedMotion ? undefined : overlayMotion.motionName}
       focusTriggerAfterClose
       closable={{
-        "aria-label": "关闭",
-        closeIcon: <Icon name="close" size={17} />,
+        "aria-label": search ? "关闭搜索" : "关闭",
+        closeIcon: search ? "Esc" : <Icon name="close" size={17} />,
         disabled: closeDisabled,
       }}
-      classNames={{ container: "glass-ui-surface" }}
+      classNames={{
+        container: search
+          ? "glass-ui-surface glass-search-surface"
+          : "glass-ui-surface",
+      }}
     >
       {children}
     </RcDialog>

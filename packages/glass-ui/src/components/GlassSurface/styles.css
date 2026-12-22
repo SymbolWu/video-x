@@ -36,6 +36,15 @@
   --g2-blur: 18px;
   --g2-sheen: light-dark(#ffffff26, #ffffff08);
 }
+:root .glass-card:where([data-variant="subtle"]) {
+  --g2-opacity: 2%;
+  --g2-blur: 0px;
+  background: color-mix(in srgb, var(--text) var(--g2-opacity), transparent);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 /* Floating controls share a lighter glass than modal surfaces. */
 :root
   :is(
@@ -50,6 +59,22 @@
     inset 0 1px var(--g2-highlight),
     0 3px 8px -4px var(--g2-shadow),
     var(--glass-shadow);
+}
+/* Viewer overlays and floating menus use the same transparent material. */
+:root
+  :is(
+    .glass-popover,
+    .glass-menu-panel,
+    .glass-search-surface,
+    .glass-queue-surface
+  ) {
+  --muted: var(--glass-muted);
+  --g2-tint: rgb(var(--glass-tint));
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
 }
 [data-glass-material] {
   box-sizing: border-box;

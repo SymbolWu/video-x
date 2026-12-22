@@ -46,5 +46,11 @@ export default {
     ["children", "ReactNode", "必填", "面板正文"],
     ["footer", "ReactNode", "—", "底部操作区域"],
     ["placement", '"left" | "right" | "bottom"', '"right"', "抽屉打开方向"],
+    [
+      "variant",
+      '"default" | "queue"',
+      '"default"',
+      "播放列表使用 queue，搭配 PlaybackQueue 展示影片。观看端示例在桌面右侧打开，手机从底部打开。",
+    ],
   ],
 } satisfies ComponentReference;

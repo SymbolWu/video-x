@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Avatar,
   Breadcrumb,
@@ -13,6 +13,7 @@ import {
   ShellBrand,
   SideMenu,
   TopBar,
+  ViewerNavigation,
   type SideMenuProps,
   type TopBarProps,
 } from "@video-x/glass-ui";
@@ -91,29 +92,6 @@ const destinations = [
   { key: "favorites", label: "收藏", icon: "heart" },
 ] as const;
 
-function ViewerNav({ page, go }: { page: string; go: (key: string) => void }) {
-  const activeIndex = destinations.findIndex(({ key }) => key === page);
-  return (
-    <nav
-      className="layout-nav"
-      aria-label="观看端导航"
-      style={{ "--nav-index": activeIndex } as CSSProperties}
-    >
-      {destinations.map(({ key, label, icon }) => (
-        <button
-          type="button"
-          key={key}
-          aria-current={key === page ? "page" : undefined}
-          onClick={() => go(key)}
-        >
-          <Icon name={icon} size={16} />
-          {label}
-        </button>
-      ))}
-    </nav>
-  );
-}
-
 export function LayoutScene({
   mode,
   controls,
@@ -179,6 +157,7 @@ export function LayoutScene({
           key={item.id}
           item={item}
           variant={admin ? "admin" : "landscape"}
+          onPlay={admin ? undefined : playHere}
         />
       ));
   const topBar: TopBarProps = {
@@ -187,7 +166,9 @@ export function LayoutScene({
     ) : (
       <ShellBrand />
     ),
-    navigation: !admin && <ViewerNav page={page} go={go} />,
+    navigation: !admin && (
+      <ViewerNavigation items={destinations} activeKey={page} onSelect={go} />
+    ),
     actions: (
       <>
         {admin ? (
@@ -216,10 +197,7 @@ export function LayoutScene({
             />
           }
         >
-          <div className="layout-appearance">
-            <strong>预览外观</strong>
-            {controls}
-          </div>
+          {controls}
         </Popover>
         {standalone && (
           <Button

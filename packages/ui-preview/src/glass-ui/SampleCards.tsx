@@ -18,15 +18,22 @@ import { SampleSearch } from "./SampleSearch";
 export function FilmTile({
   item,
   variant = "landscape",
+  onPlay,
 }: {
   item: Film;
   variant?: "admin" | "landscape" | "poster";
+  onPlay?: (id: string) => void;
 }) {
-  const { favorites, toggleFavorite, select } = useSamples();
+  const { favorites, toggleFavorite, select, checkpoints } = useSamples();
   const admin = variant === "admin";
+  const below = !admin && !!onPlay;
   return (
     <MediaCard
       variant={variant}
+      captionPlacement={below ? "below" : "overlay"}
+      onPlay={below ? () => onPlay(item.id) : undefined}
+      duration={Math.round(item.duration / 60) + " 分钟"}
+      progress={((checkpoints.get(item.id) ?? 0) / item.duration) * 100}
       title={item.title}
       cover={item.cover}
       quality={item.quality}
@@ -163,6 +170,7 @@ export function SampleDialog({ onPlay }: { onPlay?: (id: string) => void }) {
   return (
     <Modal
       open={!!active}
+      variant={active === "search" ? "search" : "default"}
       title={active === "search" ? "搜索片库" : (title ?? "")}
       onClose={close}
       footer={

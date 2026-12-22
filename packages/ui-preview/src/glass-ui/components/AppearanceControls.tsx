@@ -27,6 +27,12 @@ export default {
     },
   ],
   props: [
+    [
+      "variant",
+      '"compact" | "labeled"',
+      '"compact"',
+      "紧凑色点或带色名的双行网格。头像面板使用 labeled。",
+    ],
     ["value", "AppearancePreferences", "必填", "当前背景和主色配置"],
     [
       "onChange",

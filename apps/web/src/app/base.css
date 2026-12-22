@@ -1,4 +1,5 @@
 @import "@video-x/design-tokens" layer(base);
+@import "@video-x/glass-ui/styles.css";
 
 :root[data-vx-appearance] {
   --vx-line: var(--line);
@@ -10,4 +11,9 @@
   --admin-button: var(--surface-2);
   --admin-hover: var(--surface-2);
   --admin-button-hover: var(--surface-3);
+}
+
+/* Compact Glass controls without changing the legacy library filters. */
+:root:has(.vx-design) {
+  --glass-ui-control-height: var(--glass-ui-control-height-compact);
 }

@@ -66,11 +66,27 @@ export default {
   ],
   props: [
     ["open", "boolean", "必填", "显示状态"],
-    ["title", "string", "必填", "可见标题与无障碍名称"],
+    [
+      "title",
+      "ReactNode",
+      "必填",
+      "标题与无障碍名称，搜索弹窗仅保留无障碍名称",
+    ],
+    [
+      "variant",
+      '"default" | "search"',
+      '"default"',
+      "搜索弹窗通过 SearchPanel 组合输入框、分组结果与快捷键，示例见观看端布局",
+    ],
     ["onClose", "() => void", "必填", "请求关闭时通知"],
     ["children", "ReactNode", "必填", "面板正文"],
     ["footer", "ReactNode", "—", "底部操作区域"],
-    ["width", "number", "520", "弹窗宽度，窄屏会收缩"],
+    [
+      "width",
+      "number",
+      "520 / 680",
+      "普通弹窗宽 520 px，搜索弹窗宽 680 px，窄屏会收缩",
+    ],
   ],
   nested: [
     {

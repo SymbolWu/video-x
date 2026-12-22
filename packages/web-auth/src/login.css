@@ -16,18 +16,6 @@
     inset 0 1px 0 var(--glass-line),
     0 24px 80px #080b272b;
 }
-.auth-panel .layout-brand {
-  font-size: 21px;
-  gap: 10px;
-}
-.auth-panel .layout-brand b {
-  font-weight: 700;
-}
-.auth-panel .layout-brand span {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-}
 .auth-panel h1 {
   margin: 32px 0 22px;
   font-weight: 650;

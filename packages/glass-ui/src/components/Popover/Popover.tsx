@@ -51,7 +51,7 @@ export function Popover({
         shiftY
           ? {
               offset: [0, 0],
-              overflow: { adjustX: true, adjustY: true, shiftY: true },
+              overflow: { ...placements.bottomEnd.overflow, shiftY: true },
             }
           : undefined
       }

@@ -4,12 +4,12 @@ export const placements = {
   bottomStart: {
     points: ["tl", "bl"],
     offset: [0, 6],
-    overflow: { adjustX: true, adjustY: true },
+    overflow: { adjustX: true, adjustY: true, shiftX: true },
   },
   bottomEnd: {
     points: ["tr", "br"],
     offset: [0, 6],
-    overflow: { adjustX: true, adjustY: true },
+    overflow: { adjustX: true, adjustY: true, shiftX: true },
   },
 };
 

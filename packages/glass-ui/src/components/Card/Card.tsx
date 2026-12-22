@@ -4,12 +4,14 @@ export function Card({
   title,
   actions,
   ariaLabel,
+  variant,
   solid = false,
   children,
 }: {
   title?: ReactNode;
   actions?: ReactNode;
   ariaLabel?: string;
+  variant?: "default" | "subtle";
   solid?: boolean;
   children: ReactNode;
 }) {
@@ -17,6 +19,7 @@ export function Card({
     <section
       className="glass-card"
       aria-label={ariaLabel}
+      data-variant={solid ? undefined : variant}
       data-solid={solid || undefined}
     >
       {(title || actions) && (

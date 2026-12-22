@@ -53,7 +53,7 @@ export default function Blocks({
   page: string;
   controls: ReactNode;
 }) {
-  const { movies, actors } = useSamples();
+  const { movies, actors, playInCinema } = useSamples();
   const [missing, setMissing] = useState(false);
   const longTitle = "穿越冰川与山谷，直到云海尽头的第一缕阳光";
   if (page === "materials") return <Materials />;
@@ -164,9 +164,16 @@ export default function Blocks({
             </h2>
           </header>
           <div className="studio-grid">
-            {movies.slice(1).map((item) => (
-              <FilmTile key={item.id} item={item} variant={variant} />
-            ))}
+            {(variant === "admin" ? movies.slice(1) : movies.slice(0, 4)).map(
+              (item) => (
+                <FilmTile
+                  key={item.id}
+                  item={item}
+                  variant={variant}
+                  onPlay={variant === "admin" ? undefined : playInCinema}
+                />
+              ),
+            )}
           </div>
         </section>
       ))}
@@ -177,6 +184,7 @@ export default function Blocks({
         <div className="studio-grid">
           <MediaCard
             title={longTitle}
+            captionPlacement="below"
             meta="暂无封面"
             onOpen={() => setMissing(true)}
           />
@@ -192,11 +200,12 @@ export default function Blocks({
       <Usage
         names={["MediaCard", "MediaArtwork"]}
         example={
-          'import { MediaCard } from "@video-x/glass-ui";\n\n<MediaCard variant="landscape" title={title} cover={cover} poster={poster}\n  meta={year} rating={score} favorite={liked} onFavoriteChange={setLiked} onOpen={openDetail} />'
+          'import { MediaCard } from "@video-x/glass-ui";\n\n<MediaCard variant="landscape" captionPlacement="below" title={title}\n  cover={cover} poster={poster} meta={year} rating={score}\n  duration={runtime} progress={percent} favorite={liked} onFavoriteChange={setLiked}\n  onPlay={play} onCollect={openCollections} onOpen={openDetail} />'
         }
       >
-        横图与海报互为后备，均缺失或加载失败时保留卡位。管理端完整显示原图，资料状态通过
-        status 传入。收藏和打开详情是两个独立操作。
+        观看端使用
+        captionPlacement="below"，片名和年份排在图下。横图与海报互为后备，均缺失或加载失败时保留卡位。悬停或键盘聚焦可选播放和详情，正式片库还提供加入收藏夹。喜欢按钮独立切换。管理端资料卡通过
+        status 显示资料状态。
       </Usage>
     </>
   );

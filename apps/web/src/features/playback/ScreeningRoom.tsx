@@ -209,7 +209,9 @@ export function ScreeningRoom({
       {queueOpen && (
         <aside className="screening-queue" aria-label="播放列表">
           <h2>播放列表</h2>
-          <QueueList {...viewingQueue} />
+          <div className="screening-queue-items">
+            <QueueList {...viewingQueue} />
+          </div>
         </aside>
       )}
       {message && <small role="status">{message}</small>}

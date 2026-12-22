@@ -1,4 +1,4 @@
-import { Button, Drawer, Empty, Icon } from "@video-x/glass-ui";
+import { Drawer, PlaybackQueue, useViewerDesktop } from "@video-x/glass-ui";
 import { useSamples } from "./useSamples";
 
 export function SampleQueue({
@@ -11,44 +11,29 @@ export function SampleQueue({
   onPlay?: (id: string) => void;
 }) {
   const { current, queue, toggleQueued, play } = useSamples();
+  const desktop = useViewerDesktop();
   return (
-    <Drawer title="播放列表" open={open} onClose={onClose}>
-      {queue.length ? (
-        <div className="studio-list studio-queue">
-          {queue.map((item) => (
-            <div key={item.id}>
-              <button
-                type="button"
-                aria-label={"播放" + item.title}
-                aria-current={current.id === item.id ? "true" : undefined}
-                onClick={() => {
-                  onClose();
-                  (onPlay ?? play)(item.id);
-                }}
-              >
-                <img src={item.cover} alt="" />
-                <span>
-                  {item.title}
-                  <small>
-                    {item.genre} · {item.quality}
-                  </small>
-                </span>
-                <Icon name={current.id === item.id ? "activity" : "play"} />
-              </button>
-              <Button
-                aria-label={"移除" + item.title}
-                icon={<Icon name="close" size={15} />}
-                onClick={() => toggleQueued(item.id)}
-              />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <Empty
-          title="播放列表为空"
-          description="可以从影片详情加入想看的影片。"
-        />
-      )}
+    <Drawer
+      title="播放列表"
+      variant="queue"
+      placement={desktop ? "right" : "bottom"}
+      open={open}
+      onClose={onClose}
+    >
+      <PlaybackQueue
+        currentId={current.id}
+        items={queue.map((item) => ({
+          id: item.id,
+          title: item.title,
+          artwork: <img src={item.cover} alt="" />,
+          meta: item.year + " · " + item.genre,
+          onPlay: () => {
+            onClose();
+            (onPlay ?? play)(item.id);
+          },
+          onRemove: () => toggleQueued(item.id),
+        }))}
+      />
     </Drawer>
   );
 }

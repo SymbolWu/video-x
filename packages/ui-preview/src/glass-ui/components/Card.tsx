@@ -24,11 +24,26 @@ export default {
       ),
       code: '<Card\n  title="资料摘要"\n  actions={<Button size="xs" href="#scenarios">查看详情</Button>}\n>\n  潮汐来信 · 纪录片\n</Card>',
     },
+    {
+      title: "轻透卡片",
+      preview: (
+        <UI.Card variant="subtle" title="片库概览">
+          210 部影片 · 278 位演员 · 6 个系列
+        </UI.Card>
+      ),
+      code: '<Card variant="subtle" title="片库概览">\n  210 部影片 · 278 位演员 · 6 个系列\n</Card>',
+    },
   ],
   props: [
     ["title", "ReactNode", "—", "显示卡片标题"],
     ["actions", "ReactNode", "—", "标题栏右侧操作"],
-    ["solid", "boolean", "false", "默认使用磨砂背景，开启后使用实底和描边"],
+    [
+      "variant",
+      '"default" | "subtle"',
+      "default",
+      "默认磨砂，轻透样式仅保留细外框，标题下方无分隔线",
+    ],
+    ["solid", "boolean", "false", "开启后优先使用实底和描边"],
     ["children", "ReactNode", "必填", "卡片内容"],
   ],
 } satisfies ComponentReference;

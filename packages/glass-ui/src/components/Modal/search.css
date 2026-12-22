@@ -1,0 +1,163 @@
+.glass-dialog-search {
+  align-self: start;
+  margin-block-start: max(0px, 12dvh - 14px);
+}
+.glass-dialog-search .glass-search-surface {
+  border-radius: var(--radius-sheet);
+  font-size: 14px;
+  line-height: normal;
+}
+/* The input takes the header's place. Keep the title for aria-labelledby. */
+.glass-dialog-search .glass-dialog-header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+  border: 0;
+}
+.glass-dialog-search .glass-dialog-body {
+  padding: 0;
+  max-height: none;
+  overflow: visible;
+}
+.glass-dialog-search .glass-dialog-close {
+  inset-block-start: 10px;
+  inset-inline-end: 16px;
+  height: 32px;
+  padding: 0;
+  color: var(--glass-muted);
+  font-size: var(--glass-ui-font-body);
+  line-height: 21px;
+}
+.glass-search-panel {
+  --search-line: light-dark(#23293812, #ffffff12);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.glass-search-panel .glass-search {
+  height: 52px;
+  padding: 0 49px 0 10px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 1px solid var(--search-line);
+  border-radius: 0;
+}
+.glass-search-panel .glass-search .glass-input {
+  padding: 0 4px;
+  font-size: 15px;
+  outline: none;
+}
+.glass-search-panel .glass-search button {
+  padding: 0;
+  margin: 0;
+  color: var(--glass-muted);
+}
+.glass-search-panel .glass-search button:last-child {
+  order: -1;
+}
+.glass-search-results {
+  max-height: min(52dvh, max(76px, 88dvh - 112px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  scrollbar-width: thin;
+}
+.glass-search-results h3 {
+  margin: 0;
+  padding: 8px 8px 4px;
+  color: var(--text-3);
+  font-size: var(--glass-ui-font-caption);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+.glass-search-results .glass-search-hit {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto 15px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.glass-search-hit:hover,
+.glass-search-hit:focus-visible {
+  background: var(--line);
+}
+.glass-search-hit:focus-visible,
+.glass-search-panel .glass-search button:focus-visible {
+  outline: var(--focus-outline-width) solid var(--accent);
+  outline-offset: -1px;
+}
+.glass-search-art {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 38px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 4px;
+}
+.glass-search-art img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+.glass-search-hit strong,
+.glass-search-hit small {
+  font-size: var(--glass-ui-font-control);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.glass-search-hit strong {
+  font-weight: 550;
+}
+.glass-search-hit small {
+  max-width: min(14em, 32vw);
+}
+.glass-search-hit :is(small, svg) {
+  color: var(--muted);
+}
+.glass-search-panel footer {
+  display: flex;
+  gap: 12px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--search-line);
+  color: var(--text-4);
+  font-size: var(--glass-ui-font-caption);
+}
+.glass-search-panel footer span:last-child {
+  margin-inline-start: auto;
+}
+@media (pointer: coarse) {
+  .glass-dialog-search .glass-dialog-close {
+    inset-block-start: 4px;
+    inset-inline-end: 8px;
+    height: 44px;
+  }
+  .glass-search-panel .glass-search {
+    padding-inline: 2px 52px;
+  }
+  .glass-search-panel .glass-search button {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .glass-search-panel footer span:not(:last-child) {
+    display: none;
+  }
+  .glass-search-results .glass-search-hit {
+    gap: 6px;
+  }
+}

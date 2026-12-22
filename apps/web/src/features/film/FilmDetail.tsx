@@ -9,7 +9,7 @@ import {
   IconButton,
   SectionHeader,
 } from "@video-x/ui";
-import { Art } from "../../shared/Art";
+import { Art, FilmArtwork } from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import { playTimeLong, runtime } from "../../shared/mediaText";
 import type { OpenLibraryScope } from "../library/libraryModel";
@@ -404,10 +404,7 @@ export function FilmDetail({
                       onClick={() => openRelated(film)}
                     >
                       <span className="detail-related-art">
-                        <Art
-                          id={film.backdropId ?? film.posterId}
-                          alt={film.title}
-                        />
+                        <FilmArtwork film={film} alt={film.title} />
                       </span>
                       <b>{film.title}</b>
                       <small>

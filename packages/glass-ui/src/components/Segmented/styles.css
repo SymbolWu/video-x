@@ -63,6 +63,28 @@
     inset-block var(--duration-base) var(--ease-out);
 }
 
+.glass-segmented[data-block],
+.glass-segmented[data-block] .glass-segmented-group {
+  width: 100%;
+  box-sizing: border-box;
+}
+.glass-segmented[data-block] .glass-segmented-group {
+  display: flex;
+}
+.glass-segmented[data-block] .glass-segmented-item {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.glass-segmented[data-block][data-wrap] .glass-segmented-item {
+  flex-basis: auto;
+}
+
 .glass-segmented[data-wrap] .glass-segmented-thumb {
   inset-block: var(--glass-thumb-from, 3px);
 }

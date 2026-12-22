@@ -139,6 +139,9 @@ importers:
       '@video-x/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@video-x/glass-ui':
+        specifier: workspace:*
+        version: link:../../packages/glass-ui
       '@video-x/sdk-ts':
         specifier: workspace:*
         version: link:../../packages/sdk-ts

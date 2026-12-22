@@ -23,12 +23,33 @@ function SegmentedExample({ unavailable }: { unavailable?: boolean }) {
   );
 }
 
+function AmountExample() {
+  const [amount, setAmount] = useState("10");
+  return (
+    <UI.Segmented
+      block
+      label="选片数量"
+      value={amount}
+      onValueChange={setAmount}
+      options={["1", "10", "20"].map((value) => ({
+        value,
+        label: value + " 部",
+      }))}
+    />
+  );
+}
+
 export default {
   examples: [
     {
       title: "横图、海报与列表",
       preview: <SegmentedExample />,
       code: '<Segmented\n  label="视图"\n  options={options}\n  value={view}\n  onValueChange={setView}\n/>',
+    },
+    {
+      title: "随便看看 · 等宽选项",
+      preview: <AmountExample />,
+      code: '<Segmented\n  block\n  label="选片数量"\n  value={amount}\n  onValueChange={setAmount}\n  options={["1", "10", "20"].map((value) => ({ value, label: value + " 部" }))}\n/>',
     },
     {
       title: "含禁用选项",
@@ -58,6 +79,7 @@ export default {
     ],
     ["value", "T", "必填", "受控的当前值"],
     ["onValueChange", "(value: T) => void", "必填", "选择其他项时通知"],
+    ["block", "boolean", "false", "铺满容器，单行时选项等宽"],
     ["wrap", "boolean", "false", "空间不足时选项和长文本换行，滑块可跨行移动"],
     [
       "variant",

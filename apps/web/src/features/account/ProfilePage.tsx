@@ -1,12 +1,11 @@
 import { adminHref } from "../../app/admin-link";
 import "./profile.css";
+import { Button, SectionHeader } from "@video-x/ui";
 import {
   Avatar,
-  Button,
-  SectionHeader,
   AppearanceControls,
   type AppearanceControlsProps,
-} from "@video-x/ui";
+} from "@video-x/glass-ui";
 import { Icon } from "../../shared/Icon";
 export function ProfilePage({
   name,
@@ -79,7 +78,7 @@ export function ProfilePage({
         </a>
       </div>
       <SectionHeader title="外观" />
-      <AppearanceControls {...appearanceSettings} />
+      <AppearanceControls {...appearanceSettings} variant="labeled" />
       <div className="vx-profile-actions">
         <Button
           variant="ghost"

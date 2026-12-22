@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  AppearanceControls,
+  AccountPanel,
   applyAppearancePreferences,
   loadAppearancePreferences,
 } from "@video-x/glass-ui";
@@ -32,7 +32,7 @@ function Studio() {
   const settings = usePreviewSettings(initial);
   const [route, setRoute] = useState(previewRoute);
   const { id, hash, title, component, foundation } = route;
-  const { select, setAutoplay, current, setSaved } = useSamples();
+  const { select, setAutoplay, current, actors, setSaved } = useSamples();
   useEffect(() => {
     function update() {
       const next = previewRoute();
@@ -61,7 +61,10 @@ function Studio() {
     onAppearanceChange: settings.updateAppearance,
   };
   const controls = (
-    <AppearanceControls
+    <AccountPanel
+      title="预览外观"
+      name="本地用户"
+      src={actors[0]?.portrait}
       value={settings.appearance}
       onChange={settings.updateAppearance}
     />

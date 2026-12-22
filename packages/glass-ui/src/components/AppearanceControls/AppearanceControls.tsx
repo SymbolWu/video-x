@@ -1,18 +1,25 @@
+import type { CSSProperties } from "react";
 import {
   themes,
   type AppearancePreferences,
 } from "@video-x/design-tokens/appearance";
 import { Segmented } from "../Segmented/Segmented";
 
+export type AppearanceControlsProps = {
+  value: AppearancePreferences;
+  onChange: (value: AppearancePreferences) => void;
+  variant?: "compact" | "labeled";
+};
+
 export function AppearanceControls({
   value,
   onChange,
-}: {
-  value: AppearancePreferences;
-  onChange: (value: AppearancePreferences) => void;
-}) {
+  variant = "compact",
+}: AppearanceControlsProps) {
+  const labeled = variant === "labeled";
   return (
-    <div className="glass-appearance">
+    <div className={labeled ? "glass-appearance-labeled" : "glass-appearance"}>
+      {labeled && <span>背景</span>}
       <Segmented
         variant="pills"
         label="背景模式"
@@ -23,8 +30,11 @@ export function AppearanceControls({
         ]}
         onValueChange={(appearance) => onChange({ ...value, appearance })}
       />
+      {labeled && <span>主题配色</span>}
       <div
-        className="glass-appearance-palette"
+        className={
+          labeled ? "glass-appearance-options" : "glass-appearance-palette"
+        }
         role="group"
         aria-label="主题色"
       >
@@ -35,9 +45,11 @@ export function AppearanceControls({
             aria-label={theme.label}
             aria-pressed={theme.id === value.theme.id}
             title={theme.label}
-            style={{ backgroundColor: theme[value.appearance] }}
+            style={{ "--swatch": theme[value.appearance] } as CSSProperties}
             onClick={() => onChange({ ...value, theme })}
-          />
+          >
+            {labeled && theme.label}
+          </button>
         ))}
       </div>
     </div>

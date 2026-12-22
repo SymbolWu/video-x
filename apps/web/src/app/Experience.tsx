@@ -20,23 +20,21 @@ import { useEffect, useRef, useState } from "react";
 import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Icon } from "../shared/Icon";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
 import { Playback } from "../features/playback/Playback";
 import {
-  Sheet,
-  type IconName,
+  Drawer,
   loadAppearancePreferences,
   saveAppearancePreferences,
+  useViewerDesktop,
   type AppearancePreferences,
-} from "@video-x/ui";
+} from "@video-x/glass-ui";
 import { ViewerSearch } from "../features/search/ViewerSearch";
-import { WatchHeader } from "./WatchHeader";
+import { WatchDock, WatchHeader } from "./WatchHeader";
 import {
   hashForRoute,
   routeFromHash,
   sameRoute,
-  viewerNavLabels,
   type ViewerNav,
   type DiscoverView,
 } from "./routes";
@@ -66,14 +64,8 @@ export function Experience({
     saveAppearancePreferences("viewer", next);
     setPreferences(next);
   }
-  const appearanceSettings = { preferences, onChange: updateAppearance };
-  const [desktop, setDesktop] = useState(() => window.innerWidth >= 740);
-  useEffect(() => {
-    const m = matchMedia("(min-width:740px)");
-    const update = () => setDesktop(m.matches);
-    m.addEventListener("change", update);
-    return () => m.removeEventListener("change", update);
-  }, []);
+  const appearanceSettings = { value: preferences, onChange: updateAppearance };
+  const desktop = useViewerDesktop();
   const cache = useQueryClient(),
     [page, setPage] = useState(1),
     [busy, setBusy] = useState(false),
@@ -161,6 +153,7 @@ export function Experience({
       setViewingQueue((items) => items.filter((item) => item.id !== id)),
   };
   const mainRef = useRef<HTMLElement>(null);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
   const firstView = useRef(true);
   const navRef = useRef(nav);
   navRef.current = nav;
@@ -608,31 +601,29 @@ export function Experience({
     />
   );
   useEffect(() => {
-    if (!desktop || detail) return;
+    if (!desktop || detail || playing) return;
     const search = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if (event.defaultPrevented || event.isComposing) return;
+      const shortcut =
+        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
+      if (shortcut && panel === "global-search") {
         event.preventDefault();
-        setPanel((current) =>
-          current === "global-search" ? null : (current ?? "global-search"),
-        );
-      } else if (
-        event.key === "/" &&
-        !panel &&
-        !(event.target instanceof HTMLInputElement)
+        setPanel(null);
+        return;
+      }
+      if (panel || document.querySelector('[role="dialog"]')) return;
+      if (
+        shortcut ||
+        (event.key === "/" && !(event.target instanceof HTMLInputElement))
       ) {
         event.preventDefault();
+        searchTrigger.current?.focus({ preventScroll: true });
         setPanel("global-search");
       }
     };
     window.addEventListener("keydown", search);
     return () => window.removeEventListener("keydown", search);
-  }, [desktop, detail, panel]);
-  const navItems: [ViewerNav, IconName][] = [
-    ["discover", "discover"],
-    ["library", "grid"],
-    ["collections", "heart"],
-    ["me", "user"],
-  ];
+  }, [desktop, detail, panel, playing]);
   const activeNav = view
     ? "discover"
     : scope?.kind === "collection"
@@ -644,22 +635,19 @@ export function Experience({
       data-covers={coverView}
       data-series-covers={seriesView}
     >
-      <div className="vx-aurora" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
       <div className="vx-body">
         <WatchHeader
           desktop={desktop}
           scope={scope}
-          nav={view ? "discover" : nav}
+          nav={activeNav}
           entity={entity}
           query={view ? "" : query}
           name={profile.displayName}
+          searchTrigger={searchTrigger}
           searchOpen={searchOpen}
           appearanceSettings={appearanceSettings}
           queueCount={viewingQueue.length}
+          queueOpen={panel === "viewing-queue"}
           openQueue={() => setPanel("viewing-queue")}
           openNav={openNav}
           changeSearch={changeSearch}
@@ -871,23 +859,7 @@ export function Experience({
             </>
           )}
         </main>
-        {!desktop && !view && (
-          <nav className="vx-bottom-nav" aria-label="主导航">
-            {navItems.map(([item, icon]) => (
-              <button
-                key={item}
-                aria-current={activeNav === item ? "page" : undefined}
-                className={activeNav === item ? "active" : ""}
-                onClick={() => openNav(item)}
-              >
-                <span>
-                  <Icon name={icon} size={21} />
-                </span>
-                {viewerNavLabels[item]}
-              </button>
-            ))}
-          </nav>
-        )}
+        {!desktop && !view && <WatchDock nav={activeNav} openNav={openNav} />}
       </div>
       {playing && (
         <div className="vx-play-launch">
@@ -939,26 +911,15 @@ export function Experience({
           openLibrary={() => openNav("library")}
         />
       )}
-      {panel === "viewing-queue" &&
-        (desktop ? (
-          <Sheet
-            open
-            side="right"
-            title="播放列表"
-            onClose={() => setPanel(null)}
-          >
-            <QueueList {...queueActions} />
-          </Sheet>
-        ) : (
-          <Sheet
-            open
-            side="bottom"
-            title="播放列表"
-            onClose={() => setPanel(null)}
-          >
-            <QueueList {...queueActions} />
-          </Sheet>
-        ))}
+      <Drawer
+        open={panel === "viewing-queue"}
+        variant="queue"
+        placement={desktop ? "right" : "bottom"}
+        title="播放列表"
+        onClose={() => setPanel(null)}
+      >
+        <QueueList {...queueActions} />
+      </Drawer>
       {(panel === "filters" || panel === "sort") && (
         <BrowseFilters
           favoritesOnly={nav === "collections" && !scope}
@@ -1003,7 +964,7 @@ export function Experience({
           {loadError.message}
         </div>
       )}
-      {notice && (
+      {notice && panel !== "viewing-queue" && (
         <div className="vx-toast" role="status">
           {notice}
         </div>

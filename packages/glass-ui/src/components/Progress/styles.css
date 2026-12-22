@@ -7,6 +7,9 @@
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
+.glass-progress[data-compact] {
+  grid-template-columns: 1fr;
+}
 .glass-progress-rail {
   height: 8px;
   border-radius: 999px;

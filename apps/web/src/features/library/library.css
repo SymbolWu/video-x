@@ -129,108 +129,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 23px 12px;
 }
-.vx-film {
-  position: relative;
-  min-width: 0;
-}
-.vx-cover {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1.48;
-  background: light-dark(var(--surface-3), #24262a);
-  border-radius: 9px;
-  overflow: hidden;
-  position: relative;
-}
-.vx-cover img {
-  width: 100%;
-  height: 100%;
-  transition: transform 0.35s;
-}
-.vx-cover:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    transparent 55%,
-    light-dark(rgb(35 41 56 / 9%), #0004)
-  );
-}
-.vx-runtime {
-  position: absolute;
-  bottom: 6px;
-  right: 6px;
-  z-index: 1;
-  font-size: 9px;
-  line-height: 17px;
-  padding: 0 5px;
-  color: #eee;
-  background: #13141599;
-  backdrop-filter: blur(6px);
-  border-radius: 4px;
-}
-.vx-seen {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  z-index: 1;
-  font-size: 9px;
-  background: #131415aa;
-  color: #f4f5f8;
-  padding: 1px 5px;
-  border-radius: 4px;
-}
-.vx-love {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-  color: #fff !important;
-  filter: drop-shadow(0 1px 3px #0007);
-}
-.vx-love.chosen {
-  color: #f0a5b8 !important;
-}
-.vx-love.chosen svg {
-  fill: #f0a5b8;
-  stroke-width: 1.4;
-}
-.vx-title {
-  display: block;
-  font-size: 13px !important;
-  font-weight: 550 !important;
-  letter-spacing: 0.2px;
-  margin-top: 9px;
-  line-height: 20px !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  text-align: left;
-}
-.vx-film-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 10px;
-  color: light-dark(var(--text-4), #868892);
-  margin-top: 4px;
-  min-height: 16px;
-  gap: 4px;
-}
-.vx-score {
-  color: light-dark(var(--warning), #c9af85);
-  font-size: 10px;
-  white-space: nowrap;
-}
 .vx-active-filters {
   display: flex;
   gap: 7px;
@@ -332,39 +230,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 29px 20px;
 }
-.vx-desktop .vx-cover {
-  aspect-ratio: 1.5;
-  border-radius: 10px;
-}
-.vx-desktop .vx-title {
-  font-size: 14px !important;
-  margin-top: 12px;
-}
-.vx-desktop .vx-film-meta {
-  font-size: 11px;
-  margin-top: 5px;
-}
-.vx-desktop .vx-runtime {
-  font-size: 10px;
-  bottom: 9px;
-  right: 9px;
-}
-.vx-desktop .vx-score {
-  font-size: 11px;
-}
-.vx-desktop .vx-film:hover .vx-cover img {
-  transform: scale(1.035);
-  filter: saturate(0.9) brightness(0.95);
-}
-.vx-desktop .vx-love {
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.vx-desktop .vx-film:hover .vx-love,
-.vx-desktop .vx-love:focus-visible,
-.vx-desktop .vx-love.chosen {
-  opacity: 1;
-}
 .vx-list-end {
   border-top: 1px solid var(--vx-line);
   margin-top: 39px;
@@ -405,19 +270,6 @@
   }
 }
 
-.vx-mobile .vx-love {
-  width: 44px;
-  height: 44px;
-  top: 0;
-  right: 0;
-}
-.vx-design[data-covers="poster"] .vx-cover {
-  aspect-ratio: 2 / 3;
-}
-.vx-design[data-covers="poster"] .vx-cover img {
-  object-fit: contain;
-  background: light-dark(var(--surface-2), #17181b);
-}
 .vx-desktop[data-covers="poster"] .vx-film-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 164px), 1fr));
   gap: 26px 18px;
@@ -465,13 +317,6 @@
 .vx-desktop .vx-list-controls .vx-toolbar {
   margin-left: auto;
 }
-.vx-film-meta:has(> span:only-child:empty) {
-  display: none;
-}
-.vx-cover:focus-visible {
-  outline-offset: 2px;
-}
-
 .vx-person h3 {
   overflow-wrap: anywhere;
 }
@@ -685,70 +530,6 @@
 .vx-design .vx-series:hover {
   background: transparent;
 }
-.vx-design .vx-cover {
-  border: 1px solid var(--vx-line);
-  border-radius: 12px;
-}
-.vx-poster-rating,
-.vx-poster-progress {
-  position: absolute;
-  z-index: 2;
-}
-.vx-poster-rating {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  inset: 6px 6px auto auto;
-  padding: 1px 5px;
-  border-radius: 999px;
-  border: 1px solid #ffffff20;
-  background: #06080c99;
-  color: #ffcf94;
-  font-size: 10px;
-}
-.vx-poster-rating svg {
-  fill: currentColor;
-}
-.vx-poster-progress {
-  inset: auto auto 0 0;
-  height: 3px;
-  background: var(--accent);
-}
-.vx-love {
-  inset: auto auto 7px 7px;
-  width: 31px;
-  height: 31px;
-  border-radius: 50%;
-  background: #08090c99;
-}
-.vx-love.chosen {
-  color: var(--accent-on-dark) !important;
-}
-.vx-love.chosen svg {
-  fill: none;
-}
-
-.vx-film-art {
-  position: relative;
-}
-
-/* Ultra 卡片文字：12.5 标题、10.5 次要信息 */
-.vx-design .vx-desktop .vx-title {
-  font-size: 12.5px !important;
-  line-height: 1.35 !important;
-  margin-top: 9px;
-  color: light-dark(var(--text), #f4f5f8);
-}
-.vx-design .vx-desktop .vx-film-meta {
-  font-size: 10.5px;
-  color: light-dark(var(--text-4), #7b8494);
-  margin-top: 3px;
-}
-.vx-design .vx-desktop .vx-runtime {
-  font-size: 9.5px;
-  bottom: 7px;
-  right: 7px;
-}
 .vx-design .vx-desktop .vx-section-heading h2 {
   font-size: 15px;
   font-weight: 650;
@@ -758,22 +539,6 @@
   font-weight: 600;
 }
 
-/* 修正：.vx-design 与 .vx-desktop 在同一个元素上 */
-.vx-design.vx-desktop .vx-title {
-  font-size: 12.5px !important;
-  line-height: 1.35 !important;
-  margin-top: 9px;
-}
-.vx-design.vx-desktop .vx-film-meta {
-  font-size: 10.5px;
-  color: light-dark(var(--text-4), #7b8494);
-  margin-top: 3px;
-}
-.vx-design.vx-desktop .vx-runtime {
-  font-size: 9.5px;
-  bottom: 7px;
-  right: 7px;
-}
 .vx-design.vx-desktop .vx-section-heading h2 {
   font-size: 15px;
   font-weight: 650;
@@ -789,59 +554,6 @@
 }
 .vx-design .vx-library-heading h1 {
   font-weight: 600;
-}
-.vx-design.vx-desktop .vx-cover {
-  border-radius: 13px;
-  box-shadow: 0 12px 24px -18px light-dark(rgb(35 41 56 / 35%), #000);
-  transition:
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms;
-}
-.vx-design.vx-desktop .vx-cover::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  pointer-events: none;
-}
-.vx-design.vx-desktop .vx-cover img {
-  object-fit: cover;
-  background: light-dark(var(--surface-2), #17181b);
-}
-.vx-design .vx-love {
-  inset: auto auto 7px 7px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(10, 11, 15, 0.42);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  filter: none;
-}
-.vx-design .vx-love svg {
-  width: 12px;
-  height: 12px;
-}
-.vx-design .vx-love.chosen {
-  color: var(--accent) !important;
-  border-color: rgb(var(--accent-rgb) / 0.5);
-}
-.vx-design.vx-desktop .vx-love {
-  opacity: 0;
-  transform: translateY(4px);
-  transition:
-    opacity 200ms,
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.vx-design.vx-desktop .vx-film:hover .vx-love,
-.vx-design.vx-desktop .vx-love:focus-visible,
-.vx-design.vx-desktop .vx-love.chosen {
-  opacity: 1;
-  transform: none;
 }
 .vx-design .vx-meta-line {
   display: flex;
@@ -859,26 +571,6 @@
   background: currentColor;
   opacity: 0.7;
   flex: none;
-}
-
-/* 封面不要实体边框，只保留内描边；所有断点一致 */
-.vx-design .vx-cover {
-  border: 0;
-  border-radius: 13px;
-  background: light-dark(var(--surface-2), #17181b);
-}
-.vx-design .vx-cover::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  pointer-events: none;
-}
-.vx-design[data-covers="poster"] .vx-cover img {
-  object-fit: cover;
-  background: light-dark(var(--surface-2), #17181b);
 }
 
 /* ===== 系列卡片对齐 Ultra：叠放封面 ===== */
@@ -1031,51 +723,6 @@
   min-width: 22px;
   text-align: center;
   color: light-dark(var(--text-4), #5f6675);
-}
-
-/* 卡片 hover 操作：播放 / 收藏夹 / 详情 */
-.vx-design .vx-card-actions {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 22px 8px 9px;
-  background: linear-gradient(0deg, rgba(6, 7, 10, 0.85), transparent);
-  opacity: 0;
-  transition: opacity 200ms;
-  pointer-events: none;
-}
-.vx-design .vx-film:hover .vx-card-actions,
-.vx-design .vx-film:focus-within .vx-card-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-.vx-design .vx-card-actions button {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 0;
-  background: rgba(18, 20, 27, 0.72);
-  color: #fff;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-.vx-design .vx-card-actions button:first-child {
-  background: #fff;
-  color: #17111a;
-}
-.vx-design .vx-card-actions button:hover {
-  background: #ffffff2b;
-  color: #fff;
-}
-.vx-design .vx-card-actions button:first-child:hover {
-  background: #f0f1f5;
-  color: #17111a;
 }
 
 .vx-results-pending {

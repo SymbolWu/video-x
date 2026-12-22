@@ -3,10 +3,12 @@ import { Icon } from "../Icon/Icon";
 export function ShellBrand({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <strong className="layout-brand">
-      <span>
-        <Icon name="play" size={19} />
-      </span>
-      {!collapsed && <b>video—x</b>}
+      <span aria-hidden="true" />
+      {!collapsed && (
+        <b>
+          video<i>×</i>
+        </b>
+      )}
     </strong>
   );
 }

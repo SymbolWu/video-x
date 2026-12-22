@@ -1,8 +1,9 @@
 import { Fragment } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Badge, IconButton } from "@video-x/ui";
-import { Art } from "../../shared/Art";
-import { Icon } from "../../shared/Icon";
+import { MediaCard } from "@video-x/glass-ui";
+import { runtime } from "../../shared/mediaText";
+import { artUrl } from "../../shared/Art";
+
 type Film = Schemas["Media"];
 export function FilmCard({
   m,
@@ -19,84 +20,41 @@ export function FilmCard({
   onPlay: () => void;
   onCollect: () => void;
 }) {
+  const meta = [
+    m.releaseYear,
+    m.categoryName,
+    m.watchedAt ? "已看" : null,
+  ].filter((part) => part != null && part !== "");
+  const duration = m.durationMs;
   return (
-    <article className="vx-film" key={m.id}>
-      <div className="vx-film-art">
-        <button
-          className="vx-cover"
-          onClick={onOpen}
-          aria-label={`查看${m.title}`}
-        >
-          <Art
-            id={
-              coverView === "poster"
-                ? (m.posterId ?? m.backdropId)
-                : (m.backdropId ?? m.posterId)
-            }
-            alt={m.title}
-          />
-          {m.rating != null && (
-            <Badge className="vx-poster-rating">
-              <Icon name="star" size={11} /> {m.rating}
-            </Badge>
-          )}
-          {m.resumeMs && m.durationMs ? (
-            <span
-              className="vx-poster-progress"
-              aria-hidden="true"
-              style={{
-                width: `${Math.min(100, (m.resumeMs / m.durationMs) * 100)}%`,
-              }}
-            />
-          ) : null}
-          {m.durationMs != null && (
-            <span className="vx-runtime">
-              {m.durationMs < 60000
-                ? Math.floor(m.durationMs / 1000) + " 秒"
-                : Math.round(m.durationMs / 60000) + " 分钟"}
-            </span>
-          )}
-        </button>
-        <IconButton
-          className={`vx-love ${m.isFavorite ? "chosen" : ""}`}
-          label={`${m.isFavorite ? "取消喜欢" : "喜欢"}${m.title}`}
-          aria-pressed={m.isFavorite}
-          icon={<Icon name="heart" size={17} />}
-          onClick={onFavorite}
-        />
-        <div className="vx-card-actions">
-          <IconButton
-            label={`播放${m.title}`}
-            icon={<Icon name="play" size={12} />}
-            onClick={onPlay}
-          />
-          <IconButton
-            label={`把${m.title}加入收藏夹`}
-            icon={<Icon name="bookmark" size={12} />}
-            onClick={onCollect}
-          />
-          <IconButton
-            label={`查看${m.title}详情`}
-            icon={<Icon name="info" size={13} />}
-            onClick={onOpen}
-          />
-        </div>
-      </div>
-      <button type="button" className="vx-title" onClick={onOpen}>
-        {m.title}
-      </button>
-      <div className="vx-film-meta">
-        <span className="vx-meta-line">
-          {[m.releaseYear, m.categoryName, m.watchedAt ? "已看" : null]
-            .filter((part) => part != null && part !== "")
-            .map((part, index) => (
+    <MediaCard
+      variant={coverView === "poster" ? "poster" : "landscape"}
+      captionPlacement="below"
+      title={m.title}
+      cover={artUrl(m.backdropId)}
+      poster={artUrl(m.posterId)}
+      rating={m.rating ?? undefined}
+      progress={
+        m.resumeMs && duration ? (m.resumeMs / duration) * 100 : undefined
+      }
+      duration={duration === 0 ? "0 秒" : runtime(duration)}
+      meta={
+        meta.length > 0 && (
+          <span className="vx-meta-line">
+            {meta.map((part, index) => (
               <Fragment key={String(part)}>
                 {index > 0 && <i className="vx-dot" aria-hidden="true" />}
                 {part}
               </Fragment>
             ))}
-        </span>
-      </div>
-    </article>
+          </span>
+        )
+      }
+      favorite={m.isFavorite}
+      onFavoriteChange={onFavorite}
+      onOpen={onOpen}
+      onPlay={onPlay}
+      onCollect={onCollect}
+    />
   );
 }

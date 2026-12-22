@@ -1115,6 +1115,7 @@
   text-align: left;
 }
 .vx-design .film-detail .detail-related-art {
+  position: relative;
   display: block;
   aspect-ratio: 3 / 2;
   border-radius: 9px;

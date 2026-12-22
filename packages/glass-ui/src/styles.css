@@ -18,6 +18,7 @@
 @import "./components/Popover/styles.css";
 @import "./components/DropdownMenu/styles.css";
 @import "./components/Modal/styles.css";
+@import "./components/Modal/search.css";
 @import "./components/Drawer/styles.css";
 @import "./components/Select/styles.css";
 @import "./components/DatePicker/styles.css";
@@ -49,10 +50,13 @@
 @import "./components/TopBar/styles.css";
 @import "./components/AppShell/styles.css";
 @import "./components/AppShell/shell.css";
+@import "./components/AppShell/viewer.css";
 @import "./components/MediaArtwork/styles.css";
 @import "./components/MediaCard/styles.css";
+@import "./components/MediaCard/viewer.css";
 @import "./components/ActorCard/styles.css";
 @import "./components/MediaPlayer/styles.css";
+@import "./components/MediaPlayer/queue.css";
 
 :root {
   --glass-ui-font-caption: 10px;

@@ -20,46 +20,104 @@
     var(--studio-bg);
 }
 .layout-brand,
-.layout-brand span,
 .layout-source {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 .layout-brand {
   flex: none;
-  font-size: 17px;
-  letter-spacing: -0.055em;
+  color: var(--text);
+  font-size: 22px;
+  letter-spacing: -0.045em;
   line-height: 1;
 }
 .layout-brand span {
-  width: 26px;
-  height: 26px;
-  justify-content: center;
-  border-radius: 8px;
-  color: white;
-  background: linear-gradient(145deg, var(--accent-hi), var(--accent));
-  box-shadow:
-    0 3px 12px var(--accent-soft),
-    inset 0 1px #fff5;
+  width: 30px;
+  height: 30px;
+  background: var(--accent);
+  -webkit-mask: url("./video-x-mark.svg") center / contain no-repeat;
+  mask: url("./video-x-mark.svg") center / contain no-repeat;
+}
+.layout-brand b {
+  font-weight: 650;
+}
+.layout-brand i {
+  color: var(--accent);
+  font-style: normal;
 }
 .layout-source {
   color: var(--muted);
 }
-.layout-appearance {
+
+.g2-top-bar .glass-button:has(.glass-avatar) {
+  border-radius: 50%;
+}
+.g2-top-bar .glass-avatar {
+  background: linear-gradient(145deg, var(--accent-hi), var(--accent));
+  color: var(--accent-ink);
+  font-size: var(--glass-ui-font-body);
+}
+.glass-popover:has(> .g2-account-panel) {
+  padding: 6px;
+}
+.g2-account-panel {
+  width: min(248px, calc(100vw - 44px));
+  line-height: 1.5;
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.g2-account-panel > header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 9px 12px;
+  font-size: 14px;
+}
+.g2-account-panel > header strong {
+  font-weight: 600;
+}
+.g2-account-panel .glass-avatar {
+  color: var(--text);
+  background: var(--line);
+}
+.g2-account-panel .glass-appearance-labeled {
+  padding: 10px 9px 12px;
+  border-top: 1px solid var(--line);
+}
+.g2-account-actions {
   display: grid;
-  gap: 14px;
-  padding: 4px;
+  gap: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
 }
-.layout-appearance .glass-appearance {
-  flex-direction: column;
-  align-items: start;
-  gap: 14px;
+.g2-account-actions .glass-button {
+  min-height: 36px;
+  width: 100%;
+  justify-content: start;
+  gap: 9px;
+  padding-inline: 9px;
+  color: var(--muted);
+  font-size: var(--glass-ui-font-control);
+  font-weight: 500;
 }
-.layout-appearance .glass-appearance-palette {
-  gap: 10px;
+.g2-account-actions .glass-button:not([data-disabled]):hover {
+  color: var(--text);
+  background: var(--line);
 }
-.layout-appearance .glass-appearance-palette button {
-  width: 22px;
-  height: 22px;
+.g2-account-actions svg:last-child:not(:first-child) {
+  margin-inline-start: auto;
+  color: var(--text-4);
+}
+.g2-account-actions [role="alert"] {
+  margin: 4px;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .g2-account-actions .glass-button {
+    min-height: 44px;
+  }
 }

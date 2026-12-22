@@ -31,7 +31,7 @@
   font-size: clamp(20px, 3vw, 28px);
   overflow-wrap: anywhere;
 }
-.vx-profile-identity .vx-avatar {
+.vx-profile-identity .glass-avatar {
   border: 1px solid var(--accent-border);
   background: var(--accent-soft);
   color: var(--text);
@@ -94,7 +94,7 @@
   text-align: center;
   color: var(--vx-muted);
 }
-.vx-profile .vx-appearance-controls {
+.vx-profile .glass-appearance-labeled {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;

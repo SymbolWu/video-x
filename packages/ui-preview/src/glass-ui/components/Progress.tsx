@@ -41,5 +41,6 @@ export default {
   props: [
     ["label", "string", "必填", "进度条的无障碍名称"],
     ["value", "number", "必填", "当前进度，值限制在 0–100"],
+    ["showInfo", "boolean", "true", "是否在轨道右侧显示百分比"],
   ],
 } satisfies ComponentReference;

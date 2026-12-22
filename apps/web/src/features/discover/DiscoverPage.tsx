@@ -1,23 +1,34 @@
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { Button, Sheet, SectionHeader } from "@video-x/ui";
-import { Art } from "../../shared/Art";
-import { Icon } from "../../shared/Icon";
+import {
+  Avatar,
+  Button,
+  Card,
+  Drawer,
+  Icon,
+  Pagination,
+  Progress,
+  SectionHeader,
+  useViewerDesktop,
+} from "@video-x/glass-ui";
+import { Art, artUrl, FilmArtwork } from "../../shared/Art";
 import { playTime, playTimeLong } from "../../shared/mediaText";
 import type { OpenLibraryScope } from "../library/libraryModel";
 import "./discover.css";
 import type { DiscoverView } from "../../app/routes";
-import { Pagination } from "../library/LibraryResults";
 
 type Film = Schemas["Media"];
 type Feed = { isPending: boolean; error: Error | null; refetch: () => unknown };
 type DataFeed<T> = Feed & { data: T | undefined };
 
-function DrawerState({ feed, empty }: { feed: Feed; empty: string }) {
+function FeedState({ feed, empty }: { feed: Feed; empty: string }) {
   return feed.error ? (
     <p className="discover-empty" role="alert">
-      读取失败。<button onClick={() => void feed.refetch()}>重试</button>
+      读取失败。
+      <Button variant="link" size="sm" onClick={() => void feed.refetch()}>
+        重试
+      </Button>
     </p>
   ) : (
     <p className="discover-empty">{feed.isPending ? "正在读取…" : empty}</p>
@@ -48,16 +59,15 @@ function ShelfHeader({
           {title}
         </button>
       }
-      count={count}
-      action={
+      description={count}
+      actions={
         <Button
           variant="ghost"
           size="sm"
           data-discover-link={title + action}
-          iconRight={<Icon name="chevron" size={14} />}
           onClick={go}
         >
-          {action}
+          {action} <Icon name="chevron" size={14} />
         </Button>
       }
     />
@@ -102,12 +112,11 @@ function Daily({
       ) : (
         <SectionHeader
           title="每日推荐"
-          count={count}
-          description={feed.data?.period}
+          description={[count, feed.data?.period].filter(Boolean).join(" · ")}
         />
       )}
       {feed.error || !films.length ? (
-        <DrawerState feed={feed} empty="本期暂无推荐，添加影片后再来看看吧" />
+        <FeedState feed={feed} empty="本期暂无推荐，添加影片后再来看看吧" />
       ) : enter ? (
         <div className="discover-feature-row">
           {films.slice(0, 2).map((film) => (
@@ -117,11 +126,15 @@ function Daily({
               onClick={() => open(film)}
             >
               <span className="discover-feature-art">
-                <Art id={film.backdropId ?? film.posterId} alt="" />
+                <FilmArtwork film={film} />
               </span>
               <span className="discover-feature-tags">
                 <span>{film.categoryName}</span>
-                {film.rating != null && <span>★ {film.rating}</span>}
+                {film.rating != null && (
+                  <span>
+                    <Icon name="star" size={11} /> {film.rating}
+                  </span>
+                )}
                 {film.releaseYear && <span>{film.releaseYear}</span>}
               </span>
               <span className="discover-feature-copy">
@@ -150,27 +163,32 @@ function visitTime(time: string) {
     minute: "2-digit",
   });
 }
-function Visits({ film, close }: { film: Film; close: () => void }) {
+function Visits({ film, close }: { film?: Film; close: () => void }) {
+  const desktop = useViewerDesktop();
   const [page, setPage] = useState(1);
   const feed = useQuery({
-    queryKey: ["watch-history", "visits", film.id, page],
+    queryKey: ["watch-history", "visits", film?.id, page],
+    enabled: !!film,
     queryFn: () =>
       unwrap(
         api.GET("/api/discover/history/{id}", {
-          params: { path: { id: film.id }, query: { page, pageSize: 10 } },
+          params: { path: { id: film!.id }, query: { page, pageSize: 10 } },
         }),
       ),
   });
   const pages = Math.ceil((feed.data?.total ?? 0) / 10);
   return (
-    <Sheet
-      open
-      side={window.innerWidth >= 740 ? "right" : "bottom"}
+    <Drawer
+      open={!!film}
+      placement={desktop ? "right" : "bottom"}
       title="播放记录"
-      onClose={close}
+      onClose={() => {
+        close();
+        setPage(1);
+      }}
       footer={
         pages > 1 && (
-          <>
+          <div className="history-pages">
             <Button
               size="sm"
               disabled={page === 1}
@@ -188,14 +206,14 @@ function Visits({ film, close }: { film: Film; close: () => void }) {
             >
               下一页
             </Button>
-          </>
+          </div>
         )
       }
     >
       <div className="history-visits">
-        <strong>{film.title}</strong>
+        <strong>{film?.title}</strong>
         {feed.error || !feed.data?.items.length ? (
-          <DrawerState feed={feed} empty="暂无播放记录" />
+          <FeedState feed={feed} empty="暂无播放记录" />
         ) : (
           feed.data.items.map((item) => (
             <div key={item.id}>
@@ -210,7 +228,7 @@ function Visits({ film, close }: { film: Film; close: () => void }) {
           ))
         )}
       </div>
-    </Sheet>
+    </Drawer>
   );
 }
 function History({
@@ -238,10 +256,10 @@ function History({
       {enter ? (
         <ShelfHeader title="最近观看" go={enter} count={count} />
       ) : (
-        <SectionHeader title="最近观看" count={count} />
+        <SectionHeader title="最近观看" description={count} />
       )}
       {feed.error || feed.isPending ? (
-        <DrawerState feed={feed} empty="" />
+        <FeedState feed={feed} empty="" />
       ) : !feed.data?.items.length ? (
         <div className="discover-empty">
           还没有观看记录{" "}
@@ -257,16 +275,16 @@ function History({
             const copy = (
               <>
                 <span className="resume-art">
-                  <Art id={film.backdropId ?? film.posterId} alt="" />
+                  <FilmArtwork film={film} />
                 </span>
                 <span className="resume-copy">
                   <b>{film.title}</b>
                   <small>{visitTime(film.playedAt)}</small>
                   {canResume && !!film.durationMs && (
-                    <progress
-                      aria-label="观看进度"
-                      value={Math.min(position, film.durationMs)}
-                      max={film.durationMs}
+                    <Progress
+                      label="观看进度"
+                      value={(position / film.durationMs) * 100}
+                      showInfo={false}
                     />
                   )}
                   <span className="resume-times">
@@ -317,9 +335,17 @@ function History({
           })}
         </div>
       )}
-      {visits && <Visits film={visits} close={() => showVisits(undefined)} />}
-      {!enter && !!total && total > 48 && (
-        <Pagination entity="film" page={page} total={total} setPage={setPage} />
+      {!enter && <Visits film={visits} close={() => showVisits(undefined)} />}
+      {!enter && !!total && total > pageSize && (
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          onPageChange={(next) => {
+            setPage(next);
+            document.querySelector(".vx-main")?.scrollTo({ top: 0 });
+          }}
+        />
       )}
     </section>
   );
@@ -379,6 +405,7 @@ export function DiscoverPage({
   card: (film: Film) => ReactNode;
 }) {
   const series = recentFranchise.data?.record;
+  const watched = recentFranchise.data?.watched ?? 0;
   const actors = favoriteActors.data?.items ?? [];
   return (
     <div className="discover-layout">
@@ -387,7 +414,7 @@ export function DiscoverPage({
         <section className="vx-discover-shelf" aria-label="最近添加">
           <ShelfHeader title="最近添加" action="进入片库" go={openLibrary} />
           {recentFeed.error || !films.length ? (
-            <DrawerState
+            <FeedState
               feed={recentFeed}
               empty="片库里还没有影片，请先在管理端添加影片"
             />
@@ -414,15 +441,14 @@ export function DiscoverPage({
             description={
               hasDraw ? "上次的选片结果已保留" : "从片库随机选 1、10 或 20 部"
             }
-            action={
+            actions={
               <Button
-                size="sm"
                 variant="primary"
                 data-discover-link="draw"
-                iconRight={<Icon name="arrowRight" size={15} />}
                 onClick={() => enter("random")}
               >
-                {hasDraw ? "继续查看" : "去选片"}
+                {hasDraw ? "继续查看" : "去选片"}{" "}
+                <Icon name="arrowRight" size={15} />
               </Button>
             }
           />
@@ -435,10 +461,14 @@ export function DiscoverPage({
         />
       </div>
       <aside className="discover-aside" aria-label="个人片库">
-        <section className="discover-side-card">
-          <h2>
-            <Icon name="layers" size={14} /> 接着看一个系列
-          </h2>
+        <Card
+          variant="subtle"
+          title={
+            <>
+              <Icon name="layers" size={14} /> 接着看一个系列
+            </>
+          }
+        >
           {series ? (
             <button
               className="discover-series"
@@ -453,31 +483,34 @@ export function DiscoverPage({
               <span>
                 <strong>{series.name}</strong>
                 <small>
-                  {series.workCount} 部馆藏 · 已看{" "}
-                  {recentFranchise.data?.watched ?? 0} 部
+                  {series.workCount} 部馆藏 · 已看 {watched} 部
                 </small>
                 {series.workCount > 0 && (
-                  <progress
-                    aria-label="系列已看进度"
-                    value={recentFranchise.data?.watched ?? 0}
-                    max={series.workCount}
+                  <Progress
+                    label="系列已看进度"
+                    value={(watched / series.workCount) * 100}
+                    showInfo={false}
                   />
                 )}
               </span>
               <Icon name="chevron" size={15} />
             </button>
           ) : (
-            <DrawerState
+            <FeedState
               feed={recentFranchise}
               empty="打开系列后，会在这里显示。"
             />
           )}
-        </section>
+        </Card>
 
-        <section className="discover-side-card">
-          <h2>
-            <Icon name="user" size={14} /> 最近收藏的演员
-          </h2>
+        <Card
+          variant="subtle"
+          title={
+            <>
+              <Icon name="user" size={14} /> 最近收藏的演员
+            </>
+          }
+        >
           {actors.length ? (
             <div className="discover-actors">
               {actors.slice(0, 5).map((actor) => (
@@ -493,8 +526,12 @@ export function DiscoverPage({
                     )
                   }
                 >
-                  <span className="discover-actor-art">
-                    <Art id={actor.portraitId} alt="" fallback="user" />
+                  <span aria-hidden="true">
+                    <Avatar
+                      name={actor.fullName}
+                      src={artUrl(actor.portraitId)}
+                      size={28}
+                    />
                   </span>
                   <strong>{actor.fullName}</strong>
                   <small>{actor.workCount} 部</small>
@@ -502,17 +539,21 @@ export function DiscoverPage({
               ))}
             </div>
           ) : (
-            <DrawerState
+            <FeedState
               feed={favoriteActors}
               empty="收藏演员后，会在这里显示。"
             />
           )}
-        </section>
+        </Card>
 
-        <section className="discover-side-card discover-overview">
-          <h2>
-            <Icon name="grid" size={14} /> 片库概览
-          </h2>
+        <Card
+          variant="subtle"
+          title={
+            <>
+              <Icon name="grid" size={14} /> 片库概览
+            </>
+          }
+        >
           {facts.data ? (
             <dl className="discover-stats">
               <div>
@@ -529,9 +570,9 @@ export function DiscoverPage({
               </div>
             </dl>
           ) : (
-            <DrawerState feed={facts} empty="暂无统计" />
+            <FeedState feed={facts} empty="暂无统计" />
           )}
-        </section>
+        </Card>
       </aside>
     </div>
   );
