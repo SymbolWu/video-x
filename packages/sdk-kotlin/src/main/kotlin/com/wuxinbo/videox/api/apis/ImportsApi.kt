@@ -10,13 +10,17 @@ import com.wuxinbo.videox.api.models.AppendEditionFile
 import com.wuxinbo.videox.api.models.ApplyLookup
 import com.wuxinbo.videox.api.models.BindFile
 import com.wuxinbo.videox.api.models.CheckReplacementName
+import com.wuxinbo.videox.api.models.DeleteDrafts
 import com.wuxinbo.videox.api.models.DirectoryView
 import com.wuxinbo.videox.api.models.DownloadDirectory
 import com.wuxinbo.videox.api.models.DraftJavdbUrl
 import com.wuxinbo.videox.api.models.ErrorResponse
+import com.wuxinbo.videox.api.models.FillDraftMetadata
+import com.wuxinbo.videox.api.models.GeneratedStills
 import com.wuxinbo.videox.api.models.GroupInput
 import com.wuxinbo.videox.api.models.ImportBatches
 import com.wuxinbo.videox.api.models.ImportEdit
+import com.wuxinbo.videox.api.models.ImportFileDate
 import com.wuxinbo.videox.api.models.ImportQueue
 import com.wuxinbo.videox.api.models.ImportRow
 import com.wuxinbo.videox.api.models.ImportSummary
@@ -215,6 +219,28 @@ interface ImportsApi {
     suspend fun createFilelessDraft(@Body newDraft: NewDraft? = null): Response<ImportRow>
 
     /**
+     * POST api/imports/delete
+     * 删除未发布草稿
+     * 按版本整批删除所选草稿及其录入关联，保留特辑和原文件。分集容器必须整组选中。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param deleteDrafts  (optional)
+     * @return [PlanCount]
+     */
+    @POST("api/imports/delete")
+    suspend fun deleteDrafts(@Body deleteDrafts: DeleteDrafts? = null): Response<PlanCount>
+
+    /**
      * PUT api/imports/{id}
      * 
      * 
@@ -236,6 +262,29 @@ interface ImportsApi {
      */
     @PUT("api/imports/{id}")
     suspend fun editImport(@Path("id") id: java.util.UUID, @Body importEdit: ImportEdit? = null): Response<ImportRow>
+
+    /**
+     * POST api/imports/{id}/fill-metadata
+     * 更新草稿的单项批量资料
+     * 每次选择补空白日期、追加不重复的演员、设置中文支持或保存视频封面中的一项。仅在明确覆盖时替换已有封面。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 录入草稿 ID
+     * @param fillDraftMetadata  (optional)
+     * @return [ImportRow]
+     */
+    @POST("api/imports/{id}/fill-metadata")
+    suspend fun fillDraftMetadata(@Path("id") id: java.util.UUID, @Body fillDraftMetadata: FillDraftMetadata? = null): Response<ImportRow>
 
     /**
      * POST api/imports/{id}/local-identifier
@@ -281,6 +330,29 @@ interface ImportsApi {
      */
     @GET("api/imports/{id}")
     suspend fun getImport(@Path("id") id: java.util.UUID): Response<ImportRow>
+
+    /**
+     * GET api/imports/{id}/file-date
+     * 读取草稿的视频文件添加时间
+     * 优先返回文件加入当前文件夹的时间，无法读取时返回平台首次扫描时间。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 录入草稿 ID
+     * @param expectedRevision 当前草稿修订号
+     * @return [ImportFileDate]
+     */
+    @GET("api/imports/{id}/file-date")
+    suspend fun getImportFileDate(@Path("id") id: java.util.UUID, @Query("expectedRevision") expectedRevision: kotlin.Int): Response<ImportFileDate>
 
     /**
      * POST api/imports/groups
@@ -679,6 +751,29 @@ interface ImportsApi {
      */
     @PUT("api/imports/{id}/javdb-url")
     suspend fun saveDraftJavdbUrl(@Path("id") id: java.util.UUID, @Body draftJavdbUrl: DraftJavdbUrl? = null): Response<ImportRow>
+
+    /**
+     * PUT api/imports/{id}/generated-stills
+     * 为无剧照草稿保存自动选帧结果
+     * 校验修订号和空剧照列表，一次保存该视频的全部剧照并重置核对状态。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 录入草稿 ID
+     * @param generatedStills  (optional)
+     * @return [ImportRow]
+     */
+    @PUT("api/imports/{id}/generated-stills")
+    suspend fun saveGeneratedStills(@Path("id") id: java.util.UUID, @Body generatedStills: GeneratedStills? = null): Response<ImportRow>
 
     /**
      * PUT api/sources/javdb/session

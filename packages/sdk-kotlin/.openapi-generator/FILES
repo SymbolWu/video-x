@@ -26,6 +26,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/CollectionOption.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CollectionPatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/CollectionRef.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DailyPicks.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/DeleteDrafts.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DictionaryChoice.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DictionaryChoicePage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/DictionaryEdit.kt
@@ -44,11 +45,14 @@ src/main/kotlin/com/wuxinbo/videox/api/models/EditionInfo.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/EditionRestore.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/EditionTarget.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ErrorResponse.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/FillDraftMetadata.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Franchise.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/FranchiseCreate.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/FranchisePage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/FranchisePatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/FranchiseProfile.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/GeneratedCovers.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/GeneratedStills.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/GroupInfo.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/GroupInput.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/GroupMember.kt
@@ -59,6 +63,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/ImportBatch.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportBatches.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportEdit.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportFields.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/ImportFileDate.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportQueue.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportRow.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/ImportSummary.kt
@@ -131,6 +136,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/SourceProvider.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Special.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SpecialClip.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SpecialDetail.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SpecialEpisode.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SpecialInput.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SpecialMember.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SpecialPage.kt

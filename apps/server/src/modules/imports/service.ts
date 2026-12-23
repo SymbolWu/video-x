@@ -7,6 +7,9 @@ import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
 import type {
   NewDraft,
   DraftJavdbUrl,
+  FillDraftMetadata,
+  GeneratedStills,
+  ImportFileDate,
   GroupInput,
   ImportFields,
   ImportEdit,
@@ -38,6 +41,7 @@ import {
   clearDefaultEdition,
 } from "../catalog/edition-files.js";
 import { MediaReader } from "./media-reader.js";
+import { fillDraftMetadata } from "./fill-metadata.js";
 import type { MediaSource } from "../playback/media-source.js";
 import { activeInbox, allowedRoot, layout, problem } from "./layout.js";
 import { inDownload, queueMove } from "./moves.js";
@@ -185,6 +189,74 @@ export class Imports {
   get(id: string) {
     return this.row(this.db, id);
   }
+  async fileDate(
+    id: string,
+    revision: number,
+  ): Promise<Static<typeof ImportFileDate>> {
+    const [file] = await this.db.query<
+      MediaSource & { first_seen_at: Date; readable: boolean }
+    >(sql`
+      SELECT f.first_seen_at, f.relative_path, f.size_bytes, f.mtime_ns, r.mount_path, r.expected_marker,
+        (f.availability='present' AND r.archived_at IS NULL) AS readable
+      FROM video_x.import_items i
+      JOIN video_x.import_item_files b ON b.item_id=i.id AND b.part_no=1
+      JOIN video_x.media_files f ON f.id=b.file_id AND f.file_kind='video'
+      JOIN video_x.storage_roots r ON r.id=f.root_id
+      WHERE i.id=${id} AND i.revision=${revision} AND i.merged_into_id IS NULL AND i.stage<>'published'`);
+    if (!file) throw conflict();
+    if (
+      file.readable &&
+      (this.reader.usesHostReader(file.mount_path) ||
+        allowedRoot(this.root, file.mount_path))
+    ) {
+      const addedAt = await this.reader
+        .read(
+          "addedAt",
+          file.mount_path,
+          file.relative_path,
+          file.expected_marker,
+          { size: file.size_bytes, mtime: file.mtime_ns },
+        )
+        .catch(() => null);
+      if (addedAt && Number.isFinite(Date.parse(addedAt)))
+        return { addedAt, source: "folder" };
+    }
+    return {
+      addedAt: new Date(file.first_seen_at).toISOString(),
+      source: "scan",
+    };
+  }
+  fillMetadata(id: string, input: Static<typeof FillDraftMetadata>) {
+    return this.db.transaction(async (tx) => {
+      await fillDraftMetadata(tx, id, input);
+      return this.row(tx, id);
+    });
+  }
+  saveGeneratedStills(
+    id: string,
+    { expectedRevision, stillIds }: Static<typeof GeneratedStills>,
+  ) {
+    // Only fill an empty gallery. Other metadata (including a missing identifier)
+    // belongs to the draft editor and must not be rewritten by a batch.
+    return this.db.transaction(async (tx) => {
+      const ids = sql.join(
+        stillIds.map((asset) => sql`${asset}`),
+        sql`,`,
+      );
+      const [item] = await tx.query(sql`
+        UPDATE video_x.import_items i SET draft=jsonb_set(draft,'{stillIds}',${JSON.stringify(stillIds)}::jsonb),
+          draft_revision=draft_revision+1,reviewed_at=null,reviewed_by=null,reviewed_revision=null,
+          stage=CASE WHEN stage='ready' THEN 'probed' ELSE stage END
+        WHERE i.id=${id} AND i.revision=${expectedRevision} AND i.stage<>'published' AND i.merged_into_id IS NULL
+          AND NOT (i.draft ? 'editionTarget') AND coalesce(i.draft->'stillIds','[]'::jsonb)='[]'::jsonb
+          AND EXISTS (SELECT 1 FROM video_x.import_item_files b WHERE b.item_id=i.id)
+          AND NOT EXISTS (SELECT 1 FROM video_x.import_lookups l WHERE l.item_id=i.id AND l.state IN ('queued','running'))
+          AND (SELECT count(*) FROM video_x.assets WHERE id IN (${ids}) AND state='ready')=${stillIds.length}
+        RETURNING i.id`);
+      if (!item) throw conflict();
+      return this.row(tx, id);
+    });
+  }
   async row(tx: Pick<Transaction, "query">, id: string) {
     const [row] = await tx.query<StoredRow>(
       sql`SELECT ${columns} FROM video_x.import_items i ${details} WHERE i.id=${id} AND i.merged_into_id IS NULL`,
@@ -286,6 +358,17 @@ export class Imports {
   async group(input: Static<typeof GroupInput>, existingId?: string) {
     const groupId = existingId ?? randomUUID(),
       title = input.title.trim();
+    const format = input.format ?? "number";
+    if (
+      format !== "number" &&
+      (input.members.length !== (format === "halves" ? 2 : 3) ||
+        (input.startNumber ?? 1) !== 1)
+    )
+      throw new AppError(
+        400,
+        "INVALID_GROUP",
+        "上下部需要两集，上中下部需要三集，均从第一集开始。",
+      );
     if (
       !title ||
       (input.sourceId && !input.members.some((m) => m.id === input.sourceId)) ||
@@ -298,6 +381,19 @@ export class Imports {
       );
     return this.db.transaction(async (tx) => {
       await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+      const scopes =
+        await tx.query(sql`SELECT DISTINCT i.special_id,b.library_id FROM video_x.import_items i
+        JOIN video_x.import_batches b ON b.id=i.batch_id
+        WHERE i.id IN (${sql.join(
+          input.members.map((m) => sql`${m.id}`),
+          sql`,`,
+        )})`);
+      if (scopes.length !== 1)
+        throw new AppError(
+          409,
+          "GROUP_SCOPE",
+          "请先将所选草稿加入同一个特辑，或全部移出特辑。",
+        );
       if (existingId) {
         const [{ total }] = (await tx.query(
           sql`SELECT count(*)::int AS total FROM video_x.import_items WHERE draft->'group'->>'id'=${existingId}`,
@@ -309,7 +405,10 @@ export class Imports {
         : sql`NOT(draft ? 'group')`;
       for (const [n, m] of input.members.entries()) {
         const [ok] = await tx.query(
-          sql`UPDATE video_x.import_items SET draft=jsonb_set(draft,'{group}',${JSON.stringify({ id: groupId, title, sourceId: input.sourceId ?? input.members[0]!.id, position: n + (input.startNumber ?? 1) })}::jsonb),draft_revision=draft_revision+1,reviewed_revision=null,reviewed_at=null,reviewed_by=null,stage=CASE WHEN stage='ready' THEN 'probed' ELSE stage END WHERE id=${m.id} AND revision=${m.revision} AND stage<>'published' AND merged_into_id IS NULL AND special_id IS NULL AND NOT (draft ? 'editionTarget') AND EXISTS(SELECT 1 FROM video_x.import_item_files b WHERE b.item_id=import_items.id) AND ${membership} RETURNING id`,
+          sql`UPDATE video_x.import_items SET draft=jsonb_set(draft,'{group}',${JSON.stringify({ id: groupId, title, total: input.members.length, ...(format === "number" ? {} : { format }), sourceId: input.sourceId ?? input.members[0]!.id, position: n + (input.startNumber ?? 1) })}::jsonb),draft_revision=draft_revision+1,reviewed_revision=null,reviewed_at=null,reviewed_by=null,stage=CASE WHEN stage='ready' THEN 'probed' ELSE stage END WHERE id=${m.id} AND revision=${m.revision} AND stage<>'published' AND merged_into_id IS NULL AND NOT (draft ? 'editionTarget')
+          AND NOT EXISTS(SELECT 1 FROM video_x.import_move_runs run WHERE import_items.id=ANY(run.members) AND run.state IN ('queued','running','cleanup'))
+          AND NOT EXISTS(SELECT 1 FROM video_x.import_lookups l WHERE l.item_id=import_items.id AND l.state IN ('queued','running'))
+          AND EXISTS(SELECT 1 FROM video_x.import_item_files b WHERE b.item_id=import_items.id) AND ${membership} RETURNING id`,
         );
         if (!ok) throw conflict();
       }
@@ -439,10 +538,15 @@ export class Imports {
       return this.decideOne(tx, id, revision, profile, publish);
     if (row.revision !== revision) throw conflict();
     const members = await tx.query(
-      sql`SELECT i.id,i.revision::int,i.reviewed_revision,i.draft_revision,i.draft,b.library_id FROM video_x.import_items i JOIN video_x.import_batches b ON b.id=i.batch_id WHERE i.draft->'group'->>'id'=${row.group.id} ORDER BY (i.draft->'group'->>'position')::int`,
+      sql`SELECT i.id,i.revision::int,i.reviewed_revision,i.draft_revision,i.draft,b.library_id,i.special_id,i.special_position FROM video_x.import_items i JOIN video_x.import_batches b ON b.id=i.batch_id WHERE i.draft->'group'->>'id'=${row.group.id} ORDER BY (i.draft->'group'->>'position')::int`,
     );
     if (
       members.length < 2 ||
+      members.some(
+        (m) =>
+          m.special_id !== members[0]!.special_id ||
+          m.library_id !== members[0]!.library_id,
+      ) ||
       members.some(
         (m) => !m.reviewed_revision || m.reviewed_revision !== m.draft_revision,
       )
@@ -456,8 +560,13 @@ export class Imports {
       members.find((m) => m.id === m.draft.group.sourceId) ?? members[0]!;
     const d = first.draft as Fields,
       parent = row.group.id;
+    const position = first.special_id
+      ? Math.min(...members.map((m) => m.special_position))
+      : null;
+    const format =
+      row.group.format === "number" ? null : (row.group.format ?? null);
     await tx.query(
-      sql`INSERT INTO video_x.media_items(id,library_id,kind,title,primary_category_id,summary,release_year,release_date,release_precision,supports_chinese,published_at) VALUES(${parent},${first.library_id},'group',${row.group.title},${d.categoryId},${d.summary},${d.releaseYear},${d.releaseDate ?? null},${d.releaseDate ? "day" : d.releaseYear ? "year" : "unknown"},${d.supportsChinese},now())`,
+      sql`INSERT INTO video_x.media_items(id,library_id,kind,special_id,special_position,episode_format,title,primary_category_id,summary,release_year,release_date,release_precision,supports_chinese,published_at) VALUES(${parent},${first.library_id},'group',${first.special_id},${position},${format},${row.group.title},${d.categoryId},${d.summary},${d.releaseYear},${d.releaseDate ?? null},${d.releaseDate ? "day" : d.releaseYear ? "year" : "unknown"},${d.supportsChinese},now())`,
     );
     await this.attachMetadata(tx, parent, d);
     for (const member of members)
@@ -633,7 +742,7 @@ export class Imports {
         }
       } else {
         const [m] = await tx.query(
-          sql`INSERT INTO video_x.media_items(library_id,kind,special_id,special_position,parent_id,parent_kind,episode_number,title,primary_category_id,summary,notes,release_year,release_date,release_precision,supports_chinese,published_at) VALUES(${f.library_id},${group ? "episode" : i.special_id ? "video" : "movie"},${i.special_id},${i.special_position},${group?.id ?? null},${group ? "group" : null},${group?.position ?? null},${d.title},${d.categoryId},${d.summary},${d.notes},${d.releaseYear},${d.releaseDate ?? null},${d.releaseDate ? "day" : d.releaseYear ? "year" : "unknown"},${d.supportsChinese},now()) RETURNING id`,
+          sql`INSERT INTO video_x.media_items(library_id,kind,special_id,special_position,parent_id,parent_kind,episode_number,title,primary_category_id,summary,notes,release_year,release_date,release_precision,supports_chinese,published_at) VALUES(${f.library_id},${group ? "episode" : i.special_id ? "video" : "movie"},${i.special_id},${group ? null : i.special_position},${group?.id ?? null},${group ? "group" : null},${group?.position ?? null},${d.title},${d.categoryId},${d.summary},${d.notes},${d.releaseYear},${d.releaseDate ?? null},${d.releaseDate ? "day" : d.releaseYear ? "year" : "unknown"},${d.supportsChinese},now()) RETURNING id`,
         );
         media = m!.id;
         mediaKind = group ? "episode" : i.special_id ? "video" : "movie";

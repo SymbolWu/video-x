@@ -18,6 +18,7 @@ import { Discovery } from "./modules/catalog/discovery.js";
 import { Catalog } from "./modules/catalog/service.js";
 import { Replacements } from "./modules/imports/replacements.js";
 import { importSummary, listImportBatches } from "./modules/imports/batches.js";
+import { deleteDrafts } from "./modules/imports/draft-selection.js";
 import { Imports } from "./modules/imports/service.js";
 import { providers } from "./modules/sources/providers.js";
 import { JavdbSession } from "./modules/sources/javdb-session.js";
@@ -393,7 +394,7 @@ export async function createApp(
     (req) => catalog.createCategory(req.body.name),
   );
   for (const manage of [false, true]) {
-    app.get<{ Querystring: C.Query }>(
+    app.get<{ Querystring: Static<typeof C.SpecialListQuery> }>(
       manage ? "/api/manage/specials" : "/api/specials",
       {
         schema: {
@@ -404,14 +405,17 @@ export async function createApp(
             ? "包含尚无已发布短片的特辑，供录入时追加成员。"
             : "按分类和关键词分页，仅显示已有公开成员的特辑。",
           tags: ["Catalog"],
-          querystring: C.RelatedListQuery,
+          querystring: C.SpecialListQuery,
           response: response(C.SpecialPage),
         },
       },
       (req) => specials.list(req.viewer.id, req.query, manage),
     );
   }
-  app.get<{ Params: { id: string } }>(
+  app.get<{
+    Params: { id: string };
+    Querystring: Static<typeof C.SpecialViewQuery>;
+  }>(
     "/api/specials/:id",
     {
       schema: {
@@ -424,10 +428,11 @@ export async function createApp(
           { id: C.T.String({ format: "uuid", description: "特辑 ID" }) },
           { additionalProperties: false },
         ),
+        querystring: C.SpecialViewQuery,
         response: response(C.SpecialDetail),
       },
     },
-    (req) => specials.detail(req.viewer.id, req.params.id),
+    (req) => specials.detail(req.viewer.id, req.params.id, req.query.grouped),
   );
   app.get<{ Querystring: C.Query }>(
     "/api/media",
@@ -1084,6 +1089,20 @@ export async function createApp(
       return imports.get(req.params.id);
     },
   );
+  app.post<{ Body: Static<typeof C.DeleteDrafts> }>(
+    "/api/imports/delete",
+    {
+      schema: {
+        ...operation("deleteDrafts"),
+        summary: "删除未发布草稿",
+        description:
+          "按版本整批删除所选草稿及其录入关联，保留特辑和原文件。分集容器必须整组选中。",
+        body: C.T.Ref(C.DeleteDrafts),
+        response: response(C.PlanCount),
+      },
+    },
+    (req) => deleteDrafts(db, req.body),
+  );
   app.post<{ Body: Static<typeof C.RemoveSpecialDrafts> }>(
     "/api/imports/specials/remove",
     {
@@ -1203,6 +1222,61 @@ export async function createApp(
       },
     },
     (req) => imports.get(req.params.id),
+  );
+  const draftParams = C.T.Object(
+    { id: C.T.String({ format: "uuid", description: "录入草稿 ID" }) },
+    { additionalProperties: false },
+  );
+  app.post<{
+    Params: { id: string };
+    Body: Static<typeof C.FillDraftMetadata>;
+  }>(
+    "/api/imports/:id/fill-metadata",
+    {
+      schema: {
+        ...operation("fillDraftMetadata"),
+        summary: "更新草稿的单项批量资料",
+        description:
+          "每次选择补空白日期、追加不重复的演员、设置中文支持或保存视频封面中的一项。仅在明确覆盖时替换已有封面。",
+        params: draftParams,
+        body: C.T.Ref(C.FillDraftMetadata),
+        response: response(C.ImportRow),
+      },
+    },
+    (req) => imports.fillMetadata(req.params.id, req.body),
+  );
+  app.get<{
+    Params: { id: string };
+    Querystring: Static<typeof C.ImportFileDateQuery>;
+  }>(
+    "/api/imports/:id/file-date",
+    {
+      schema: {
+        ...operation("getImportFileDate"),
+        summary: "读取草稿的视频文件添加时间",
+        description:
+          "优先返回文件加入当前文件夹的时间，无法读取时返回平台首次扫描时间。",
+        params: draftParams,
+        querystring: C.ImportFileDateQuery,
+        response: response(C.ImportFileDate),
+      },
+    },
+    (req) => imports.fileDate(req.params.id, req.query.expectedRevision),
+  );
+  app.put<{ Params: { id: string }; Body: Static<typeof C.GeneratedStills> }>(
+    "/api/imports/:id/generated-stills",
+    {
+      schema: {
+        ...operation("saveGeneratedStills"),
+        summary: "为无剧照草稿保存自动选帧结果",
+        description:
+          "校验修订号和空剧照列表，一次保存该视频的全部剧照并重置核对状态。",
+        params: draftParams,
+        body: C.T.Ref(C.GeneratedStills),
+        response: response(C.ImportRow),
+      },
+    },
+    (req) => imports.saveGeneratedStills(req.params.id, req.body),
   );
   app.put<{ Params: { id: string }; Body: Static<typeof C.ImportEdit> }>(
     "/api/imports/:id",

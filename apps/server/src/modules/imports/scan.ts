@@ -166,11 +166,16 @@ async function catalogFile(
     return;
   }
   const [existing] = await db.query(
-    sql`SELECT id,size_bytes,mtime_ns,availability,probe_status FROM video_x.media_files WHERE root_id=${rootId} AND relative_path=${relative}`,
+    sql`SELECT id,size_bytes,mtime_ns,availability,probe_status,
+      (EXISTS (SELECT FROM video_x.import_item_files WHERE file_id=f.id)
+        OR EXISTS (SELECT FROM video_x.edition_parts WHERE file_id=f.id)) AS bound
+      FROM video_x.media_files f WHERE root_id=${rootId} AND relative_path=${relative}`,
   );
   if (
     !target &&
-    existing?.size_bytes === size &&
+    // A deleted draft leaves probe metadata but releases its file for a fresh import.
+    existing?.bound &&
+    existing.size_bytes === size &&
     existing.mtime_ns === mtime &&
     existing.availability === "present" &&
     existing.probe_status === "succeeded"

@@ -1,3 +1,4 @@
+import { checkWholeWorks } from "../imports/draft-selection.js";
 import { randomInt } from "node:crypto";
 import type { Static } from "@sinclair/typebox";
 import type {
@@ -21,6 +22,7 @@ import {
   specialSeen as seen,
   live,
   mediaSelect,
+  preferredEpisode,
   categoryScope,
   textQuery,
   paging,
@@ -28,19 +30,74 @@ import {
   stateJoin,
 } from "./service.js";
 
+// Older clients request a flat directory. Only playable items contribute duration and history.
+const available = sql`${live} AND (m.parent_id IS NULL OR EXISTS(SELECT 1 FROM video_x.media_items g
+  WHERE g.id=m.parent_id AND g.archived_at IS NULL AND g.published_at IS NOT NULL))
+  AND (m.kind<>'group' OR EXISTS(SELECT 1 FROM video_x.media_items e WHERE e.parent_id=m.id AND e.archived_at IS NULL AND e.published_at IS NOT NULL))`;
 const summary = (
   profile: string,
+  grouped: boolean,
 ) => sql`SELECT s.id,s.title,s.category_id AS "categoryId",c.name AS "categoryName",s.description,
   stats.*,
   (SELECT mi.asset_id FROM video_x.media_items m JOIN video_x.media_images mi ON mi.media_id=m.id
     JOIN video_x.assets a ON a.id=mi.asset_id AND a.state='ready'
-    WHERE m.special_id=s.id AND ${live} AND mi.purpose IN ('backdrop','poster')
-    ORDER BY (mi.purpose='backdrop') DESC,m.special_position,mi.position LIMIT 1) AS "coverId"
+    WHERE m.special_id=s.id AND ${available} AND mi.purpose IN ('backdrop','poster')
+    ORDER BY (mi.purpose='backdrop') DESC,m.special_position,m.episode_number,mi.position LIMIT 1) AS "coverId"
   FROM video_x.specials s JOIN video_x.categories c ON c.id=s.category_id
-  CROSS JOIN LATERAL (SELECT count(*)::int AS "workCount",count(*) FILTER(WHERE ${seen})::int AS "watchedCount",
-    sum((SELECT sum(f.duration_ms) FROM video_x.editions e JOIN video_x.edition_parts ep ON ep.edition_id=e.id
-    JOIN video_x.media_files f ON f.id=ep.file_id WHERE e.media_id=m.id AND e.is_default AND e.archived_at IS NULL))::float8 AS "durationMs"
-    FROM video_x.media_items m ${stateJoin(profile)} WHERE m.special_id=s.id AND ${live}) stats`;
+  CROSS JOIN LATERAL (SELECT count(*)::int AS "workCount",count(*) FILTER(WHERE finished)::int AS "watchedCount",
+    sum(duration)::float8 AS "durationMs" FROM (
+      SELECT bool_and(${seen}) AS finished,
+        sum((SELECT sum(f.duration_ms) FROM video_x.editions e JOIN video_x.edition_parts ep ON ep.edition_id=e.id
+        JOIN video_x.media_files f ON f.id=ep.file_id WHERE e.media_id=m.id AND e.is_default AND e.archived_at IS NULL)) AS duration
+      FROM video_x.media_items m ${stateJoin(profile)}
+      WHERE m.special_id=s.id AND ${available} AND m.kind<>'group'
+      GROUP BY ${grouped ? sql`coalesce(m.parent_id,m.id)` : sql`m.id`}
+    ) works) stats`;
+
+type DirectoryRow = MediaDto & {
+  people: string[];
+  specialSeen: boolean;
+  played: Date | null;
+  parent: string | null;
+};
+function clip({ people, specialSeen, played, parent, ...media }: DirectoryRow) {
+  return { media, people, seen: specialSeen };
+}
+
+function directory(rows: DirectoryRow[], grouped: boolean) {
+  const children = new Map<string, DirectoryRow[]>();
+  let recent: DirectoryRow | undefined;
+  for (const row of rows) {
+    if (row.parent) {
+      const items = children.get(row.parent) ?? [];
+      items.push(row);
+      children.set(row.parent, items);
+    }
+    if (row.resumeMs && (!recent || Number(row.played) > Number(recent.played)))
+      recent = row;
+  }
+  const clips = rows
+    .filter((row) => (grouped ? !row.parent : row.kind !== "group"))
+    .map((row) => {
+      const episodes = children.get(row.id);
+      if (!episodes) return clip(row);
+      const next = preferredEpisode(episodes)!;
+      const work = clip(row);
+      work.media.durationMs =
+        episodes.reduce((sum, e) => sum + (e.durationMs ?? 0), 0) || null;
+      return {
+        ...work,
+        seen: episodes.every((item) => item.specialSeen),
+        playId: next.id,
+        episodes: episodes.map(clip),
+      };
+    });
+  const startId =
+    (grouped ? recent?.parent : null) ??
+    recent?.id ??
+    (clips.find((c) => !c.seen) ?? clips[0]!).media.id;
+  return { clips, startId };
+}
 
 const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 async function allocate(tx: Transaction) {
@@ -62,11 +119,15 @@ async function allocate(tx: Transaction) {
 
 export class Specials {
   constructor(private db: Database) {}
-  async list(profile: string, q: Query, manage: boolean) {
+  async list(
+    profile: string,
+    q: Query & { grouped?: boolean },
+    manage: boolean,
+  ) {
     const { page, pageSize, offset } = paging(q);
     const where = sql`${categoryScope(sql`s.category_id`, q.categoryId)}
      AND ${q.q ? sql`(s.title ILIKE ${textQuery(q.q)} OR s.description ILIKE ${textQuery(q.q)})` : sql`true`}
-     AND ${manage ? sql`true` : sql`EXISTS (SELECT 1 FROM video_x.media_items m WHERE m.special_id=s.id AND ${live})`}`;
+     AND ${manage ? sql`true` : sql`EXISTS (SELECT 1 FROM video_x.media_items m WHERE m.special_id=s.id AND ${available})`}`;
     const sort = order(
       q,
       {
@@ -77,44 +138,32 @@ export class Specials {
       "createdAt",
     );
     const items = await this.db.query<Static<typeof Special>>(
-      sql`${summary(profile)} WHERE ${where} ORDER BY ${sort},s.id LIMIT ${pageSize} OFFSET ${offset}`,
+      sql`${summary(profile, manage || !!q.grouped)} WHERE ${where} ORDER BY ${sort},s.id LIMIT ${pageSize} OFFSET ${offset}`,
     );
     const [count] = await this.db.query(
       sql`SELECT count(*)::int total FROM video_x.specials s WHERE ${where}`,
     );
     return { items, total: count!.total, page, pageSize };
   }
-  async detail(profile: string, id: string) {
+  async detail(profile: string, id: string, grouped = false) {
     return this.db.transaction(async (tx) => {
       await tx.query(
         sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`,
       );
       const [record] = await tx.query<Static<typeof Special>>(
-        sql`${summary(profile)} WHERE s.id=${id}`,
+        sql`${summary(profile, grouped)} WHERE s.id=${id}`,
       );
       if (!record?.workCount) throw notFound();
-      const rows = await tx.query<
-        MediaDto & { people: string[]; seen: boolean; played: Date | null }
-      >(sql`${mediaSelect(
+      const rows = await tx.query<DirectoryRow>(sql`${mediaSelect(
         profile,
-        sql`
-       ${seen} AS seen,u.last_played_at AS played,
+        sql`m.parent_id AS parent,${seen} AS "specialSeen",u.last_played_at AS played,
        ARRAY(SELECT p.full_name FROM video_x.credits cr JOIN video_x.people p ON p.id=cr.person_id
          WHERE cr.media_id=m.id AND p.archived_at IS NULL ORDER BY cr.job,cr.position) AS people,`,
       )}
-       WHERE m.special_id=${id} AND ${live} ORDER BY m.special_position`);
-      let recent: (typeof rows)[number] | undefined;
-      const clips = rows.map((row) => {
-        if (
-          row.resumeMs &&
-          (!recent || Number(row.played) > Number(recent.played))
-        )
-          recent = row;
-        const { people, seen, played, ...media } = row;
-        return { media, people, seen };
-      });
-      const startId = (recent ?? rows.find((r) => !r.seen) ?? rows[0]!).id;
-      return { record, clips, startId };
+       WHERE m.special_id=${id} AND ${available}
+       ORDER BY coalesce(m.special_position,(SELECT parent.special_position FROM video_x.media_items parent
+         WHERE parent.id=m.parent_id)), m.episode_number NULLS FIRST`);
+      return { record, ...directory(rows, grouped) };
     });
   }
   async number(id: string, revision: number) {
@@ -141,6 +190,7 @@ export class Specials {
   async removeDrafts({ members }: Static<typeof RemoveSpecialDrafts>) {
     return this.db.transaction(async (tx) => {
       await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+      await checkWholeWorks(tx, members);
       const rows =
         await tx.query(sql`UPDATE video_x.import_items i SET special_id=null,special_position=null,
         draft_revision=draft_revision+1,reviewed_revision=null,reviewed_at=null,reviewed_by=null,
@@ -168,6 +218,7 @@ export class Specials {
     return this.db.transaction(async (tx) => {
       // Serialize membership, allocation, grouping and publication. Draft order is independent of release order.
       await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+      await checkWholeWorks(tx, members);
       const rows = await tx.query<{
         id: string;
         library_id: string;
@@ -182,7 +233,7 @@ export class Specials {
          members.map((m) => sql`${m.id}`),
          sql`,`,
        )})
-         AND i.stage <> 'published' AND i.merged_into_id IS NULL AND NOT(i.draft ?| ARRAY['group','editionTarget'])
+         AND i.stage <> 'published' AND i.merged_into_id IS NULL AND NOT(i.draft ? 'editionTarget')
          AND NOT EXISTS (SELECT 1 FROM video_x.import_lookups l WHERE l.item_id=i.id AND l.state IN ('queued','running'))
        ORDER BY i.id FOR UPDATE OF i`);
       const byId = new Map(rows.map((r) => [r.id, r]));

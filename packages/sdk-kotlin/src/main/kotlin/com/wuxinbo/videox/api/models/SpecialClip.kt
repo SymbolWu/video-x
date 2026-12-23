@@ -24,6 +24,7 @@
 package com.wuxinbo.videox.api.models
 
 import com.wuxinbo.videox.api.models.Media
+import com.wuxinbo.videox.api.models.SpecialEpisode
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -32,6 +33,8 @@ import com.squareup.moshi.JsonClass
  * @param media
  * @param people
  * @param seen
+ * @param episodes
+ * @param playId
  */
 
 
@@ -44,7 +47,13 @@ data class SpecialClip (
     val people: kotlin.collections.List<kotlin.String>,
 
     @Json(name = "seen")
-    val seen: kotlin.Boolean
+    val seen: kotlin.Boolean,
+
+    @Json(name = "episodes")
+    val episodes: kotlin.collections.List<SpecialEpisode>? = null,
+
+    @Json(name = "playId")
+    val playId: java.util.UUID? = null
 
 ) {
 

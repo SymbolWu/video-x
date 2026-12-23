@@ -816,6 +816,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/imports/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 删除未发布草稿
+         * @description 按版本整批删除所选草稿及其录入关联，保留特辑和原文件。分集容器必须整组选中。
+         */
+        post: operations["deleteDrafts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/imports/specials/remove": {
         parameters: {
             query?: never;
@@ -969,6 +989,66 @@ export interface paths {
         };
         get: operations["getImport"];
         put: operations["editImport"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/fill-metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 更新草稿的单项批量资料
+         * @description 每次选择补空白日期、追加不重复的演员、设置中文支持或保存视频封面中的一项。仅在明确覆盖时替换已有封面。
+         */
+        post: operations["fillDraftMetadata"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/file-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 读取草稿的视频文件添加时间
+         * @description 优先返回文件加入当前文件夹的时间，无法读取时返回平台首次扫描时间。
+         */
+        get: operations["getImportFileDate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/generated-stills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 为无剧照草稿保存自动选帧结果
+         * @description 校验修订号和空剧照列表，一次保存该视频的全部剧照并重置核对状态。
+         */
+        put: operations["saveGeneratedStills"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1467,10 +1547,18 @@ export interface components {
             page: number;
             pageSize: number;
         };
+        SpecialEpisode: {
+            media: components["schemas"]["Media"];
+            people: string[];
+            seen: boolean;
+        };
         SpecialClip: {
             media: components["schemas"]["Media"];
             people: string[];
             seen: boolean;
+            episodes?: components["schemas"]["SpecialEpisode"][];
+            /** Format: uuid */
+            playId?: string;
         };
         SpecialDetail: {
             record: components["schemas"]["Special"];
@@ -1483,6 +1571,9 @@ export interface components {
             id: string;
             revision: number;
             title: string;
+        };
+        DeleteDrafts: {
+            members: components["schemas"]["GroupMember"][];
         };
         RemoveSpecialDrafts: {
             members: components["schemas"]["GroupMember"][];
@@ -1503,6 +1594,8 @@ export interface components {
             revision: number;
         };
         GroupInput: {
+            /** @enum {string} */
+            format?: "number" | "halves" | "thirds";
             title: string;
             /** Format: uuid */
             sourceId?: string;
@@ -1510,6 +1603,9 @@ export interface components {
             members: components["schemas"]["GroupMember"][];
         };
         GroupInfo: {
+            /** @enum {string} */
+            format?: "number" | "halves" | "thirds";
+            total?: number;
             /** Format: uuid */
             sourceId?: string;
             /** Format: uuid */
@@ -1920,6 +2016,35 @@ export interface components {
         RevisionInput: {
             expectedRevision: number;
         };
+        ImportFileDate: {
+            /** Format: date-time */
+            addedAt: string;
+            /** @enum {string} */
+            source: "folder" | "scan";
+        };
+        GeneratedStills: {
+            expectedRevision: number;
+            stillIds: string[];
+        };
+        GeneratedCovers: {
+            overwrite: boolean;
+            /** Format: uuid */
+            backdropId?: string;
+            /** Format: uuid */
+            posterId?: string;
+        };
+        FillDraftMetadata: {
+            supportsChinese?: boolean | null;
+            covers?: components["schemas"]["GeneratedCovers"];
+            expectedRevision: number;
+            /**
+             * Format: date
+             * @description 按本地日历换算的文件添加日期
+             */
+            releaseDate?: string;
+            /** @description 依次追加的演员 */
+            actorIds?: string[];
+        };
         ImportEdit: {
             expectedRevision: number;
             fields: components["schemas"]["ImportFields"];
@@ -2258,6 +2383,8 @@ export interface components {
         Media: {
             special?: components["schemas"]["SpecialRef"];
             episodeNumber?: number | null;
+            episodeLabel?: string | null;
+            specialSeen?: boolean;
             /** Format: uuid */
             posterId?: string | null;
             /** Format: uuid */
@@ -2318,6 +2445,8 @@ export interface components {
         HistoryItem: {
             special?: components["schemas"]["SpecialRef"];
             episodeNumber?: number | null;
+            episodeLabel?: string | null;
+            specialSeen?: boolean;
             /** Format: uuid */
             posterId?: string | null;
             /** Format: uuid */
@@ -2367,7 +2496,8 @@ export interface components {
             pageSize: number;
         };
         MediaDetail: {
-            specialSeen?: boolean;
+            /** Format: uuid */
+            playEpisodeId?: string;
             collections?: components["schemas"]["CollectionRef"][];
             tagIds?: string[];
             studioIds?: string[];
@@ -2390,6 +2520,8 @@ export interface components {
             linkedFileCount?: number;
             special?: components["schemas"]["SpecialRef"];
             episodeNumber?: number | null;
+            episodeLabel?: string | null;
+            specialSeen?: boolean;
             /** Format: uuid */
             posterId?: string | null;
             /** Format: uuid */
@@ -2520,6 +2652,8 @@ export interface components {
         ManagementMedia: {
             special?: components["schemas"]["SpecialRef"];
             episodeNumber?: number | null;
+            episodeLabel?: string | null;
+            specialSeen?: boolean;
             /** Format: uuid */
             posterId?: string | null;
             /** Format: uuid */
@@ -3750,6 +3884,8 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
                 sort?: "createdAt" | "name" | "count";
+                /** @description 按作品展示容器与分集，默认平铺可播放视频 */
+                grouped?: boolean;
             };
             header?: never;
             path?: never;
@@ -3858,6 +3994,8 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
                 sort?: "createdAt" | "name" | "count";
+                /** @description 按作品展示容器与分集，默认平铺可播放视频 */
+                grouped?: boolean;
             };
             header?: never;
             path?: never;
@@ -3959,7 +4097,10 @@ export interface operations {
     };
     getSpecial: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 按作品展示容器与分集，默认平铺可播放视频 */
+                grouped?: boolean;
+            };
             header?: never;
             path: {
                 /** @description 特辑 ID */
@@ -8634,6 +8775,111 @@ export interface operations {
             };
         };
     };
+    deleteDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DeleteDrafts"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanCount"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     removeSpecialDrafts: {
         parameters: {
             query?: never;
@@ -9696,6 +9942,329 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["ImportEdit"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRow"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fillDraftMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 录入草稿 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FillDraftMetadata"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRow"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getImportFileDate: {
+        parameters: {
+            query: {
+                /** @description 当前草稿修订号 */
+                expectedRevision: number;
+            };
+            header?: never;
+            path: {
+                /** @description 录入草稿 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportFileDate"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveGeneratedStills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 录入草稿 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GeneratedStills"];
             };
         };
         responses: {

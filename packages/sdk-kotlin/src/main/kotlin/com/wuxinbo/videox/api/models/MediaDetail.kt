@@ -52,7 +52,7 @@ import com.squareup.moshi.JsonClass
  * @param notes
  * @param actors
  * @param franchises
- * @param specialSeen
+ * @param playEpisodeId
  * @param collections
  * @param tagIds
  * @param studioIds
@@ -68,6 +68,8 @@ import com.squareup.moshi.JsonClass
  * @param linkedFileCount
  * @param special
  * @param episodeNumber
+ * @param episodeLabel
+ * @param specialSeen
  * @param posterId
  * @param backdropId
  * @param durationMs
@@ -129,8 +131,8 @@ data class MediaDetail (
     @Json(name = "franchises")
     val franchises: kotlin.collections.List<Franchise>,
 
-    @Json(name = "specialSeen")
-    val specialSeen: kotlin.Boolean? = null,
+    @Json(name = "playEpisodeId")
+    val playEpisodeId: java.util.UUID? = null,
 
     @Json(name = "collections")
     val collections: kotlin.collections.List<CollectionRef>? = null,
@@ -176,6 +178,12 @@ data class MediaDetail (
 
     @Json(name = "episodeNumber")
     val episodeNumber: kotlin.Int? = null,
+
+    @Json(name = "episodeLabel")
+    val episodeLabel: kotlin.String? = null,
+
+    @Json(name = "specialSeen")
+    val specialSeen: kotlin.Boolean? = null,
 
     @Json(name = "posterId")
     val posterId: java.util.UUID? = null,

@@ -190,6 +190,29 @@
           }
         }
       },
+      "SpecialEpisode": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "media",
+          "people",
+          "seen"
+        ],
+        "properties": {
+          "media": {
+            "$ref": "#/components/schemas/Media"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seen": {
+            "type": "boolean"
+          }
+        }
+      },
       "SpecialClip": {
         "additionalProperties": false,
         "type": "object",
@@ -210,6 +233,16 @@
           },
           "seen": {
             "type": "boolean"
+          },
+          "episodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialEpisode"
+            }
+          },
+          "playId": {
+            "format": "uuid",
+            "type": "string"
           }
         }
       },
@@ -258,6 +291,23 @@
             "minLength": 1,
             "maxLength": 1000,
             "type": "string"
+          }
+        }
+      },
+      "DeleteDrafts": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "members"
+        ],
+        "properties": {
+          "members": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            }
           }
         }
       },
@@ -342,6 +392,14 @@
           "members"
         ],
         "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "number",
+              "halves",
+              "thirds"
+            ]
+          },
           "title": {
             "minLength": 1,
             "maxLength": 300,
@@ -375,6 +433,19 @@
           "position"
         ],
         "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "number",
+              "halves",
+              "thirds"
+            ]
+          },
+          "total": {
+            "minimum": 2,
+            "maximum": 100,
+            "type": "integer"
+          },
           "sourceId": {
             "format": "uuid",
             "type": "string"
@@ -2077,6 +2148,107 @@
           }
         }
       },
+      "ImportFileDate": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "addedAt",
+          "source"
+        ],
+        "properties": {
+          "addedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "folder",
+              "scan"
+            ]
+          }
+        }
+      },
+      "GeneratedStills": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expectedRevision",
+          "stillIds"
+        ],
+        "properties": {
+          "expectedRevision": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "stillIds": {
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GeneratedCovers": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "overwrite"
+        ],
+        "properties": {
+          "overwrite": {
+            "type": "boolean"
+          },
+          "backdropId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "posterId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      },
+      "FillDraftMetadata": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expectedRevision"
+        ],
+        "properties": {
+          "supportsChinese": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "covers": {
+            "$ref": "#/components/schemas/GeneratedCovers"
+          },
+          "expectedRevision": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "releaseDate": {
+            "format": "date",
+            "description": "按本地日历换算的文件添加日期",
+            "type": "string"
+          },
+          "actorIds": {
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "description": "依次追加的演员",
+            "type": "array",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        }
+      },
       "ImportEdit": {
         "additionalProperties": false,
         "type": "object",
@@ -3421,6 +3593,13 @@
             "type": "integer",
             "nullable": true
           },
+          "episodeLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "specialSeen": {
+            "type": "boolean"
+          },
           "posterId": {
             "format": "uuid",
             "type": "string",
@@ -3643,6 +3822,13 @@
             "type": "integer",
             "nullable": true
           },
+          "episodeLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "specialSeen": {
+            "type": "boolean"
+          },
           "posterId": {
             "format": "uuid",
             "type": "string",
@@ -3831,8 +4017,9 @@
           "franchises"
         ],
         "properties": {
-          "specialSeen": {
-            "type": "boolean"
+          "playEpisodeId": {
+            "format": "uuid",
+            "type": "string"
           },
           "collections": {
             "type": "array",
@@ -3932,6 +4119,13 @@
           "episodeNumber": {
             "type": "integer",
             "nullable": true
+          },
+          "episodeLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "specialSeen": {
+            "type": "boolean"
           },
           "posterId": {
             "format": "uuid",
@@ -4503,6 +4697,13 @@
           "episodeNumber": {
             "type": "integer",
             "nullable": true
+          },
+          "episodeLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "specialSeen": {
+            "type": "boolean"
           },
           "posterId": {
             "format": "uuid",
@@ -6189,6 +6390,15 @@
             "in": "query",
             "name": "sort",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "grouped",
+            "required": false,
+            "description": "按作品展示容器与分集，默认平铺可播放视频"
           }
         ],
         "security": [
@@ -6376,6 +6586,15 @@
             "in": "query",
             "name": "sort",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "grouped",
+            "required": false,
+            "description": "按作品展示容器与分集，默认平铺可播放视频"
           }
         ],
         "security": [
@@ -6499,6 +6718,15 @@
         ],
         "description": "按展示顺序返回已发布短片、人物、观看状态和首选播放项。",
         "parameters": [
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "grouped",
+            "required": false,
+            "description": "按作品展示容器与分集，默认平铺可播放视频"
+          },
           {
             "schema": {
               "format": "uuid",
@@ -12841,6 +13069,135 @@
         }
       }
     },
+    "/api/imports/delete": {
+      "post": {
+        "operationId": "deleteDrafts",
+        "summary": "删除未发布草稿",
+        "tags": [
+          "Imports"
+        ],
+        "description": "按版本整批删除所选草稿及其录入关联，保留特辑和原文件。分集容器必须整组选中。",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteDrafts"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/imports/specials/remove": {
       "post": {
         "operationId": "removeSpecialDrafts",
@@ -14281,6 +14638,430 @@
             "in": "path",
             "name": "id",
             "required": true
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/fill-metadata": {
+      "post": {
+        "operationId": "fillDraftMetadata",
+        "summary": "更新草稿的单项批量资料",
+        "tags": [
+          "Imports"
+        ],
+        "description": "每次选择补空白日期、追加不重复的演员、设置中文支持或保存视频封面中的一项。仅在明确覆盖时替换已有封面。",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FillDraftMetadata"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "录入草稿 ID"
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/file-date": {
+      "get": {
+        "operationId": "getImportFileDate",
+        "summary": "读取草稿的视频文件添加时间",
+        "tags": [
+          "Imports"
+        ],
+        "description": "优先返回文件加入当前文件夹的时间，无法读取时返回平台首次扫描时间。",
+        "parameters": [
+          {
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "in": "query",
+            "name": "expectedRevision",
+            "required": true,
+            "description": "当前草稿修订号"
+          },
+          {
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "录入草稿 ID"
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportFileDate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/generated-stills": {
+      "put": {
+        "operationId": "saveGeneratedStills",
+        "summary": "为无剧照草稿保存自动选帧结果",
+        "tags": [
+          "Imports"
+        ],
+        "description": "校验修订号和空剧照列表，一次保存该视频的全部剧照并重置核对状态。",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratedStills"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "录入草稿 ID"
           }
         ],
         "security": [

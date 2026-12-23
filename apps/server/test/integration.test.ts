@@ -2072,6 +2072,106 @@ test("a saved JavDB link survives editing without enqueueing a lookup or changin
   assert.equal(cleared.json().lookup, null);
 });
 
+test("batch Chinese support honors false, clears to unknown, and leaves identical marks alone", async () => {
+  const first = (
+    await request("POST", "/api/imports/drafts", {
+      title: "标记测试",
+      identifier: "MARK-321",
+    })
+  ).json();
+  const url = "/api/imports/" + first.id + "/fill-metadata";
+  const mark = (expectedRevision: number, supportsChinese: boolean | null) =>
+    request("POST", url, { expectedRevision, supportsChinese });
+  const yes = (await mark(first.revision, true)).json();
+  assert.deepEqual(yes.fields, { ...first.fields, supportsChinese: true });
+  assert.equal((await mark(first.revision, false)).statusCode, 409);
+  const no = (await mark(yes.revision, false)).json();
+  assert.equal(no.fields.supportsChinese, false);
+  assert.deepEqual((await mark(no.revision, false)).json(), no);
+  const clear = (await mark(no.revision, null)).json();
+  assert.equal(clear.fields.supportsChinese, null);
+  assert.ok(clear.revision > no.revision);
+  assert.equal(
+    (
+      await request("POST", url, {
+        expectedRevision: clear.revision,
+        supportsChinese: false,
+        actorIds: [ids.actor],
+      })
+    ).statusCode,
+    400,
+  );
+});
+
+test("batch actors append in order, skip a whole draft on any overlap and respect source names", async () => {
+  const draft = (
+    await request("POST", "/api/imports/drafts", {
+      title: "演员补录",
+      identifier: "CAST-001",
+    })
+  ).json();
+  const path = "/api/imports/" + draft.id;
+  const fill = (expectedRevision: number, fields: object) =>
+    request("POST", path + "/fill-metadata", { expectedRevision, ...fields });
+  for (const invalid of [
+    {},
+    { actorIds: [] },
+    { actorIds: [ids.actor, ids.actor] },
+    { actorIds: [randomUUID()] },
+    { actorIds: [ids.actor], releaseDate: "2025-02-01" },
+    { releaseDate: "2025-02-29" },
+  ])
+    assert.equal((await fill(draft.revision, invalid)).statusCode, 400);
+  assert.equal(
+    (await fill(draft.revision, { releaseDate: "2025-02-01" })).statusCode,
+    409,
+  );
+  const [person] = await db.query<{ name: string; category: string }>(
+    sql`SELECT full_name AS name,primary_category_id AS category FROM video_x.people WHERE id=${ids.actor}`,
+  );
+  assert.ok(person);
+  const saved = await request("PUT", path, {
+    expectedRevision: draft.revision,
+    fields: {
+      ...draft.fields,
+      categoryId: person.category,
+      sourceNames: {
+        actors: [person.name],
+        directors: [],
+        series: [],
+        studios: [],
+        tags: [],
+      },
+    },
+  });
+  assert.equal(saved.statusCode, 200, saved.body);
+  const before = saved.json();
+  const both = { actorIds: [ids.actor2, ids.actor] };
+  assert.deepEqual((await fill(before.revision, both)).json(), before);
+  const first = await fill(before.revision, { actorIds: [ids.actor2] });
+  assert.equal(first.statusCode, 200, first.body);
+  const linked = first.json();
+  assert.deepEqual(linked.fields, { ...before.fields, actorIds: [ids.actor2] });
+  const cleared = await request("PUT", path, {
+    expectedRevision: linked.revision,
+    fields: {
+      ...linked.fields,
+      sourceNames: { ...linked.fields.sourceNames, actors: [] },
+    },
+  });
+  assert.equal(cleared.statusCode, 200, cleared.body);
+  const current = cleared.json();
+  assert.deepEqual((await fill(current.revision, both)).json(), current);
+  assert.equal((await fill(before.revision, both)).statusCode, 409);
+  const add = () => fill(current.revision, { actorIds: [ids.actor] });
+  const attempts = await Promise.all([add(), add()]);
+  assert.deepEqual(attempts.map((r) => r.statusCode).sort(), [200, 409]);
+  assert.deepEqual((await request("GET", path)).json().fields, {
+    ...current.fields,
+    ...both,
+  });
+});
+
 test("fileless drafts, source proposals, late binding and manual publication share one draft", async () => {
   const root = await mkdtemp(join(tmpdir(), "video-x-draft-"));
   const local = await createApp(db, false, root);
@@ -2684,6 +2784,35 @@ test("an API without a media bind browses and verifies files through the host re
   const draft = await ok("GET", draftPath);
   assert.equal(draft.probeStatus, "succeeded");
 
+  await t.test(
+    "file date prefers the host folder and falls back to first scan when offline",
+    async () => {
+      const firstSeen = "2019-12-31T17:30:00.000Z";
+      await db.query(sql`UPDATE video_x.media_files SET first_seen_at=${firstSeen}
+      WHERE id=(SELECT file_id FROM video_x.import_item_files WHERE item_id=${id})`);
+      const datePath = draftPath + "/file-date?expectedRevision=";
+      const date = await ok("GET", datePath + draft.revision);
+      if (process.platform === "darwin") {
+        assert.equal(date.source, "folder");
+        assert.ok(Math.abs(Date.parse(date.addedAt) - Date.now()) < 60000);
+      } else assert.deepEqual(date, { source: "scan", addedAt: firstSeen });
+      assert.equal(
+        (await call("GET", datePath + (draft.revision + 1))).statusCode,
+        409,
+      );
+      await rename(volume, volume + "-offline");
+      try {
+        assert.deepEqual(await ok("GET", datePath + draft.revision), {
+          source: "scan",
+          addedAt: firstSeen,
+        });
+      } finally {
+        await rename(volume + "-offline", volume);
+      }
+      assert.deepEqual(await ok("GET", draftPath), draft);
+    },
+  );
+
   const frameSource = {
     kind: "draft",
     id,
@@ -2709,27 +2838,146 @@ test("an API without a media bind browses and verifies files through the host re
   });
   assert.deepEqual(previousFrame, frame);
   assert.deepEqual(await readFile(video), originalBytes);
+  const fillDate = (expectedRevision: number, releaseDate: string) =>
+    call("POST", draftPath + "/fill-metadata", {
+      expectedRevision,
+      releaseDate,
+    });
+  const filled = await fillDate(draft.revision, "2024-02-29");
+  assert.equal(filled.statusCode, 200, filled.body);
+  assert.deepEqual(filled.json().fields, {
+    ...draft.fields,
+    releaseDate: "2024-02-29",
+    releaseYear: 2024,
+  });
+  assert.equal((await fillDate(draft.revision, "2025-01-01")).statusCode, 409);
   const edited = await ok("PUT", draftPath, {
-    expectedRevision: draft.revision,
+    expectedRevision: filled.json().revision,
     fields: {
-      ...draft.fields,
+      ...filled.json().fields,
       identifier: draft.fields.identifier ?? draft.id,
-      releaseDate: "2024-02-29",
-      releaseYear: 2024,
     },
   });
   const reviewed = await ok("POST", draftPath + "/review", {
     expectedRevision: edited.revision,
   });
+  assert.deepEqual(
+    (await fillDate(reviewed.revision, "2025-01-01")).json(),
+    reviewed,
+  );
   const preview = await remote.inject({
     url: draftPath + "/edition-preview",
     headers: { ...headers(), range: "bytes=0-31" },
   });
   assert.equal(preview.statusCode, 206);
   assert.deepEqual(preview.rawPayload, (await readFile(video)).subarray(0, 32));
-  const published = await ok("POST", draftPath + "/publish", {
-    expectedRevision: reviewed.revision,
+  const originalArt = config.artwork;
+  config.artwork = artworkDirectory(join(fixture, "art"));
+  t.after(() => {
+    config.artwork = originalArt;
   });
+  const stillIds = await Promise.all(
+    [frame, after].map(
+      async ({ jpeg }) =>
+        (await saveArtwork(db, Buffer.from(jpeg, "base64"), "image/jpeg")).id,
+    ),
+  );
+  const saveStills = (expectedRevision: number, ids: string[]) =>
+    call("PUT", draftPath + "/generated-stills", {
+      expectedRevision,
+      stillIds: ids,
+    });
+  assert.equal((await saveStills(reviewed.revision, [])).statusCode, 400);
+  assert.equal(
+    (await saveStills(reviewed.revision, [randomUUID()])).statusCode,
+    409,
+  );
+  assert.equal((await saveStills(edited.revision, stillIds)).statusCode, 409);
+  const attempts = await Promise.all([
+    saveStills(reviewed.revision, stillIds),
+    saveStills(reviewed.revision, stillIds),
+  ]);
+  assert.deepEqual(attempts.map((r) => r.statusCode).sort(), [200, 409]);
+  const withStills = await ok("GET", draftPath);
+  assert.deepEqual(withStills.fields, { ...reviewed.fields, stillIds });
+  assert.equal(withStills.reviewed, false);
+  assert.equal(
+    (await saveStills(withStills.revision, [stillIds[1]!])).statusCode,
+    409,
+  );
+  assert.deepEqual(await ok("GET", draftPath), withStills);
+  const confirmed = await ok("POST", draftPath + "/review", {
+    expectedRevision: withStills.revision,
+  });
+  const saveCovers = (expectedRevision: number, covers: object) =>
+    call("POST", draftPath + "/fill-metadata", { expectedRevision, covers });
+  const covers = {
+    overwrite: false,
+    backdropId: stillIds[0],
+    posterId: stillIds[1],
+  };
+  assert.equal(
+    (
+      await saveCovers(confirmed.revision, {
+        ...covers,
+        posterId: randomUUID(),
+      })
+    ).statusCode,
+    409,
+  );
+  assert.deepEqual(await ok("GET", draftPath), confirmed);
+  const added = (await saveCovers(confirmed.revision, covers)).json();
+  assert.deepEqual(added.fields, {
+    ...confirmed.fields,
+    posterId: covers.posterId,
+    backdropId: covers.backdropId,
+  });
+  assert.equal(added.reviewed, false);
+  const reversed = {
+    overwrite: true,
+    backdropId: stillIds[1],
+    posterId: stillIds[0],
+  };
+  assert.deepEqual(
+    (
+      await saveCovers(added.revision, { ...reversed, overwrite: false })
+    ).json(),
+    added,
+  );
+  assert.equal(
+    (await saveCovers(confirmed.revision, reversed)).statusCode,
+    409,
+  );
+  assert.equal(
+    (
+      await saveCovers(added.revision, {
+        overwrite: true,
+        posterId: stillIds[0],
+      })
+    ).statusCode,
+    400,
+  );
+  const replaced = (await saveCovers(added.revision, reversed)).json();
+  assert.equal(replaced.fields.posterId, reversed.posterId);
+  assert.equal(replaced.fields.backdropId, reversed.backdropId);
+  const single = await ok("PUT", draftPath, {
+    expectedRevision: replaced.revision,
+    fields: { ...replaced.fields, posterId: null },
+  });
+  const filledCover = (await saveCovers(single.revision, covers)).json();
+  assert.equal(filledCover.fields.backdropId, reversed.backdropId);
+  assert.equal(filledCover.fields.posterId, covers.posterId);
+  const ready = await ok("POST", draftPath + "/review", {
+    expectedRevision: filledCover.revision,
+  });
+  assert.deepEqual((await saveCovers(ready.revision, covers)).json(), ready);
+  const published = await ok("POST", draftPath + "/publish", {
+    expectedRevision: ready.revision,
+  });
+  assert.equal(
+    (await saveCovers(published.revision, reversed)).statusCode,
+    409,
+  );
   const mediaPath = "/api/media/" + published.publishedMediaId;
   const [edition] = (await ok("GET", mediaPath)).editions;
   const check = () =>
@@ -3005,6 +3253,15 @@ test("host media jobs publish a verified copy between mapped volumes and preserv
     "same-volume host move resumes a staged link, removing the download only after publication",
     async () => {
       const { job, src, dest, plan, path } = await queueSample("FAST-001");
+      const queued = await ok("GET", path);
+      const blocked = await api.inject({
+        method: "POST",
+        url: path + "/fill-metadata",
+        headers: headers(),
+        payload: { expectedRevision: queued.revision, actorIds: [ids.actor] },
+      });
+      assert.equal(blocked.statusCode, 409);
+      assert.deepEqual(await ok("GET", path), queued);
       const original = await stat(src, { bigint: true });
       const noCopy = async () => assert.fail("unexpected file copy");
       await stageFile(db, primary, await plan(), fs, noCopy);
@@ -3249,6 +3506,27 @@ test("Download selection, target planning, manual publication and recoverable mo
       ...nested,
     });
     const planned = await row(a);
+    await writeFile(join(root, "Download", "discard.mp4"), original);
+    const discard = await selectFile("discard.mp4");
+    await ok("POST", "/api/imports/targets", await plan([discard], "local"));
+    assert.deepEqual(
+      await ok("POST", "/api/imports/delete", {
+        members: [{ id: discard, revision: (await row(discard)).revision }],
+      }),
+      { count: 1 },
+    );
+    assert.deepEqual(
+      await readFile(join(root, "Download", "discard.mp4")),
+      original,
+    );
+    assert.equal(
+      (
+        await db.query(
+          sql`SELECT FROM video_x.import_move_plans WHERE item_id=${discard}`,
+        )
+      ).length,
+      0,
+    );
     assert.equal(planned.needsTarget, false);
     assert.equal(planned.move.target, "同盘");
     assert.equal(planned.move.directory, "Library/archive/待建子目录/A.mp4");
@@ -3398,7 +3676,14 @@ test("Download selection, target planning, manual publication and recoverable mo
       async () => {
         const before = await stat(source);
         const logs = t.mock.method(console, "log", () => {});
+        const assertProtected = async () => {
+          const res = await call("POST", "/api/imports/delete", {
+            members: [{ id: a, revision: (await row(a)).revision }],
+          });
+          assert.equal(res.statusCode, 409, res.body);
+        };
         await act(a, "publish");
+        await assertProtected();
         assert.equal((await row(a)).publishedMediaId, null);
         const id = await runId(a);
         assert.deepEqual(await sourceTagState(), unchanged);
@@ -3409,6 +3694,7 @@ test("Download selection, target planning, manual publication and recoverable mo
         const failed = await row(a);
         assert.equal(failed.move.state, "failed");
         assert.match(failed.move.error, /测试主题/);
+        await assertProtected();
         assert.equal(failed.publishedMediaId, null);
         assert.deepEqual(await sourceTagState(), unchanged);
         await db.query(sql`UPDATE video_x.tag_topics SET is_enabled=true
@@ -3418,6 +3704,7 @@ test("Download selection, target planning, manual publication and recoverable mo
         await runMove(db, root, id);
         const item = await row(a);
         assert.equal(item.move.state, "done", JSON.stringify(item.move));
+        await assertProtected();
         logs.mock.restore();
         const events = logs.mock.calls.map((call) =>
           JSON.parse(call.arguments[0]),
@@ -4305,7 +4592,7 @@ test("specials allocate stable numbers, keep publication independent and isolate
   const root = await mkdtemp(join(tmpdir(), "vx-special-"));
   const local = await createApp(db, false, root);
   const send = (
-    method: "GET" | "POST" | "PUT" | "PATCH",
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
     url: string,
     payload?: object,
   ) =>
@@ -4402,10 +4689,11 @@ test("specials allocate stable numbers, keep publication independent and isolate
       (
         await send("POST", "imports/groups", {
           title: "invalid",
+          format: "thirds",
           members: [a, b].map(({ id, revision }) => ({ id, revision })),
         })
       ).statusCode,
-      409,
+      400,
     );
     const publish = async (id: string) => {
       const item = await get(id);
@@ -4514,7 +4802,256 @@ test("specials allocate stable numbers, keep publication independent and isolate
       1,
     );
     assert.equal((await ok("GET", "browse/facts")).films, before.films);
+    const add = async (name: string) => {
+      await writeFile(join(root, name), video);
+      return (await create(name)).id as string;
+    };
+    const pick = async (ids: string[]) =>
+      Promise.all(
+        ids.map(async (id) => ({ id, revision: (await get(id)).revision })),
+      );
+    const assign = async (ids: string[]) => ({
+      specialId: special.id,
+      generateMissing: true,
+      members: await Promise.all(
+        ids.map(async (id) => {
+          const row = await get(id);
+          return { id, revision: row.revision, title: row.fields.title };
+        }),
+      ),
+    });
+    const group = async (ids: string[], format = "halves") => ({
+      title: "SpecialQA 多集访谈",
+      format,
+      members: await pick(ids),
+    });
+    const upper = await add("qa-interview-2.mp4"),
+      lower = await add("qa-interview-1.mp4");
+    await ok("POST", "imports/specials", await assign([lower, upper]));
+    const extra = await add("second-feature.mp4");
+    assert.equal(
+      (await send("POST", "imports/groups", await group([upper, extra])))
+        .statusCode,
+      409,
+    );
+    const container = await ok(
+      "POST",
+      "imports/groups",
+      await group([upper, lower]),
+    );
+    assert.equal((await get(upper)).group.position, 1);
+    assert.equal(
+      (
+        await send("POST", "imports/specials/remove", {
+          members: await pick([lower]),
+        })
+      ).statusCode,
+      409,
+    );
+    assert.equal((await get(lower)).special.id, special.id);
+    await ok("DELETE", "imports/groups/" + container.id);
+    assert.equal((await get(upper)).special.id, special.id);
+    assert.ok(!(await get(lower)).group);
+    const work = await ok(
+      "POST",
+      "imports/groups",
+      await group([lower, upper]),
+    );
+    await ok("PUT", "imports/groups/" + work.id, await group([upper, lower]));
+    const review = async (id: string) =>
+      ok("POST", "imports/" + id + "/review", {
+        expectedRevision: (await get(id)).revision,
+      });
+    const reviewed = await review(upper);
+    assert.equal(
+      (
+        await send("POST", "imports/" + upper + "/publish", {
+          expectedRevision: reviewed.revision,
+        })
+      ).statusCode,
+      409,
+    );
+    assert.equal(
+      (await ok("GET", directory + "?grouped=true")).record.workCount,
+      3,
+    );
+    await review(lower);
+    const episode = (
+      await ok("POST", "imports/" + upper + "/publish", {
+        expectedRevision: reviewed.revision,
+      })
+    ).publishedMediaId;
+    const lastEpisode = (await get(lower)).publishedMediaId;
+    const film = await ok("GET", "media/" + work.id);
+    assert.equal(film.special.id, special.id);
+    assert.deepEqual(
+      film.episodes.map((e: MediaDto) => [e.id, e.episodeLabel]),
+      [
+        [episode, "上部"],
+        [lastEpisode, "下部"],
+      ],
+    );
+    const legacy = await ok("GET", directory);
+    assert.equal(legacy.record.workCount, 5);
+    assert.deepEqual(
+      legacy.clips.slice(3).map((c: { media: MediaDto }) => c.media.id),
+      [episode, lastEpisode],
+    );
+    const grouped = () => ok("GET", directory + "?grouped=true");
+    const result = await grouped();
+    assert.equal(result.record.workCount, 4);
+    assert.equal(result.record.durationMs, legacy.record.durationMs);
+    assert.equal(result.clips[3].media.id, work.id);
+    assert.equal(result.clips[3].episodes.length, 2);
+    assert.equal(result.clips[3].playId, episode);
+    assert.equal(
+      (await ok("GET", "specials?grouped=true&q=SpecialQA")).items[0].workCount,
+      4,
+    );
+    const watched = (id: string) =>
+      ok("PATCH", "media/" + id + "/state", {
+        expectedRevision: 0,
+        watched: true,
+      });
+    await watched(episode);
+    const partial = await grouped();
+    assert.equal(partial.record.watchedCount, 1);
+    assert.equal(partial.clips[3].playId, lastEpisode);
+    assert.equal(
+      (await ok("GET", "media/" + work.id)).episodes[0].specialSeen,
+      true,
+    );
+    await watched(lastEpisode);
+    assert.equal((await grouped()).record.watchedCount, 2);
+    const three = [extra, await add("open.mp4"), await add("end.mp4")];
+    const thirds = await ok(
+      "POST",
+      "imports/groups",
+      await group(three, "thirds"),
+    );
+    assert.equal(
+      (await send("POST", "imports/specials", await assign([extra])))
+        .statusCode,
+      409,
+    );
+    await ok("POST", "imports/specials", await assign([...three].reverse()));
+    for (const id of three) await review(id);
+    await ok("POST", "imports/" + extra + "/publish", {
+      expectedRevision: (await get(extra)).revision,
+    });
+    const last = (await grouped()).clips.at(-1);
+    assert.equal(last.media.id, thirds.id);
+    assert.deepEqual(
+      last.episodes.map((e: { media: MediaDto }) => e.media.episodeLabel),
+      ["上部", "中部", "下部"],
+    );
+    assert.equal(
+      (await ok("GET", "media?episodesOnly=true&q=qa-interview")).total,
+      0,
+    );
+    assert.equal((await ok("GET", "browse/facts")).films, before.films);
     assert.deepEqual(await readFile(join(root, "one.mp4")), video);
+  } finally {
+    await local.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("delete drafts atomically, preserve the special and source bytes, and allow fresh selection or scan", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vx-delete-"));
+  const local = await createApp(db, false, root);
+  const call = (method: "GET" | "POST", url: string, payload?: object) =>
+    local.inject({ method, url: "/api/" + url, headers: headers(), payload });
+  const ok = async (...args: Parameters<typeof call>) => {
+    const res = await call(...args);
+    assert.equal(res.statusCode, 200, res.body);
+    return res.json();
+  };
+  const row = (id: string) => ok("GET", "imports/" + id);
+  const member = ({ id, revision }: { id: string; revision: number }) => ({
+    id,
+    revision,
+  });
+  const remove = (...members: ReturnType<typeof member>[]) =>
+    call("POST", "imports/delete", { members: members.map(member) });
+  const select = async (relativePath: string) =>
+    row((await ok("POST", "imports/manual", { relativePath })).id);
+  try {
+    await writeFile(join(root, ".video-x-root"), randomUUID());
+    const input = join(root, "first.mp4");
+    execFileSync("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=blue:size=160x90:rate=10",
+      "-t",
+      "1",
+      "-c:v",
+      "libx264",
+      input,
+    ]);
+    const original = await readFile(input);
+    await writeFile(join(root, "second.mp4"), original);
+    const a = await select("first.mp4"),
+      b = await select("second.mp4");
+    const special = await ok("POST", "imports/specials", {
+      title: "DeleteQA",
+      categoryId: ids.cinema,
+      generateMissing: true,
+      members: [a, b].map((r) => ({ ...member(r), title: r.fields.title })),
+    });
+    const pair = async () => Promise.all([a.id, b.id].map(row));
+    await ok("POST", "imports/groups", {
+      title: "手动分集",
+      members: (await pair()).map(member),
+    });
+    const [first, second] = await pair();
+    assert.equal((await remove(first)).statusCode, 409);
+    assert.equal((await remove(a, second)).statusCode, 409);
+    assert.equal((await remove(first, first)).statusCode, 409);
+    await db.query(
+      sql`INSERT INTO video_x.import_lookups(item_id,provider,query,state) VALUES(${first.id},'local','sample','running')`,
+    );
+    assert.equal((await remove(first, second)).statusCode, 409);
+    assert.deepEqual((await pair()).map(member), [first, second].map(member));
+    await db.query(
+      sql`UPDATE video_x.import_lookups SET state='failed' WHERE item_id=${first.id}`,
+    );
+    assert.deepEqual((await remove(first, second)).json(), { count: 2 });
+    assert.equal((await remove(first, second)).statusCode, 409);
+    assert.equal((await call("GET", "imports/" + first.id)).statusCode, 404);
+    assert.equal(
+      (await ok("GET", "imports/summary?batchId=" + first.batchId)).remaining,
+      0,
+    );
+    assert.equal(
+      (await ok("GET", "manage/specials?q=DeleteQA")).items[0].id,
+      special.id,
+    );
+    assert.deepEqual(await readFile(input), original);
+    const fresh = await select("first.mp4");
+    assert.notEqual(fresh.id, a.id);
+    assert.equal(fresh.special, null);
+    assert.ok(!fresh.fields.identifier && !fresh.group && !fresh.reviewed);
+    assert.equal((await select("first.mp4")).id, fresh.id);
+    const scan = await startScan(db, root, profileId);
+    await runScan(db, scan.id, root);
+    const scanned = await ok("GET", "imports?batchId=" + scan.id);
+    assert.equal(scanned.total, 1);
+    assert.equal(scanned.items[0].relativePath, "second.mp4");
+    const manual = await ok("POST", "imports/drafts", {
+      title: "重新绑定",
+      identifier: "DELETE-QA-1",
+    });
+    const bound = await ok("POST", "imports/" + manual.id + "/file", {
+      relativePath: "second.mp4",
+      expectedRevision: manual.revision,
+    });
+    assert.deepEqual((await remove(bound)).json(), { count: 1 });
+    assert.deepEqual(await readFile(join(root, "second.mp4")), original);
+    assert.notEqual((await select("second.mp4")).id, bound.id);
   } finally {
     await local.close();
     await rm(root, { recursive: true, force: true });

@@ -50,6 +50,8 @@ import com.squareup.moshi.JsonClass
  * @param needsFileCheck
  * @param special
  * @param episodeNumber
+ * @param episodeLabel
+ * @param specialSeen
  * @param posterId
  * @param backdropId
  * @param durationMs
@@ -122,6 +124,12 @@ data class ManagementMedia (
 
     @Json(name = "episodeNumber")
     val episodeNumber: kotlin.Int? = null,
+
+    @Json(name = "episodeLabel")
+    val episodeLabel: kotlin.String? = null,
+
+    @Json(name = "specialSeen")
+    val specialSeen: kotlin.Boolean? = null,
 
     @Json(name = "posterId")
     val posterId: java.util.UUID? = null,

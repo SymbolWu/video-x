@@ -352,10 +352,11 @@ interface CatalogApi {
      *  - 500: Default Response
      *
      * @param id 特辑 ID
+     * @param grouped 按作品展示容器与分集，默认平铺可播放视频 (optional)
      * @return [SpecialDetail]
      */
     @GET("api/specials/{id}")
-    suspend fun getSpecial(@Path("id") id: java.util.UUID): Response<SpecialDetail>
+    suspend fun getSpecial(@Path("id") id: java.util.UUID, @Query("grouped") grouped: kotlin.Boolean? = null): Response<SpecialDetail>
 
     /**
      * GET api/catalog/archive
@@ -639,10 +640,11 @@ interface CatalogApi {
      * @param page  (optional, default to 1)
      * @param pageSize  (optional, default to 24)
      * @param sort  (optional)
+     * @param grouped 按作品展示容器与分集，默认平铺可播放视频 (optional)
      * @return [SpecialPage]
      */
     @GET("api/manage/specials")
-    suspend fun listManagementSpecials(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListManagementSpecials? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListManagementSpecials? = null): Response<SpecialPage>
+    suspend fun listManagementSpecials(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListManagementSpecials? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListManagementSpecials? = null, @Query("grouped") grouped: kotlin.Boolean? = null): Response<SpecialPage>
 
 
     /**
@@ -850,10 +852,11 @@ interface CatalogApi {
      * @param page  (optional, default to 1)
      * @param pageSize  (optional, default to 24)
      * @param sort  (optional)
+     * @param grouped 按作品展示容器与分集，默认平铺可播放视频 (optional)
      * @return [SpecialPage]
      */
     @GET("api/specials")
-    suspend fun listSpecials(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListSpecials? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListSpecials? = null): Response<SpecialPage>
+    suspend fun listSpecials(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListSpecials? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListSpecials? = null, @Query("grouped") grouped: kotlin.Boolean? = null): Response<SpecialPage>
 
     /**
      * GET api/tag-topics

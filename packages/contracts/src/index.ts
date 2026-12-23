@@ -178,6 +178,8 @@ export const SpecialRef = obj("SpecialRef", { id: id(), title: T.String() });
 export const Media = obj("Media", {
   special: T.Optional(nullable(T.Ref(SpecialRef))),
   episodeNumber: T.Optional(nullable(T.Integer())),
+  episodeLabel: T.Optional(nullable(T.String())),
+  specialSeen: T.Optional(T.Boolean()),
   posterId: T.Optional(nullable(id())),
   backdropId: T.Optional(nullable(id())),
   durationMs: T.Optional(nullable(T.Integer({ format: "int64" }))),
@@ -259,7 +261,7 @@ export const CollectionRef = obj("CollectionRef", {
   name: T.String(),
 });
 export const MediaDetail = obj("MediaDetail", {
-  specialSeen: T.Optional(T.Boolean()),
+  playEpisodeId: T.Optional(id()),
   collections: T.Optional(T.Array(T.Ref(CollectionRef))),
   ...dictLinks,
   stillIds,
@@ -505,6 +507,21 @@ export const RelatedListQuery = T.Object(
   },
   { additionalProperties: false },
 );
+export const SpecialViewQuery = T.Object(
+  {
+    grouped: T.Optional(
+      T.Boolean({ description: "按作品展示容器与分集，默认平铺可播放视频" }),
+    ),
+  },
+  { additionalProperties: false },
+);
+export const SpecialListQuery = T.Object(
+  {
+    ...RelatedListQuery.properties,
+    ...SpecialViewQuery.properties,
+  },
+  { additionalProperties: false },
+);
 export const PersonListQuery = T.Object(
   {
     ...RelatedListQuery.properties,
@@ -623,10 +640,15 @@ export const Special = obj("Special", {
   durationMs: nullable(T.Integer({ format: "int64" })),
 });
 export const SpecialPage = page("SpecialPage", Special);
-export const SpecialClip = obj("SpecialClip", {
+export const SpecialEpisode = obj("SpecialEpisode", {
   media: T.Ref(Media),
   people: T.Array(T.String()),
   seen: T.Boolean(),
+});
+export const SpecialClip = obj("SpecialClip", {
+  ...SpecialEpisode.properties,
+  episodes: T.Optional(T.Array(T.Ref(SpecialEpisode))),
+  playId: T.Optional(id()),
 });
 export const SpecialDetail = obj("SpecialDetail", {
   record: T.Ref(Special),
@@ -785,6 +807,44 @@ export const ImportFields = obj("ImportFields", {
 export const RevisionInput = obj("RevisionInput", {
   expectedRevision: T.Integer({ minimum: 1 }),
 });
+export const ImportFileDateQuery = T.Object(
+  {
+    expectedRevision: T.Integer({ minimum: 1, description: "当前草稿修订号" }),
+  },
+  { additionalProperties: false },
+);
+export const ImportFileDate = obj("ImportFileDate", {
+  addedAt: T.String({ format: "date-time" }),
+  source: T.Union([T.Literal("folder"), T.Literal("scan")]),
+});
+export const GeneratedStills = obj("GeneratedStills", {
+  ...RevisionInput.properties,
+  stillIds: T.Array(id(), { minItems: 1, maxItems: 12, uniqueItems: true }),
+});
+export const GeneratedCovers = obj("GeneratedCovers", {
+  overwrite: T.Boolean(),
+  backdropId: T.Optional(id()),
+  posterId: T.Optional(id()),
+});
+export const FillDraftMetadata = obj("FillDraftMetadata", {
+  supportsChinese: T.Optional(nullable(T.Boolean())),
+  covers: T.Optional(T.Ref(GeneratedCovers)),
+  ...RevisionInput.properties,
+  releaseDate: T.Optional(
+    T.String({
+      format: "date",
+      description: "按本地日历换算的文件添加日期",
+    }),
+  ),
+  actorIds: T.Optional(
+    T.Array(id(), {
+      minItems: 1,
+      maxItems: 200,
+      uniqueItems: true,
+      description: "依次追加的演员",
+    }),
+  ),
+});
 export const ImportEdit = obj("ImportEdit", {
   ...RevisionInput.properties,
   fields: T.Ref(ImportFields),
@@ -816,6 +876,9 @@ export const SpecialMember = obj("SpecialMember", {
   ...GroupMember.properties,
   title: T.String({ minLength: 1, maxLength: 1000 }),
 });
+export const DeleteDrafts = obj("DeleteDrafts", {
+  members: T.Array(T.Ref(GroupMember), { minItems: 1, maxItems: 200 }),
+});
 export const RemoveSpecialDrafts = obj("RemoveSpecialDrafts", {
   members: T.Array(T.Ref(GroupMember), { minItems: 1, maxItems: 200 }),
 });
@@ -827,13 +890,19 @@ export const SpecialInput = obj("SpecialInput", {
   generateMissing: T.Boolean(),
   members: T.Array(T.Ref(SpecialMember), { minItems: 1, maxItems: 200 }),
 });
+const episodeFormat = T.Optional(
+  T.Union([T.Literal("number"), T.Literal("halves"), T.Literal("thirds")]),
+);
 export const GroupInput = obj("GroupInput", {
+  format: episodeFormat,
   title: T.String({ minLength: 1, maxLength: 300 }),
   sourceId: T.Optional(id()),
   startNumber: T.Optional(T.Integer({ minimum: 1, maximum: 9000 })),
   members: T.Array(T.Ref(GroupMember), { minItems: 2, maxItems: 100 }),
 });
 export const GroupInfo = obj("GroupInfo", {
+  format: episodeFormat,
+  total: T.Optional(T.Integer({ minimum: 2, maximum: 100 })),
   sourceId: T.Optional(id()),
   id: id(),
   title: T.String(),
@@ -1170,9 +1239,11 @@ export const schemas = [
   SpecialRef,
   Special,
   SpecialPage,
+  SpecialEpisode,
   SpecialClip,
   SpecialDetail,
   SpecialMember,
+  DeleteDrafts,
   RemoveSpecialDrafts,
   SpecialInput,
   GroupMember,
@@ -1225,6 +1296,10 @@ export const schemas = [
   BindFile,
   ImportFields,
   RevisionInput,
+  ImportFileDate,
+  GeneratedStills,
+  GeneratedCovers,
+  FillDraftMetadata,
   ImportEdit,
   ManualFile,
   SelectedImport,

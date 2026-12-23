@@ -63,8 +63,24 @@ export const stateJoin = (profileId: string) =>
 export const specialSeen = sql`(u.watched_at IS NOT NULL OR EXISTS(SELECT 1 FROM video_x.playback_sessions completed
   WHERE completed.profile_id=u.profile_id AND completed.media_id=m.id AND completed.end_reason='ended' AND completed.has_started))`;
 const resume = sql`(SELECT pp.position_ms FROM video_x.playback_progress pp JOIN video_x.editions ed ON ed.id=pp.edition_id AND ed.archived_at IS NULL JOIN video_x.edition_parts part ON part.id=pp.part_id JOIN video_x.media_files mf ON mf.id=part.file_id AND mf.availability='present' AND mf.probe_status='succeeded' AND mf.content_revision=part.bound_content_revision WHERE pp.profile_id=u.profile_id AND pp.edition_id=u.resume_edition_id AND pp.completed_at IS NULL AND pp.position_ms>0 LIMIT 1)`;
+export function preferredEpisode<T extends MediaDto & { played: Date | null }>(
+  episodes: T[],
+) {
+  const recent = episodes.reduce<T | undefined>(
+    (best, item) =>
+      item.resumeMs && (!best || Number(item.played) > Number(best.played))
+        ? item
+        : best,
+    undefined,
+  );
+  return recent ?? episodes.find((item) => !item.specialSeen) ?? episodes[0];
+}
 export const mediaSelect = (profileId: string, extra = sql``) =>
   sql`SELECT ${extra} ${poster("poster")} AS "posterId",${poster("backdrop")} AS "backdropId",
+    CASE WHEN m.kind='episode' THEN (SELECT CASE parent.episode_format
+      WHEN 'halves' THEN (ARRAY['上部','下部'])[m.episode_number]
+      WHEN 'thirds' THEN (ARRAY['上部','中部','下部'])[m.episode_number] END
+      FROM video_x.media_items parent WHERE parent.id=m.parent_id) END AS "episodeLabel",
     ${resume}::float8 AS "resumeMs",${defaultEditionHeight} AS "defaultEditionHeight",
     COALESCE((SELECT SUM(mf.duration_ms) FROM video_x.editions e JOIN video_x.edition_parts ep ON ep.edition_id=e.id JOIN video_x.media_files mf ON mf.id=ep.file_id WHERE e.media_id=m.id AND e.is_default AND e.archived_at IS NULL),m.declared_runtime_ms)::float8 AS "durationMs",
     (SELECT jsonb_build_object('id',s.id,'title',s.title) FROM video_x.specials s WHERE s.id=m.special_id) AS special,m.id,m.title,m.summary,m.kind,m.episode_number AS "episodeNumber",m.release_year AS "releaseYear",m.primary_category_id AS "categoryId",c.name AS "categoryName",m.supports_chinese AS "supportsChinese",m.created_at::text AS "createdAt",m.revision::int,COALESCE(u.is_favorite,false) AS "isFavorite",u.rating,u.watched_at::text AS "watchedAt",COALESCE(u.revision,0)::int AS "stateRevision"
@@ -304,6 +320,12 @@ export class Catalog {
     const franchises = await this.db.query<FranchiseDto>(
       sql`${franchiseSelect} WHERE f.archived_at IS NULL AND EXISTS(SELECT 1 FROM video_x.franchise_items fi WHERE fi.media_id=${id} AND fi.franchise_id=f.id) ORDER BY f.name,f.id`,
     );
+    const episodes =
+      m.kind === "group"
+        ? await this.db.query<MediaDto & { played: Date | null }>(
+            sql`${mediaSelect(profileId, sql`${specialSeen} AS "specialSeen",u.last_played_at AS played,`)} WHERE m.parent_id=${id} AND ${live} ORDER BY m.episode_number,m.id`,
+          )
+        : [];
     return {
       ...m,
       collections: await collectionsForMedia(this.db, profileId, id),
@@ -323,12 +345,8 @@ export class Catalog {
           sql`SELECT organization_id id FROM video_x.media_organizations WHERE media_id=${id} AND role='studio' ORDER BY organization_id`,
         )
       ).map((r) => r.id),
-      episodes:
-        m.kind === "group"
-          ? await this.db.query<MediaDto>(
-              sql`${mediaSelect(profileId)} WHERE m.parent_id=${id} AND ${live} ORDER BY m.episode_number,m.id`,
-            )
-          : [],
+      episodes: episodes.map(({ played, ...episode }) => episode),
+      playEpisodeId: m.special ? preferredEpisode(episodes)?.id : undefined,
       notes: notes!.notes,
       releaseDate: notes!.releaseDate,
       identifier: notes!.identifier,

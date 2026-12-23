@@ -63,7 +63,7 @@ export function createHostPlaybackReader(
           input.relative
             .split("/")
             .some((part) => !part || part === "." || part === "..")) ||
-        (["file", "probe", "frame", "exists", "nameExists"].includes(
+        (["file", "addedAt", "probe", "frame", "exists", "nameExists"].includes(
           input.operation,
         ) &&
           !input.relative) ||
