@@ -61,6 +61,7 @@ export function Tree({
       onKeyDownCapture={(event) => {
         if (
           event.key !== "Enter" ||
+          (event.target instanceof Element && event.target.closest("button")) ||
           event.nativeEvent.isComposing ||
           disabled ||
           !onSelect ||

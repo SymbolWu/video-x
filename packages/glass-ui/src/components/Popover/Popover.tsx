@@ -42,8 +42,13 @@ export function Popover({
         setOpen(next);
       }}
       afterOpenChange={(next) => {
-        if (next && !panel.current?.contains(document.activeElement))
-          panel.current?.focus({ preventScroll: true });
+        const popup = panel.current;
+        if (next && popup && !popup.contains(document.activeElement))
+          (popup.querySelector<HTMLElement>("[data-autofocus]") ?? popup).focus(
+            {
+              preventScroll: true,
+            },
+          );
       }}
       builtinPlacements={placements}
       popupStyle={shiftY ? { paddingBlock: 6 } : undefined}

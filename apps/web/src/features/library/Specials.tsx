@@ -5,6 +5,7 @@ import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Art, DetailArtwork, type CoverView } from "../../shared/Art";
 import { playTime, runtime } from "../../shared/mediaText";
 import type { OpenLibraryScope } from "./libraryModel";
+import "./work-profile.css";
 import "./specials.css";
 
 const statuses = [
@@ -85,8 +86,9 @@ export function SpecialDirectory({
   const up = (
     <Button
       variant="ghost"
+      className="work-text-back"
       size="sm"
-      icon={<Icon name="arrow" size={15} />}
+      icon={<Icon name="arrow" size={16} />}
       onClick={back}
     >
       返回上一页
@@ -126,7 +128,16 @@ export function SpecialDirectory({
       : "播放首条未看";
   return (
     <section className="special-directory">
-      <header className="work-profile" data-detail-cover={detailCover}>
+      <header
+        className="work-profile"
+        data-kind="special"
+        data-detail-cover={detailCover}
+      >
+        {record.coverId && (
+          <div className="series-profile-band" aria-hidden="true">
+            <Art id={record.coverId} alt="" />
+          </div>
+        )}
         {up}
         <div className="work-identity">
           <div className="work-profile-art">
@@ -134,30 +145,31 @@ export function SpecialDirectory({
               view={detailCover}
               backdropId={record.coverId}
               posterId={
+                record.customCoverId ??
                 clips.find((clip) => clip.media.posterId)?.media.posterId
               }
             />
           </div>
-          <div>
+          <div className="work-profile-copy">
             <small>特辑</small>
             <h1>{record.title}</h1>
-            <p>{metadata(record)}</p>
+            <p className="series-profile-meta">{metadata(record)}</p>
             {record.description && <p>{record.description}</p>}
           </div>
-        </div>
-        <div className="special-start">
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Icon name="play" size={13} />}
-            onClick={() => open(next, true)}
-          >
-            {label}
-          </Button>
-          <span>
-            {next.title}
-            {next.resumeMs ? " · " + playTime(next.resumeMs) : ""}
-          </span>
+          <div className="special-start">
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Icon name="play" size={13} />}
+              onClick={() => open(next, true)}
+            >
+              {label}
+            </Button>
+            <span>
+              {next.title}
+              {next.resumeMs ? " · " + playTime(next.resumeMs) : ""}
+            </span>
+          </div>
         </div>
       </header>
       {(clips.length > 2 || query) && (

@@ -47,6 +47,7 @@ export async function fillDraftMetadata(
   id: string,
   {
     expectedRevision,
+    title,
     releaseDate,
     actorIds,
     supportsChinese,
@@ -54,12 +55,12 @@ export async function fillDraftMetadata(
   }: Static<typeof FillDraftMetadata>,
 ) {
   if (
-    [releaseDate, actorIds, supportsChinese, covers].filter(
+    [title, releaseDate, actorIds, supportsChinese, covers].filter(
       (value) => value !== undefined,
     ).length !== 1 ||
     (releaseDate !== undefined && !validReleaseDate(releaseDate))
   )
-    throw new AppError(400, "INVALID_INPUT", "请指定一项批量操作并检查参数。");
+    throw new AppError(400, "INVALID_INPUT", "请指定一项草稿资料并检查参数。");
   const [row] = await tx.query<{ draft: Fields; bound: boolean }>(sql`
     SELECT i.draft, EXISTS(SELECT 1 FROM video_x.import_item_files b WHERE b.item_id=i.id) AS bound
     FROM video_x.import_items i
@@ -71,7 +72,12 @@ export async function fillDraftMetadata(
     FOR UPDATE OF i`);
   if (!row) throw conflict();
   let patch: Partial<Fields> | undefined;
-  if (supportsChinese !== undefined) {
+  if (title !== undefined) {
+    const trimmed = title.trim();
+    if (!trimmed) throw new AppError(400, "TITLE_REQUIRED", "请填写作品标题。");
+    if (row.draft.title === trimmed) return;
+    patch = { title: trimmed };
+  } else if (supportsChinese !== undefined) {
     if ((row.draft.supportsChinese ?? null) === supportsChinese) return;
     patch = { supportsChinese };
   } else if (covers) {

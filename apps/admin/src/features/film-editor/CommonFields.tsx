@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import {
-  Button,
   DatePicker,
   Field,
   Input,
@@ -37,7 +36,7 @@ export function useCommonSections({
   initialItems,
   legacyYear,
   draft = false,
-  generateNumber,
+  identifierHint,
   fileDateHint,
   issue,
   onUploading,
@@ -48,7 +47,7 @@ export function useCommonSections({
   categories: Schemas["Category"][];
   initialItems: Record<string, RelationItem>;
   draft?: boolean;
-  generateNumber?: () => void;
+  identifierHint?: ReactNode;
   fileDateHint?: (apply: (date: string) => void) => ReactNode;
   legacyYear?: number | null;
   issue?: FieldIssue | null;
@@ -138,13 +137,7 @@ export function useCommonSections({
           htmlFor="film-identifier"
           required
           error={identifierError}
-          hint={
-            generateNumber && !d.identifier?.trim() ? (
-              <Button size="sm" variant="link" onClick={generateNumber}>
-                生成本地编号
-              </Button>
-            ) : undefined
-          }
+          hint={identifierHint}
         >
           <Input
             id="film-identifier"

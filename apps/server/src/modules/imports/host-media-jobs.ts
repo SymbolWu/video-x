@@ -125,5 +125,11 @@ export function configureHostMediaJobs(
     },
   };
 
-  return { databaseUrl, primaryRoot, filesystem, layoutJson };
+  return {
+    databaseUrl,
+    primaryRoot,
+    filesystem,
+    layoutJson,
+    targets: config.targets,
+  };
 }

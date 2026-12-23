@@ -1,9 +1,11 @@
+import { draftWorkId, readWorks, updateSpecial } from "./special-management.js";
 import { checkWholeWorks } from "../imports/draft-selection.js";
-import { randomInt } from "node:crypto";
+import { allocateLocalIdentifier } from "../imports/local-identifier.js";
 import type { Static } from "@sinclair/typebox";
 import type {
   Query,
   SpecialInput,
+  SpecialEdit,
   RemoveSpecialDrafts,
   Special,
   MediaDto,
@@ -12,10 +14,10 @@ import type {
 import {
   sql,
   Database,
+  type Transaction,
   AppError,
   conflict,
   notFound,
-  type Transaction,
 } from "../../platform/db.js";
 import { UNSORTED_CATEGORY_ID } from "@video-x/contracts/category";
 import {
@@ -34,15 +36,17 @@ import {
 const available = sql`${live} AND (m.parent_id IS NULL OR EXISTS(SELECT 1 FROM video_x.media_items g
   WHERE g.id=m.parent_id AND g.archived_at IS NULL AND g.published_at IS NOT NULL))
   AND (m.kind<>'group' OR EXISTS(SELECT 1 FROM video_x.media_items e WHERE e.parent_id=m.id AND e.archived_at IS NULL AND e.published_at IS NOT NULL))`;
+const automaticCover = sql`(SELECT mi.asset_id FROM video_x.media_items m JOIN video_x.media_images mi ON mi.media_id=m.id
+    JOIN video_x.assets a ON a.id=mi.asset_id AND a.state='ready'
+    WHERE m.special_id=s.id AND ${available} AND mi.purpose IN ('backdrop','poster')
+    ORDER BY (mi.purpose='backdrop') DESC,coalesce(m.special_position,(SELECT g.special_position FROM video_x.media_items g WHERE g.id=m.parent_id)),m.episode_number NULLS FIRST,mi.position LIMIT 1)`;
 const summary = (
   profile: string,
   grouped: boolean,
-) => sql`SELECT s.id,s.title,s.category_id AS "categoryId",c.name AS "categoryName",s.description,
+  manage = false,
+) => sql`SELECT ${manage ? sql`(SELECT count(DISTINCT ${draftWorkId})::int FROM video_x.import_items i WHERE i.special_id=s.id AND i.stage<>'published' AND i.merged_into_id IS NULL) AS "draftCount",` : sql``} s.id,s.title,s.category_id AS "categoryId",c.name AS "categoryName",s.description,
   stats.*,
-  (SELECT mi.asset_id FROM video_x.media_items m JOIN video_x.media_images mi ON mi.media_id=m.id
-    JOIN video_x.assets a ON a.id=mi.asset_id AND a.state='ready'
-    WHERE m.special_id=s.id AND ${available} AND mi.purpose IN ('backdrop','poster')
-    ORDER BY (mi.purpose='backdrop') DESC,m.special_position,m.episode_number,mi.position LIMIT 1) AS "coverId"
+  s.cover_asset_id AS "customCoverId",coalesce(s.cover_asset_id,${automaticCover}) AS "coverId"
   FROM video_x.specials s JOIN video_x.categories c ON c.id=s.category_id
   CROSS JOIN LATERAL (SELECT count(*)::int AS "workCount",count(*) FILTER(WHERE finished)::int AS "watchedCount",
     sum(duration)::float8 AS "durationMs" FROM (
@@ -105,24 +109,6 @@ function directory(rows: DirectoryRow[], grouped: boolean) {
   return { clips, startId };
 }
 
-const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-async function allocate(tx: Transaction) {
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const code =
-      "VX-" +
-      Array.from(
-        { length: 8 },
-        () => alphabet[randomInt(alphabet.length)],
-      ).join("");
-    const [taken] =
-      await tx.query(sql`SELECT 1 FROM video_x.import_items WHERE local_identifier=${code}
-      OR upper(btrim(draft->>'identifier'))=${code} UNION ALL
-      SELECT 1 FROM video_x.media_identifiers WHERE normalized_value=${code} LIMIT 1`);
-    if (!taken) return code;
-  }
-  throw new AppError(409, "NUMBER_BUSY", "未能分配唯一编号，请重试。");
-}
-
 export class Specials {
   constructor(private db: Database) {}
   async list(
@@ -144,7 +130,7 @@ export class Specials {
       "createdAt",
     );
     const items = await this.db.query<Static<typeof Special>>(
-      sql`${summary(profile, manage || !!q.grouped)} WHERE ${where} ORDER BY ${sort},s.id LIMIT ${pageSize} OFFSET ${offset}`,
+      sql`${summary(profile, manage || !!q.grouped, manage)} WHERE ${where} ORDER BY ${sort},s.id LIMIT ${pageSize} OFFSET ${offset}`,
     );
     const [count] = await this.db.query(
       sql`SELECT count(*)::int total FROM video_x.specials s WHERE ${where}`,
@@ -172,25 +158,34 @@ export class Specials {
       return { record, ...directory(rows, grouped) };
     });
   }
-  async number(id: string, revision: number) {
+  private async management(tx: Transaction, profile: string, id: string) {
+    const [record] = await tx.query<Static<typeof Special>>(
+      sql`${summary(profile, true, true)} WHERE s.id=${id}`,
+    );
+    if (!record) throw notFound();
+    const [info] = await tx.query<{
+      revision: number;
+      automaticCoverId: string | null;
+    }>(
+      sql`SELECT s.revision,${automaticCover} AS "automaticCoverId" FROM video_x.specials s WHERE s.id=${id}`,
+    );
+    const works = (await readWorks(tx, id)).map(
+      ({ positions: _positions, ...work }) => work,
+    );
+    return { record, ...info!, works };
+  }
+  async manage(profile: string, id: string) {
     return this.db.transaction(async (tx) => {
-      await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
-      const [row] =
-        await tx.query(sql`SELECT revision::int,local_identifier,draft->>'identifier' AS identifier FROM video_x.import_items
-       WHERE id=${id} AND special_id IS NOT NULL AND stage<>'published' AND merged_into_id IS NULL FOR UPDATE`);
-      if (!row || row.revision !== revision) throw conflict();
-      if (row.identifier?.trim()) {
-        if (row.identifier === row.local_identifier) return;
-        throw new AppError(
-          409,
-          "HAS_IDENTIFIER",
-          "草稿已有编号，请保留原编号。",
-        );
-      }
-
-      const identifier = row.local_identifier ?? (await allocate(tx));
-      await tx.query(sql`UPDATE video_x.import_items SET local_identifier=${identifier},draft=jsonb_set(draft,'{identifier}',to_jsonb(${identifier}::text)),
-       draft_revision=draft_revision+1,reviewed_revision=null,reviewed_at=null,reviewed_by=null,stage=CASE WHEN stage='ready' THEN 'probed' ELSE stage END WHERE id=${id}`);
+      await tx.query(
+        sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`,
+      );
+      return this.management(tx, profile, id);
+    });
+  }
+  async edit(profile: string, id: string, input: Static<typeof SpecialEdit>) {
+    return this.db.transaction(async (tx) => {
+      await updateSpecial(tx, id, input);
+      return this.management(tx, profile, id);
     });
   }
   async removeDrafts({ members }: Static<typeof RemoveSpecialDrafts>) {
@@ -278,7 +273,7 @@ export class Specials {
         const generate = input.generateMissing && !fields.identifier?.trim();
         if (same && !generate && title === fields.title) continue;
         const local = generate
-          ? (row.local_identifier ?? (await allocate(tx)))
+          ? (row.local_identifier ?? (await allocateLocalIdentifier(tx)))
           : row.local_identifier;
         const patch = {
           title,

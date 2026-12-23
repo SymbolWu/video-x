@@ -17,3 +17,20 @@
 :root:has(.vx-design) {
   --glass-ui-control-height: var(--glass-ui-control-height-compact);
 }
+
+/* Back navigation keeps its hit area and keyboard focus ring. */
+.vx-design
+  :is(
+    .glass-button.work-text-back,
+    .glass-button.discover-back,
+    .glass-breadcrumb button
+  ):hover {
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+.screening-stage .g2-player-top > .g2-action[data-glass-material]:hover {
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 3px #000);
+}

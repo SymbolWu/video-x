@@ -1,5 +1,58 @@
 # 录入工作台批次与历史
 
+## 生成草稿编号本地验收
+
+2026-12-23 在独立 PostgreSQL、运行中的管理端和 API 上用 3 条合成样片草稿验收。未操作测试或生产数据。
+
+- [单条填入编号](evidence/intake-batches/identifier-preview.jpg)后读取草稿，修订号保持不变。[再次生成时取消换号](evidence/intake-batches/identifier-confirm.jpg)，表单原值保留。保存后草稿标记为本地编号。
+- 勾选 3 条进入[批量生成编号预览](evidence/intake-batches/identifier-batch.jpg)。[390 px 窄屏结果](evidence/intake-batches/identifier-result.jpg)显示新增 2 条、跳过 1 条。重读确认 3 个编号互不相同，首条的编号保持原值，视频均在原路径。
+- [编号分配与查重](../../apps/server/src/modules/imports/local-identifier.ts)由特辑和普通草稿共用。回归覆盖保存前被占号、并发补号、已保存编号重复请求、手填替换、批量取消和版本冲突。沿用现有数据库字段，无需迁移。
+
+## 即时创建整理目录与发布验收
+
+2026-12-23 21:39（上海时间）完成 8280 和 8380 发布。管理端使用 `1540551fb978c81a672fbd635ffe206af97199ae` 加工作区改动。沿用上一版服务端基线和标题补丁，增加目录创建与计划校验。两环境先后更新宿主媒体服务、API 和管理端。内置目录也由宿主服务写入，API 容器挂载保持只读。已核对测试 1 个、生产 14 个目标的路径和写入授权配置。
+
+- 独立数据库与合成样片验收。打开[创建目录](evidence/intake-batches/target-creating.jpg)，输入时保存禁用。点击创建后[自动展开并选中](evidence/intake-batches/target-created.jpg)，再[创建下一层](evidence/intake-batches/target-nested.jpg)。取消后两层都在，草稿无计划。刷新后选中现有目录，保存计划只记录相对路径，样片原位保留。
+- `pnpm check` 通过，66 项服务端测试没有跳过。192 项浏览器回归通过。另在发布源码上通过 14 项定向测试，含宿主映射、内置目录、链接拒绝、重名复用、旧请求拒绝及跨盘发布恢复。
+- 8280 通过 `pnpm restore:test --check` 和临时样片的打开、输入与取消检查，样片已清理。8380 单条旧计划回填名称，批量入口选择子目录，未创建前均禁用保存。未在真实媒体盘上试建目录，生产 36 条未发布草稿和整理计划的发布前后摘要一致。历史计划允许按原规则发布。
+- 两环境两块盘均通过播放鉴权、HEAD 200、范围读取 206 和首帧解码。Web 观看端静态文件摘要未变，数据库、Worker 和转发容器未重建，无迁移。各环境在部署目录保留 `compose.mkdir-20261223-211316-qyRNz2.before.json` 和 `playback-reader/app.before-mkdir-20261223-211316-qyRNz2`，另保留后缀为 `-internal` 的内置目录修正前版本。
+
+| 程序 | 标识 | SHA-256 |
+| --- | --- | --- |
+| 管理端网关 | `video-x-gateway:mkdir-20261223-211316-qyrnz2` | `890c25b45dae5cdf4ca580416df9755ad518b0af62b2b91a60fb7760e551eb55` |
+| API | `video-x-api:mkdir-20261223-211316-qyrnz2-internal` | `f14d7fe8205de574cf13cd9ec1e7642c82f15442bd62a6b09fb4ba6c4ec27880` |
+| 宿主媒体服务 | `playback-reader.js` | `4609f68cc6f6ea9846a011f2be7d83bda8f2b13a9bb02b2dd4f518df178a4a55` |
+
+## 整理目标目录树与快捷修改标题发布验收
+
+2026-12-23 20:50（上海时间）完成 8280 测试、8380 生产发布。管理端来自 `1540551fb978c81a672fbd635ffe206af97199ae` 及当时工作区改动。为保留现网观看端，服务端以 `2812bc958a5b8af02911cf5fe349737f530e1c12` 为基线，核对构建结果与原运行版本一致（忽略依赖目录前缀），只应用草稿标题的契约、接口说明及保存逻辑。未带入 Web 观看偏好接口。网关只替换 `/manage/`，两环境发布前后的观看端文件和 Nginx 配置摘要一致。
+
+| 服务 | 两环境共用镜像 | SHA-256 |
+| --- | --- | --- |
+| API | `video-x-api:target-title-20261223-203927-udtxgv` | `a2837a48eeebb427e7a45e70fbb1512c281c036b587564428c547fc45b595e6b` |
+| 网关 | `video-x-gateway:target-title-20261223-203927-udtxgv` | `b33ed1cbadc85febbb10784dda92bf97d2d8530ec010666d194e212c259c4c8a` |
+
+- 独立 PostgreSQL 的 4 项定向测试通过。8280 通过 `pnpm restore:test --check`。在测试内置工作区使用临时合成样片，通过管理端保存新标题并刷新核对，其他资料和源路径不变。验证在唯一整理位置拟定子目录后取消。已清理测试样片及临时记录。
+- 8380 验证修改标题后取消，单条和批量设置整理目标均展示 14 个位置。勾选两条草稿，展开含子目录的位置，点击子目录右侧「＋」预览后取消。页面未提交业务写入，未发布草稿与整理计划的数据库摘要保持一致。
+- 两环境各 5 个服务均正常。数据库、Worker、媒体数据库转发容器及挂载不变，未更新宿主媒体服务，未执行迁移。两套部署目录分别保留 `compose.target-title-20261223-203927-UdTXgv.before.json` 用于回退。
+
+## 整理目标目录树本地验收
+
+2026-12-23 在独立 PostgreSQL 和样片目录上运行管理端与 API。勾选 3 条草稿，打开[设置整理目标](evidence/intake-batches/target-roots.jpg)。6 个已登记位置在同一棵树中显示，尚未选择时保存按钮禁用。
+
+- 同时展开资料盘和归档盘的「纪录片」，[选中归档盘下的「自然生态」](evidence/intake-batches/target-select.jpg)，再展开该目录。两个位置的同名目录独立，展开后选中目标保持不变。
+- 点「山川」右侧的「＋」，输入「四季山野」，核对[桌面路径预览](evidence/intake-batches/target-new.jpg)和[390 px 窄屏布局](evidence/intake-batches/target-phone.jpg)。在窄屏保存后重新读取，3 条计划均指向归档盘的 `纪录片/自然生态/山川`，待建目录为 `四季山野`。原视频仍在原处，磁盘上尚未创建该子目录。
+- 在 320 px 窄屏横向滚动草稿表格，点单条草稿的「更改目标」。弹窗选中「山川」并回填「四季山野」。展开另一盘的同名目录保留输入，改选该目录后清空待建名称。取消后重读，原计划不变。
+- [整理目标弹窗](../../apps/admin/src/features/storage/OrganizeTargetDialog.tsx)与[目录树](../../apps/admin/src/features/storage/TargetDirectoryTree.tsx)沿用已有目录浏览和计划保存接口，无需数据库迁移。
+
+## 快捷修改草稿标题本地验收
+
+2026-12-23 使用独立 PostgreSQL、四份 FFmpeg 合成样片和运行中的管理端、API 验收。进入「录入工作台 → 未完成 → 全部草稿」，勾选一条无编号草稿，从[标题旁的铅笔](evidence/intake-batches/title-hover.jpg)打开[修改标题浮层](evidence/intake-batches/title-edit.jpg)。按 Enter 保存后核对[当前行和勾选](evidence/intake-batches/title-saved.jpg)。重新请求草稿，只有标题字段发生变化，原文件路径保持不变。刷新后点击新标题仍能打开完整编辑。
+
+- [390 px 宽度](evidence/intake-batches/title-mobile.jpg)点「使用文件名」，按 Esc 取消后再次读取，标题与修订号不变。[320 px 宽度](evidence/intake-batches/title-popup320.jpg)封面和铅笔并排，标题在下方。两种宽度的浮层按钮都完整可见。
+- [标题编辑](../../apps/admin/src/features/intake/DraftTitle.tsx)通过 `POST /api/imports/{id}/fill-metadata` 仅传入打开时的修订号和新标题。[服务端](../../apps/server/src/modules/imports/fill-metadata.ts)复用单项资料更新事务，检查版本和可编辑状态。无需数据库迁移。
+- 服务端回归覆盖空值、超长、重复提交、过期修订、无编号草稿、已确认分集和已发布条目。浏览器回归覆盖输入法事件、焦点与快捷键、冲突后重读、窄屏与未绑定草稿。
+
 ## 草稿批量操作发布验收
 
 2026-12-23 先发布测试 8280，验收后将相同镜像用于生产 8380。源码为 `82ec8529c5377ac49fc83784ba99a0a9bc704a86` 和当时的工作区变更。只更新 API 和网关中的管理端资源。Web 观看端文件逐一核对 SHA-256，均与发布前一致。两套环境的挂载与外部卷未变，数据库、Worker 和媒体数据库转发容器未重建，宿主媒体服务未更新。无需数据库迁移。

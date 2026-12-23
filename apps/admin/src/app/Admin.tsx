@@ -1,3 +1,4 @@
+import { SpecialCatalog } from "../features/catalog/SpecialCatalog";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
@@ -7,7 +8,6 @@ import { AdminShell } from "./AdminShell";
 import {
   openEpisode,
   openFilm,
-  openIntakeForEdition,
   returnFromFilm,
   useAdminRoute,
 } from "./AdminRoute";
@@ -50,11 +50,6 @@ export function Admin({
             overview={pending}
             categories={options}
             toMedia={openFilm}
-            returnToEdition={
-              !draft && history.state?.returnToEdition
-                ? () => history.back()
-                : undefined
-            }
           />
         );
       case "media":
@@ -66,10 +61,8 @@ export function Admin({
             back={returnFromFilm}
             navigation={{
               restoredEpisode: history.state?.episodeOrigin,
-              restoreVersions: !!history.state?.restoreVersions,
               inEpisode: !!history.state?.returnToEpisode,
               openEpisode,
-              openIntake: openIntakeForEdition,
             }}
           />
         ) : (
@@ -79,6 +72,10 @@ export function Admin({
             detailId=""
             categories={options}
           />
+        );
+      case "specials":
+        return (
+          <SpecialCatalog key={recordId} id={recordId} categories={options} />
         );
       case "people":
       case "franchises":

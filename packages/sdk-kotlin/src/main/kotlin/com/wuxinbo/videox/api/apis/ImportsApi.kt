@@ -10,6 +10,7 @@ import com.wuxinbo.videox.api.models.AppendEditionFile
 import com.wuxinbo.videox.api.models.ApplyLookup
 import com.wuxinbo.videox.api.models.BindFile
 import com.wuxinbo.videox.api.models.CheckReplacementName
+import com.wuxinbo.videox.api.models.CreateTargetDirectory
 import com.wuxinbo.videox.api.models.DeleteDrafts
 import com.wuxinbo.videox.api.models.DirectoryView
 import com.wuxinbo.videox.api.models.DownloadDirectory
@@ -28,6 +29,7 @@ import com.wuxinbo.videox.api.models.InspectAppendEdition
 import com.wuxinbo.videox.api.models.InspectReplacement
 import com.wuxinbo.videox.api.models.JavdbCookie
 import com.wuxinbo.videox.api.models.JavdbSessionStatus
+import com.wuxinbo.videox.api.models.LocalIdentifierPreview
 import com.wuxinbo.videox.api.models.ManualFile
 import com.wuxinbo.videox.api.models.NewDraft
 import com.wuxinbo.videox.api.models.PlanCount
@@ -44,6 +46,7 @@ import com.wuxinbo.videox.api.models.SpecialInput
 import com.wuxinbo.videox.api.models.SpecialRef
 import com.wuxinbo.videox.api.models.SubmitAppendEdition
 import com.wuxinbo.videox.api.models.SubmitReplacement
+import com.wuxinbo.videox.api.models.TargetDirectoryResult
 import com.wuxinbo.videox.api.models.TargetPlan
 
 interface ImportsApi {
@@ -219,6 +222,28 @@ interface ImportsApi {
     suspend fun createFilelessDraft(@Body newDraft: NewDraft? = null): Response<ImportRow>
 
     /**
+     * POST api/storage/target-directories
+     * 在已登记的整理位置立即创建或选用一个子目录
+     * 只创建一层目录。已存在时返回实际名称，不修改草稿或移动文件。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param createTargetDirectory  (optional)
+     * @return [TargetDirectoryResult]
+     */
+    @POST("api/storage/target-directories")
+    suspend fun createTargetDirectory(@Body createTargetDirectory: CreateTargetDirectory? = null): Response<TargetDirectoryResult>
+
+    /**
      * POST api/imports/delete
      * 删除未发布草稿
      * 按版本整批删除所选草稿及其录入关联，保留特辑和原文件。分集容器必须整组选中。
@@ -265,8 +290,8 @@ interface ImportsApi {
 
     /**
      * POST api/imports/{id}/fill-metadata
-     * 更新草稿的单项批量资料
-     * 每次选择补空白日期、追加不重复的演员、设置中文支持或保存视频封面中的一项。仅在明确覆盖时替换已有封面。
+     * 更新草稿的单项资料
+     * 每次选择修改标题、补空白日期、追加不重复的演员、设置中文支持或保存视频封面中的一项。仅在明确覆盖时替换已有封面。
      * Responses:
      *  - 200: Default Response
      *  - 400: Default Response
@@ -288,8 +313,8 @@ interface ImportsApi {
 
     /**
      * POST api/imports/{id}/local-identifier
-     * 生成本地编号
-     * 只为缺少编号的特辑草稿分配编号，不触发抓取或发布。
+     * 为草稿补本地编号
+     * 只为没有编号的普通或特辑草稿生成并保存编号，不触发抓取或发布。
      * Responses:
      *  - 200: Default Response
      *  - 400: Default Response
@@ -302,7 +327,7 @@ interface ImportsApi {
      *  - 429: Default Response
      *  - 500: Default Response
      *
-     * @param id 草稿 ID
+     * @param id 录入草稿 ID
      * @param revisionInput  (optional)
      * @return [ImportRow]
      */
@@ -616,6 +641,29 @@ interface ImportsApi {
      */
     @POST("api/imports/targets")
     suspend fun planStorageTargets(@Body targetPlan: TargetPlan? = null): Response<PlanCount>
+
+    /**
+     * POST api/imports/{id}/local-identifier/preview
+     * 生成草稿编号候选
+     * 返回一个可填入编辑器的 VX 编号。保存草稿时再次查重。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 录入草稿 ID
+     * @param revisionInput  (optional)
+     * @return [LocalIdentifierPreview]
+     */
+    @POST("api/imports/{id}/local-identifier/preview")
+    suspend fun previewDraftIdentifier(@Path("id") id: java.util.UUID, @Body revisionInput: RevisionInput? = null): Response<LocalIdentifierPreview>
 
     /**
      * POST api/imports/{id}/publish

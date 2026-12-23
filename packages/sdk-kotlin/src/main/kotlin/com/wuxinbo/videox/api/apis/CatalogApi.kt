@@ -39,6 +39,8 @@ import com.wuxinbo.videox.api.models.PersonProfile
 import com.wuxinbo.videox.api.models.RevisionInput
 import com.wuxinbo.videox.api.models.ScanResult
 import com.wuxinbo.videox.api.models.SpecialDetail
+import com.wuxinbo.videox.api.models.SpecialEdit
+import com.wuxinbo.videox.api.models.SpecialManagement
 import com.wuxinbo.videox.api.models.SpecialPage
 import com.wuxinbo.videox.api.models.TagTopic
 import com.wuxinbo.videox.api.models.TagTopicCreate
@@ -201,6 +203,29 @@ interface CatalogApi {
      */
     @PATCH("api/dictionary/{id}")
     suspend fun editDictionaryEntry(@Path("id") id: java.util.UUID, @Body dictionaryEdit: DictionaryEdit? = null): Response<ScanResult>
+
+    /**
+     * PATCH api/manage/specials/{id}
+     * 更新特辑资料与作品顺序
+     * 校验版本后更新特辑本身。封面传空值恢复自动选图。提交排序时须包含全部作品。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 特辑 ID
+     * @param specialEdit  (optional)
+     * @return [SpecialManagement]
+     */
+    @PATCH("api/manage/specials/{id}")
+    suspend fun editSpecial(@Path("id") id: java.util.UUID, @Body specialEdit: SpecialEdit? = null): Response<SpecialManagement>
 
     /**
      * PATCH api/tag-topics/{id}
@@ -878,6 +903,28 @@ interface CatalogApi {
      */
     @GET("api/tag-topics")
     suspend fun listTagTopics(): Response<kotlin.collections.List<TagTopic>>
+
+    /**
+     * GET api/manage/specials/{id}
+     * 特辑管理详情
+     * 按作品返回已发布内容、待发布草稿和可选封面，分集容器占一个位置。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 特辑 ID
+     * @return [SpecialManagement]
+     */
+    @GET("api/manage/specials/{id}")
+    suspend fun manageSpecial(@Path("id") id: java.util.UUID): Response<SpecialManagement>
 
     /**
      * PATCH api/categories/{id}

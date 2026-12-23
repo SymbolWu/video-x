@@ -30,6 +30,7 @@ import com.squareup.moshi.JsonClass
 
 /**
  * @param expectedRevision
+ * @param title
  * @param supportsChinese
  * @param covers
  * @param releaseDate 按本地日历换算的文件添加日期
@@ -41,6 +42,9 @@ data class FillDraftMetadata (
 
     @Json(name = "expectedRevision")
     val expectedRevision: kotlin.Int,
+
+    @Json(name = "title")
+    val title: kotlin.String? = null,
 
     @Json(name = "supportsChinese")
     val supportsChinese: kotlin.Boolean? = null,

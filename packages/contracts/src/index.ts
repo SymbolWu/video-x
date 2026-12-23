@@ -654,6 +654,8 @@ export const PublishEdition = obj("PublishEdition", {
   expectedRevision: T.Integer({ minimum: 1 }),
 });
 export const Special = obj("Special", {
+  customCoverId: T.Optional(nullable(id())),
+  draftCount: T.Optional(T.Integer()),
   ...SpecialRef.properties,
   categoryId: id(),
   categoryName: T.String(),
@@ -662,6 +664,28 @@ export const Special = obj("Special", {
   workCount: T.Integer(),
   watchedCount: T.Integer(),
   durationMs: nullable(T.Integer({ format: "int64" })),
+});
+export const SpecialWork = obj("SpecialWork", {
+  id: id(),
+  title: T.String(),
+  draft: T.Boolean(),
+  editorId: id(),
+  episodeCount: T.Integer(),
+  covers: T.Array(id()),
+});
+export const SpecialManagement = obj("SpecialManagement", {
+  record: T.Ref(Special),
+  revision: T.Integer(),
+  automaticCoverId: nullable(id()),
+  works: T.Array(T.Ref(SpecialWork)),
+});
+export const SpecialEdit = obj("SpecialEdit", {
+  expectedRevision: T.Integer({ minimum: 1 }),
+  title: T.String({ minLength: 1, maxLength: 300 }),
+  categoryId: id(),
+  description: nullable(T.String({ maxLength: 2000 })),
+  coverId: nullable(id()),
+  workIds: T.Optional(T.Array(id(), { uniqueItems: true })),
 });
 export const SpecialPage = page("SpecialPage", Special);
 export const SpecialEpisode = obj("SpecialEpisode", {
@@ -851,6 +875,7 @@ export const GeneratedCovers = obj("GeneratedCovers", {
   posterId: T.Optional(id()),
 });
 export const FillDraftMetadata = obj("FillDraftMetadata", {
+  title: T.Optional(ImportFields.properties.title),
   supportsChinese: T.Optional(nullable(T.Boolean())),
   covers: T.Optional(T.Ref(GeneratedCovers)),
   ...RevisionInput.properties,
@@ -869,7 +894,12 @@ export const FillDraftMetadata = obj("FillDraftMetadata", {
     }),
   ),
 });
+const localIdentifierCode = T.String({ pattern: "^VX-[A-HJ-NP-Z2-9]{8}$" });
+export const LocalIdentifierPreview = obj("LocalIdentifierPreview", {
+  identifier: localIdentifierCode,
+});
 export const ImportEdit = obj("ImportEdit", {
+  generatedIdentifier: T.Optional(localIdentifierCode),
   ...RevisionInput.properties,
   fields: T.Ref(ImportFields),
 });
@@ -975,8 +1005,15 @@ export const BrowseDirectory = T.Object(
 const targetLocation = {
   target: T.String(),
   dir: T.String({ maxLength: 2048 }),
-  newFolder: T.Optional(T.String({ minLength: 1, maxLength: 255 })),
 };
+export const CreateTargetDirectory = obj("CreateTargetDirectory", {
+  ...targetLocation,
+  name: T.String({ minLength: 1, maxLength: 255 }),
+});
+export const TargetDirectoryResult = obj("TargetDirectoryResult", {
+  dir: T.String(),
+  created: T.Boolean(),
+});
 export const TargetPlan = obj("TargetPlan", {
   members: T.Array(
     T.Object({ id: id(), revision: T.Integer({ minimum: 1 }) }),
@@ -986,7 +1023,13 @@ export const TargetPlan = obj("TargetPlan", {
 });
 export const PlanCount = obj("PlanCount", { count: T.Integer() });
 export const MoveInfo = obj("MoveInfo", {
-  selection: T.Optional(T.Object(targetLocation)),
+  selection: T.Optional(
+    T.Object({
+      ...targetLocation,
+      // Historic plans may still contain an uncreated last component.
+      newFolder: T.Optional(T.String({ minLength: 1, maxLength: 255 })),
+    }),
+  ),
   target: T.String(),
   directory: T.String(),
   source: T.String(),
@@ -1170,6 +1213,9 @@ const replacementFile = {
   stem: T.String({ maxLength: 300 }),
 };
 export const InspectAppendEdition = obj("InspectAppendEdition", {
+  destination: T.Optional(
+    T.Object(targetLocation, { additionalProperties: false }),
+  ),
   ...downloadSource,
   ...RevisionInput.properties,
 });
@@ -1262,6 +1308,9 @@ export const schemas = [
   ArtworkFrame,
   SpecialRef,
   Special,
+  SpecialWork,
+  SpecialManagement,
+  SpecialEdit,
   SpecialPage,
   SpecialEpisode,
   SpecialClip,
@@ -1324,6 +1373,7 @@ export const schemas = [
   GeneratedStills,
   GeneratedCovers,
   FillDraftMetadata,
+  LocalIdentifierPreview,
   ImportEdit,
   ManualFile,
   SelectedImport,
@@ -1334,6 +1384,8 @@ export const schemas = [
   MoveInfo,
   DirectoryView,
   DownloadDirectory,
+  CreateTargetDirectory,
+  TargetDirectoryResult,
   TargetPlan,
   PlanCount,
   ImportRow,

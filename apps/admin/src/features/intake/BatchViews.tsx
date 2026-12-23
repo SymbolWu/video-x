@@ -274,7 +274,7 @@ export function BatchDirectory({ view }: { view: View }) {
       (historyView ? "history/" : "batch/") + id,
       historyView
         ? {
-            fromHistory: !history.state?.returnToEdition,
+            fromHistory: true,
             currentBatch: current,
           }
         : {},

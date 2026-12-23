@@ -23,6 +23,7 @@
 
 package com.wuxinbo.videox.api.models
 
+import com.wuxinbo.videox.api.models.InspectAppendEditionDestination
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -31,6 +32,7 @@ import com.squareup.moshi.JsonClass
  * @param volumeId
  * @param relativePath
  * @param expectedRevision
+ * @param destination
  */
 
 
@@ -43,7 +45,10 @@ data class InspectAppendEdition (
     val relativePath: kotlin.String,
 
     @Json(name = "expectedRevision")
-    val expectedRevision: kotlin.Int
+    val expectedRevision: kotlin.Int,
+
+    @Json(name = "destination")
+    val destination: InspectAppendEditionDestination? = null
 
 ) {
 

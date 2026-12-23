@@ -1,3 +1,7 @@
+import {
+  createChildDirectory,
+  type DirectoryWrite,
+} from "./create-directory.js";
 import { PlaybackMedia } from "../playback/media-source.js";
 import {
   runMediaOperation,
@@ -25,6 +29,13 @@ export class MediaReader {
 
   usesHostReader(root: string) {
     return this.playback?.usesHostReader(root) ?? false;
+  }
+
+  createDirectory(input: DirectoryWrite) {
+    // The primary workspace can be a read-only bind in the API container.
+    if (this.playback?.hasHostReader)
+      return this.playback.createDirectory(input);
+    return createChildDirectory(this.filesystem, input);
   }
 
   read<K extends ReadOperation>(

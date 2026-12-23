@@ -41,6 +41,12 @@ import {
   clearDefaultEdition,
 } from "../catalog/edition-files.js";
 import { MediaReader } from "./media-reader.js";
+import {
+  allocateLocalIdentifier,
+  checkNumberDraft,
+  assertNumberAvailable,
+  fillLocalIdentifier,
+} from "./local-identifier.js";
 import { fillDraftMetadata } from "./fill-metadata.js";
 import type { MediaSource } from "../playback/media-source.js";
 import { activeInbox, allowedRoot, layout, problem } from "./layout.js";
@@ -333,6 +339,18 @@ export class Imports {
       return this.row(tx, id);
     });
   }
+  previewIdentifier(id: string, revision: number) {
+    return this.db.transaction(async (tx) => {
+      await checkNumberDraft(tx, id, revision);
+      return { identifier: await allocateLocalIdentifier(tx) };
+    });
+  }
+  fillIdentifier(id: string, revision: number) {
+    return this.db.transaction(async (tx) => {
+      await fillLocalIdentifier(tx, id, revision);
+      return this.row(tx, id);
+    });
+  }
   edit(id: string, input: Static<typeof ImportEdit>) {
     return this.db.transaction(async (tx) => {
       const fields = {
@@ -340,6 +358,18 @@ export class Imports {
         title: input.fields.title.trim(),
         identifier: input.fields.identifier?.trim(),
       };
+      const generated = input.generatedIdentifier;
+      if (generated !== undefined) {
+        if (generated !== fields.identifier)
+          throw new AppError(
+            400,
+            "NUMBER_MISMATCH",
+            "生成的编号与主编号不一致。",
+          );
+        await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+        await checkNumberDraft(tx, id, input.expectedRevision);
+        await assertNumberAvailable(tx, generated);
+      }
       if (fields.franchiseIds.length || fields.studioIds?.length) {
         const [before] = await tx.query<{ draft: Fields }>(
           sql`SELECT draft FROM video_x.import_items WHERE id=${id} AND revision=${input.expectedRevision} FOR UPDATE`,
@@ -350,6 +380,7 @@ export class Imports {
       await this.validateFields(tx, fields);
       const [item] =
         await tx.query(sql`UPDATE video_x.import_items SET draft=draft || ${JSON.stringify(fields)}::jsonb,
+        local_identifier=coalesce(${generated ?? null}::text,local_identifier),
         draft_revision=draft_revision+1,reviewed_at=null,reviewed_by=null,reviewed_revision=null,stage=CASE WHEN stage='ready' THEN 'probed' ELSE stage END WHERE id=${id} AND revision=${input.expectedRevision} AND stage<>'published' AND merged_into_id IS NULL RETURNING id`);
       if (!item) throw conflict();
       return this.row(tx, id);

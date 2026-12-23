@@ -16,6 +16,7 @@ import {
   Skeleton,
   Input,
 } from "@video-x/glass-ui";
+import { DraftTitle } from "./DraftTitle";
 import { IntakeCover } from "./ReviewCard";
 import { MoveStatus, moveActive } from "../storage/StoragePicker";
 import {
@@ -130,6 +131,7 @@ type TableProps = {
   bindRow: (r: Row) => void;
   showLookup: (id: string) => void;
   setPicker: (r: Row[]) => void;
+  updateTitle: (next: Row) => void;
   updateCategory: (r: Row, id: string) => Promise<void>;
 };
 export function QueueTable({
@@ -152,6 +154,7 @@ export function QueueTable({
   bindRow,
   showLookup,
   setPicker,
+  updateTitle,
   updateCategory,
 }: TableProps) {
   const selectable = data.items.filter((r) => !r.publishedMediaId);
@@ -336,16 +339,12 @@ export function QueueTable({
           <div className="ig-identity">
             <IntakeCover row={r} />
             <div className="ig-identity-copy">
-              <Button
-                variant="link"
-                size="sm"
-                onClick={edit}
-                tooltip={
-                  (published ? "打开作品 · " : "编辑草稿 · ") + r.fields.title
-                }
-              >
-                <strong>{r.fields.title}</strong>
-              </Button>
+              <DraftTitle
+                row={r}
+                edit={edit}
+                busy={busy}
+                update={updateTitle}
+              />
               {(g || identifier || r.special) && (
                 <div className="ig-sub">
                   {g && <Tag>{episodeLabel(g)}</Tag>}

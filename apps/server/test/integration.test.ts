@@ -1499,11 +1499,34 @@ test("manual file intake and episode containers keep review, order and publicati
       });
     };
     assert.equal((await decide(drafts[0].id, "review")).statusCode, 200);
+    const childPath = "/api/imports/" + drafts[0].id;
+    const child = await ok("GET", childPath);
+    const rename = (title: string, expectedRevision = child.revision) =>
+      call("POST", childPath + "/fill-metadata", { expectedRevision, title });
+    assert.equal(child.reviewed, true);
+    assert.deepEqual(
+      (await rename("  " + child.fields.title + "  ")).json(),
+      child,
+    );
+    for (const invalid of ["", "   ", "长".repeat(1001)])
+      assert.equal((await rename(invalid)).statusCode, 400);
+    const renamed = (await rename("  下集 · 幕后  ")).json();
+    assert.deepEqual(renamed.fields, { ...child.fields, title: "下集 · 幕后" });
+    assert.deepEqual(renamed.group, child.group);
+    assert.equal(renamed.relativePath, child.relativePath);
+    assert.equal(renamed.reviewed, false);
+    assert.equal((await rename("过期修改")).statusCode, 409);
+    assert.equal((await decide(drafts[0].id, "review")).statusCode, 200);
     assert.equal((await decide(drafts[0].id, "publish")).statusCode, 409);
     assert.equal((await call("GET", "/api/media/" + group.id)).statusCode, 404);
     assert.equal((await decide(drafts[1].id, "review")).statusCode, 200);
     const published = await decide(drafts[1].id, "publish");
     assert.equal(published.statusCode, 200, published.body);
+    const finalChild = await ok("GET", childPath);
+    assert.equal(
+      (await rename("发布后修改", finalChild.revision)).statusCode,
+      409,
+    );
     assert.equal((await batchSummary()).remaining, 0);
     assert.equal((await batchSummary()).canAppend, false);
     const another = "新一批.mp4";
@@ -1544,7 +1567,7 @@ test("manual file intake and episode containers keep review, order and publicati
         e.title,
       ]),
       [
-        [3, "下集"],
+        [3, "下集 · 幕后"],
         [4, "上集"],
       ],
     );
@@ -2168,6 +2191,92 @@ test("batch Chinese support honors false, clears to unknown, and leaves identica
   );
 });
 
+test("local identifiers preview without writes, recheck conflicts on save and only fill blanks in batch", async () => {
+  const make = async (identifier: string) => {
+    const res = await request("POST", "/api/imports/drafts", {
+      title: "编号测试",
+      identifier,
+    });
+    assert.equal(res.statusCode, 200, res.body);
+    return "/api/imports/" + res.json().id;
+  };
+  const path = await make("SAMPLE-112");
+  const original = (await request("GET", path)).json();
+  const fill = (url: string, expectedRevision: number) =>
+    request("POST", url + "/local-identifier", { expectedRevision });
+  const preview = async (url: string, expectedRevision: number) => {
+    const res = await request("POST", url + "/local-identifier/preview", {
+      expectedRevision,
+    });
+    assert.equal(res.statusCode, 200, res.body);
+    assert.match(res.json().identifier, /^VX-[A-HJ-NP-Z2-9]{8}$/);
+    return res.json().identifier as string;
+  };
+  const candidate = await preview(path, original.revision);
+  assert.deepEqual((await request("GET", path)).json(), original);
+  assert.equal(
+    (await fill(path, original.revision)).json().code,
+    "HAS_IDENTIFIER",
+  );
+  await make(candidate.toLowerCase());
+  const save = (code: string, revision: number) =>
+    request("PUT", path, {
+      fields: { ...original.fields, identifier: code },
+      generatedIdentifier: code,
+      expectedRevision: revision,
+    });
+  assert.equal(
+    (await save(candidate, original.revision)).json().code,
+    "NUMBER_TAKEN",
+  );
+  assert.deepEqual((await request("GET", path)).json(), original);
+  const code = await preview(path, original.revision);
+  assert.notEqual(code, candidate);
+  const saved = await save(code, original.revision);
+  assert.equal(saved.statusCode, 200, saved.body);
+  const current = saved.json();
+  assert.equal(current.localIdentifier, true);
+  assert.equal(current.fields.identifier, code);
+  assert.equal(current.special, null);
+  assert.equal((await save(code, original.revision)).statusCode, 409);
+  const second = await preview(path, current.revision);
+  assert.notEqual(second, code);
+  assert.equal((await request("GET", path)).json().fields.identifier, code);
+  assert.equal(
+    (await save(second, current.revision)).json().fields.identifier,
+    second,
+  );
+  const missing = await make("SAMPLE-113");
+  await db.query(
+    sql`UPDATE video_x.import_items SET draft=draft-'identifier' WHERE id=${missing.split("/").at(-1)}`,
+  );
+  const blank = (await request("GET", missing)).json();
+  const concurrent = await Promise.all([
+    fill(missing, blank.revision),
+    fill(missing, blank.revision),
+  ]);
+  assert.deepEqual(concurrent.map((x) => x.statusCode).sort(), [200, 409]);
+  const numbered = (await request("GET", missing)).json();
+  assert.match(numbered.fields.identifier, /^VX-[A-HJ-NP-Z2-9]{8}$/);
+  assert.equal(numbered.localIdentifier, true);
+  assert.equal(numbered.reviewed, false);
+  assert.notEqual(numbered.fields.identifier, second);
+  assert.equal(
+    (await fill(missing, numbered.revision)).json().revision,
+    numbered.revision,
+  );
+  assert.equal(
+    (
+      await request("POST", missing + "/lookup", {
+        provider: "javdb",
+        query: numbered.fields.identifier,
+        expectedRevision: numbered.revision,
+      })
+    ).statusCode,
+    400,
+  );
+});
+
 test("batch actors append in order, skip a whole draft on any overlap and respect source names", async () => {
   const draft = (
     await request("POST", "/api/imports/drafts", {
@@ -2182,6 +2291,7 @@ test("batch actors append in order, skip a whole draft on any overlap and respec
     {},
     { actorIds: [] },
     { actorIds: [ids.actor, ids.actor] },
+    { title: "混合更新", supportsChinese: true },
     { actorIds: [randomUUID()] },
     { actorIds: [ids.actor], releaseDate: "2025-02-01" },
     { releaseDate: "2025-02-29" },
@@ -2846,7 +2956,16 @@ test("an API without a media bind browses and verifies files through the host re
     relativePath: "Library/review/sample.mp4",
   });
   const draftPath = "/api/imports/" + id;
-  const draft = await ok("GET", draftPath);
+  const unnumbered = await ok("GET", draftPath);
+  assert.ok(!unnumbered.fields.identifier);
+  const draft = await ok("POST", draftPath + "/fill-metadata", {
+    expectedRevision: unnumbered.revision,
+    title: "待补编号的样片",
+  });
+  assert.deepEqual(draft.fields, {
+    ...unnumbered.fields,
+    title: "待补编号的样片",
+  });
   assert.equal(draft.probeStatus, "succeeded");
 
   await t.test(
@@ -3155,7 +3274,18 @@ test("host media jobs publish a verified copy between mapped volumes and preserv
   ])
     assert.throws(() => isolated.filesystem.root(target, "write", relative));
   const jobs = configureHostMediaJobs(
-    { ...options, environment: "production" },
+    {
+      ...options,
+      environment: "production",
+      writableRoots: [target, primary],
+      storageLayout: {
+        ...options.storageLayout,
+        targets: [
+          ...options.storageLayout.targets,
+          { key: "internal", label: "内置工作区", dir: "Library" },
+        ],
+      },
+    },
     roots,
   );
   assert.throws(() => jobs.filesystem.root(source, "write"));
@@ -3170,7 +3300,35 @@ test("host media jobs publish a verified copy between mapped volumes and preserv
     assert.throws(() =>
       isolated.filesystem.root(target, "remove-download", file),
     );
-  const host = createHostPlaybackReader(roots, token);
+  const host = createHostPlaybackReader(roots, token, undefined, jobs);
+  const createRoute = "/storage/target-directories";
+  const write = {
+    root: target,
+    target: "archive",
+    parent: "Library",
+    name: "测试子目录",
+    marker: randomUUID(),
+  };
+  assert.equal(
+    (await host.inject({ method: "POST", url: createRoute, payload: write }))
+      .statusCode,
+    401,
+  );
+  for (const denied of [
+    write,
+    { ...write, parent: "Library-other" },
+    { ...write, root: source },
+    { ...write, parent: "Library/../Download" },
+  ]) {
+    const res = await host.inject({
+      method: "POST",
+      url: createRoute,
+      headers: { authorization: "Bearer " + token },
+      payload: denied,
+    });
+    assert.ok([403, 409].includes(res.statusCode));
+  }
+
   const env = {
     VIDEO_X_STORAGE_LAYOUT: jobs.layoutJson,
     VIDEO_X_PLAYBACK_READER_URL: await host.listen({
@@ -3220,6 +3378,51 @@ test("host media jobs publish a verified copy between mapped volumes and preserv
     assert.equal(result.statusCode, 200, result.body);
     return result.json();
   }
+  // The API only sees a local read mount. Writes must use the host's workspace.
+  await mkdir(join(primary, "Library"), { recursive: true });
+  await mkdir(join(workspace, "Library"));
+  await writeFile(
+    join(primary, ".video-x-root"),
+    await readFile(join(workspace, ".video-x-root")),
+  );
+  assert.deepEqual(
+    await ok("POST", "/api/storage/target-directories", {
+      target: "internal",
+      dir: "",
+      name: "内部目录",
+    }),
+    { created: true, dir: "内部目录" },
+  );
+  assert.ok((await stat(join(workspace, "Library", "内部目录"))).isDirectory());
+  await assert.rejects(stat(join(primary, "Library", "内部目录")), {
+    code: "ENOENT",
+  });
+  const createFolder = { target: "archive", dir: "", name: "测试子目录" };
+  const route = "/api/storage/target-directories";
+  assert.equal(
+    (await api.inject({ method: "POST", url: route, payload: createFolder }))
+      .statusCode,
+    401,
+  );
+  assert.deepEqual(await ok("POST", route, createFolder), {
+    created: true,
+    dir: "测试子目录",
+  });
+  assert.deepEqual(await ok("POST", route, createFolder), {
+    created: false,
+    dir: "测试子目录",
+  });
+  assert.ok(
+    (await stat(join(targetMount, "Library", "测试子目录"))).isDirectory(),
+  );
+  assert.deepEqual(
+    await ok("POST", route, {
+      ...createFolder,
+      dir: "测试子目录",
+      name: "第二层",
+    }),
+    { created: true, dir: "测试子目录/第二层" },
+  );
   await ok("PUT", "/api/storage/inbox", {
     volumeId: sourceId,
     expectedVolumeId: null,
@@ -3565,11 +3768,54 @@ test("Download selection, target planning, manual publication and recoverable mo
     );
     assert.equal((await row(a)).move, null);
     await unlink(join(root, "Library", "B.mp4"));
-    const nested = { target: "local", dir: "archive", newFolder: "待建子目录" };
-    await ok("POST", "/api/imports/targets", {
-      ...(await plan([a], "local")),
-      ...nested,
+    const route = "/api/storage/target-directories";
+    const folder = { target: "local", dir: "archive", name: "待建子目录" };
+    await symlink(
+      join(root, "Download"),
+      join(root, "Library", "archive", "link"),
+    );
+    for (const invalid of [
+      { name: " " },
+      { name: "../outside" },
+      { name: "a/b" },
+      { name: "existing.mkv" },
+      { name: "link" },
+      { dir: "archive/link" },
+      { dir: "absent" },
+      { target: "unknown" },
+    ]) {
+      assert.equal(
+        (await call("POST", route, { ...folder, ...invalid })).statusCode,
+        409,
+      );
+    }
+    await unlink(join(root, "Library", "archive", "link"));
+    const nested = { target: "local", dir: "archive/待建子目录" };
+    const pending = { ...(await plan([a], "local")), ...nested };
+    assert.equal(
+      (await call("POST", "/api/imports/targets", pending)).statusCode,
+      409,
+    );
+    assert.equal(
+      (
+        await call("POST", "/api/imports/targets", {
+          ...pending,
+          dir: "archive",
+          newFolder: "待建子目录",
+        })
+      ).statusCode,
+      400,
+    );
+    assert.deepEqual(await ok("POST", route, folder), {
+      created: true,
+      dir: nested.dir,
     });
+    assert.equal((await row(a)).move, null);
+    assert.deepEqual(await ok("POST", route, folder), {
+      created: false,
+      dir: nested.dir,
+    });
+    await ok("POST", "/api/imports/targets", pending);
     const planned = await row(a);
     await writeFile(join(root, "Download", "discard.mp4"), original);
     const discard = await selectFile("discard.mp4");
@@ -3601,9 +3847,11 @@ test("Download selection, target planning, manual publication and recoverable mo
       (await call("POST", "/api/imports/targets", members)).statusCode,
       409,
     );
-    await assert.rejects(stat(join(root, "Library", "archive", "待建子目录")), {
-      code: "ENOENT",
-    });
+    assert.ok(
+      (
+        await stat(join(root, "Library", "archive", "待建子目录"))
+      ).isDirectory(),
+    );
     await ok("POST", "/api/imports/targets", {
       ...(await plan([a], "local")),
       dir: "archive",
@@ -4340,6 +4588,113 @@ test("Download selection, target planning, manual publication and recoverable mo
             1,
           );
           assert.equal(switched.title, before.title);
+
+          // A catalog entry with no editions can receive its first file directly.
+          const [empty] = await db.query(sql`
+            INSERT INTO video_x.media_items(library_id,kind,title,primary_category_id,published_at)
+            SELECT library_id,'movie','首版测试',primary_category_id,now()
+            FROM video_x.media_items WHERE id=${mediaId} RETURNING id,revision::int`);
+          const firstURL = "/api/media/" + empty!.id;
+          const firstEndpoint = firstURL + "/editions";
+          const firstSource = join(root, "Download", "first.mp4");
+          const firstTarget = join(root, "Library", "archive", "first.mp4");
+          await writeFile(firstSource, bytes);
+          const firstFile = {
+            volumeId: firstDisk.id,
+            relativePath: "Download/first.mp4",
+            expectedRevision: empty!.revision,
+          };
+          const destination = { target: "local", dir: "archive" };
+          for (const invalid of [
+            undefined,
+            { target: "missing", dir: "" },
+            { target: "local", dir: "../Download" },
+            { target: "local", dir: "missing" },
+          ]) {
+            assert.equal(
+              (
+                await call("POST", firstEndpoint + "/inspect", {
+                  ...firstFile,
+                  destination: invalid,
+                })
+              ).statusCode,
+              409,
+            );
+          }
+          assert.equal(
+            (
+              await call("POST", append + "/inspect", {
+                ...firstFile,
+                expectedRevision: switched.revision,
+                destination,
+              })
+            ).statusCode,
+            409,
+          );
+          const firstPreview = await ok("POST", firstEndpoint + "/inspect", {
+            ...firstFile,
+            destination,
+          });
+          assert.match(firstPreview.targetPath, /Library\/archive\/first.mp4$/);
+          const firstInput = {
+            ...firstFile,
+            destination,
+            requestId: firstPreview.requestId,
+            fileVersion: firstPreview.fileVersion,
+            name: "原版",
+            makeDefault: false,
+          };
+          await writeFile(firstTarget, original);
+          assert.equal(
+            (await call("POST", firstEndpoint, firstInput)).statusCode,
+            409,
+          );
+          assert.deepEqual(await readFile(firstTarget), original);
+          await rm(firstTarget);
+          const firstJob = await ok("POST", firstEndpoint, firstInput);
+          assert.equal(
+            (
+              await call("POST", firstEndpoint, {
+                ...firstInput,
+                destination: { target: "local", dir: "" },
+              })
+            ).statusCode,
+            409,
+          );
+          assert.equal((await ok("GET", firstURL)).editions.length, 0);
+          await runMove(db, root, await runId(firstJob.id));
+          const firstRow = await row(firstJob.id);
+          assert.equal(firstRow.move.state, "done", firstRow.move.error);
+          const published = await ok("GET", firstURL);
+          assert.equal(published.title, "首版测试");
+          assert.equal(published.editions.length, 1);
+          assert.equal(published.editions[0].isDefault, true);
+          assert.equal(
+            published.editions[0].filename,
+            "Library/archive/first.mp4",
+          );
+          assert.equal(
+            (await ok("POST", firstEndpoint, firstInput)).id,
+            firstJob.id,
+          );
+          assert.deepEqual(await readFile(firstTarget), bytes);
+          assert.deepEqual(await readFile(firstSource), bytes);
+          assert.notEqual(
+            (await stat(firstSource)).ino,
+            (await stat(firstTarget)).ino,
+          );
+          await writeFile(join(root, "Download", "second.mp4"), original);
+          const nextFile = {
+            ...firstFile,
+            relativePath: "Download/second.mp4",
+            expectedRevision: published.revision,
+          };
+          const nextPreview = await ok(
+            "POST",
+            firstEndpoint + "/inspect",
+            nextFile,
+          );
+          assert.match(nextPreview.targetPath, /Library\/archive\/second.mp4$/);
         } finally {
           process.env.VIDEO_X_STORAGE_LAYOUT = cfg;
           await rm(sourceDisk, { recursive: true, force: true });
@@ -4904,6 +5259,30 @@ test("specials allocate stable numbers, keep publication independent and isolate
       "imports/groups",
       await group([upper, lower]),
     );
+    const original = await ok("GET", "manage/" + directory);
+    assert.equal(original.record.draftCount, 1);
+    assert.equal(original.works.at(-1).id, container.id);
+    assert.equal(original.works.at(-1).editorId, upper);
+    assert.equal(original.works.at(-1).episodeCount, 2);
+    const workIds = original.works.map((w: { id: string }) => w.id);
+    const sort = {
+      title: original.record.title,
+      categoryId: original.record.categoryId,
+      description: null,
+      coverId: null,
+    };
+    const moved = await ok("PATCH", "manage/" + directory, {
+      ...sort,
+      expectedRevision: original.revision,
+      workIds: [...workIds].reverse(),
+    });
+    assert.equal(moved.works[0].id, container.id);
+    assert.equal((await get(lower)).group.position, 2);
+    await ok("PATCH", "manage/" + directory, {
+      ...sort,
+      expectedRevision: moved.revision,
+      workIds,
+    });
     assert.equal((await get(upper)).group.position, 1);
     assert.equal(
       (
@@ -5015,6 +5394,81 @@ test("specials allocate stable numbers, keep publication independent and isolate
       0,
     );
     assert.equal((await ok("GET", "browse/facts")).films, before.films);
+    const management = "manage/" + directory;
+    const pending = await add("next-interview.mp4");
+    await ok("POST", "imports/specials", await assign([pending]));
+    const prior = await ok("GET", management);
+    assert.equal(prior.record.draftCount, 1);
+    assert.equal(prior.works.length, 6);
+    assert.equal(prior.works.at(-2).episodeCount, 3);
+    const [picture] =
+      await db.query(sql`INSERT INTO video_x.assets(storage_key,sha256,mime_type,size_bytes,width,height,state) VALUES
+    ('fixture/special',decode(repeat('03',32),'hex'),'image/png',10,1,1,'ready') RETURNING id`);
+    const order = prior.works.map((w: { id: string }) => w.id).reverse();
+    const edit = {
+      title: "  制作访谈  ",
+      description: "  幕后  ",
+      categoryId: ids.cinema,
+      coverId: picture!.id,
+      expectedRevision: prior.revision,
+      workIds: order,
+    };
+    assert.equal(
+      (await send("PATCH", management, { ...edit, workIds: order.slice(1) }))
+        .statusCode,
+      409,
+    );
+    assert.equal(
+      (await send("PATCH", management, { ...edit, coverId: randomUUID() }))
+        .statusCode,
+      400,
+    );
+    assert.equal(
+      (await send("PATCH", management, { ...edit, title: " " })).statusCode,
+      400,
+    );
+    const editedSpecial = await ok("PATCH", management, edit);
+    assert.equal(editedSpecial.record.title, "制作访谈");
+    assert.equal(editedSpecial.record.description, "幕后");
+    assert.equal(editedSpecial.record.categoryId, ids.cinema);
+    assert.deepEqual(
+      editedSpecial.works.map((w: { id: string }) => w.id),
+      order,
+    );
+    assert.equal((await send("PATCH", management, edit)).statusCode, 409);
+    const view = await grouped();
+    assert.equal(view.record.coverId, picture!.id);
+    assert.equal(view.record.workCount, 5);
+    assert.equal(view.clips[0].media.id, thirds.id);
+    assert.deepEqual(
+      view.clips[0].episodes.map(
+        (e: { media: MediaDto }) => e.media.episodeLabel,
+      ),
+      ["上部", "中部", "下部"],
+    );
+    assert.equal((await get(pending)).fields.categoryId, ids.independent);
+    assert.equal((await get(pending)).special.title, "制作访谈");
+    assert.equal(
+      (await ok("GET", "media/" + firstId)).special.title,
+      "制作访谈",
+    );
+    await review(pending);
+    await ok("POST", "imports/" + pending + "/publish", {
+      expectedRevision: (await get(pending)).revision,
+    });
+    assert.equal(
+      (await grouped()).clips[0].media.id,
+      (await get(pending)).publishedMediaId,
+    );
+    const auto = await ok("PATCH", management, {
+      ...edit,
+      coverId: null,
+      description: null,
+      expectedRevision: editedSpecial.revision,
+      workIds: undefined,
+    });
+    assert.equal(auto.record.customCoverId, null);
+    assert.equal((await grouped()).record.coverId, auto.automaticCoverId);
     assert.deepEqual(await readFile(join(root, "one.mp4")), video);
   } finally {
     await local.close();

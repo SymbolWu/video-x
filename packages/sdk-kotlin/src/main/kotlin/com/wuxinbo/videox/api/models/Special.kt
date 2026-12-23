@@ -37,6 +37,8 @@ import com.squareup.moshi.JsonClass
  * @param workCount
  * @param watchedCount
  * @param durationMs
+ * @param customCoverId
+ * @param draftCount
  */
 
 
@@ -67,7 +69,13 @@ data class Special (
     val watchedCount: kotlin.Int,
 
     @Json(name = "durationMs")
-    val durationMs: kotlin.Long?
+    val durationMs: kotlin.Long?,
+
+    @Json(name = "customCoverId")
+    val customCoverId: java.util.UUID? = null,
+
+    @Json(name = "draftCount")
+    val draftCount: kotlin.Int? = null
 
 ) {
 

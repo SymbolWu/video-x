@@ -17,7 +17,7 @@ function locationKind(): Kind {
 function profileId() {
   return (
     location.hash.match(
-      /^#(?:actors|series|collections)\/([0-9a-f-]{36})$/i,
+      /^#(?:actors|series|specials|collections)\/([0-9a-f-]{36})$/i,
     )?.[1] ?? ""
   );
 }
@@ -45,11 +45,6 @@ export function openEpisode(id: string) {
   navigate("#media/" + id, { returnToFilmList: true, returnToEpisode: true });
 }
 
-export function openIntakeForEdition() {
-  history.replaceState({ ...history.state, restoreVersions: true }, "");
-  navigate("#ingest", { returnToEdition: true });
-}
-
 export function openDraft(id: string) {
   const queueHash = location.hash.startsWith("#ingest")
     ? location.hash
@@ -67,10 +62,7 @@ export function openDraft(id: string) {
 
 export function goToIntake(path: string, state: object = {}) {
   const hash = path ? "#ingest/" + path : "#ingest";
-  if (history.state?.returnToEdition) {
-    history.replaceState({ ...state, returnToEdition: true }, "", hash);
-    window.dispatchEvent(new Event("hashchange"));
-  } else navigate(hash, state);
+  navigate(hash, state);
 }
 
 export function returnFromDraft(batchId?: string) {

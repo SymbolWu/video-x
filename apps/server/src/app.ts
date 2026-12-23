@@ -29,7 +29,12 @@ import { providers } from "./modules/sources/providers.js";
 import { JavdbSession } from "./modules/sources/javdb-session.js";
 import { acceptLookup, enqueueLookup } from "./modules/sources/service.js";
 import { startScan, manualFile } from "./modules/imports/scan.js";
-import { selectInbox, browse, setTargets } from "./modules/imports/layout.js";
+import {
+  selectInbox,
+  browse,
+  createTargetDirectory,
+  setTargets,
+} from "./modules/imports/layout.js";
 import { readStatus } from "./modules/operations/status.js";
 import { frameSource, extractArtworkFrame } from "./modules/catalog/frames.js";
 import { registerArt } from "./modules/catalog/art.js";
@@ -433,6 +438,43 @@ export async function createApp(
       (req) => specials.list(req.viewer.id, req.query, manage),
     );
   }
+  const specialParams = C.T.Object(
+    { id: C.T.String({ format: "uuid", description: "特辑 ID" }) },
+    { additionalProperties: false },
+  );
+  app.get<{ Params: { id: string } }>(
+    "/api/manage/specials/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "manageSpecial",
+        summary: "特辑管理详情",
+        description:
+          "按作品返回已发布内容、待发布草稿和可选封面，分集容器占一个位置。",
+        tags: ["Catalog"],
+        params: specialParams,
+        response: response(C.SpecialManagement),
+      },
+    },
+    (req) => specials.manage(req.viewer.id, req.params.id),
+  );
+  app.patch<{ Params: { id: string }; Body: Static<typeof C.SpecialEdit> }>(
+    "/api/manage/specials/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "editSpecial",
+        summary: "更新特辑资料与作品顺序",
+        description:
+          "校验版本后更新特辑本身。封面传空值恢复自动选图。提交排序时须包含全部作品。",
+        tags: ["Catalog"],
+        params: specialParams,
+        body: C.T.Ref(C.SpecialEdit),
+        response: response(C.SpecialManagement),
+      },
+    },
+    (req) => specials.edit(req.viewer.id, req.params.id, req.body),
+  );
   app.get<{
     Params: { id: string };
     Querystring: Static<typeof C.SpecialViewQuery>;
@@ -944,6 +986,20 @@ export async function createApp(
     },
     (r) => selectInbox(db, mediaRoot, r.body, reader),
   );
+  app.post<{ Body: Static<typeof C.CreateTargetDirectory> }>(
+    "/api/storage/target-directories",
+    {
+      schema: {
+        ...operation("createTargetDirectory"),
+        summary: "在已登记的整理位置立即创建或选用一个子目录",
+        description:
+          "只创建一层目录。已存在时返回实际名称，不修改草稿或移动文件。",
+        body: C.T.Ref(C.CreateTargetDirectory),
+        response: response(C.TargetDirectoryResult),
+      },
+    },
+    (r) => createTargetDirectory(db, mediaRoot, r.body, reader),
+  );
   app.post<{ Body: Static<typeof C.TargetPlan> }>(
     "/api/imports/targets",
     {
@@ -1090,26 +1146,6 @@ export async function createApp(
       return imports.get(r.params.id);
     },
   );
-  app.post<{ Params: { id: string }; Body: Static<typeof C.RevisionInput> }>(
-    "/api/imports/:id/local-identifier",
-    {
-      schema: {
-        ...operation("generateSpecialIdentifier"),
-        summary: "生成本地编号",
-        description: "只为缺少编号的特辑草稿分配编号，不触发抓取或发布。",
-        params: C.T.Object(
-          { id: C.T.String({ format: "uuid", description: "草稿 ID" }) },
-          { additionalProperties: false },
-        ),
-        body: C.T.Ref(C.RevisionInput),
-        response: response(C.ImportRow),
-      },
-    },
-    async (req) => {
-      await specials.number(req.params.id, req.body.expectedRevision);
-      return imports.get(req.params.id);
-    },
-  );
   app.post<{ Body: Static<typeof C.DeleteDrafts> }>(
     "/api/imports/delete",
     {
@@ -1248,6 +1284,36 @@ export async function createApp(
     { id: C.T.String({ format: "uuid", description: "录入草稿 ID" }) },
     { additionalProperties: false },
   );
+  app.post<{ Params: { id: string }; Body: Static<typeof C.RevisionInput> }>(
+    "/api/imports/:id/local-identifier/preview",
+    {
+      schema: {
+        ...operation("previewDraftIdentifier"),
+        summary: "生成草稿编号候选",
+        description: "返回一个可填入编辑器的 VX 编号。保存草稿时再次查重。",
+        params: draftParams,
+        body: C.T.Ref(C.RevisionInput),
+        response: response(C.LocalIdentifierPreview),
+      },
+    },
+    (req) =>
+      imports.previewIdentifier(req.params.id, req.body.expectedRevision),
+  );
+  app.post<{ Params: { id: string }; Body: Static<typeof C.RevisionInput> }>(
+    "/api/imports/:id/local-identifier",
+    {
+      schema: {
+        ...operation("generateSpecialIdentifier"),
+        summary: "为草稿补本地编号",
+        description:
+          "只为没有编号的普通或特辑草稿生成并保存编号，不触发抓取或发布。",
+        params: draftParams,
+        body: C.T.Ref(C.RevisionInput),
+        response: response(C.ImportRow),
+      },
+    },
+    (req) => imports.fillIdentifier(req.params.id, req.body.expectedRevision),
+  );
   app.post<{
     Params: { id: string };
     Body: Static<typeof C.FillDraftMetadata>;
@@ -1256,9 +1322,9 @@ export async function createApp(
     {
       schema: {
         ...operation("fillDraftMetadata"),
-        summary: "更新草稿的单项批量资料",
+        summary: "更新草稿的单项资料",
         description:
-          "每次选择补空白日期、追加不重复的演员、设置中文支持或保存视频封面中的一项。仅在明确覆盖时替换已有封面。",
+          "每次选择修改标题、补空白日期、追加不重复的演员、设置中文支持或保存视频封面中的一项。仅在明确覆盖时替换已有封面。",
         params: draftParams,
         body: C.T.Ref(C.FillDraftMetadata),
         response: response(C.ImportRow),

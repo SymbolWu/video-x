@@ -82,6 +82,14 @@
 
 ## 影片资料编辑接入
 
+### 从影片编辑直接追加播放版本
+
+2026-12-23 在本机 Chrome 从「影片资料库 → 影片资料编辑 → 播放版本」进入。管理端构建连接独立 PostgreSQL、API 和媒体任务服务，使用虚构影片「蓝色时区」和临时目录中的两段 MP4 样片。
+
+- 1440 × 900 下，[首个版本](evidence/glass-ui-v2/film-editor/append-first.png)直接选择下载文件和入库目录，版本名自动填入「原版」。确认后回到播放版本，首版自动成为默认。
+- 390 × 844 下，[目录树](evidence/glass-ui-v2/film-editor/append-directory.png)展开唯一的入库位置。按 Esc [回到弹窗](evidence/glass-ui-v2/film-editor/append-phone.png)后保留文件、入库位置和名称，焦点回到「更换目录」。
+- 再选「高清版.mp4」时沿用「经典影片」目录。[发布结果](evidence/glass-ui-v2/film-editor/append-result.png)显示两个在线版本，默认仍为原版。FFmpeg 解码通过，分别为 640 × 360 和 1280 × 720。下载源均保留，与入库文件逐字节一致。
+
 ### 与完整草稿共用连续分区
 
 2026-12-16 在本机开发版从[影片资料库](http://localhost:5181/#media)和[录入工作台](http://localhost:5181/#ingest)分别进入影片编辑与完整草稿。浏览器拦截 API 请求，使用虚构影片「云海之上」和仓库示例图，未读写真实媒体。

@@ -40,6 +40,12 @@ function chineseLabel(value: boolean | null | undefined) {
 }
 export type DraftBatch = { kind: Action["kind"]; rows: Row[] };
 const labels = {
+  identifier: {
+    title: "批量生成编号",
+    pending: "待生成",
+    start: "确认生成",
+    verb: "生成",
+  },
   covers: {
     title: "批量设置封面",
     pending: "待生成",
@@ -304,7 +310,13 @@ function BatchReview({
         )}
         {!started ? (
           <div className="draft-batch-hint">
-            {action.kind === "date" ? (
+            {action.kind === "identifier" ? (
+              pending.length ? (
+                "只给缺少编号的草稿生成不同的 VX 本地编号，已有编号会跳过。生成后逐条保存，需重新核对。"
+              ) : (
+                "没有需要生成编号的草稿，请查看下方原因。"
+              )
+            ) : action.kind === "date" ? (
               "优先使用文件加入当前文件夹的日期，读不到时使用平台首次扫描日期。已有日期或年份的草稿会跳过，填写后需重新核对。"
             ) : action.kind === "actors" ? (
               "按选择顺序追加到原演员之后。草稿已有任意一位所选演员时，整条跳过。添加后需重新核对。"
@@ -378,6 +390,9 @@ function BatchReview({
                   )}
                   {action.kind === "covers" && result?.state !== "skipped" && (
                     <span>{coverPlan(row, action.overwrite)}</span>
+                  )}
+                  {action.kind === "identifier" && row.fields.identifier && (
+                    <span>{row.fields.identifier}</span>
                   )}
                   {action.kind === "date" &&
                     (preview && "date" in preview ? (

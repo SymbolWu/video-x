@@ -58,13 +58,11 @@ export function Intake({
   overview,
   categories,
   toMedia,
-  returnToEdition,
 }: {
   path: string;
   overview: ReturnType<typeof useImportSummary>;
   categories: Schemas["Category"][];
   toMedia: (id: string) => void;
-  returnToEdition?: () => void;
 }) {
   const view = intakeView(path);
   const saved = history.state?.intakeFilters;
@@ -319,6 +317,26 @@ export function Intake({
         select((old) => old.filter((x) => x.group?.id !== id));
       }, "已解除容器。");
   }
+  function updateDraft(next: Row) {
+    cache.setQueryData(["intake", "draft", next.id], next);
+    select((old) =>
+      old
+        .map((r) => (r.id === next.id ? next : r))
+        .filter((r) => !r.publishedMediaId),
+    );
+  }
+  function updateTitle(next: Row) {
+    updateDraft(next);
+    cache.setQueriesData<Schemas["ImportQueue"]>(
+      { queryKey: ["intake", "queue"] },
+      (previous) =>
+        previous && {
+          ...previous,
+          items: previous.items.map((r) => (r.id === next.id ? next : r)),
+        },
+    );
+    void cache.invalidateQueries({ queryKey: ["intake"] });
+  }
   async function updateCategory(r: Row, categoryId: string) {
     if (categoryId === r.fields.categoryId) return;
     await perform(async () => {
@@ -421,6 +439,12 @@ export function Intake({
       run: () => setSpecial([...selection]),
     },
     {
+      label: "批量生成编号",
+      icon: "tag",
+      reason: undefined,
+      run: () => openBatchAction("identifier"),
+    },
+    {
       label: "批量补发行日期",
       icon: "calendar",
       reason: undefined,
@@ -495,16 +519,6 @@ export function Intake({
   }
   return (
     <section className="ig-page glass-ui-controls">
-      {returnToEdition && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={returnToEdition}
-        >
-          ← 返回播放版本
-        </Button>
-      )}
       <PageLayout
         header={
           <PageHeader
@@ -803,6 +817,7 @@ export function Intake({
                   bindRow={bindRow}
                   showLookup={showLookup}
                   setPicker={setPicker}
+                  updateTitle={updateTitle}
                   updateCategory={updateCategory}
                   linkEdits={linkEdits}
                   setLinkEdits={setLinkEdits}
@@ -881,14 +896,7 @@ export function Intake({
         <DraftBatchDialog
           {...draftBatch}
           categories={categories}
-          update={(next) => {
-            cache.setQueryData(["intake", "draft", next.id], next);
-            select((old) =>
-              old
-                .map((r) => (r.id === next.id ? next : r))
-                .filter((r) => !r.publishedMediaId),
-            );
-          }}
+          update={updateDraft}
           close={() => setDraftBatch(null)}
         />
       )}

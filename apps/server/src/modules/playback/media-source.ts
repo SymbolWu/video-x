@@ -1,3 +1,7 @@
+import type {
+  DirectoryWrite,
+  DirectoryResult,
+} from "../imports/create-directory.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AppError } from "../../platform/db.js";
 import { openVideo, rootMarker } from "../imports/files.js";
@@ -78,6 +82,10 @@ export class PlaybackMedia {
     this.roots = new Set(roots);
   }
 
+  get hasHostReader() {
+    return this.endpoint !== undefined;
+  }
+
   usesHostReader(root: string) {
     return this.roots.has(root);
   }
@@ -86,25 +94,39 @@ export class PlaybackMedia {
     operation: K,
     input: ReadRequest,
   ): Promise<ReadResult<K>> {
+    return this.storageRequest<ReadResult<K>>(
+      "/storage/read",
+      { operation, ...input },
+      ["probe", "summary", "frame"].includes(operation) ? 35000 : 5000,
+    );
+  }
+
+  createDirectory(input: DirectoryWrite) {
+    return this.storageRequest<DirectoryResult>(
+      "/storage/target-directories",
+      input,
+      15000,
+    );
+  }
+
+  private async storageRequest<T>(
+    route: string,
+    body: object,
+    timeout: number,
+  ): Promise<T> {
     try {
-      const response = await fetch(new URL("/storage/read", this.endpoint!), {
+      const response = await fetch(new URL(route, this.endpoint!), {
         method: "POST",
         headers: {
           authorization: `Bearer ${this.token}`,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ operation, ...input }),
-        signal: AbortSignal.timeout(
-          operation === "probe" ||
-            operation === "summary" ||
-            operation === "frame"
-            ? 35000
-            : 5000,
-        ),
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeout),
         redirect: "error",
       });
       if (response.ok) {
-        const { result } = (await response.json()) as { result: ReadResult<K> };
+        const { result } = (await response.json()) as { result: T };
         return result;
       }
       if (response.status === 409 || response.status === 503) {

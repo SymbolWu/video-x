@@ -29,7 +29,7 @@ export function directoryQuery(
 }
 
 type Props = {
-  location: Location;
+  location: Location & { area: "volume" | "inbox" };
   title: string;
   dir: string;
   onDir: (dir: string) => void;
@@ -50,7 +50,6 @@ export function DirectoryTree({
   disabled,
   fileSelection,
 }: Props) {
-  const isTarget = location.area === "target";
   const [expanded, setExpanded] = useState<string[]>(() => {
     const parents = ["/"];
     for (const part of dir.split("/").filter(Boolean)) {
@@ -90,12 +89,7 @@ export function DirectoryTree({
         const contents = byPath.get(key)?.data;
         const existingDraft = entry.draftId;
         let detail;
-        if (isTarget) {
-          detail =
-            entry.videoCount == null
-              ? "数量未读取"
-              : `${entry.videoCount} 个视频`;
-        } else if (existingDraft && fileDisabled) {
+        if (existingDraft && fileDisabled) {
           detail = (
             <a
               className="vx-existing-file"
@@ -148,8 +142,7 @@ export function DirectoryTree({
       return;
     }
     onDir(key === "/" ? "" : key);
-    if (!isTarget)
-      setExpanded((old) => (old.includes(key) ? old : [...old, key]));
+    setExpanded((old) => (old.includes(key) ? old : [...old, key]));
   }
 
   const rootChildren = children("");
@@ -158,44 +151,32 @@ export function DirectoryTree({
     : queries.find((query) => query.isError);
   const loading = queries.some((query) => query.isFetching);
   return (
-    <div
-      className={
-        isTarget ? "vx-directory vx-directory-compact" : "vx-directory"
-      }
-    >
-      {!isTarget && (
-        <div className="vx-tree-search">
-          <Icon size={16} name="search" />
-          <Input
-            aria-label="筛选已展开的目录和文件"
-            placeholder={
-              fileSelection ? "筛选文件或已展开的目录" : "筛选已展开的目录"
-            }
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-          />
-          {filter && (
-            <Button
-              size="sm"
-              variant="ghost"
-              type="button"
-              aria-label="清空筛选"
-              onClick={() => setFilter("")}
-            >
-              ×
-            </Button>
-          )}
-        </div>
-      )}
+    <div className="vx-directory">
+      <div className="vx-tree-search">
+        <Icon size={16} name="search" />
+        <Input
+          aria-label="筛选已展开的目录和文件"
+          placeholder={
+            fileSelection ? "筛选文件或已展开的目录" : "筛选已展开的目录"
+          }
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        />
+        {filter && (
+          <Button
+            size="sm"
+            variant="ghost"
+            type="button"
+            aria-label="清空筛选"
+            onClick={() => setFilter("")}
+          >
+            ×
+          </Button>
+        )}
+      </div>
       <div className="vx-tree-scroll">
         <Tree
-          label={
-            fileSelection
-              ? "下载文件树"
-              : isTarget
-                ? "整理目标目录树"
-                : "目录树"
-          }
+          label={fileSelection ? "下载文件树" : "目录树"}
           nodes={[
             {
               key: "/",
@@ -240,16 +221,14 @@ export function DirectoryTree({
         <p className="vx-directory-feedback" role="status">
           读取目录中…
         </p>
-      ) : !isTarget && !!current?.data && !rootChildren.length ? (
+      ) : !!current?.data && !rootChildren.length ? (
         <p className="vx-directory-feedback">
           {filter ? "已展开的目录中没有匹配项" : "当前目录没有可选项目"}
         </p>
       ) : null}
-      {!isTarget && (
-        <div className="vx-tree-foot">
-          {[title, dir].filter(Boolean).join(" / ")}
-        </div>
-      )}
+      <div className="vx-tree-foot">
+        {[title, dir].filter(Boolean).join(" / ")}
+      </div>
     </div>
   );
 }

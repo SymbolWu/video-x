@@ -2,6 +2,15 @@
 
 2026-12-22 · [产品方案与分期](../planning/specials.md) · [产品需求 P15](../planning/product-requirements.md)
 
+## 特辑管理与观看端页头
+
+2026-12-23 在独立 PostgreSQL、API 和正式 Web 构建上进行本地验收。Chrome 桌面视口为 1440 × 900，手机布局使用 390 × 844。样例为合成资料与仓库预览图，本轮未操作测试或生产环境。
+
+- 打开[管理列表](evidence/specials/manage-list.jpg)，在[编辑特辑](evidence/specials/manage-edit.jpg)中改名、上传图片并保存。用[排序弹窗](evidence/specials/manage-order.jpg)把未发布草稿拖到第五部已发布作品后。进入草稿编辑后返回，检查[桌面详情](evidence/specials/manage-admin.jpg)和[手机布局](evidence/specials/manage-admin-mobile.jpg)。
+- 在 Web [特辑目录](evidence/specials/manage-web.jpg)核对新标题、封面图片 ID 和返回按钮悬停效果。[窄屏](evidence/specials/manage-web-mobile.jpg)的播放按钮移到简介下方。观看端只展示五条已发布内容。
+- 集成测试覆盖主分类独立、恢复自动选图、过期版本拒绝、已发布和草稿容器整组排序及发布后的目录顺序。浏览器测试覆盖取消、选择成员图片、恢复自动、上下移动、筛选返回和悬停背景。
+- 部署新 API 前须执行[迁移 0017](../../apps/server/migrations/0017_special_management.sql)，仅给特辑增加可空的封面引用和默认值为 1 的版本号。现有特辑继续自动选图。旧 API 可在保留新增列的情况下运行，回退时保留列和图片。
+
 ## 作品与分集容器的本地验收
 
 2026-12-22 · 本轮包含管理端、服务端和 Android 观看端。Web 观看端保留第一阶段的平铺目录。[迁移 0016](../../apps/server/migrations/0016_special_groups.sql)已在独立库验证并发布到测试、生产环境。见[本轮发布与回退记录](intake-batches.md#草稿与特辑发布验收)。文末的发布记录仅适用于第一阶段。

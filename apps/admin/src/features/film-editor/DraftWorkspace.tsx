@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { draftFileDate, type DraftFileDate } from "./draftFileDate";
 import { Alert, Modal, Button, Icon, Tag } from "@video-x/glass-ui";
+import { batchBlocker } from "../intake/queueModel";
 import { DraftReviewDialog } from "../intake/ReviewCard";
 import { moveActive } from "../storage/StoragePicker";
 import { DraftFile } from "./DraftFile";
@@ -44,6 +45,8 @@ export function DraftWorkspace({
 }) {
   const cache = useQueryClient();
   const [baseline, setBaseline] = useState(row),
+    [generating, setGenerating] = useState(false),
+    [generated, setGenerated] = useState<string>(),
     [readingDate, setReadingDate] = useState(false),
     [fileDate, setFileDate] = useState<DraftFileDate>(),
     [d, set] = useState<Fields>(row.fields),
@@ -54,13 +57,46 @@ export function DraftWorkspace({
     [error, fail] = useState(""),
     [review, askReview] = useState(false);
   const dirty = JSON.stringify(d) !== JSON.stringify(baseline.fields);
-  const locked = busy || uploading || readingDate;
+  const locked = busy || uploading || readingDate || generating;
   const canLeave = useLeaveGuard(dirty || locked, locked);
   function adopt(r: Row) {
+    setGenerated(undefined);
     setFileDate(undefined);
     setBaseline(r);
     set(r.fields);
     cache.setQueryData(["intake", "draft", r.id], r);
+  }
+  async function generateIdentifier() {
+    if (locked || batchBlocker(baseline)) return;
+    setGenerating(true);
+    fail("");
+    try {
+      const { identifier } = await unwrap(
+        api.POST("/api/imports/{id}/local-identifier/preview", {
+          params: { path: { id: baseline.id } },
+          body: { expectedRevision: baseline.revision },
+        }),
+      );
+      setGenerated(identifier);
+      set((old) => ({ ...old, identifier }));
+      setIssue((prev) => (prev?.field === "identifier" ? null : prev));
+      didSave(false);
+    } catch (err) {
+      fail((err as Error).message);
+    } finally {
+      setGenerating(false);
+    }
+  }
+  function requestNumber() {
+    const current = d.identifier?.trim();
+    if (!current) return void generateIdentifier();
+    Modal.confirm({
+      title: "替换当前编号？",
+      content: "将用新的 VX 本地编号替换「" + current + "」。保存草稿后生效。",
+      cancelText: "保留原编号",
+      okText: "生成新编号",
+      onOk: () => void generateIdentifier(),
+    });
   }
   async function applyFileDate(apply: (date: string) => void) {
     if (locked || d.releaseDate) return;
@@ -159,7 +195,12 @@ export function DraftWorkspace({
         current = await unwrap(
           api.PUT("/api/imports/{id}", {
             params,
-            body: { fields: d, expectedRevision: baseline.revision },
+            body: {
+              fields: d,
+              expectedRevision: baseline.revision,
+              generatedIdentifier:
+                generated === d.identifier?.trim() ? generated : undefined,
+            },
           }),
         );
         adopt(current);
@@ -210,22 +251,24 @@ export function DraftWorkspace({
   );
   const reviewed = !dirty && baseline.reviewed;
   const blocked = reviewBlock(row, reviewed);
-  const status: SaveStatus = readingDate
-    ? { text: "正在读取文件添加日期…" }
-    : busy
-      ? { text: review ? "正在确认…" : "正在保存草稿…" }
-      : uploading
-        ? { text: "正在上传图片…" }
-        : issue
-          ? { text: issue.message, tone: "attention" }
-          : dirty
-            ? { text: "修改未保存", tone: "attention" }
-            : baseline.reviewed
-              ? { text: "已人工确认", tone: "positive" }
-              : {
-                  text: saved ? "已保存草稿" : "尚无修改",
-                  tone: saved ? "positive" : undefined,
-                };
+  const status: SaveStatus = generating
+    ? { text: "正在生成编号…" }
+    : readingDate
+      ? { text: "正在读取文件添加日期…" }
+      : busy
+        ? { text: review ? "正在确认…" : "正在保存草稿…" }
+        : uploading
+          ? { text: "正在上传图片…" }
+          : issue
+            ? { text: issue.message, tone: "attention" }
+            : dirty
+              ? { text: "修改未保存", tone: "attention" }
+              : baseline.reviewed
+                ? { text: "已人工确认", tone: "positive" }
+                : {
+                    text: saved ? "已保存草稿" : "尚无修改",
+                    tone: saved ? "positive" : undefined,
+                  };
   const categoryName =
     categories.find((category) => category.id === d.categoryId)?.name ??
     "未分类";
@@ -281,30 +324,18 @@ export function DraftWorkspace({
         </Button>
       );
     },
-    generateNumber:
-      baseline.special && !baseline.fields.identifier?.trim() && !locked
-        ? async () => {
-            working(true);
-            fail("");
-            try {
-              const next = await unwrap(
-                api.POST("/api/imports/{id}/local-identifier", {
-                  params: { path: { id: row.id } },
-                  body: { expectedRevision: baseline.revision },
-                }),
-              );
-              setBaseline(next);
-              set((old) => ({ ...old, identifier: next.fields.identifier }));
-              setIssue(null);
-              cache.setQueryData(["intake", "draft", row.id], next);
-              void cache.invalidateQueries({ queryKey: ["intake"] });
-            } catch (err) {
-              fail((err as Error).message);
-            } finally {
-              working(false);
-            }
-          }
-        : undefined,
+    identifierHint:
+      !baseline.publishedMediaId && !baseline.editionTarget ? (
+        <Button
+          size="sm"
+          variant="link"
+          onClick={requestNumber}
+          loading={generating}
+          disabled={locked || !!batchBlocker(baseline)}
+        >
+          生成编号
+        </Button>
+      ) : undefined,
     sources:
       baseline.availability === "unbound" || baseline.publishedMediaId
         ? []
@@ -327,6 +358,7 @@ export function DraftWorkspace({
       : null,
     patch: (p) => {
       if ("releaseDate" in p) setFileDate(undefined);
+      if ("identifier" in p) setGenerated(undefined);
       fail("");
       didSave(false);
       setIssue((previous) =>

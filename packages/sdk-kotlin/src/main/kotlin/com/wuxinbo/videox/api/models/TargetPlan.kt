@@ -32,7 +32,6 @@ import com.squareup.moshi.JsonClass
  * @param members
  * @param target
  * @param dir
- * @param newFolder
  */
 
 
@@ -45,10 +44,7 @@ data class TargetPlan (
     val target: kotlin.String,
 
     @Json(name = "dir")
-    val dir: kotlin.String,
-
-    @Json(name = "newFolder")
-    val newFolder: kotlin.String? = null
+    val dir: kotlin.String
 
 ) {
 

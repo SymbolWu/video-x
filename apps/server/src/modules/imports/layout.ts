@@ -1,5 +1,6 @@
 import path from "node:path";
 import { sql, type Database, type Transaction } from "../../platform/db.js";
+import { childName } from "./create-directory.js";
 import { MediaReader } from "./media-reader.js";
 import { problem, relative } from "./storage-paths.js";
 export {
@@ -369,6 +370,55 @@ export async function registerTarget(
   if (!r) throw problem("目标卷的标识已改变。");
   return r.id as string;
 }
+async function checkInbox(
+  tx: Transaction,
+  root: string,
+  t: Target,
+  dir: string,
+) {
+  await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+  const current = await activeInbox(tx, root);
+  if (
+    current &&
+    t.root === current.mount &&
+    (dir === current.dir || dir.startsWith(current.dir + "/"))
+  )
+    throw problem("下载目录不能作为整理目标。");
+}
+
+export async function createTargetDirectory(
+  db: Database,
+  root: string,
+  input: { target: string; dir: string; name: string },
+  reader = new MediaReader(),
+) {
+  const t = targetFor(root, input.target);
+  const name = childName(input.name.trim());
+  const parent = checkTarget(root, t, input.dir);
+  const child = checkTarget(root, t, path.join(input.dir, name));
+  relative(child);
+  const marker = await reader.read("marker", t.root);
+  return db.transaction(async (tx) => {
+    await checkInbox(tx, root, t, child);
+    const [registered] = await tx.query(
+      sql`SELECT expected_marker, archived_at FROM video_x.storage_roots WHERE mount_path=${t.root}`,
+    );
+    if (
+      registered &&
+      (registered.archived_at || registered.expected_marker !== marker)
+    )
+      throw problem("已挂载磁盘与登记卷标识不符。");
+    const result = await reader.createDirectory({
+      target: t.key,
+      root: t.root,
+      parent,
+      name,
+      marker,
+    });
+    return { dir: path.join(input.dir, result.name), created: result.created };
+  });
+}
+
 export async function setTargets(
   db: Database,
   root: string,
@@ -376,33 +426,20 @@ export async function setTargets(
     members: { id: string; revision: number }[];
     target: string;
     dir: string;
-    newFolder?: string;
   },
   reader = new MediaReader(),
 ) {
   const t = targetFor(root, input.target);
-  let dir = checkTarget(root, t, input.dir);
+  const dir = checkTarget(root, t, input.dir);
   const marker = await reader.read("marker", t.root);
-  await reader.read("directory", t.root, dir, marker);
-  if (input.newFolder) {
-    if (input.newFolder.includes("/")) throw problem("请输入一个子目录名称。");
-    dir = checkTarget(root, t, path.join(input.dir, relative(input.newFolder)));
-  }
-  const present = !dir || (await reader.read("exists", t.root, dir, marker));
-  const diskCount = present
-    ? (await reader.read("entries", t.root, dir, marker)).filter(
-        (e) => !e.folder,
-      ).length
-    : 0;
+  await reader.read("directory", t.root, dir, marker).catch(() => {
+    throw problem("目标目录不存在或不可读取，请重新选择。");
+  });
+  const diskCount = (await reader.read("entries", t.root, dir, marker)).filter(
+    (e) => !e.folder,
+  ).length;
   return db.transaction(async (tx) => {
-    await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
-    const current = await activeInbox(tx, root);
-    if (
-      current &&
-      t.root === current.mount &&
-      (dir === current.dir || dir.startsWith(current.dir + "/"))
-    )
-      throw problem("下载目录不能作为整理目标。");
+    await checkInbox(tx, root, t, dir);
     const targetId = await registerTarget(tx, t, marker);
     const ids = input.members.map((m) => m.id);
     if (new Set(ids).size !== ids.length) throw problem("请勿重复选择草稿。");
@@ -444,7 +481,7 @@ export async function setTargets(
       if (await reader.read("exists", t.root, dest, marker))
         throw problem("目标已有同名文件：" + path.basename(dest));
       await tx.query(
-        sql`INSERT INTO video_x.import_move_plans(item_id,file_id,source_root,source_path,target_root,target_path,target_key,create_dir) VALUES(${m.id},${r.file_id},${r.root_id},${r.relative_path},${targetId},${dest},${t.key},${!present}) ON CONFLICT(item_id) DO UPDATE SET target_root=excluded.target_root,target_path=excluded.target_path,target_key=excluded.target_key,create_dir=excluded.create_dir WHERE import_move_plans.run_id IS NULL`,
+        sql`INSERT INTO video_x.import_move_plans(item_id,file_id,source_root,source_path,target_root,target_path,target_key,create_dir) VALUES(${m.id},${r.file_id},${r.root_id},${r.relative_path},${targetId},${dest},${t.key},false) ON CONFLICT(item_id) DO UPDATE SET target_root=excluded.target_root,target_path=excluded.target_path,target_key=excluded.target_key,create_dir=excluded.create_dir WHERE import_move_plans.run_id IS NULL`,
       );
       const [plan] = await tx.query(
         sql`SELECT run_id FROM video_x.import_move_plans WHERE item_id=${m.id}`,
