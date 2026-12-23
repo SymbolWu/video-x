@@ -8861,7 +8861,7 @@ test("演员详情采用开放式头部，在窄屏保留收藏和作品入口",
   const works = p.getByRole("heading", { name: "参演作品" });
   await works.waitFor();
   await p
-    .locator(".vx-list-controls .vx-section-header-count")
+    .locator(".vx-list-controls .glass-header")
     .getByText("1 部")
     .waitFor();
   assert.equal(
@@ -8982,6 +8982,8 @@ test("演员、系列键盘切换并打开各自的资料和作品，返回时�
     [actorTab, series.name, "系列", "s", "franchiseId", "系列作品"],
   ]) {
     await previous.press("ArrowRight");
+    await p.getByRole("tab", { name: kind }).and(p.locator(":focus")).waitFor();
+    await p.keyboard.press("Enter");
     await p.waitForFunction((tabKind) => {
       const tab = [...document.querySelectorAll('[role="tab"]')].find((el) =>
         new RegExp(tabKind).test(el.textContent || ""),
@@ -9065,41 +9067,26 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   await p.getByRole("button", { name: "筛选", exact: true }).click();
   const filters = p.getByRole("dialog", { name: "筛选影片" });
   await filters.waitFor();
-  assert.equal(
-    await filters.getByRole("button", { name: "未喜欢" }).count(),
-    0,
-  );
-  const mobileFilterMetrics = await filters.evaluate((dialog) => {
-    const content = dialog.querySelector(".vx-filter-content");
-    const chip = content.querySelector(".vx-choice-chip");
-    const primary = [...dialog.querySelectorAll(".vx-sheet-footer .vx-btn")].at(
-      -1,
-    );
-    return {
-      width: Math.round(dialog.getBoundingClientRect().width),
-      padding: getComputedStyle(content).padding,
-      chipHeight: Math.round(chip.getBoundingClientRect().height),
-      primaryHeight: Math.round(primary.getBoundingClientRect().height),
-    };
-  });
+  assert.equal(await filters.getByRole("radio", { name: "未喜欢" }).count(), 0);
+  const mobileFilterMetrics = await filters.evaluate((dialog) => ({
+    width: Math.round(dialog.getBoundingClientRect().width),
+    chipHeight: dialog.querySelector(".glass-segmented-item").offsetHeight,
+    primaryHeight: dialog.querySelector('footer [data-variant="primary"]')
+      .offsetHeight,
+    blur: getComputedStyle(dialog).backdropFilter,
+  }));
   assert.equal(mobileFilterMetrics.width, 390);
-  assert.equal(mobileFilterMetrics.padding, "4px 22px 18px");
-  assert.equal(mobileFilterMetrics.chipHeight, 44);
-  assert.equal(mobileFilterMetrics.primaryHeight, 46);
-  await assertGlassMaterial(filters);
+  assert.ok(mobileFilterMetrics.chipHeight >= 44);
+  assert.ok(mobileFilterMetrics.primaryHeight >= 44);
+  assert.equal(mobileFilterMetrics.blur, "blur(32px) saturate(1.55)");
   const mobileYear = filters.getByRole("combobox", { name: "发行年份" });
   await mobileYear.click();
-  const mobileYears = p.getByRole("listbox");
-  await assertGlassMaterial(mobileYears);
+  const mobileYears = filters.getByRole("listbox");
+  await mobileYears.waitFor();
   assert.ok(
-    await mobileYears.evaluate((options) => {
-      const portal = options.closest("[data-radix-popper-content-wrapper]");
-      const sheet = document.querySelector(".viewer-filter-sheet");
-      return (
-        Number(getComputedStyle(portal).zIndex) >
-        Number(getComputedStyle(sheet).zIndex)
-      );
-    }),
+    await mobileYears.evaluate(
+      (list) => !!list.closest(".glass-select-dropdown.glass-ui-surface"),
+    ),
   );
   await Promise.all([
     p.waitForRequest((request) => {
@@ -9113,7 +9100,8 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
     }),
     mobileYears.getByRole("option", { name: "2026", exact: true }).click(),
   ]);
-  assert.equal(await mobileYear.innerText(), "2026");
+  await mobileYears.waitFor({ state: "hidden" });
+  await filters.locator(".glass-select-label").getByText("2026").waitFor();
   await p.keyboard.press("Escape");
   await p
     .getByRole("button", { name: "查看" + film.title, exact: true })
@@ -14226,6 +14214,219 @@ test("系列列表标题单行省略并在 tooltip 保留完整标题", async (t
   assert.ok(metrics.height <= metrics.lineHeight + 1);
 });
 
+test("片库筛选后翻页，详情返回恢复卡片、滚动和条件，逐项移除时保留分类", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/categories", [
+    { id: "scifi", name: "科幻", isVisible: true },
+  ]);
+  const queries = [];
+  const items = [
+    ...catalog,
+    ...catalog.map((item) => ({
+      ...item,
+      id: "extra-" + item.id,
+      title: "另一部" + item.title,
+    })),
+  ];
+  fixtures.set("/api/media", (route) => {
+    const params = Object.fromEntries(
+      new URL(route.request().url()).searchParams,
+    );
+    if (params.pageSize !== "1") queries.push(params);
+    return route.fulfill({
+      json: { items, page: Number(params.page ?? 1), pageSize: 48, total: 123 },
+    });
+  });
+  const p = await openPage(t, "/#/library", { fixtures });
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const category = p.getByRole("radio", { name: "科幻" });
+  await category.waitFor();
+  const categories = p.locator(".vx-category-bar .glass-segmented-item");
+  const styles = await categories.evaluateAll((items) =>
+    items.map((item) => {
+      const style = getComputedStyle(item);
+      return [style.borderWidth, style.backgroundColor];
+    }),
+  );
+  assert.equal(styles[0][0], "0px");
+  assert.notEqual(styles[0][1], styles[1][1]);
+  assert.deepEqual(styles[1], ["0px", "rgba(0, 0, 0, 0)"]);
+  await category.check();
+  await button("筛选").click();
+  const dialog = p.getByRole("dialog", { name: "筛选影片" });
+  await dialog.getByRole("radio", { name: "未看" }).check();
+  await dialog.getByRole("radio", { name: "4 星及以上" }).check();
+  assert.equal(queries.at(-1).ratingMin, undefined);
+  await dialog.getByRole("button", { name: "查看 123 部影片" }).click();
+  await button("筛选 2").waitFor();
+  await button("页 2").click();
+  await p
+    .locator('.glass-pagination [aria-current="page"]')
+    .getByText("2", { exact: true })
+    .waitFor();
+  const main = p.locator("main");
+  assert.equal(await main.evaluate((m) => m.scrollTop), 0);
+  assert.deepEqual(queries.at(-1), {
+    categoryId: "scifi",
+    watched: "false",
+    ratingMin: "4",
+    sort: "createdAt",
+    direction: "desc",
+    page: "2",
+    pageSize: "48",
+  });
+  const card = button("查看" + film.title);
+  await card.focus();
+  const top = await main.evaluate((m) => m.scrollTop);
+  assert.ok(top > 0);
+  await card.press("Enter");
+  await p.getByRole("dialog", { name: film.title }).waitFor();
+  await p.goBack();
+  await card.and(p.locator(":focus")).waitFor();
+  assert.equal(await main.evaluate((m) => m.scrollTop), top);
+  assert.ok(await category.isChecked());
+  assert.equal(await button("页 2").getAttribute("aria-current"), "page");
+  await button("移除未看").click();
+  await button("筛选 1").waitFor();
+  await p
+    .locator('.glass-pagination [aria-current="page"]')
+    .getByText("1", { exact: true })
+    .waitFor();
+  assert.equal(queries.at(-1).watched, undefined);
+  assert.equal(queries.at(-1).ratingMin, "4");
+  await button("清除").click();
+  await button("筛选").waitFor();
+  assert.ok(await category.isChecked());
+  assert.equal(await button("移除4 星及以上").count(), 0);
+});
+
+test("片库手机窄屏可以滚动筛选、重置和取消，确认排序后保留筛选", async (t) => {
+  const fixtures = new Map(responses);
+  const queries = [];
+  fixtures.set(
+    "/api/categories",
+    Array.from({ length: 10 }, (_, i) => ({
+      id: String(i),
+      name: "分类" + i,
+      isVisible: true,
+    })),
+  );
+  fixtures.set("/api/media", (route) => {
+    const params = Object.fromEntries(
+      new URL(route.request().url()).searchParams,
+    );
+    if (params.pageSize !== "1") queries.push(params);
+    return route.fulfill({ json: pageOf([film]) });
+  });
+  const p = await openPage(t, "/#/library", {
+    fixtures,
+    viewport: { width: 320, height: 480 },
+    hasTouch: true,
+  });
+  const filter = p.getByRole("button", { name: "筛选", exact: true });
+  await p.getByText("分类9", { exact: true }).tap();
+  assert.ok(
+    await p.locator("main").evaluate((m) => m.scrollWidth <= m.clientWidth),
+  );
+  assert.ok(
+    await p.locator(".vx-toolbar").evaluate((n) => n.offsetHeight === 44),
+  );
+  await filter.tap();
+  const dialog = p.getByRole("dialog", { name: "筛选影片" });
+  await dialog.getByText("5 星及以上", { exact: true }).tap();
+  assert.ok(
+    await dialog.locator(".vx-filter-content").evaluate((n) => n.scrollTop > 0),
+  );
+  await dialog.getByRole("button", { name: "重置" }).tap();
+  assert.ok(
+    !(await dialog.getByRole("radio", { name: "5 星及以上" }).isChecked()),
+  );
+  await dialog.getByText("未评分", { exact: true }).tap();
+  await p.setViewportSize({ width: 900, height: 600 });
+  await dialog.waitFor({ state: "hidden" });
+  await p.setViewportSize({ width: 320, height: 480 });
+  await p.locator(".vx-mobile").waitFor();
+  assert.ok(await dialog.isHidden());
+  await filter.tap();
+  await dialog.getByText("未评分", { exact: true }).tap();
+  await dialog.getByRole("button", { name: "关闭" }).tap();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(queries.at(-1).unrated, undefined);
+  await filter.tap();
+  await dialog.getByText("已喜欢", { exact: true }).tap();
+  await dialog.getByRole("button", { name: "查看 1 部影片" }).tap();
+  await dialog.waitFor({ state: "hidden" });
+  await p.getByRole("button", { name: /添加时间/ }).tap();
+  const sort = p.getByRole("dialog", { name: "排序方式" });
+  await sort.getByRole("button", { name: "我的评分" }).tap();
+  await sort.getByRole("button", { name: "升序 ↑" }).tap();
+  await sort.getByRole("button", { name: "确认" }).tap();
+  await sort.waitFor({ state: "hidden" });
+  assert.deepEqual(queries.at(-1), {
+    page: "1",
+    pageSize: "48",
+    categoryId: "9",
+    favorite: "true",
+    sort: "rating",
+    direction: "asc",
+  });
+});
+
+test("片库演员筛选显示性别和收藏状态，移除性别后保留已收藏", async (t) => {
+  const fixtures = new Map(responses);
+  const params = [];
+  fixtures.set("/api/people", (route) => {
+    params.push(
+      Object.fromEntries(new URL(route.request().url()).searchParams),
+    );
+    return route.fulfill({ json: pageOf([]) });
+  });
+  const p = await openPage(t, "/#/library", { fixtures });
+  await p.getByRole("tab", { name: "演员" }).click();
+  await p.getByRole("button", { name: "筛选 1" }).click();
+  const panel = p.getByRole("dialog", { name: "筛选演员" });
+  assert.ok(await panel.getByRole("radio", { name: "女演员" }).isChecked());
+  await panel.getByRole("radio", { name: "男演员" }).check();
+  await panel.getByRole("radio", { name: "已收藏" }).check();
+  await panel.getByRole("button", { name: "应用条件" }).click();
+  await p.getByText("没有符合条件的演员").waitFor();
+  assert.equal(params.at(-1).gender, "male");
+  await p.getByRole("button", { name: "移除男演员" }).click();
+  await p.getByText("没有符合条件的演员").waitFor();
+  assert.equal(params.at(-1).gender, undefined);
+  assert.equal(params.at(-1).favorite, "true");
+  await p.getByRole("button", { name: "清除搜索与筛选" }).click();
+  await p.getByText("暂无演员").waitFor();
+  assert.equal(params.at(-1).gender, undefined);
+  assert.equal(params.at(-1).favorite, undefined);
+});
+
+test("片库特辑搜索在标题栏输入和清空，检索时保留分类", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/categories", [
+    { id: "feature", name: "花絮", isVisible: true },
+  ]);
+  const queries = [];
+  fixtures.set("/api/specials", (route) => {
+    queries.push(
+      Object.fromEntries(new URL(route.request().url()).searchParams),
+    );
+    return route.fulfill({ json: pageOf([]) });
+  });
+  const p = await openPage(t, "/#/library", { fixtures });
+  await p.getByRole("tab", { name: "特辑" }).click();
+  await p.getByRole("radio", { name: "花絮" }).check();
+  const search = p.getByRole("searchbox", { name: "搜索特辑" });
+  await search.fill("幕后");
+  await p.getByText("没有符合条件的特辑").waitFor();
+  assert.equal(queries.at(-1).q, "幕后");
+  assert.equal(queries.at(-1).categoryId, "feature");
+  await p.getByRole("button", { name: "清空搜索" }).click();
+  assert.equal(await search.inputValue(), "");
+  assert.ok(await search.evaluate((e) => e === document.activeElement));
+  assert.ok(await p.getByRole("radio", { name: "花絮" }).isChecked());
+});
+
 test("观看端下悬排序需要确认，播放列表可加入和移除", async (t) => {
   const fixtures = new Map(responses);
   fixtures.set("/api/franchises", pageOf([]));
@@ -14242,22 +14443,14 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   );
   assert.equal(await p.getByRole("tablist").locator("small").count(), 0);
 
-  const category = p.getByRole("button", { name: "全部", exact: true });
-  const categoryMetrics = await category.evaluate((button) => {
-    const style = getComputedStyle(button);
-    return {
-      height: button.getBoundingClientRect().height,
-      padding: style.padding,
-      weight: style.fontWeight,
-      pressed: button.getAttribute("aria-pressed"),
-      background: style.backgroundColor,
-    };
+  const category = p.getByRole("radio", { name: "全部", exact: true });
+  assert.ok(await category.isChecked());
+  const categoryMetrics = await category.evaluate((radio) => {
+    const chip = radio.closest(".glass-segmented-item");
+    return [chip.offsetHeight, getComputedStyle(chip).backgroundColor];
   });
-  assert.equal(categoryMetrics.height, 26);
-  assert.equal(categoryMetrics.padding, "0px 12px");
-  assert.equal(categoryMetrics.weight, "400");
-  assert.equal(categoryMetrics.pressed, "true");
-  assert.match(categoryMetrics.background, /0\.12/);
+  assert.equal(categoryMetrics[0], 26);
+  assert.match(categoryMetrics[1], /0\.12/);
   const cardMetrics = await p
     .locator(".g2-media[data-caption=below]")
     .first()
@@ -14279,45 +14472,25 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   const filterPanel = p.getByRole("dialog", { name: "筛选影片" });
   await filterPanel.waitFor();
   await assertGlassMaterial(filterPanel);
-  const filterMetrics = await filterPanel.evaluate((dialog) => {
-    const content = dialog.querySelector(".vx-filter-content");
-    const chip = dialog.querySelector(".vx-choice-chip");
-    const h3 = dialog.querySelector(".vx-filter-content h3");
-    const contentStyle = getComputedStyle(content);
-    const chipStyle = getComputedStyle(chip);
-    const h3Style = getComputedStyle(h3);
-    return {
-      padding: contentStyle.padding,
-      contentHeight: Math.round(content.getBoundingClientRect().height),
-      h3Margin: h3Style.margin,
-      chipPadding: chipStyle.padding,
-      chipRadius: chipStyle.borderRadius,
-      chipHeight: chipStyle.minHeight,
-      panelWidth: dialog.getBoundingClientRect().width,
-    };
-  });
-  assert.equal(filterMetrics.padding, "13px 14px 0px");
-  assert.equal(filterMetrics.contentHeight, 286);
-  assert.equal(filterMetrics.h3Margin, "0px 0px 6px");
-  assert.equal(filterMetrics.chipPadding, "0px 11px");
-  assert.equal(filterMetrics.chipRadius, "999px");
-  assert.equal(filterMetrics.chipHeight, "26px");
-  assert.equal(Math.round(filterMetrics.panelWidth), 330);
-  const triggerMetrics = await filterButton.evaluate((trigger) => {
-    const style = getComputedStyle(trigger);
-    return {
-      padding: style.padding,
-      weight: style.fontWeight,
-      width: trigger.getBoundingClientRect().width,
-    };
-  });
-  assert.equal(triggerMetrics.padding, "0px 9px");
-  assert.equal(triggerMetrics.weight, "400");
-  assert.equal(Math.round(triggerMetrics.width), 65);
+  assert.equal(await filterPanel.getByRole("radio").count(), 13);
+  const bounds = await filterPanel.boundingBox();
+  const trigger = await filterButton.boundingBox();
+  assert.ok(Math.abs(bounds.x + bounds.width - trigger.x - trigger.width) < 2);
+  assert.ok(
+    bounds.y >= trigger.y + trigger.height && bounds.y + bounds.height < 900,
+  );
+  assert.equal(await filterButton.getAttribute("aria-expanded"), "true");
   const year = filterPanel.getByRole("combobox", { name: "发行年份" });
   const years = p.getByRole("listbox");
   await year.click();
-  await assertGlassMaterial(years);
+  await years.waitFor();
+  assert.ok(
+    await years.evaluate(
+      (list) =>
+        getComputedStyle(list.closest(".glass-select-dropdown"))
+          .backdropFilter === "blur(16px) saturate(1.55)",
+    ),
+  );
   await p.keyboard.press("Escape");
   await years.waitFor({ state: "hidden" });
   assert.ok(
@@ -14325,9 +14498,13 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   );
   await year.click();
   await years.getByRole("option", { name: "2026", exact: true }).click();
-  assert.equal(await year.innerText(), "2026");
+  await years.waitFor({ state: "hidden" });
+  await filterPanel.locator(".glass-select-label").getByText("2026").waitFor();
   await p.keyboard.press("Escape");
   await filterPanel.waitFor({ state: "hidden" });
+  assert.ok(
+    await filterButton.evaluate((node) => node === document.activeElement),
+  );
 
   const sort = p.getByRole("button", { name: /添加时间/ });
   await sort.click();
@@ -14340,8 +14517,12 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   await panel.getByRole("button", { name: "发行年份" }).click();
   await panel.getByRole("button", { name: /升序/ }).click();
   await p.keyboard.press("Escape");
-  await sort.waitFor();
+  await panel.waitFor({ state: "hidden" });
+  await sort.and(p.locator(":focus")).waitFor();
   await sort.click();
+  await panel
+    .getByRole("button", { name: "添加时间", pressed: true })
+    .waitFor();
   await panel.getByRole("button", { name: "发行年份" }).click();
   await panel.getByRole("button", { name: /升序/ }).click();
   await Promise.all([
@@ -14654,8 +14835,8 @@ test("随便看看继承片库筛选并恢复页码，抽一部仅进入详情�
     viewport: { width: 390, height: 844 },
   });
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
-  await click("科幻");
-  await click("3");
+  await p.getByRole("radio", { name: "科幻" }).check();
+  await click("页 3");
   await click("随便看看");
   await p.locator(".draw-options").getByText("科幻").waitFor();
   assert.ok(await p.getByRole("radio", { name: "当前筛选结果" }).isChecked());
@@ -14688,10 +14869,7 @@ test("随便看看继承片库筛选并恢复页码，抽一部仅进入详情�
   await p.waitForFunction(() =>
     document.activeElement?.classList.contains("vx-draw-trigger"),
   );
-  assert.equal(
-    await p.getByRole("button", { name: "科幻" }).getAttribute("aria-pressed"),
-    "true",
-  );
+  assert.ok(await p.getByRole("radio", { name: "科幻" }).isChecked());
 });
 
 test("发现窄屏可独立重试，抽选不足一批时禁用换批", async (t) => {
@@ -14960,9 +15138,9 @@ test("特辑目录按人物筛选，短片详情返回保留关键词和焦点",
   await p.getByRole("tab", { name: "特辑" }).click();
   await p.getByText(record.title, { exact: true }).click();
   await p.getByText("继续观看", { exact: true }).waitFor();
-  const search = p.getByLabel("搜索本特辑");
+  const search = p.getByRole("searchbox", { name: "搜索本特辑" });
   await search.fill("人物 23");
-  await p.getByRole("button", { name: "观看中", exact: true }).click();
+  await p.getByRole("radio", { name: "观看中", exact: true }).check();
   const row = p.locator(".special-open");
   assert.equal(await row.count(), 1);
   await row.click();

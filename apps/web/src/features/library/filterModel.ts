@@ -58,3 +58,18 @@ export function ratingLabel(rating: Filters["rating"]) {
   if (rating === "all") return "全部";
   return rating === "unrated" ? "未评分" : `${rating} 星及以上`;
 }
+
+export function appliedFilters(entity: LibraryEntity, filters: Filters) {
+  const labels = {
+    shape: "仅分集",
+    year: filters.year,
+    seen: seenLabels[filters.seen],
+    gender: genderLabels[filters.gender],
+    favorite:
+      favoriteLabels[entity === "actor" ? "actor" : "film"][filters.favorite],
+    rating: ratingLabel(filters.rating),
+  };
+  return (Object.keys(labels) as (keyof typeof labels)[])
+    .filter((key) => filters[key] !== "all")
+    .map((key) => ({ key, label: labels[key] }));
+}

@@ -1,11 +1,15 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api, unwrap } from "@video-x/sdk-ts";
 import {
-  AnchoredPopover,
   Button,
-  ChoiceChipGroup,
+  Divider,
+  Drawer,
+  Icon,
+  Popover,
+  Segmented,
   Select,
-  Sheet,
-} from "@video-x/ui";
-import { Icon } from "../../shared/Icon";
+} from "@video-x/glass-ui";
 import {
   defaultFilters,
   favoriteLabels,
@@ -16,51 +20,128 @@ import {
   type Filters,
 } from "./filterModel";
 import { libraryEntityLabels, type LibraryEntity } from "./libraryModel";
+import type { useLibraryData } from "./useLibraryData";
+
+export type BrowseOptions = {
+  entity: LibraryEntity;
+  filters: Filters;
+  setFilters: (filters: Filters) => void;
+  favoritesOnly: boolean;
+  releaseYears: string[];
+  mediaParams: ReturnType<typeof useLibraryData>["mediaParams"];
+};
+type MenuProps = BrowseOptions & { mode: "sort" | "filter"; count?: number };
 
 export function BrowseFilters({
-  panel,
+  desktop,
+  ...props
+}: MenuProps & { desktop: boolean }) {
+  const { mode, entity, filters, count } = props;
+  const [open, setOpen] = useState(false);
+  const sorting = mode === "sort";
+  const title = sorting ? "排序方式" : `筛选${libraryEntityLabels[entity]}`;
+  const trigger = (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={sorting ? "vx-sort-trigger" : count ? "is-active" : undefined}
+      icon={<Icon name={mode} size={16} />}
+      {...(!desktop && {
+        "aria-haspopup": "dialog" as const,
+        "aria-expanded": open,
+        onClick: () => setOpen(true),
+      })}
+    >
+      {sorting
+        ? sortLabels[filters.sort] +
+          (filters.direction === "desc" ? " ↓" : " ↑")
+        : count
+          ? `筛选 ${count}`
+          : "筛选"}
+    </Button>
+  );
+  const content = (close: () => void) => (
+    <FilterOptions {...props} close={close} />
+  );
+  if (desktop)
+    return (
+      <Popover trigger={trigger} label={title} align="end" shiftY>
+        {content}
+      </Popover>
+    );
+  const close = () => setOpen(false);
+  return (
+    <>
+      {trigger}
+      <Drawer open={open} title={title} placement="bottom" onClose={close}>
+        {content(close)}
+      </Drawer>
+    </>
+  );
+}
+
+function FilterOptions({
+  mode,
+  filters,
   favoritesOnly,
   entity,
-  draft,
-  setDraft,
-  anchor,
   releaseYears,
-  total,
-  apply,
-  onClose,
-}: {
-  panel: string;
-  favoritesOnly: boolean;
-  entity: LibraryEntity;
-  draft: Filters;
-  setDraft: (f: Filters) => void;
-  anchor?: DOMRect;
-  releaseYears: string[];
-  total?: number;
-  apply: () => void;
-  onClose: () => void;
-}) {
-  const sorting = panel === "sort";
+  mediaParams,
+  setFilters,
+  close,
+}: MenuProps & { close: () => void }) {
+  const [draft, setDraft] = useState(filters);
+  const sorting = mode === "sort";
+  const query = mediaParams(draft);
+  const preview = useQuery({
+    queryKey: ["draft-count", query],
+    enabled: entity === "film" && !sorting,
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/media", {
+          signal,
+          params: { query: { ...query, pageSize: 1 } },
+        }),
+      ),
+  });
   const picks = <K extends "favorite" | "gender" | "seen" | "rating">(
     key: K,
     label: string,
     values: readonly Filters[K][],
     format: (value: Filters[K]) => string,
   ) => (
-    <ChoiceChipGroup
-      label={label}
-      value={draft[key]}
-      onValueChange={(value) => {
-        const option = values.find((option) => option === value);
-        if (option) setDraft({ ...draft, [key]: option });
-      }}
-      items={values.map((value) => ({
-        value,
-        label: format(value),
-      }))}
-    />
+    <div>
+      <h3>{label}</h3>
+      <Segmented
+        label={label}
+        block
+        variant={key === "rating" ? "pills" : "segmented"}
+        wrap={key === "rating"}
+        value={draft[key]}
+        onValueChange={(value) => setDraft({ ...draft, [key]: value })}
+        options={values.map((value) => ({ value, label: format(value) }))}
+      />
+    </div>
   );
-  const reset = () => {
+  function option<K extends "sort" | "direction">(
+    key: K,
+    value: Filters[K],
+    label: string,
+  ) {
+    const selected = draft[key] === value;
+    return (
+      <Button
+        key={value}
+        variant="ghost"
+        aria-pressed={selected}
+        onClick={() => setDraft({ ...draft, [key]: value })}
+      >
+        {label}
+        {selected && <Icon name="check" size={16} />}
+      </Button>
+    );
+  }
+  function reset() {
     const base = defaultFilters(entity);
     setDraft(
       sorting
@@ -72,145 +153,89 @@ export function BrowseFilters({
             direction: draft.direction,
           },
     );
-  };
-  const footer = (
-    <>
-      <Button size="sm" variant="ghost" onClick={reset}>
-        重置
-      </Button>
-      <Button size="sm" variant="primary" onClick={apply}>
-        {sorting
-          ? "确认"
-          : entity === "film"
-            ? `查看 ${total ?? "…"} 部影片`
-            : "应用条件"}
-      </Button>
-    </>
-  );
-  const content = (portalContainer?: HTMLElement) => (
-    <div className="vx-filter-content">
-      {sorting ? (
-        <div className="vx-sort-list">
-          {(entity === "film"
-            ? (["createdAt", "year", "rating"] as const)
-            : (["count", "name"] as const)
-          ).map((option) => (
-            <button
-              key={option}
-              type="button"
-              className="vx-sort-row"
-              aria-pressed={draft.sort === option}
-              onClick={() => setDraft({ ...draft, sort: option })}
-            >
-              <span>{sortLabels[option]}</span>
-              {draft.sort === option && <Icon name="check" size={16} />}
-            </button>
-          ))}
-          <div className="vx-sort-divider" />
-          {(
-            [
-              ["desc", "降序 ↓"],
-              ["asc", "升序 ↑"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className="vx-sort-row"
-              aria-pressed={draft.direction === value}
-              onClick={() => setDraft({ ...draft, direction: value })}
-            >
-              <span>{label}</span>
-              {draft.direction === value && <Icon name="check" size={16} />}
-            </button>
-          ))}
-        </div>
-      ) : entity === "actor" ? (
-        <>
-          <h3>收藏状态</h3>
-          {picks(
-            "favorite",
-            "收藏状态",
-            ["favorite", "notFavorite", "all"],
-            (value) => favoriteLabels.actor[value],
-          )}
-          <h3>演员性别</h3>
-          {picks(
-            "gender",
-            "演员性别",
-            ["female", "male", "all"],
-            (value) => genderLabels[value],
-          )}
-        </>
-      ) : (
-        <>
-          <h3>观看状态</h3>
-          {picks(
-            "seen",
-            "观看状态",
-            ["all", "unwatched", "watched"],
-            (value) => seenLabels[value],
-          )}
-          {!favoritesOnly && (
-            <>
-              <h3>喜欢状态</h3>
-              {picks(
+  }
+  return (
+    <div className="vx-browse-menu" data-mode={mode}>
+      <div className="vx-filter-content">
+        {sorting ? (
+          <>
+            {(entity === "film"
+              ? (["createdAt", "year", "rating"] as const)
+              : (["count", "name"] as const)
+            ).map((key) => option("sort", key, sortLabels[key]))}
+            <Divider />
+            {option("direction", "desc", "降序 ↓")}
+            {option("direction", "asc", "升序 ↑")}
+          </>
+        ) : entity === "actor" ? (
+          <>
+            {picks(
+              "favorite",
+              "收藏状态",
+              ["favorite", "notFavorite", "all"],
+              (value) => favoriteLabels.actor[value],
+            )}
+            {picks(
+              "gender",
+              "演员性别",
+              ["female", "male", "all"],
+              (value) => genderLabels[value],
+            )}
+          </>
+        ) : (
+          <>
+            {picks(
+              "seen",
+              "观看状态",
+              ["all", "unwatched", "watched"],
+              (value) => seenLabels[value],
+            )}
+            {!favoritesOnly &&
+              picks(
                 "favorite",
                 "喜欢状态",
                 ["all", "favorite", "notFavorite"],
                 (value) => favoriteLabels.film[value],
               )}
-            </>
-          )}
-          <h3>发行年份</h3>
-          <Select
-            label="发行年份"
-            size="sm"
-            value={draft.year}
-            portalContainer={portalContainer}
-            options={[
-              { value: "all", label: "全部年份" },
-              ...releaseYears.map((year) => ({ value: year, label: year })),
-            ]}
-            onValueChange={(year) => setDraft({ ...draft, year })}
-          />
-          <h3>我的评分</h3>
-          {picks(
-            "rating",
-            "我的评分",
-            ["all", "unrated", "1", "2", "3", "4", "5"],
-            ratingLabel,
-          )}
-        </>
-      )}
+            <div>
+              <h3>发行年份</h3>
+              <Select
+                label="发行年份"
+                value={draft.year}
+                options={[
+                  { value: "all", label: "全部年份" },
+                  ...releaseYears.map((year) => ({ value: year, label: year })),
+                ]}
+                onValueChange={(year) => setDraft({ ...draft, year })}
+              />
+            </div>
+            {picks(
+              "rating",
+              "我的评分",
+              ["all", "unrated", "1", "2", "3", "4", "5"],
+              ratingLabel,
+            )}
+          </>
+        )}
+      </div>
+      <footer>
+        <Button variant="ghost" onClick={reset}>
+          重置
+        </Button>
+        <Button
+          variant="primary"
+          onClick={() => {
+            close();
+            setFilters(draft);
+          }}
+        >
+          {sorting
+            ? "确认"
+            : entity === "film" && !preview.isError
+              ? `查看 ${preview.data?.total ?? "…"} 部影片`
+              : "应用条件"}
+        </Button>
+      </footer>
     </div>
-  );
-  const title = sorting ? "排序方式" : `筛选${libraryEntityLabels[entity]}`;
-  if (anchor) {
-    return (
-      <AnchoredPopover
-        open
-        anchor={anchor}
-        title={title}
-        width={sorting ? 196 : 330}
-        className={sorting ? "vx-sort-popover" : "vx-filter-popover"}
-        footer={footer}
-        onClose={onClose}
-      >
-        {content}
-      </AnchoredPopover>
-    );
-  }
-  return (
-    <Sheet
-      open
-      title={title}
-      side="bottom"
-      className="viewer-filter-sheet"
-      onClose={onClose}
-      footer={footer}
-    >
-      {content()}
-    </Sheet>
   );
 }

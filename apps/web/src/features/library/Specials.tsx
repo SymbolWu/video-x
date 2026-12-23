@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, ChoiceChipGroup, SearchField, Icon } from "@video-x/ui";
+import { Button, Segmented, SearchField, Icon } from "@video-x/glass-ui";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
 import { playTime, runtime } from "../../shared/mediaText";
 import type { OpenLibraryScope } from "./libraryModel";
 import "./specials.css";
+
+const statuses = [
+  { value: "all", label: "全部" },
+  { value: "unwatched", label: "未看" },
+  { value: "watching", label: "观看中" },
+  { value: "watched", label: "已看" },
+] as const;
 
 function metadata(s: Schemas["Special"]) {
   return [
@@ -64,7 +71,8 @@ export function SpecialDirectory({
   query: string;
   search: (q: string) => void;
 }) {
-  const [status, setStatus] = useState("全部");
+  const [status, setStatus] =
+    useState<(typeof statuses)[number]["value"]>("all");
   const result = useQuery({
     queryKey: ["specials", id],
     queryFn: ({ signal }) =>
@@ -90,7 +98,7 @@ export function SpecialDirectory({
           {result.isError ? (
             <>
               <p role="alert">{result.error.message}</p>
-              <button onClick={() => void result.refetch()}>重新加载</button>
+              <Button onClick={() => void result.refetch()}>重新加载</Button>
             </>
           ) : (
             "正在读取特辑…"
@@ -106,8 +114,8 @@ export function SpecialDirectory({
       [m.title, ...people].some((value) =>
         value.toLowerCase().includes(keyword),
       ) &&
-      (status === "全部" ||
-        status === (m.resumeMs ? "观看中" : seen ? "已看" : "未看")),
+      (status === "all" ||
+        status === (m.resumeMs ? "watching" : seen ? "watched" : "unwatched")),
   );
   const label = next.resumeMs
     ? "继续观看"
@@ -152,29 +160,25 @@ export function SpecialDirectory({
             value={query}
             onValueChange={search}
           />
-          <ChoiceChipGroup
-            className="vx-category-bar"
+          <Segmented
             label="观看状态"
             value={status}
             onValueChange={setStatus}
-            items={["全部", "未看", "观看中", "已看"].map((value) => ({
-              value,
-              label: value,
-            }))}
+            options={[...statuses]}
           />
         </div>
       )}
       {!visible.length ? (
         <div className="vx-empty">
           <h3>没有匹配的短片</h3>
-          <button
+          <Button
             onClick={() => {
-              setStatus("全部");
+              setStatus("all");
               search("");
             }}
           >
             清除搜索与筛选
-          </button>
+          </Button>
         </div>
       ) : (
         <ul className="special-clips">

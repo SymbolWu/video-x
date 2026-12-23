@@ -1,30 +1,38 @@
-import { PageHeader, Tabs, TabsList, TabsTrigger } from "@video-x/ui";
+import type { ReactNode } from "react";
+import { PageHeader, Tabs } from "@video-x/glass-ui";
 import { libraryEntityLabels, type LibraryEntity } from "./libraryModel";
 
 const tabs = ["film", "actor", "series", "special"] as const;
 
 export function LibraryTabs({
+  enabled,
   desktop,
   entity,
   facts,
   setTab,
+  actions,
+  children,
 }: {
+  enabled: boolean;
   desktop: boolean;
   entity: LibraryEntity;
   facts?: { films: number; actors: number; series: number };
   setTab: (entity: LibraryEntity) => void;
+  actions?: ReactNode;
+  children: ReactNode;
 }) {
+  if (!enabled) return children;
   return (
-    <>
+    <section className="vx-entity-tabs" aria-label="片库视图">
       {desktop && (
         <PageHeader
-          className="vx-library-heading"
           title="片库"
-          meta={
+          description={
             facts
               ? `${facts.films} 部影片 · ${facts.actors} 位演员 · ${facts.series} 个系列`
               : undefined
           }
+          actions={actions}
         />
       )}
       <Tabs
@@ -33,17 +41,12 @@ export function LibraryTabs({
           const tab = tabs.find((tab) => tab === value);
           if (tab) setTab(tab);
         }}
-        variant="underline"
-        className="vx-entity-tabs"
-      >
-        <TabsList label="片库视图">
-          {tabs.map((tab) => (
-            <TabsTrigger key={tab} value={tab}>
-              {libraryEntityLabels[tab]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-    </>
+        items={tabs.map((key) => ({
+          key,
+          label: libraryEntityLabels[key],
+          children: key === entity ? children : null,
+        }))}
+      />
+    </section>
   );
 }

@@ -1,5 +1,4 @@
 import { SpecialDirectory } from "../features/library/Specials";
-import { SearchField } from "@video-x/ui";
 import { LibraryToolbar } from "../features/library/LibraryToolbar";
 import { LibraryTabs } from "../features/library/LibraryTabs";
 import { CollectionShelf } from "../features/collections/CollectionShelf";
@@ -27,6 +26,7 @@ import { QueueList, type QueueActions } from "../features/playback/QueueList";
 import { Playback } from "../features/playback/Playback";
 import {
   Drawer,
+  SearchField,
   loadAppearancePreferences,
   saveAppearancePreferences,
   useViewerDesktop,
@@ -42,7 +42,6 @@ import {
   type DiscoverView,
 } from "./routes";
 import { LibraryResults } from "../features/library/LibraryResults";
-import { BrowseFilters } from "../features/library/BrowseFilters";
 import { FilmCard } from "../features/library/FilmCard";
 import { FilmDetail } from "../features/film/FilmDetail";
 import {
@@ -115,7 +114,6 @@ export function Experience({
   const [nav, setNav] = useState<ViewerNav>(initialRoute.nav),
     [entity, setEntity] = useState<LibraryEntity>("film"),
     [filters, setFilters] = useState<Filters>(defaults),
-    [draft, setDraft] = useState<Filters>(defaults),
     [panel, setPanel] = useState<string | null>(null),
     [detail, setDetail] = useState<Film | null>(null),
     [playing, setPlaying] = useState<Film | null>(null),
@@ -132,7 +130,6 @@ export function Experience({
   const [seriesView, setSeriesView] = useState<"poster" | "backdrop">(
     "backdrop",
   );
-  const [filterAnchor, setFilterAnchor] = useState<DOMRect>();
   const collectionsHome = nav === "collections" && !scope;
   const filmList = view ? "discover" : (scope?.kind ?? nav);
   const coverView = filmCoverViews[filmList] ?? "backdrop";
@@ -335,7 +332,7 @@ export function Experience({
     catName,
     releaseYears,
     movies,
-    preview,
+    mediaParams,
     actorList,
     seriesList,
     specialList,
@@ -358,8 +355,6 @@ export function Experience({
     query,
     scope,
     filters,
-    draft,
-    panel,
     folderPage: foldersOnly ? folderPage : undefined,
     detail,
     discoveryOpen: !!view,
@@ -585,11 +580,6 @@ export function Experience({
     setPage(1);
     setQuery(value);
   };
-  const openFilters = (mode: string, anchor: HTMLElement) => {
-    setFilterAnchor(desktop ? anchor.getBoundingClientRect() : undefined);
-    setDraft({ ...filters });
-    setPanel(mode);
-  };
   useEffect(() => {
     const view = mainRef.current;
     if (!view) return;
@@ -791,92 +781,99 @@ export function Experience({
                   favorites={facts.data?.favorites}
                 />
               )}
-              {!scope && nav === "library" && (
-                <LibraryTabs
-                  desktop={desktop}
-                  entity={entity}
-                  facts={facts.data}
-                  setTab={setTab}
-                />
-              )}
-              {desktop && entity === "special" && (
-                <div className="special-search">
-                  <SearchField
-                    label="搜索特辑"
-                    placeholder="搜索特辑名称或简介"
-                    value={query}
-                    onValueChange={changeSearch}
-                  />
-                </div>
-              )}
-              {!foldersOnly && (
-                <>
-                  <LibraryToolbar
-                    scope={scope}
-                    entity={entity}
-                    filters={filters}
-                    categories={categories}
-                    catName={catName}
-                    total={total}
-                    coverView={entity === "series" ? seriesView : coverView}
-                    setCoverView={
-                      entity === "series" ? setSeriesView : setCoverView
-                    }
-                    openFilters={openFilters}
-                    active={active}
-                    panel={panel}
-                    browseActors={browseActors}
-                    draw={
-                      nav === "library" && !scope && entity === "film"
-                        ? () => {
-                            draw.fromLibrary(
-                              mediaQuery,
-                              filters,
-                              catName(filters.category),
-                            );
-                            openView("random");
-                          }
-                        : undefined
-                    }
-                    setFilters={(value) => {
-                      setPage(1);
-                      setFilters(value);
-                    }}
-                  />
-                  <LibraryResults
-                    entity={entity}
-                    films={films}
-                    visiblePeople={visiblePeople}
-                    visibleSeries={visibleSeries}
-                    specials={specialList.data?.items ?? []}
-                    renderFilm={card}
-                    explore={explore}
-                    resetFilters={() => {
-                      setPage(1);
-                      setQuery("");
-                      setFilters(defaultFilters(entity));
-                    }}
-                    page={page}
-                    setPage={setPage}
-                    total={total}
-                    filtered={Boolean(
-                      query || active || filters.category !== "all",
-                    )}
-                    emptyTitle={
-                      scope
-                        ? scope.kind === "collection"
-                          ? "收藏夹里还没有影片"
-                          : "暂无收录作品"
-                        : nav === "collections"
-                          ? "还没有喜欢的影片"
+              <LibraryTabs
+                enabled={!scope && nav === "library"}
+                desktop={desktop}
+                entity={entity}
+                facts={facts.data}
+                setTab={setTab}
+                actions={
+                  entity === "special" && (
+                    <div className="special-search">
+                      <SearchField
+                        label="搜索特辑"
+                        placeholder="搜索特辑名称或简介"
+                        value={query}
+                        onValueChange={changeSearch}
+                      />
+                    </div>
+                  )
+                }
+              >
+                {!foldersOnly && (
+                  <>
+                    <LibraryToolbar
+                      scope={scope}
+                      entity={entity}
+                      filters={filters}
+                      categories={categories}
+                      catName={catName}
+                      total={total}
+                      coverView={entity === "series" ? seriesView : coverView}
+                      setCoverView={
+                        entity === "series" ? setSeriesView : setCoverView
+                      }
+                      active={active}
+                      favoritesOnly={nav === "collections" && !scope}
+                      releaseYears={releaseYears}
+                      mediaParams={mediaParams}
+                      browseActors={browseActors}
+                      draw={
+                        nav === "library" && !scope && entity === "film"
+                          ? () => {
+                              draw.fromLibrary(
+                                mediaQuery,
+                                filters,
+                                catName(filters.category),
+                              );
+                              openView("random");
+                            }
                           : undefined
-                    }
-                    pending={browseQuery.isPending}
-                    error={browseQuery.error}
-                    retry={() => void browseQuery.refetch()}
-                  />
-                </>
-              )}
+                      }
+                      setFilters={(value) => {
+                        setPage(1);
+                        setFilters(value);
+                      }}
+                    />
+                    <LibraryResults
+                      entity={entity}
+                      films={films}
+                      visiblePeople={visiblePeople}
+                      visibleSeries={visibleSeries}
+                      specials={specialList.data?.items ?? []}
+                      renderFilm={card}
+                      explore={explore}
+                      resetFilters={() => {
+                        setPage(1);
+                        setQuery("");
+                        setFilters({
+                          ...defaults,
+                          sort: filters.sort,
+                          direction: filters.direction,
+                        });
+                      }}
+                      page={page}
+                      setPage={setPage}
+                      total={total}
+                      filtered={Boolean(
+                        query || active.length || filters.category !== "all",
+                      )}
+                      emptyTitle={
+                        scope
+                          ? scope.kind === "collection"
+                            ? "收藏夹里还没有影片"
+                            : "暂无收录作品"
+                          : nav === "collections"
+                            ? "还没有喜欢的影片"
+                            : undefined
+                      }
+                      pending={browseQuery.isPending}
+                      error={browseQuery.error}
+                      retry={() => void browseQuery.refetch()}
+                    />
+                  </>
+                )}
+              </LibraryTabs>
             </>
           )}
         </main>
@@ -941,24 +938,6 @@ export function Experience({
       >
         <QueueList {...queueActions} />
       </Drawer>
-      {(panel === "filters" || panel === "sort") && (
-        <BrowseFilters
-          favoritesOnly={nav === "collections" && !scope}
-          panel={panel}
-          entity={entity}
-          draft={draft}
-          setDraft={setDraft}
-          anchor={filterAnchor}
-          releaseYears={releaseYears}
-          total={preview.data?.total}
-          onClose={() => setPanel(null)}
-          apply={() => {
-            setPage(1);
-            setFilters(draft);
-            setPanel(null);
-          }}
-        />
-      )}
       {panel === "global-search" && (
         <ViewerSearch
           close={() => setPanel(null)}

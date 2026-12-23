@@ -2,7 +2,7 @@ import "./collections.css";
 import type { Schemas } from "@video-x/sdk-ts";
 import { Button, ChoiceChipGroup, PageHeader } from "@video-x/ui";
 import { Icon } from "../../shared/Icon";
-import { Pagination } from "../library/LibraryResults";
+import { LibraryPagination } from "../library/LibraryResults";
 import { Art } from "../../shared/Art";
 
 export function CollectionShelf({
@@ -101,9 +101,9 @@ export function CollectionShelf({
             ))}
           </div>
         ))}
-      {selected === "folders" && result && result.total > result.pageSize && (
-        <Pagination
-          entity="collection"
+      {selected === "folders" && result && (
+        <LibraryPagination
+          pageSize={result.pageSize}
           total={result.total}
           page={result.page}
           setPage={setPage}

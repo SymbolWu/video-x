@@ -86,7 +86,7 @@
   width: min(100%, 310px);
 }
 .special-search {
-  margin: 14px 0;
+  flex: 0 1 310px;
 }
 .special-clips {
   padding: 0;
@@ -138,35 +138,28 @@
     gap: 4px;
   }
 }
-.vx-design .special-start .vx-btn[data-variant="primary"] {
-  background: var(--accent);
-  color: var(--accent-ink);
-  padding: 0 16px;
-  min-height: 36px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.vx-design .special-start .vx-btn[data-variant="primary"]:hover {
-  background: var(--accent-hi);
-}
-.special-clips li > .vx-btn {
+.special-clips li > .glass-button {
   border-radius: 50%;
-  min-height: 40px;
-  min-width: 40px;
+  min-height: 44px;
   background: var(--surface-2);
-  color: var(--text);
 }
-.special-clips li > .vx-btn:hover {
+.special-clips li > .glass-button:hover {
   color: var(--accent);
   background: var(--accent-soft);
 }
-.special-tools .vx-category-bar {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.special-tools .vx-choice-chip {
-  border-radius: 999px;
-  min-height: 32px;
+@media (max-width: 739px) {
+  .special-directory {
+    --glass-ui-control-height: 44px;
+  }
+  .special-tools .glass-segmented,
+  .special-tools .glass-segmented-group {
+    width: 100%;
+  }
+  .special-tools .glass-segmented-item {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding-inline: 4px;
+  }
 }

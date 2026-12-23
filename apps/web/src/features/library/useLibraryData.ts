@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import type { Filters } from "./filterModel";
+import { appliedFilters, type Filters } from "./filterModel";
 import type { LibraryEntity, LibraryScope } from "./libraryModel";
 import type { ViewerNav } from "../../app/routes";
 export function useLibraryData({
@@ -10,8 +10,6 @@ export function useLibraryData({
   query,
   scope,
   filters,
-  draft,
-  panel,
   folderPage,
   detail,
   discoveryOpen,
@@ -22,8 +20,6 @@ export function useLibraryData({
   query: string;
   scope: LibraryScope | null;
   filters: Filters;
-  draft: Filters;
-  panel: string | null;
   folderPage?: number;
   discoveryOpen: boolean;
   detail: Schemas["Media"] | null;
@@ -78,16 +74,6 @@ export function useLibraryData({
       unwrap(
         api.GET("/api/media", {
           params: { query: { ...mediaQuery, page, pageSize } },
-        }),
-      ),
-  });
-  const preview = useQuery({
-    queryKey: ["draft-count", params(draft)],
-    enabled: entity === "film" && panel === "filters",
-    queryFn: () =>
-      unwrap(
-        api.GET("/api/media", {
-          params: { query: { ...params(draft), pageSize: 1 } },
         }),
       ),
   });
@@ -191,13 +177,6 @@ export function useLibraryData({
   const visiblePeople = actorList.data?.items ?? [],
     visibleSeries = seriesList.data?.items ?? [],
     info = detailReq.data;
-  const active = [
-    filters.year,
-    filters.seen,
-    filters.favorite,
-    filters.shape,
-    filters.rating,
-  ].filter((v) => v !== "all").length;
   return {
     facts,
     cats,
@@ -205,7 +184,7 @@ export function useLibraryData({
     catName,
     releaseYears,
     movies,
-    preview,
+    mediaParams: params,
     actorList,
     seriesList,
     specialList,
@@ -220,6 +199,6 @@ export function useLibraryData({
     visibleSeries,
     collectionDetail,
     info,
-    active,
+    active: appliedFilters(entity, filters),
   };
 }

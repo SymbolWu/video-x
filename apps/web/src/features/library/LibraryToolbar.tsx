@@ -1,114 +1,93 @@
-import { Button, ChoiceChipGroup, Chip, SectionHeader } from "@video-x/ui";
-import { Icon } from "../../shared/Icon";
 import {
-  defaultFilters,
-  favoriteLabels,
-  ratingLabel,
-  seenLabels,
-  sortLabels,
-  type Filters,
-} from "./filterModel";
-import type { LibraryEntity, LibraryScope } from "./libraryModel";
+  Button,
+  Icon,
+  SectionHeader,
+  Segmented,
+  Tag,
+  useViewerDesktop,
+} from "@video-x/glass-ui";
+import { BrowseFilters, type BrowseOptions } from "./BrowseFilters";
+import { defaults, type appliedFilters } from "./filterModel";
+import type { LibraryScope } from "./libraryModel";
 
 export function LibraryToolbar({
   scope,
-  entity,
-  filters,
-  setFilters,
   categories,
   catName,
   total,
   coverView,
   setCoverView,
-  openFilters,
   active,
-  panel,
   browseActors,
   draw,
-}: {
+  ...options
+}: BrowseOptions & {
   scope: LibraryScope | null;
-  entity: LibraryEntity;
-  filters: Filters;
-  setFilters: (value: Filters) => void;
   categories: string[];
   catName: (key: string) => string;
   total?: number;
   coverView: "poster" | "backdrop";
   setCoverView: (view: "poster" | "backdrop") => void;
-  openFilters: (mode: string, anchor: HTMLElement) => void;
-  active: number;
-  panel: string | null;
+  active: ReturnType<typeof appliedFilters>;
   browseActors: () => void;
   draw?: () => void;
 }) {
+  const { entity, filters, setFilters } = options;
+  const desktop = useViewerDesktop();
   const actorWorks = scope?.kind === "actor";
-  const countLabel =
-    entity === "film"
-      ? `${total ?? 0} 部影片`
-      : entity === "actor"
-        ? `${total ?? 0} 位演员`
-        : `${total ?? 0} 个${entity === "special" ? "特辑" : "系列"}`;
-  const hasFilters =
-    filters.shape !== "all" ||
-    filters.year !== "all" ||
-    filters.seen !== "all" ||
-    filters.favorite !== "all" ||
-    filters.rating !== "all";
+  const unit = {
+    film: "部影片",
+    actor: "位演员",
+    special: "个特辑",
+    series: "个系列",
+  }[entity];
+  const nextCover = coverView === "poster" ? "横图" : "海报";
   return (
     <>
       <div className="vx-list-controls">
-        {actorWorks ? (
+        {scope ? (
           <SectionHeader
-            className="vx-work-header"
-            title="参演作品"
-            count={total !== undefined ? `${total} 部` : undefined}
-          />
-        ) : scope ? (
-          <SectionHeader
-            className="vx-work-header"
-            title={scope.kind === "series" ? "系列作品" : "收藏影片"}
+            title={
+              actorWorks
+                ? "参演作品"
+                : scope.kind === "series"
+                  ? "系列作品"
+                  : "收藏影片"
+            }
+            description={
+              actorWorks && total !== undefined ? `${total} 部` : undefined
+            }
           />
         ) : (
-          <ChoiceChipGroup
-            className="vx-category-bar"
-            label="分类"
-            value={filters.category}
-            onValueChange={(category) => setFilters({ ...filters, category })}
-            items={categories.map((category) => ({
-              value: category,
-              label: catName(category),
-            }))}
-          />
+          <div className="vx-category-bar">
+            <Segmented
+              variant="pills"
+              wrap={desktop}
+              label="分类"
+              value={filters.category}
+              onValueChange={(category) => setFilters({ ...filters, category })}
+              options={categories.map((category) => ({
+                value: category,
+                label: catName(category),
+              }))}
+            />
+          </div>
         )}
         <div className="vx-toolbar">
-          {!actorWorks && <span className="vx-result-count">{countLabel}</span>}
-          <div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="vx-sort-trigger"
-              aria-haspopup="dialog"
-              aria-expanded={panel === "sort"}
-              icon={<Icon name="sort" size={16} />}
-              onClick={(event) => openFilters("sort", event.currentTarget)}
-            >
-              {sortLabels[filters.sort]}
-              <span className="vx-sort-direction">
-                {filters.direction === "desc" ? "↓" : "↑"}
-              </span>
-            </Button>
-            {!scope && entity !== "special" && entity !== "series" && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className={active ? "is-active" : undefined}
-                aria-haspopup="dialog"
-                aria-expanded={panel === "filters"}
-                icon={<Icon name="filter" size={17} />}
-                onClick={(event) => openFilters("filters", event.currentTarget)}
-              >
-                筛选{active ? ` ${active}` : ""}
-              </Button>
+          {!actorWorks && (
+            <span className="vx-result-count">
+              {total ?? "—"} {unit}
+            </span>
+          )}
+          <div key={desktop ? "popover" : "drawer"}>
+            <BrowseFilters {...options} desktop={desktop} mode="sort" />
+            {!scope && (entity === "film" || entity === "actor") && (
+              <BrowseFilters
+                {...options}
+                desktop={desktop}
+                mode="filter"
+                count={active.length}
+              />
             )}
             {draw && (
               <Button
@@ -116,15 +95,14 @@ export function LibraryToolbar({
                 size="sm"
                 className="vx-draw-trigger"
                 aria-label="随便看看"
-                title="随便看看"
-                icon={<Icon name="refresh" size={15} />}
+                icon={<Icon name="refresh" size={16} />}
                 data-discover-link="entry"
                 onClick={draw}
               >
                 <span>随便看看</span>
               </Button>
             )}
-            {entity !== "actor" && entity !== "special" ? (
+            {(entity === "film" || entity === "series") && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -132,56 +110,49 @@ export function LibraryToolbar({
                 icon={
                   <Icon
                     name={coverView === "poster" ? "film" : "grid"}
-                    size={14}
+                    size={16}
                   />
                 }
-                aria-label={`切换为${coverView === "poster" ? "横图" : "海报"}`}
+                aria-label={`切换为${nextCover}`}
                 onClick={() =>
                   setCoverView(coverView === "poster" ? "backdrop" : "poster")
                 }
               >
-                {coverView === "poster" ? "横图" : "海报"}
+                <span>{nextCover}</span>
               </Button>
-            ) : null}
+            )}
             {actorWorks && (
               <Button
                 variant="ghost"
                 size="sm"
                 className="actor-directory"
-                iconRight={<Icon name="chevron" size={13} />}
                 onClick={browseActors}
               >
                 全部演员
+                <Icon name="chevronRight" size={13} />
               </Button>
             )}
           </div>
         </div>
       </div>
-      {hasFilters && (
+      {active.length > 0 && (
         <div className="vx-active-filters">
-          {filters.shape === "episodes" && <Chip tone="accent">仅分集</Chip>}
-          {filters.year !== "all" && <Chip tone="accent">{filters.year}</Chip>}
-          {filters.seen !== "all" && (
-            <Chip tone="accent">{seenLabels[filters.seen]}</Chip>
-          )}
-          {filters.favorite !== "all" && (
-            <Chip tone="accent">
-              {
-                favoriteLabels[entity === "actor" ? "actor" : "film"][
-                  filters.favorite
-                ]
-              }
-            </Chip>
-          )}
-          {filters.rating !== "all" && (
-            <Chip tone="accent">{ratingLabel(filters.rating)}</Chip>
-          )}
+          {active.map(({ key, label }) => (
+            <Tag
+              key={key}
+              tone="accent"
+              removeLabel={`移除${label}`}
+              onRemove={() => setFilters({ ...filters, [key]: "all" })}
+            >
+              {label}
+            </Tag>
+          ))}
           <Button
             variant="ghost"
             size="sm"
             onClick={() =>
               setFilters({
-                ...defaultFilters(entity),
+                ...defaults,
                 category: filters.category,
                 sort: filters.sort,
                 direction: filters.direction,
