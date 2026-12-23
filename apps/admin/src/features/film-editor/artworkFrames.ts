@@ -27,6 +27,24 @@ export async function requestFrame(
   };
 }
 
+export function cropBox(
+  image: HTMLImageElement,
+  ratio: number,
+  zoom = 1,
+  position = { x: 0.5, y: 0.5 },
+) {
+  const w = image.naturalWidth,
+    h = image.naturalHeight;
+  const width = Math.min(w, h * ratio) / zoom;
+  const height = width / ratio;
+  return {
+    width,
+    height,
+    x: (w - width) * position.x,
+    y: (h - height) * position.y,
+  };
+}
+
 export function fullImage(image: HTMLImageElement) {
   return { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight };
 }
@@ -100,11 +118,43 @@ function similar(a: Float32Array, b: Float32Array) {
 
 export const frameSampleCount = 12;
 
+export async function generateStillIds(
+  source: VideoSource,
+  frames: Frame[],
+  signal: AbortSignal,
+  uploaded: Map<number, string>,
+  progress: (index: number, timeUs: number) => void,
+) {
+  const ids = new Set<string>();
+  for (const [i, { timeUs }] of frames.entries()) {
+    signal.throwIfAborted();
+    progress(i + 1, timeUs);
+    let id = uploaded.get(timeUs);
+    if (!id) {
+      const frame = await requestFrame(
+        { ...source, mode: "frame", timeUs },
+        signal,
+      );
+      signal.throwIfAborted();
+      const image = new Image();
+      image.src = frame.src;
+      await image.decode();
+      signal.throwIfAborted();
+      id = await uploadFrameImage(image, undefined, signal);
+      signal.throwIfAborted();
+      uploaded.set(timeUs, id);
+    }
+    ids.add(id);
+  }
+  return [...ids];
+}
+
 export async function sampleFrames(
   source: VideoSource,
   batch: number,
   signal: AbortSignal,
-  show: (list: Frame[]) => void,
+  show?: (list: Frame[]) => void,
+  limit = frameSampleCount,
 ) {
   const accepted: Frame[] = [],
     fingerprints: Float32Array[] = [];
@@ -140,7 +190,8 @@ export async function sampleFrames(
       continue;
     fingerprints.push(quality.luma);
     accepted.push(frame);
-    show([...accepted]);
+    show?.([...accepted]);
+    if (accepted.length >= limit) break;
   }
   if (!accepted.length) {
     // A very short video can have just one frame at time zero.
@@ -149,6 +200,25 @@ export async function sampleFrames(
       signal,
     );
     signal.throwIfAborted();
-    show([fallback]);
+    accepted.push(fallback);
+    show?.([...accepted]);
   }
+  return accepted;
+}
+
+export async function firstCoverImage(
+  source: VideoSource,
+  signal: AbortSignal,
+) {
+  // Match the first visible candidate of the initial automatic batch, including its fallback.
+  const [candidate] = await sampleFrames(source, 0, signal, undefined, 1);
+  const frame = await requestFrame(
+    { ...source, mode: "frame", timeUs: candidate!.timeUs },
+    signal,
+  );
+  const image = new Image();
+  image.src = frame.src;
+  await image.decode();
+  signal.throwIfAborted();
+  return image;
 }

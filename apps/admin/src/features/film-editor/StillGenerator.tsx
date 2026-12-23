@@ -9,8 +9,7 @@ import {
 import {
   frameSampleCount,
   frameTime,
-  requestFrame,
-  uploadFrameImage,
+  generateStillIds,
   type VideoSource,
 } from "./artworkFrames";
 
@@ -102,29 +101,19 @@ function StillBatch({
     fail(undefined);
     let current = 0;
     try {
-      const ids = new Set(stills);
-      // Read one full frame at a time. Keep completed uploads for an in-place retry.
       const chosen = frames.filter((f) => selected.includes(f.timeUs));
-      for (const [i, { timeUs }] of chosen.entries()) {
-        current = timeUs;
-        setProgress(i + 1);
-        let id = uploaded.current.get(timeUs);
-        if (!id) {
-          const frame = await requestFrame(
-            { ...source, mode: "frame", timeUs },
-            signal,
-          );
-          signal.throwIfAborted();
-          const image = new Image();
-          image.src = frame.src;
-          await image.decode();
-          signal.throwIfAborted();
-          id = await uploadFrameImage(image, undefined, signal);
-          signal.throwIfAborted();
-          uploaded.current.set(timeUs, id);
-        }
-        ids.add(id);
-      }
+      const generated = await generateStillIds(
+        source,
+        chosen,
+        signal,
+        uploaded.current,
+        (index, timeUs) => {
+          current = timeUs;
+          setProgress(index);
+        },
+      );
+      signal.throwIfAborted();
+      const ids = new Set([...stills, ...generated]);
       if (ids.size === stills.length) {
         fail({
           message: "所选画面已在剧照中，请换一批或重新选择。",

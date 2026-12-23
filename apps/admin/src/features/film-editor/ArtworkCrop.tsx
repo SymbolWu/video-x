@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button, Segmented } from "@video-x/glass-ui";
-import { fullImage, uploadFrameImage } from "./artworkFrames";
+import { cropBox, fullImage, uploadFrameImage } from "./artworkFrames";
 import { EditorError } from "./EditorParts";
 
 export type ArtworkTarget = "posterId" | "backdropId" | "stillIds";
@@ -9,24 +9,6 @@ type Crop = Point & { width: number; height: number };
 const center = { x: 0.5, y: 0.5 };
 function limit(n: number) {
   return Math.max(0, Math.min(n, 1));
-}
-
-function cropBox(
-  image: HTMLImageElement,
-  ratio: number,
-  zoom: number,
-  position: Point,
-): Crop {
-  const w = image.naturalWidth,
-    h = image.naturalHeight;
-  const width = Math.min(w, h * ratio) / zoom;
-  const height = width / ratio;
-  return {
-    width,
-    height,
-    x: (w - width) * position.x,
-    y: (h - height) * position.y,
-  };
 }
 
 // Preview and export share the same rectangle in source pixels.

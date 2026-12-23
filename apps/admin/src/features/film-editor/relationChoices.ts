@@ -20,6 +20,7 @@ export function singleRelation(kind: RelationKind) {
 export type RelationItem = {
   id: string;
   name: string;
+  categoryId?: string;
   detail?: string | null;
   context?: string;
   art?: string | null;
@@ -65,6 +66,7 @@ export async function pagedChoices(
     items: v.items.map((p) => ({
       id: p.id,
       name: p.fullName,
+      categoryId: p.categoryId,
       detail: [
         p.detailedName !== p.fullName ? p.detailedName : null,
         p.categoryName,

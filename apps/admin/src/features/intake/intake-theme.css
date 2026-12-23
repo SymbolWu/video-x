@@ -339,6 +339,7 @@ body:has(.intake-layout) .select-content {
 }
 .queue-batch > div {
   min-height: 20px;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .queue-batch > div + div {
@@ -407,7 +408,7 @@ body:has(.intake-layout) .select-content {
   border-radius: 99px;
 }
 .queue-skeleton-actions .glass-skeleton {
-  grid-template-columns: repeat(3, 16px);
+  grid-template-columns: repeat(4, 16px);
   justify-content: center;
   gap: 14px;
 }
@@ -465,11 +466,11 @@ body:has(.intake-layout) .select-content {
 .ig-identity {
   gap: 12px;
 }
-/* Leave room for the fixed checkbox (40), actions (120) and cell padding. */
-@container (max-width: 414px) {
+/* Leave room for the fixed checkbox (40), actions (154) and cell padding. */
+@container (max-width: 448px) {
   .ig-identity,
   .ig-group-line {
-    max-inline-size: calc(100cqi - 180px);
+    max-inline-size: calc(100cqi - 214px);
     gap: 8px;
   }
 }
@@ -849,6 +850,16 @@ body:has(.intake-layout) .select-content {
 .episode-group-footer small {
   color: var(--muted);
 }
+.episode-group-style {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.episode-group-order > small {
+  color: var(--muted);
+}
 .episode-group-order {
   display: grid;
   gap: 8px;
@@ -1066,4 +1077,50 @@ body:has(.intake-layout) .select-content {
 .ig-page .ig-identity-copy .glass-button[data-variant="link"]:hover {
   text-decoration: none;
   color: var(--accent-hi);
+}
+
+.delete-draft-list {
+  max-height: min(38dvh, 340px);
+  overflow: auto;
+  padding: 0;
+  margin: 14px 0 0;
+  list-style: none;
+}
+.delete-draft-list li {
+  display: grid;
+  gap: 3px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.delete-draft-list span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.glass-popover:has(> .queue-more) {
+  padding: 6px;
+}
+.queue-more {
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  max-height: calc(100dvh - 52px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.queue-more .glass-button,
+.queue-more .glass-disabled-trigger {
+  width: 100%;
+  justify-content: flex-start;
+}
+.queue-more > :is(:nth-child(3), :nth-child(6)) {
+  margin-top: 9px;
+  position: relative;
+}
+.queue-more > :is(:nth-child(3), :nth-child(6))::before {
+  position: absolute;
+  content: "";
+  inset: -6px 6px auto;
+  border-top: 1px solid var(--line);
 }

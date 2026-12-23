@@ -26,6 +26,8 @@ import {
   saveJavdbUrl,
 } from "./SourceReview";
 import {
+  deleteBlocker,
+  episodeLabel,
   issue,
   issueHint,
   issueLabels,
@@ -44,7 +46,7 @@ const columns = [
   {
     key: "actions",
     title: "草稿操作",
-    width: 120,
+    width: 154,
     fixed: "right",
     align: "center",
   },
@@ -79,7 +81,7 @@ const skeletonCells = {
   target: <Skeleton rows={2} />,
   actions: (
     <div className="queue-skeleton-actions">
-      <Skeleton rows={3} />
+      <Skeleton rows={4} />
     </div>
   ),
 };
@@ -122,6 +124,7 @@ type TableProps = {
   adjust: (id: string) => Promise<void>;
   ungroup: (id: string) => void;
   toMedia: (id: string) => void;
+  askDelete: (rows: Row[]) => void;
   open: (r: Row, k: "edit" | "review" | "publish") => void;
   perform: Perform;
   bindRow: (r: Row) => void;
@@ -144,6 +147,7 @@ export function QueueTable({
   ungroup,
   toMedia,
   open,
+  askDelete,
   perform,
   bindRow,
   showLookup,
@@ -344,7 +348,7 @@ export function QueueTable({
               </Button>
               {(g || identifier || r.special) && (
                 <div className="ig-sub">
-                  {g && <Tag>第 {g.position} 集</Tag>}
+                  {g && <Tag>{episodeLabel(g)}</Tag>}
                   {r.special && <Tag>特辑 · {r.special.title}</Tag>}
                   {r.localIdentifier && "本地编号 "}
                   {identifier}
@@ -594,6 +598,14 @@ export function QueueTable({
                   disabledReason={busyReason}
                   tooltipSide="left"
                   onClick={() => open(r, "edit")}
+                />
+                <Button
+                  aria-label="删除草稿"
+                  icon={<Icon name="trash" size={16} />}
+                  size="sm"
+                  disabledReason={busyReason ?? deleteBlocker([r], !!g)}
+                  tooltipSide="left"
+                  onClick={() => askDelete([r])}
                 />
               </>
             )}

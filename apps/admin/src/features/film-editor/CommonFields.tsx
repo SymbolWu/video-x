@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Button,
   DatePicker,
@@ -38,6 +38,7 @@ export function useCommonSections({
   legacyYear,
   draft = false,
   generateNumber,
+  fileDateHint,
   issue,
   onUploading,
   sources,
@@ -48,6 +49,7 @@ export function useCommonSections({
   initialItems: Record<string, RelationItem>;
   draft?: boolean;
   generateNumber?: () => void;
+  fileDateHint?: (apply: (date: string) => void) => ReactNode;
   legacyYear?: number | null;
   issue?: FieldIssue | null;
   onUploading: (uploading: boolean) => void;
@@ -110,6 +112,7 @@ export function useCommonSections({
         : (legacyYear ?? null),
     });
   }
+  const dateHint = fileDateHint?.(changeDate);
   const sections = {
     basic: (
       <div className="editor-form-grid">
@@ -161,9 +164,13 @@ export function useCommonSections({
           htmlFor="film-release-date"
           error={dateError}
           hint={
-            legacyYear && !d.releaseDate
-              ? "原记录仅有 " + legacyYear + " 年，留空将保留年份。"
-              : undefined
+            legacyYear && !d.releaseDate ? (
+              <>
+                原记录仅有 {legacyYear} 年，留空将保留年份。{dateHint}
+              </>
+            ) : (
+              dateHint
+            )
           }
         >
           <DatePicker

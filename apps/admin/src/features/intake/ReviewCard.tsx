@@ -14,7 +14,7 @@ import {
 import { FileLocations } from "./FileLocations";
 import { moveDestination, moveStateLabel } from "../storage/StoragePicker";
 import { DraftCoverage, draftNames } from "./SourceReview";
-import { issue, issueLabels, type Row } from "./queueModel";
+import { episodeLabel, issue, issueLabels, type Row } from "./queueModel";
 import "./draft-review.css";
 
 export function IntakeCover({
@@ -266,7 +266,7 @@ export function DraftReviewDialog({
       <p className="draft-review-note">
         {dirty && "确认时会先保存当前修改。"}
         {row.group
-          ? `${row.group.title} · 第 ${row.group.position} 集。发布将提交整个已核对容器。`
+          ? `${row.group.title} · ${episodeLabel(row.group)}。发布将提交整个已核对容器。`
           : "确认后仍需在录入队列中单独发布。"}
       </p>
       <RequestError error={error} />

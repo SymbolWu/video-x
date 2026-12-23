@@ -14,7 +14,13 @@ import {
   Textarea,
 } from "@video-x/glass-ui";
 import { IntakeCover } from "./ReviewCard";
-import { issue, issueLabels, type Row, type Perform } from "./queueModel";
+import {
+  episodeLabel,
+  issue,
+  issueLabels,
+  type Row,
+  type Perform,
+} from "./queueModel";
 import "./special-dialog.css";
 
 async function choices(signal: AbortSignal) {
@@ -29,6 +35,20 @@ async function choices(signal: AbortSignal) {
     rows.push(...result.items);
     if (!result.items.length || rows.length >= result.total) return rows;
   }
+}
+
+// Keep a container together while arranging works. Only the container editor changes episode order.
+function worksOf(rows: Row[]) {
+  const works = new Map<string, Row[]>();
+  for (const row of rows) {
+    const id = row.group?.id ?? row.id;
+    const items = works.get(id) ?? [];
+    items.push(row);
+    works.set(id, items);
+  }
+  return [...works.values()].map((items) =>
+    items.sort((a, b) => (a.group?.position ?? 0) - (b.group?.position ?? 0)),
+  );
 }
 
 export function SpecialDialog({
@@ -58,9 +78,12 @@ export function SpecialDialog({
     [category, setCategory] = useState(initial[0]!.fields.categoryId);
   const [target, setTarget] = useState(current?.id ?? "");
   const [generate, setGenerate] = useState(true);
-  const [rows, setRows] = useState(() =>
-    initial.map((row) => ({ row, title: row.fields.title })),
-  );
+  const [works, setWorks] = useState(() => worksOf(initial));
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const hasGroups = initial.some((row) => row.group);
+  const rows = works
+    .flat()
+    .map((row) => ({ row, title: titles[row.id] ?? row.fields.title }));
   const existing = useQuery({
     queryKey: ["intake", "specials"],
     queryFn: ({ signal }) => choices(signal),
@@ -84,7 +107,7 @@ export function SpecialDialog({
           ? title.trim() && category
           : existing.data?.some((s) => s.id === target));
   const changeOrder = (index: number, d: number) =>
-    setRows((old) => {
+    setWorks((old) => {
       const result = [...old];
       const [item] = result.splice(index, 1);
       result.splice(index + d, 0, item!);
@@ -146,7 +169,7 @@ export function SpecialDialog({
                 : mode === "create"
                   ? "创建并加入"
                   : "确认加入"}{" "}
-              {rows.length} 条
+              {works.length} {hasGroups ? "部" : "条"}
             </Button>
           </div>
         </>
@@ -168,7 +191,7 @@ export function SpecialDialog({
         {mode === "remove" ? (
           <>
             <p>
-              移出后将作为普通影片草稿，重新核对并发布后会出现在「全部影片」。已保存的标题、编号、分类和文件位置保持不变。
+              移出后保留已有分集关系，作为普通作品草稿，重新核对并发布后会出现在「全部影片」。已保存的标题、编号、分类和文件位置保持不变。
             </p>
             <div className="special-members">
               {initial.map((r) => (
@@ -241,18 +264,22 @@ export function SpecialDialog({
                     s.categoryName +
                     " · 已发布 " +
                     s.workCount +
-                    " 条",
+                    " 部",
                 }))}
               />
             )}
             <small>
-              未分类的短片沿用特辑分类。发布后仅在「特辑」展示，可分批发布。已有成员保留位置，新成员按下方顺序追加。
+              未分类草稿沿用特辑分类。发布后仅在「特辑」展示，分集容器整组发布。已有成员保留位置，新成员按下方顺序追加。
             </small>
             {transfer > 0 && (
               <Tag tone="warning">将从原特辑转移 {transfer} 条草稿</Tag>
             )}
             <div className="special-options">
-              <strong>{rows.length} 条短片</strong>
+              <strong>
+                {hasGroups
+                  ? works.length + " 部作品 · " + rows.length + " 条视频"
+                  : rows.length + " 条短片"}
+              </strong>
               {missing > 0 && (
                 <Checkbox
                   label={"为 " + missing + " 条缺少编号的短片生成本地编号"}
@@ -260,60 +287,76 @@ export function SpecialDialog({
                   onCheckedChange={setGenerate}
                 />
               )}
-              <Button
-                disabled={preserveOrder || rows.length < 2}
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  setRows((old) =>
-                    [...old].sort((a, b) =>
-                      a.row.relativePath.localeCompare(
-                        b.row.relativePath,
-                        "zh",
-                        {
-                          numeric: true,
-                        },
+              {!hasGroups && (
+                <Button
+                  disabled={preserveOrder || works.length < 2}
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    setWorks((old) =>
+                      [...old].sort((a, b) =>
+                        a[0]!.relativePath.localeCompare(
+                          b[0]!.relativePath,
+                          "zh",
+                          {
+                            numeric: true,
+                          },
+                        ),
                       ),
-                    ),
-                  )
-                }
-              >
-                按文件名排序
-              </Button>
+                    )
+                  }
+                >
+                  按文件名排序
+                </Button>
+              )}
             </div>
             <div className="special-members">
-              {rows.map(({ row, title }, i) => {
+              {works.map((work, i) => {
+                const row = work[0]!;
+                const title = titles[row.id] ?? row.fields.title;
                 const block = issue(row);
                 return (
                   <div key={row.id} className="special-member">
                     <IntakeCover row={row} />
                     <div>
-                      <Input
-                        aria-label={"短片标题 " + (i + 1)}
-                        value={title}
-                        maxLength={1000}
-                        required
-                        onChange={(e) =>
-                          setRows((old) =>
-                            old.map((r) =>
-                              r.row.id === row.id
-                                ? { row, title: e.target.value }
-                                : r,
-                            ),
-                          )
-                        }
-                      />
-                      <small>
-                        {[
-                          row.fields.identifier ||
-                            (generate ? "待生成本地编号" : "缺少编号"),
-                          row.special?.title,
-                          block && issueLabels[block],
-                          row.relativePath,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
+                      {row.group ? (
+                        <>
+                          <strong>
+                            {row.group.title} · {work.length} 集
+                          </strong>
+                          {work.map((r) => (
+                            <small key={r.id}>
+                              {episodeLabel(r.group!)} · {r.fields.title} ·{" "}
+                              {r.fields.identifier ||
+                                (generate ? "待生成本地编号" : "缺少编号")}{" "}
+                              · {r.relativePath}
+                            </small>
+                          ))}
+                        </>
+                      ) : (
+                        <>
+                          <Input
+                            aria-label={"短片标题 " + (i + 1)}
+                            value={title}
+                            maxLength={1000}
+                            required
+                            onChange={(e) =>
+                              setTitles({ ...titles, [row.id]: e.target.value })
+                            }
+                          />
+                          <small>
+                            {[
+                              row.fields.identifier ||
+                                (generate ? "待生成本地编号" : "缺少编号"),
+                              row.special?.title,
+                              block && issueLabels[block],
+                              row.relativePath,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </small>
+                        </>
+                      )}
                     </div>
                     <div>
                       {[-1, 1].map((d) => (
@@ -322,7 +365,7 @@ export function SpecialDialog({
                           variant="ghost"
                           key={d}
                           disabled={
-                            preserveOrder || i + d < 0 || i + d >= rows.length
+                            preserveOrder || i + d < 0 || i + d >= works.length
                           }
                           onClick={() => changeOrder(i, d)}
                         >

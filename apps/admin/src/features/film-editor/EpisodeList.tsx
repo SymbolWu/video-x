@@ -37,7 +37,8 @@ export function EpisodeList({
             return (
               <li key={id}>
                 <span className="editor-row-index">
-                  第 {episodes[index]?.episodeNumber ?? index + 1} 集
+                  {episodes[index]?.episodeLabel ??
+                    `第 ${episodes[index]?.episodeNumber ?? index + 1} 集`}
                 </span>
                 <span className="editor-episode-art" aria-hidden="true">
                   <MediaArtwork

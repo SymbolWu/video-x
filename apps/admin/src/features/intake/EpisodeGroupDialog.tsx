@@ -2,8 +2,15 @@ import { FormDialog } from "../../shared/FormDialog";
 import { RequestError } from "../../shared/RequestError";
 import { useId, useState } from "react";
 import { api, unwrap } from "@video-x/sdk-ts";
-import { Button, Card, Field, Input, Select } from "@video-x/glass-ui";
-import { poster, type Row, type Perform } from "./queueModel";
+import {
+  Button,
+  Card,
+  Field,
+  Input,
+  Select,
+  Segmented,
+} from "@video-x/glass-ui";
+import { episodeLabel, poster, type Row, type Perform } from "./queueModel";
 
 export function EpisodeGroupDialog({
   initial,
@@ -23,15 +30,11 @@ export function EpisodeGroupDialog({
   const first = initial[0]!,
     existingGroup = first.group?.id;
   const [groupRows, setGroupRows] = useState(initial);
-  const [groupName, setGroupName] = useState(
-    first.group?.title ??
-      first.fields.title
-        .replace(
-          /\s*[·._\s-]*(?:(?:part|ep)[\s._-]*\d+|[上下][篇部集])\s*$/i,
-          "",
-        )
-        .trim(),
+  const [groupName, setGroupName] = useState(first.group?.title ?? "");
+  const [format, setFormat] = useState<NonNullable<Row["group"]>["format"]>(
+    first.group?.format ?? "number",
   );
+  const numbered = format === "number";
   const [sourceId, setSourceId] = useState(first.group?.sourceId ?? first.id);
   const [start, setStart] = useState(first.group?.position ?? 1);
   const fieldsId = useId();
@@ -52,7 +55,8 @@ export function EpisodeGroupDialog({
             const body = {
               title: groupName.trim(),
               sourceId,
-              startNumber: start,
+              startNumber: numbered ? start : 1,
+              ...(numbered ? {} : { format }),
               members: groupRows.map((r) => ({
                 id: r.id,
                 revision: r.revision,
@@ -94,25 +98,32 @@ export function EpisodeGroupDialog({
               }))}
             />
           </Field>
-          <Field label="起始集号" htmlFor={startId} required>
-            <Input
-              id={startId}
-              type="number"
-              min={1}
-              max={9000}
-              required
-              value={start}
-              onChange={(e) => setStart(Number(e.target.value))}
-            />
-          </Field>
+          {numbered && (
+            <Field label="起始集号" htmlFor={startId} required>
+              <Input
+                id={startId}
+                type="number"
+                min={1}
+                max={9000}
+                required
+                value={start}
+                onChange={(e) => setStart(Number(e.target.value))}
+              />
+            </Field>
+          )}
         </div>
         {source && (
           <Card solid ariaLabel="容器资料预览">
             <div className="episode-group-preview">
               <img src={poster(source)} alt="容器封面" />
               <div className="episode-group-preview-copy">
-                <small>容器资料预览 · 按集播放</small>
-                <h3>{groupName}</h3>
+                <small>
+                  {first.special
+                    ? "特辑 · " + first.special.title
+                    : "容器资料预览"}{" "}
+                  · 按集播放
+                </small>
+                <h3>{groupName || "请填写容器名称"}</h3>
                 <p>
                   {source.categoryName} ·{" "}
                   {source.actors.join("、") || "未填演员"}
@@ -125,14 +136,39 @@ export function EpisodeGroupDialog({
           </Card>
         )}
         <div className="episode-group-order">
-          <h3>分集顺序</h3>
+          <div className="episode-group-style">
+            <h3>分集顺序</h3>
+            {groupRows.length <= 3 && (
+              <Segmented
+                label="集次显示方式"
+                value={format ?? "number"}
+                onValueChange={setFormat}
+                options={[
+                  { value: "number" as const, label: "第 N 集" },
+                  groupRows.length === 2
+                    ? { value: "halves" as const, label: "上下部" }
+                    : { value: "thirds" as const, label: "上中下部" },
+                ]}
+              />
+            )}
+          </div>
+          <small>用上移、下移安排顺序。请确认每集对应的文件。</small>
           <ol aria-label="分集顺序" className="episode-group-list">
             {groupRows.map((r, i) => (
               <li key={r.id}>
-                <span>第 {start + i} 集</span>
+                <span>
+                  {episodeLabel({
+                    position: (numbered ? start : 1) + i,
+                    format,
+                  })}
+                </span>
                 <div className="episode-group-file">
                   <strong>{r.fields.title}</strong>
-                  <small>{r.relativePath}</small>
+                  <small>
+                    {[r.fields.identifier, r.relativePath]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
                 </div>
                 <div className="episode-group-move">
                   {[-1, 1].map((d) => (

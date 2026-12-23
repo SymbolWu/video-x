@@ -1186,6 +1186,14 @@ test("组件库目录树示例支持键盘展开和选择目录", async (t) => {
   await captureUi(example, "gallery-tree-view");
 });
 
+async function openMoreActions(p) {
+  const batch = p.getByRole("group", { name: "批量操作", exact: true });
+  await batch.getByRole("button", { name: "更多", exact: true }).click();
+  const popup = p.getByRole("dialog", { name: "更多批量操作" });
+  await popup.waitFor();
+  return popup;
+}
+
 test("录入批量操作复用按钮，并在鼠标和键盘操作时说明禁用原因", async (t) => {
   const fixtures = new Map(responses);
   const draft = {
@@ -1219,6 +1227,23 @@ test("录入批量操作复用按钮，并在鼠标和键盘操作时说明禁�
   const batch = p.getByRole("group", { name: "批量操作" });
   const actions = await batch.getByRole("button").all();
   assert.equal(actions.length, 8);
+  const more = await openMoreActions(p);
+  assert.deepEqual(await more.getByRole("button").allTextContents(), [
+    "创建分集容器",
+    "加入特辑",
+    "批量补发行日期",
+    "批量添加演员",
+    "批量设置中文支持",
+    "批量生成剧照",
+    "批量设置封面",
+  ]);
+  await more.getByRole("group", { name: "创建分集容器" }).hover();
+  await p
+    .getByRole("tooltip")
+    .filter({ hasText: "请至少选择两条草稿。" })
+    .waitFor();
+  await p.keyboard.press("Escape");
+  await more.waitFor({ state: "hidden" });
   const publish = batch.getByRole("button", { name: "发布所选" });
   assert.equal(await publish.getAttribute("data-variant"), "primary");
   assert.ok(await publish.isDisabled());
@@ -1259,7 +1284,6 @@ test("录入批量操作复用按钮，并在鼠标和键盘操作时说明禁�
   );
   await captureUi(batch, "admin-batch-actions-hover");
   for (const [name, reason] of [
-    ["创建分集容器", "请至少选择两条草稿。"],
     ["批量核对", "请先设置整理目标。"],
     ["发布所选", "请先设置整理目标。"],
   ]) {
@@ -1273,6 +1297,12 @@ test("录入批量操作复用按钮，并在鼠标和键盘操作时说明禁�
   await p.getByRole("heading", { name: "录入工作台" }).hover();
   const lookup = batch.getByRole("button", { name: "抓取所选" });
   await lookup.focus();
+  await p.keyboard.press("Tab");
+  assert.ok(
+    await batch
+      .getByRole("button", { name: "更多", exact: true })
+      .evaluate((node) => node === document.activeElement),
+  );
   await p.keyboard.press("Tab");
   const reviewTrigger = batch.getByRole("group", { name: "批量核对" });
   assert.ok(
@@ -1581,6 +1611,7 @@ test("分集容器弹窗使用共享表单和圆角预览，并可调整来源�
           .press("Space");
       }
     }
+    await openMoreActions(p);
     await p.getByRole("button", { name: "创建分集容器", exact: true }).click();
     const dialog = p.getByRole("dialog", { name: "创建分集容器" });
     const name = dialog.getByRole("textbox", { name: "容器名称" });
@@ -1972,6 +2003,7 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
       ["行内预览", 16, ""],
       ["手动发布", 16, ""],
       ["完整编辑", 16, ""],
+      ["删除草稿", 16, ""],
     ],
   );
   const previewAction = plannedActions.getByRole("button", {
@@ -3804,7 +3836,8 @@ test("Glass UI 图标页展示项目全部图标，可搜索并查看用法", as
   await setGlassPreviewMode(p, "浅色");
   const icons = p.getByRole("list", { name: "图标清单" });
   await icons.waitFor();
-  assert.equal(await icons.getByRole("listitem").count(), 46);
+  assert.equal(await icons.getByRole("listitem").count(), 47);
+  await icons.getByRole("button", { name: "trash", exact: true }).waitFor();
   await icons.getByRole("button", { name: "logOut", exact: true }).waitFor();
   await captureUi(p, "glass-ui-component-icon-light");
   const search = p.getByRole("searchbox", { name: "搜索图标" });
@@ -3815,7 +3848,7 @@ test("Glass UI 图标页展示项目全部图标，可搜索并查看用法", as
   await search.fill("未收录的图标");
   await p.getByText("没有匹配的图标", { exact: true }).waitFor();
   await search.clear();
-  assert.equal(await icons.getByRole("listitem").count(), 46);
+  assert.equal(await icons.getByRole("listitem").count(), 47);
 });
 
 test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确认和异步重试", async (t) => {
@@ -11466,6 +11499,374 @@ async function stillPreviewFrames(page, fixtures, requests) {
   });
 }
 
+test("草稿可用文件添加日期或首次扫描日期填入发行日期，保存前只改表单", async (t) => {
+  const { fixtures, draft, path } = draftEditorFixture();
+  const writes = [],
+    reads = [];
+  fixtures.set(path, (route) => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      draft.fields = body.fields;
+      draft.revision++;
+    }
+    return route.fulfill({ json: draft });
+  });
+  fixtures.set(path + "/file-date", (route) => {
+    reads.push(
+      new URL(route.request().url()).searchParams.get("expectedRevision"),
+    );
+    return route.fulfill({
+      json:
+        reads.length === 1
+          ? { source: "folder", addedAt: "2020-02-29T03:00:00.000Z" }
+          : { source: "scan", addedAt: "2023-12-31T18:30:00.000Z" },
+    });
+  });
+  const session = await browser.newContext({ timezoneId: "Asia/Shanghai" });
+  t.after(() => session.close());
+  const page = await openPage(t, "/manage/#draft/" + draft.id, {
+    fixtures,
+    session,
+    viewport: { width: 390, height: 844 },
+  });
+  const input = page.locator("#film-release-date");
+  const action = page.getByRole("button", { name: "使用文件添加日期" });
+  await input.waitFor();
+  assert.equal(await action.count(), 0);
+  assert.equal(reads.length, 0);
+  await input.fill("");
+  await input.blur();
+  await action.click();
+  await page.getByText("已填入文件加入当前文件夹的日期。").waitFor();
+  assert.equal(await input.inputValue(), "2020-02-29");
+  await input.fill("");
+  await input.blur();
+  await action.click();
+  await page.getByText(/已填入平台首次扫描日期/).waitFor();
+  assert.equal(await input.inputValue(), "2024-01-01");
+  assert.deepEqual(reads, ["3", "3"]);
+  assert.equal(writes.length, 0);
+  await page.getByRole("button", { name: "保存草稿", exact: true }).click();
+  await page.getByText("已保存草稿").waitFor();
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].fields.releaseDate, "2024-01-01");
+  assert.equal(writes[0].fields.releaseYear, 2024);
+});
+
+async function batchMetadataPage(t, fields, viewport) {
+  const { draft, fixtures } = draftEditorFixture();
+  const writes = [];
+  const rows = fields.map((data, i) => ({
+    ...draft,
+    id: "meta-" + i,
+    lookup: null,
+    relativePath: "访谈 " + i + ".mp4",
+    fields: {
+      ...draft.fields,
+      title: "访谈 " + i,
+      releaseDate: null,
+      releaseYear: null,
+      ...data,
+    },
+  }));
+  fixtures.set("/api/imports", pageOf(rows));
+  for (const row of rows) {
+    const path = "/api/imports/" + row.id;
+    fixtures.set(path, row);
+    fixtures.set(path + "/fill-metadata", (route) => {
+      const body = route.request().postDataJSON();
+      writes.push([row.id, body]);
+      if (body.releaseDate) row.fields.releaseDate = body.releaseDate;
+      else if ("supportsChinese" in body)
+        row.fields.supportsChinese = body.supportsChinese;
+      else if (body.covers) {
+        const { overwrite, ...images } = body.covers;
+        Object.assign(row.fields, images);
+      } else row.fields.actorIds.push(...body.actorIds);
+      row.revision++;
+      return route.fulfill({ json: row });
+    });
+  }
+  const session = await browser.newContext({ timezoneId: "Asia/Shanghai" });
+  t.after(() => session.close());
+  const p = await openPage(t, batchPath, { fixtures, session, viewport });
+  await p.getByRole("checkbox", { name: "选择当前页可操作草稿" }).check();
+  return { p, rows, fixtures, writes };
+}
+
+test("批量补发行日期预览两种来源，取消不写，跳过已有日期、年份和并发变更", async (t) => {
+  const { p, rows, fixtures, writes } = await batchMetadataPage(
+    t,
+    [{ releaseDate: "2019-05-12" }, { releaseYear: 2021 }, {}, {}, {}],
+    { width: 390, height: 844 },
+  );
+  const reads = [];
+  for (const row of rows)
+    fixtures.set("/api/imports/" + row.id + "/file-date", (route) => {
+      reads.push(row.id);
+      return route.fulfill({
+        json:
+          row === rows[2]
+            ? { source: "folder", addedAt: "2024-02-29T03:00:00.000Z" }
+            : { source: "scan", addedAt: "2023-12-31T18:30:00.000Z" },
+      });
+    });
+  fixtures.set("/api/imports/meta-4/fill-metadata", (route) => {
+    rows[4].revision++;
+    rows[4].fields.releaseDate = "2015-09-01";
+    return route.fulfill({
+      status: 409,
+      json: { code: "REVISION_CONFLICT", message: "已修改" },
+    });
+  });
+  const button = p.getByRole("button", { name: "批量补发行日期" });
+  await openMoreActions(p);
+  await button.click();
+  const dialog = p.getByRole("dialog", { name: "批量补发行日期" });
+  const submit = dialog.getByRole("button", { name: /确认填写（3）/ });
+  await submit.waitFor();
+  assert.deepEqual(reads, ["meta-2", "meta-3", "meta-4"]);
+  await dialog.getByText("跳过 · 已有发行年份").waitFor();
+  await dialog.getByText("2024-02-29 · 文件夹添加日期").waitFor();
+  assert.equal(
+    await dialog.getByText("2024-01-01 · 平台首次扫描日期").count(),
+    2,
+  );
+  await dialog.getByRole("button", { name: "取消" }).click();
+  assert.deepEqual(writes, []);
+  await openMoreActions(p);
+  await button.click();
+  await submit.click();
+  await dialog.getByText(/已保存 2 项 · 失败 0 项 · 跳过 3 项/).waitFor();
+  assert.deepEqual(writes, [
+    ["meta-2", { expectedRevision: 3, releaseDate: "2024-02-29" }],
+    ["meta-3", { expectedRevision: 3, releaseDate: "2024-01-01" }],
+  ]);
+  await dialog.getByRole("button", { name: "完成" }).click();
+  await openMoreActions(p);
+  await button.click();
+  await dialog.getByText(/待填写 0 项 · 跳过 5 项/).waitFor();
+  assert.equal(await submit.count(), 0);
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+});
+
+test("批量添加演员可重选，命中任一演员或同分类来源名则跳过整条，保留其余演员", async (t) => {
+  const { p, rows, fixtures, writes } = await batchMetadataPage(t, [
+    { actorIds: ["b"] },
+    {
+      sourceNames: {
+        actors: ["林悦"],
+        directors: [],
+        tags: [],
+        series: [],
+        studios: [],
+      },
+    },
+    { actorIds: ["c"] },
+    {
+      categoryId: "series",
+      sourceNames: {
+        actors: ["林悦"],
+        directors: [],
+        tags: [],
+        series: [],
+        studios: [],
+      },
+    },
+  ]);
+  fixtures.set(
+    "/api/people",
+    pageOf([
+      { id: "a", fullName: "林悦", categoryId: "film", categoryName: "电影" },
+      { id: "b", fullName: "周澄", categoryId: "film", categoryName: "电影" },
+    ]),
+  );
+  const button = p.getByRole("button", { name: "批量添加演员" });
+  await openMoreActions(p);
+  await button.click();
+  const dialog = p.getByRole("dialog", { name: "批量添加演员" });
+  await dialog.getByRole("checkbox", { name: /林悦/ }).check();
+  await dialog.getByRole("button", { name: "确认选择" }).click();
+  await dialog.getByText(/待添加 3 项 · 跳过 1 项/).waitFor();
+  await dialog.getByRole("button", { name: "重新选择" }).click();
+  await dialog.getByRole("checkbox", { name: /周澄/ }).check();
+  await dialog.getByRole("button", { name: "确认选择" }).click();
+  await dialog.getByText(/待添加 2 项 · 跳过 2 项/).waitFor();
+  assert.deepEqual(writes, []);
+  await dialog.getByRole("button", { name: /确认添加（2）/ }).click();
+  await dialog.getByText(/已保存 2 项 · 失败 0 项 · 跳过 2 项/).waitFor();
+  assert.deepEqual(
+    writes,
+    ["meta-2", "meta-3"].map((id) => [
+      id,
+      { expectedRevision: 3, actorIds: ["a", "b"] },
+    ]),
+  );
+  assert.deepEqual(rows[0].fields.actorIds, ["b"]);
+  assert.deepEqual(rows[2].fields.actorIds, ["c", "a", "b"]);
+  await dialog.getByRole("button", { name: "完成" }).click();
+  await openMoreActions(p);
+  await button.click();
+  await dialog.getByRole("checkbox", { name: /林悦/ }).check();
+  await dialog.getByRole("checkbox", { name: /周澄/ }).check();
+  await dialog.getByRole("button", { name: "确认选择" }).click();
+  await dialog.getByText(/待添加 0 项 · 跳过 4 项/).waitFor();
+  assert.equal(
+    await dialog.getByRole("button", { name: /确认添加/ }).count(),
+    0,
+  );
+});
+
+async function openBatchStills(t, drafts, viewport) {
+  const { fixtures, draft } = draftEditorFixture();
+  const rows = drafts.map((data, i) => ({
+    ...draft,
+    id: "draft-" + i,
+    relativePath: "视频 " + i + ".mp4",
+    lookup: null,
+    fields: {
+      ...draft.fields,
+      title: "样片 " + i,
+      identifier: null,
+      stillIds: [],
+    },
+    ...data,
+  }));
+  fixtures.set("/api/imports", pageOf(rows));
+  for (const row of rows) fixtures.set("/api/imports/" + row.id, row);
+  const frames = [],
+    writes = [];
+  let uploaded = 0;
+  fixtures.set("/api/art", (route) =>
+    route.fulfill({ json: { id: "asset-" + ++uploaded } }),
+  );
+  for (const row of rows) {
+    fixtures.set("/api/imports/" + row.id + "/generated-stills", (route) => {
+      const body = route.request().postDataJSON();
+      writes.push([row.id, body]);
+      row.fields.stillIds = body.stillIds;
+      row.revision++;
+      row.reviewed = false;
+      return route.fulfill({ json: row });
+    });
+  }
+  const p = await openPage(t, batchPath, { fixtures, viewport });
+  await stillPreviewFrames(p, fixtures, frames);
+  await p.getByRole("checkbox", { name: "选择当前页可操作草稿" }).check();
+  const action = p.getByRole("button", { name: "批量生成剧照" });
+  await openMoreActions(p);
+  await action.click();
+  const dialog = p.getByRole("dialog", { name: "批量从视频生成剧照" });
+  await dialog.waitFor();
+  return { p, fixtures, rows, frames, writes, dialog, action };
+}
+
+test("批量生成剧照仅补空缺，跳过已有和并发补图，失败后只重试失败项", async (t) => {
+  const { p, fixtures, rows, frames, writes, dialog, action } =
+    await openBatchStills(t, [
+      { fields: { title: "有图", categoryId: "film", stillIds: ["summer"] } },
+      { reviewed: true },
+      {},
+      { availability: "unbound" },
+      {},
+      {},
+    ]);
+  await dialog.getByText(/待生成 4 项 · 跳过 2 项/).waitFor();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  assert.deepEqual(frames, []);
+  assert.deepEqual(writes, []);
+  await openMoreActions(p);
+  await action.click();
+  rows[2].fields.stillIds = ["rain"];
+  rows[2].revision++;
+  const save = "/api/imports/draft-4/generated-stills";
+  fixtures.set(save, (route) => {
+    rows[4].fields.stillIds = ["summer", "rain"];
+    rows[4].revision++;
+    return route.fulfill({
+      status: 409,
+      json: { code: "REVISION_CONFLICT", message: "已修改" },
+    });
+  });
+  const upload = fixtures.get("/api/art");
+  let attempts = 0;
+  fixtures.set("/api/art", (route) => {
+    if (++attempts === 2)
+      return route.fulfill({ status: 503, json: { message: "暂时无法上传" } });
+    return upload(route);
+  });
+  await dialog.getByRole("button", { name: /开始生成/ }).click();
+  await dialog.getByRole("button", { name: /重试失败项/ }).waitFor();
+  await dialog.getByText(/已保存 1 项 · 失败 1 项 · 跳过 4 项/).waitFor();
+  assert.deepEqual(
+    writes.map(([id]) => id),
+    ["draft-5"],
+  );
+  assert.deepEqual(
+    [...new Set(frames.map((f) => f.id))],
+    ["draft-1", "draft-4", "draft-5"],
+  );
+  assert.equal(await dialog.getByText("跳过 · 已有剧照").count(), 3);
+  await dialog.getByRole("button", { name: /重试失败项/ }).click();
+  await dialog.getByText(/已保存 2 项 · 失败 0 项 · 跳过 4 项/).waitFor();
+  assert.deepEqual(
+    writes.map(([id]) => id),
+    ["draft-5", "draft-1"],
+  );
+  assert.equal(writes[1][1].expectedRevision, 3);
+  assert.equal(writes[1][1].stillIds.length, 12);
+  assert.equal(writes[1][1].stillIds[0], "asset-1");
+  assert.equal(attempts, 37);
+  await dialog.getByRole("button", { name: "完成" }).click();
+  await openMoreActions(p);
+  await action.click();
+  await dialog.getByText(/待生成 0 项 · 跳过 6 项/).waitFor();
+  assert.equal(
+    await dialog.getByRole("button", { name: /开始生成/ }).count(),
+    0,
+  );
+});
+
+test("批量生成剧照可停止和继续，不保存半组剧照", async (t) => {
+  const { p, fixtures, dialog, writes } = await openBatchStills(t, [{}, {}], {
+    width: 390,
+    height: 844,
+  });
+  const { promise, resolve } = Promise.withResolvers();
+  const upload = fixtures.get("/api/art");
+  let count = 0;
+  fixtures.set("/api/art", async (route) => {
+    if (++count === 14) await promise;
+    return upload(route);
+  });
+  await dialog.getByRole("button", { name: /开始生成/ }).click();
+  try {
+    await dialog.getByText(/正在生成 2 \/ 12 · 样片 1/).waitFor();
+    await dialog.getByRole("button", { name: "停止生成" }).click();
+    await dialog.getByText(/已停止，已保存/).waitFor();
+  } finally {
+    resolve();
+  }
+  assert.deepEqual(
+    writes.map(([id]) => id),
+    ["draft-0"],
+  );
+  assert.ok(
+    await p.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  );
+  await dialog.getByRole("button", { name: /继续生成/ }).click();
+  await dialog.getByText(/已保存 2 项 · 失败 0 项/).waitFor();
+  assert.deepEqual(
+    writes.map(([id]) => id),
+    ["draft-0", "draft-1"],
+  );
+});
+
 test("从视频生成剧照可换批和取消，按时间追加高清帧，失败只重试未完成项", async (t) => {
   const { fixtures, draft, path } = draftEditorFixture();
   draft.fields.stillIds = ["rain"];
@@ -14226,6 +14627,102 @@ test("随便看看取消片库草稿保留上一批，过期后沿用原条件�
   assert.deepEqual(requests[2], { amount: 20, filters: { watched: false } });
 });
 
+test("特辑内手动创建上下部，文件名数字与点选顺序相反时不推断集序", async (t) => {
+  const { draft, fixtures } = draftEditorFixture();
+  const rows = ["现场 #1", "访谈 #2", "其他访谈"].map((title, i) => ({
+    ...draft,
+    id: "special-" + i,
+    relativePath: title + ".mp4",
+    fields: { ...draft.fields, title },
+    special: { id: i === 2 ? "other" : "one", title: "幕后访谈" },
+  }));
+  fixtures.set("/api/imports", pageOf(rows));
+  const writes = [];
+  fixtures.set("/api/imports/groups", (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { id: "group" } });
+  });
+  const p = await openPage(t, batchPath, { fixtures });
+  const select = (i) =>
+    p.getByRole("checkbox", { name: "选择" + rows[i].fields.title });
+  await select(1).check();
+  await select(0).check();
+  await select(2).check();
+  await openMoreActions(p);
+  const button = p.getByRole("button", { name: "创建分集容器", exact: true });
+  assert.ok(await button.isDisabled());
+  await p.keyboard.press("Escape");
+  await select(2).uncheck();
+  await openMoreActions(p);
+  await button.click();
+  const dialog = p.getByRole("dialog", { name: "创建分集容器" });
+  const name = dialog.getByLabel("容器名称");
+  assert.equal(await name.inputValue(), "");
+  await name.fill("摄影访谈");
+  await dialog.getByText("上下部", { exact: true }).click();
+  const top = dialog.getByRole("listitem").first();
+  await top.getByText("上部", { exact: true }).waitFor();
+  await top.getByText("访谈 #2", { exact: true }).waitFor();
+  await dialog.getByRole("button", { name: "创建容器并关联 2 集" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [
+    {
+      title: "摄影访谈",
+      format: "halves",
+      startNumber: 1,
+      sourceId: rows[1].id,
+      members: [1, 0].map((i) => ({
+        id: rows[i].id,
+        revision: rows[i].revision,
+      })),
+    },
+  ]);
+});
+
+test("完整容器加入特辑按作品排列，禁止只移入一集", async (t) => {
+  const { draft, fixtures } = draftEditorFixture();
+  const rows = ["下段", "上段"].map((title, i) => ({
+    ...draft,
+    id: "group-" + i,
+    fields: { ...draft.fields, title },
+    group: {
+      id: "entry",
+      title: "摄影访谈",
+      format: "halves",
+      position: 2 - i,
+      total: 2,
+    },
+  }));
+  fixtures.set("/api/imports", pageOf(rows));
+  const writes = [];
+  fixtures.set("/api/imports/specials", (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { id: "group", title: "幕后" } });
+  });
+  const p = await openPage(t, batchPath, { fixtures });
+  await p.getByRole("checkbox", { name: "选择下段" }).check();
+  await openMoreActions(p);
+  const join = p.getByRole("button", { name: "加入特辑" });
+  assert.ok(await join.isDisabled());
+  await p.keyboard.press("Escape");
+  await p.getByRole("checkbox", { name: "选择上段" }).check();
+  await openMoreActions(p);
+  await join.click();
+  const dialog = p.getByRole("dialog", { name: "加入特辑" });
+  await dialog.getByText("1 部作品 · 2 条视频").waitFor();
+  assert.equal(
+    await dialog.getByRole("button", { name: "按文件名排序" }).count(),
+    0,
+  );
+  await dialog.getByLabel("特辑标题").fill("幕后");
+  await dialog.getByRole("button", { name: /创建并加入 1 部/ }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(
+    writes[0].members.map((m) => m.title),
+    ["上段", "下段"],
+  );
+});
+
 test("特辑批量录入保留原编号，取消无写入，新建只提交选中的草稿", async (t) => {
   const fixtures = new Map(responses);
   const drafts = ["访谈 10", "访谈 2"].map((title, i) => ({
@@ -14249,11 +14746,13 @@ test("特辑批量录入保留原编号，取消无写入，新建只提交选�
   const p = await openPage(t, batchPath, { fixtures });
   await p.getByRole("checkbox", { name: "选择当前页可操作草稿" }).check();
   const action = p.getByRole("button", { name: "加入特辑" });
+  await openMoreActions(p);
   await action.click();
   const dialog = p.getByRole("dialog", { name: "加入特辑" });
   await dialog.getByText(/为 1 条缺少编号/).waitFor();
   await dialog.getByRole("button", { name: "取消" }).click();
   assert.equal(writes.length, 0);
+  await openMoreActions(p);
   await action.click();
   await dialog.getByLabel("特辑标题").fill("专访");
   await dialog.getByRole("button", { name: "按文件名排序" }).click();
@@ -14324,4 +14823,246 @@ test("特辑目录按人物筛选，短片详情返回保留关键词和焦点",
   assert.equal(await row.count(), 1);
   await p.getByRole("button", { name: "返回上一页" }).click();
   await p.locator(".special-cards").waitFor();
+});
+
+test("单条删除草稿先确认，取消不写入，成功后保留未删除的勾选", async (t) => {
+  const { draft, fixtures } = draftEditorFixture();
+  let items = [
+    draft,
+    { ...draft, id: "other", fields: { ...draft.fields, title: "余下草稿" } },
+  ];
+  const writes = [];
+  fixtures.set("/api/imports", (route) =>
+    route.fulfill({ json: pageOf(items) }),
+  );
+  fixtures.set("/api/imports/delete", (route) => {
+    writes.push(route.request().postDataJSON());
+    items = items.slice(1);
+    return route.fulfill({ json: { count: 1 } });
+  });
+  const p = await openPage(t, batchPath, { fixtures });
+  const other = p.getByRole("checkbox", { name: "选择余下草稿" });
+  await other.check();
+  const trigger = p
+    .getByRole("button", { name: "删除草稿", exact: true })
+    .first();
+  await trigger.click();
+  const dialog = p.getByRole("dialog", { name: "删除 1 条草稿？" });
+  await dialog.getByText(draft.relativePath, { exact: true }).waitFor();
+  await dialog.getByText(/原视频、特辑和已发布作品都会保留/).waitFor();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(writes.length, 0);
+  await trigger.click();
+  await dialog.getByRole("button", { name: "确认删除" }).click();
+  await p.getByText("已删除 1 条草稿，原视频已保留。").waitFor();
+  await p
+    .getByRole("checkbox", { name: "选择云海之上" })
+    .waitFor({ state: "detached" });
+  assert.ok(await other.isChecked());
+  assert.deepEqual(writes, [
+    { members: [{ id: draft.id, revision: draft.revision }] },
+  ]);
+});
+
+test("批量删除必须选择完整容器，版本冲突保留确认清单和选择", async (t) => {
+  const { draft, fixtures } = draftEditorFixture();
+  const items = ["上段", "下段"].map((title, i) => ({
+    ...draft,
+    id: "part" + i,
+    fields: { ...draft.fields, title },
+    special: { id: "special", title: "演员访谈" },
+    group: {
+      id: "group",
+      title: "摄影指导",
+      format: "halves",
+      position: i + 1,
+      total: 2,
+    },
+  }));
+  const writes = [];
+  fixtures.set("/api/imports", pageOf(items));
+  fixtures.set("/api/imports/delete", (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 409,
+      json: {
+        code: "REVISION_CONFLICT",
+        message: "未删除任何草稿，请刷新后重新选择。",
+      },
+    });
+  });
+  const p = await openPage(t, batchPath, { fixtures });
+  const remove = p.getByRole("button", { name: "删除所选" });
+  await p.getByRole("checkbox", { name: "选择上段" }).check();
+  assert.ok(await remove.isDisabled());
+  assert.ok(
+    await p
+      .getByRole("button", { name: "删除草稿", exact: true })
+      .first()
+      .isDisabled(),
+  );
+  await p.getByRole("checkbox", { name: "选择下段" }).check();
+  await remove.click();
+  const dialog = p.getByRole("dialog", { name: "删除 2 条草稿？" });
+  await dialog.getByText("演员访谈 · 摄影指导 · 下部").waitFor();
+  await dialog.getByRole("button", { name: "确认删除" }).click();
+  await dialog.getByText(/未删除任何草稿/).waitFor();
+  assert.deepEqual(writes, [
+    { members: items.map(({ id, revision }) => ({ id, revision })) },
+  ]);
+  await p.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await p.getByText("已选 2 项").waitFor();
+});
+
+test("更多里的批量中文支持按预览更新，保留相同值并可清空", async (t) => {
+  const { p, writes } = await batchMetadataPage(
+    t,
+    [
+      { supportsChinese: true },
+      { supportsChinese: false },
+      { supportsChinese: null },
+    ],
+    { width: 390, height: 844 },
+  );
+  const open = async () => {
+    const popup = await openMoreActions(p);
+    await popup.getByText("批量设置中文支持").click();
+    return p.getByRole("dialog", { name: "批量设置中文支持" });
+  };
+  const dlg = await open();
+  await dlg.getByText("不支持 → 支持").waitFor();
+  await dlg.getByText("不支持", { exact: true }).click();
+  await dlg.getByText("支持 → 不支持", { exact: true }).waitFor();
+  await dlg.getByText("未标注 → 不支持").waitFor();
+  assert.deepEqual(writes, []);
+  await dlg.getByRole("button", { name: "确认设置（2）" }).click();
+  await dlg.getByText(/已保存 2 项 · 失败 0 项 · 跳过 1 项/).waitFor();
+  assert.deepEqual(
+    writes,
+    [0, 2].map((i) => [
+      "meta-" + i,
+      { expectedRevision: 3, supportsChinese: false },
+    ]),
+  );
+  await dlg.getByRole("button", { name: "完成" }).click();
+  await open();
+  await dlg.getByText("未标注", { exact: true }).click();
+  await dlg.getByRole("button", { name: "确认设置（3）" }).click();
+  await dlg.getByText(/已保存 3 项/).waitFor();
+  assert.ok(writes.slice(2).every(([, body]) => body.supportsChinese === null));
+});
+
+function uploadedCover(fixtures, route, id, body) {
+  fixtures.set("/api/art/" + id, (request) =>
+    request.fulfill({ contentType: "image/jpeg", body }),
+  );
+  return route.fulfill({ json: { id } });
+}
+
+test("批量封面复用首个合格画面，默认只补缺图，覆盖需明确选择", async (t) => {
+  const { p, rows, fixtures, writes } = await batchMetadataPage(t, [
+    { posterId: null, backdropId: null },
+    { posterId: null },
+    { backdropId: null },
+    {},
+  ]);
+  const frames = [],
+    uploads = [];
+  await stillPreviewFrames(p, fixtures, frames);
+  fixtures.set("/api/art", (route) => {
+    const body = route.request().postDataBuffer();
+    uploads.push(body.toString("base64"));
+    return uploadedCover(fixtures, route, "pic-" + uploads.length, body);
+  });
+  const open = async () => {
+    const popup = await openMoreActions(p);
+    await popup.getByText("批量设置封面").click();
+    return p.getByRole("dialog", { name: "批量设置封面" });
+  };
+  const dlg = await open();
+  await dlg.getByText(/待生成 3 项 · 跳过 1 项/).waitFor();
+  await dlg.getByText("仅补竖版海报").waitFor();
+  await dlg.getByText("仅补横版封面").waitFor();
+  assert.deepEqual(frames, []);
+  await dlg.getByRole("button", { name: "开始生成（3）" }).click();
+  await dlg.getByText(/已保存 3 项 · 失败 0 项 · 跳过 1 项/).waitFor();
+  assert.deepEqual(
+    writes.map(([, body]) => body.covers),
+    [
+      { overwrite: false, backdropId: "pic-1", posterId: "pic-2" },
+      { overwrite: false, posterId: "pic-3" },
+      { overwrite: false, backdropId: "pic-4" },
+    ],
+  );
+  assert.equal(frames.length, 6);
+  assert.ok(
+    frames.filter((f) => f.mode === "frame").every((f) => f.timeUs === 1050000),
+  );
+  assert.deepEqual(
+    await p.evaluate(
+      async (images) =>
+        Promise.all(
+          images.map(async (data) => {
+            const im = new Image();
+            im.src = "data:image/jpeg;base64," + data;
+            await im.decode();
+            return [im.width, im.height];
+          }),
+        ),
+      uploads,
+    ),
+    [
+      [64, 36],
+      [24, 36],
+      [24, 36],
+      [64, 36],
+    ],
+  );
+  await dlg.getByRole("button", { name: "完成" }).click();
+  await open();
+  await dlg.getByText(/待生成 0 项 · 跳过 4 项/).waitFor();
+  await dlg.getByRole("checkbox", { name: "覆盖已有封面" }).check();
+  rows[2].revision++;
+  await dlg.getByRole("button", { name: "开始生成（4）" }).click();
+  await dlg.getByText(/已保存 3 项 · 失败 0 项 · 跳过 1 项/).waitFor();
+  assert.deepEqual(
+    writes.slice(3).map(([id]) => id),
+    ["meta-0", "meta-1", "meta-3"],
+  );
+  assert.ok(
+    writes
+      .slice(3)
+      .every(
+        ([, b]) =>
+          b.covers.overwrite && b.covers.backdropId && b.covers.posterId,
+      ),
+  );
+});
+
+test("批量封面竖图上传失败时不写入半套封面，支持重试", async (t) => {
+  const { p, fixtures, writes } = await batchMetadataPage(t, [
+    { posterId: null, backdropId: null },
+  ]);
+  await stillPreviewFrames(p, fixtures, []);
+  let count = 0;
+  fixtures.set("/api/art", (route) =>
+    ++count === 2
+      ? route.fulfill({ status: 413, body: "" })
+      : uploadedCover(
+          fixtures,
+          route,
+          "img-" + count,
+          route.request().postDataBuffer(),
+        ),
+  );
+  await (await openMoreActions(p)).getByText("批量设置封面").click();
+  const dlg = p.getByRole("dialog", { name: "批量设置封面" });
+  await dlg.getByRole("button", { name: "开始生成（1）" }).click();
+  await dlg.getByText(/失败 1 项/).waitFor();
+  assert.deepEqual(writes, []);
+  await dlg.getByRole("button", { name: /重试失败项/ }).click();
+  await dlg.getByText(/已保存 1 项/).waitFor();
+  assert.equal(writes.length, 1);
 });

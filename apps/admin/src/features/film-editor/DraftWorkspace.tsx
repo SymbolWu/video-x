@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import { draftFileDate, type DraftFileDate } from "./draftFileDate";
 import { Alert, Modal, Button, Icon, Tag } from "@video-x/glass-ui";
 import { DraftReviewDialog } from "../intake/ReviewCard";
 import { moveActive } from "../storage/StoragePicker";
@@ -43,6 +44,8 @@ export function DraftWorkspace({
 }) {
   const cache = useQueryClient();
   const [baseline, setBaseline] = useState(row),
+    [readingDate, setReadingDate] = useState(false),
+    [fileDate, setFileDate] = useState<DraftFileDate>(),
     [d, set] = useState<Fields>(row.fields),
     [busy, working] = useState(false),
     [uploading, setUploading] = useState(false),
@@ -51,12 +54,27 @@ export function DraftWorkspace({
     [error, fail] = useState(""),
     [review, askReview] = useState(false);
   const dirty = JSON.stringify(d) !== JSON.stringify(baseline.fields);
-  const locked = busy || uploading;
+  const locked = busy || uploading || readingDate;
   const canLeave = useLeaveGuard(dirty || locked, locked);
   function adopt(r: Row) {
+    setFileDate(undefined);
     setBaseline(r);
     set(r.fields);
     cache.setQueryData(["intake", "draft", r.id], r);
+  }
+  async function applyFileDate(apply: (date: string) => void) {
+    if (locked || d.releaseDate) return;
+    setReadingDate(true);
+    fail("");
+    try {
+      const { date, source } = await draftFileDate(baseline);
+      apply(date);
+      setFileDate({ date, source });
+    } catch (err) {
+      fail((err as Error).message);
+    } finally {
+      setReadingDate(false);
+    }
   }
   useEffect(() => {
     if (locked || row.revision <= baseline.revision) return;
@@ -192,20 +210,22 @@ export function DraftWorkspace({
   );
   const reviewed = !dirty && baseline.reviewed;
   const blocked = reviewBlock(row, reviewed);
-  const status: SaveStatus = busy
-    ? { text: review ? "正在确认…" : "正在保存草稿…" }
-    : uploading
-      ? { text: "正在上传图片…" }
-      : issue
-        ? { text: issue.message, tone: "attention" }
-        : dirty
-          ? { text: "修改未保存", tone: "attention" }
-          : baseline.reviewed
-            ? { text: "已人工确认", tone: "positive" }
-            : {
-                text: saved ? "已保存草稿" : "尚无修改",
-                tone: saved ? "positive" : undefined,
-              };
+  const status: SaveStatus = readingDate
+    ? { text: "正在读取文件添加日期…" }
+    : busy
+      ? { text: review ? "正在确认…" : "正在保存草稿…" }
+      : uploading
+        ? { text: "正在上传图片…" }
+        : issue
+          ? { text: issue.message, tone: "attention" }
+          : dirty
+            ? { text: "修改未保存", tone: "attention" }
+            : baseline.reviewed
+              ? { text: "已人工确认", tone: "positive" }
+              : {
+                  text: saved ? "已保存草稿" : "尚无修改",
+                  tone: saved ? "positive" : undefined,
+                };
   const categoryName =
     categories.find((category) => category.id === d.categoryId)?.name ??
     "未分类";
@@ -241,6 +261,26 @@ export function DraftWorkspace({
     d,
     categories,
     draft: true,
+    fileDateHint: (apply) => {
+      if (baseline.publishedMediaId || baseline.availability === "unbound")
+        return null;
+      if (d.releaseDate)
+        return d.releaseDate === fileDate?.date
+          ? fileDate.source === "folder"
+            ? "已填入文件加入当前文件夹的日期。"
+            : "未读到文件夹添加日期，已填入平台首次扫描日期。"
+          : null;
+      return (
+        <Button
+          size="sm"
+          variant="link"
+          loading={readingDate}
+          onClick={() => void applyFileDate(apply)}
+        >
+          使用文件添加日期
+        </Button>
+      );
+    },
     generateNumber:
       baseline.special && !baseline.fields.identifier?.trim() && !locked
         ? async () => {
@@ -286,6 +326,7 @@ export function DraftWorkspace({
       ? baseline.fields.releaseYear
       : null,
     patch: (p) => {
+      if ("releaseDate" in p) setFileDate(undefined);
       fail("");
       didSave(false);
       setIssue((previous) =>

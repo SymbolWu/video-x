@@ -17,8 +17,10 @@ import { goToIntake, openDraft, returnFromDraft } from "../../app/AdminRoute";
 import { EditorSkeleton } from "../film-editor/FilmWorkspace";
 import { DraftWorkspace } from "../film-editor/DraftWorkspace";
 import { DraftReviewDialog } from "./ReviewCard";
-import { issue, issueHint, type Row } from "./queueModel";
+import { DeleteDraftDialog } from "./DeleteDraftDialog";
+import { deleteBlocker, issue, issueHint, type Row } from "./queueModel";
 import { SpecialDialog } from "./SpecialDialog";
+import { DraftBatchDialog, type DraftBatch } from "./DraftBatchDialog";
 import { EpisodeGroupDialog } from "./EpisodeGroupDialog";
 import { ReviewPublishDialog } from "./ReviewPublishDialog";
 import { QueueSkeleton, QueueTable } from "./QueueTable";
@@ -43,6 +45,7 @@ import {
   PageHeader,
   PageLayout,
   Pagination,
+  Popover,
   SearchField,
   Segmented,
   Select,
@@ -110,7 +113,37 @@ export function Intake({
     [batchLookup, setBatchLookup] = useState<Row[] | null>(null);
   const [selection, select] = useState<Row[]>([]);
   const [linkEdits, setLinkEdits] = useState<Record<string, string>>({});
+  const [deleting, setDeleting] = useState<Row[] | null>(null);
+  function askDelete(rows: Row[]) {
+    setError("");
+    setNotice("");
+    setDeleting(rows);
+  }
+  function confirmDelete(rows: Row[]) {
+    void perform(
+      async () => {
+        const members = rows.map(({ id, revision }) => ({ id, revision }));
+        await unwrap(api.POST("/api/imports/delete", { body: { members } }));
+        const removed = new Set(rows.map((row) => row.id));
+        select((old) => old.filter((row) => !removed.has(row.id)));
+        setLinkEdits((old) =>
+          Object.fromEntries(
+            Object.entries(old).filter(([id]) => !removed.has(id)),
+          ),
+        );
+        setDeleting(null);
+        void cache.invalidateQueries({ queryKey: ["storage"] });
+      },
+      "已删除 " + rows.length + " 条草稿，原视频已保留。",
+    );
+  }
   const [special, setSpecial] = useState<Row[] | null>(null);
+  const [draftBatch, setDraftBatch] = useState<DraftBatch | null>(null);
+  function openBatchAction(kind: DraftBatch["kind"]) {
+    setNotice("");
+    setError("");
+    setDraftBatch({ kind, rows: [...selection] });
+  }
   const [group, setGroup] = useState<Row[] | null>(null);
   const [batch, setBatch] = useState<"review" | "publish" | null>(null);
   const [batchRows, setBatchRows] = useState<Row[]>([]);
@@ -342,13 +375,82 @@ export function Intake({
         "所选文件有离线项。") ||
       (selection.some(moveActive) && "所选文件正在整理。") ||
       undefined);
+  const partialGroup = selection.some(
+    ({ group }) =>
+      group &&
+      selection.filter((r) => r.group?.id === group.id).length <
+        (group.total ?? 2),
+  );
   const groupReason =
     busyReason ??
     ((selection.length < 2 && "请至少选择两条草稿。") ||
       (hasUnbound && "请先绑定所选草稿的文件。") ||
-      (selection.some((row) => row.special) && "特辑短片不能加入分集容器。") ||
+      (selection.length > 100 && "一个分集容器最多选择 100 条。") ||
+      (selection.some((row) => row.special?.id !== selection[0]?.special?.id) &&
+        "请选择同一特辑中的草稿，或全部选择普通草稿。") ||
+      (selection.some((row) => row.editionTarget) &&
+        "追加版本草稿不能创建分集容器。") ||
+      (selection.some((row) => fetching(row.lookup) || moveActive(row)) &&
+        "请等待抓取或整理完成。") ||
       (selection.some((row) => row.group) && "有草稿已在分集容器中。") ||
       undefined);
+  const specialReason =
+    busyReason ??
+    (selection.length > 200
+      ? "一次最多选择 200 条草稿。"
+      : partialGroup
+        ? "请在容器行选择整组分集。"
+        : selection.some((r) => r.editionTarget)
+          ? "请移除追加版本草稿。"
+          : selection.some(moveActive)
+            ? "请等待整理完成。"
+            : selection.some((r) => fetching(r.lookup))
+              ? "请等待抓取完成。"
+              : undefined);
+  const moreActions = [
+    {
+      label: "创建分集容器",
+      icon: "layers",
+      reason: groupReason,
+      run: () => setGroup([...selection]),
+    },
+    {
+      label: "加入特辑",
+      icon: "bookmark",
+      reason: specialReason,
+      run: () => setSpecial([...selection]),
+    },
+    {
+      label: "批量补发行日期",
+      icon: "calendar",
+      reason: undefined,
+      run: () => openBatchAction("date"),
+    },
+    {
+      label: "批量添加演员",
+      icon: "users",
+      reason: undefined,
+      run: () => openBatchAction("actors"),
+    },
+    {
+      label: "批量设置中文支持",
+      icon: "globe",
+      reason: undefined,
+      run: () => openBatchAction("chinese"),
+    },
+    {
+      label: "批量生成剧照",
+      icon: "filmGrid",
+      reason: undefined,
+      run: () => openBatchAction("stills"),
+    },
+    {
+      label: "批量设置封面",
+      icon: "landscape",
+      reason: undefined,
+      run: () => openBatchAction("covers"),
+    },
+  ] as const;
   const lookupReason =
     busyReason ??
     (selection.some((row) => linkEdits[row.id] !== undefined)
@@ -556,6 +658,17 @@ export function Intake({
                   >
                     取消选择
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<Icon name="trash" size={16} />}
+                    disabledReason={
+                      busyReason ?? deleteBlocker(selection, partialGroup)
+                    }
+                    onClick={() => askDelete([...selection])}
+                  >
+                    删除所选
+                  </Button>
                 </div>
                 <div role="group" aria-label="文件整理">
                   <Button
@@ -566,37 +679,6 @@ export function Intake({
                     onClick={() => setPicker([...selection])}
                   >
                     设置整理目标
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabledReason={groupReason}
-                    onClick={() => {
-                      setError("");
-                      setGroup([...selection]);
-                    }}
-                  >
-                    创建分集容器
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabledReason={
-                      busyReason ??
-                      (selection.length > 200
-                        ? "一次最多选择 200 条草稿。"
-                        : selection.some((r) => r.group || r.editionTarget)
-                          ? "请移除分集或追加版本草稿。"
-                          : selection.some((r) => fetching(r.lookup))
-                            ? "请等待抓取完成。"
-                            : undefined)
-                    }
-                    onClick={() => {
-                      setError("");
-                      setSpecial([...selection]);
-                    }}
-                  >
-                    加入特辑
                   </Button>
                 </div>
                 <div role="group" aria-label="资料补充">
@@ -620,6 +702,40 @@ export function Intake({
                   >
                     抓取所选
                   </Button>
+                  <Popover
+                    label="更多批量操作"
+                    shiftY
+                    trigger={
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<Icon name="dots" size={16} />}
+                        disabled={busy}
+                      >
+                        更多
+                      </Button>
+                    }
+                  >
+                    {(dismiss) => (
+                      <div className="queue-more">
+                        {moreActions.map(({ label, icon, reason, run }) => (
+                          <Button
+                            key={label}
+                            variant="ghost"
+                            icon={<Icon name={icon} size={16} />}
+                            disabledReason={reason}
+                            onClick={() => {
+                              dismiss();
+                              setError("");
+                              run();
+                            }}
+                          >
+                            {label}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </Popover>
                 </div>
                 <div role="group" aria-label="核对与发布">
                   <Button
@@ -656,7 +772,9 @@ export function Intake({
               )}
             <RequestError
               error={
-                queue.error || storage.error || (!reviewRow && !batch && error)
+                queue.error ||
+                storage.error ||
+                (!reviewRow && !batch && !deleting && error)
               }
             />
             {queue.isError && (
@@ -680,6 +798,7 @@ export function Intake({
                   ungroup={ungroup}
                   toMedia={toMedia}
                   open={open}
+                  askDelete={askDelete}
                   perform={perform}
                   bindRow={bindRow}
                   showLookup={showLookup}
@@ -746,6 +865,33 @@ export function Intake({
           </div>
         )}
       </PageLayout>
+      {deleting && (
+        <DeleteDraftDialog
+          rows={deleting}
+          busy={busy}
+          error={error}
+          close={() => {
+            setDeleting(null);
+            setError("");
+          }}
+          confirm={() => confirmDelete(deleting)}
+        />
+      )}
+      {draftBatch && (
+        <DraftBatchDialog
+          {...draftBatch}
+          categories={categories}
+          update={(next) => {
+            cache.setQueryData(["intake", "draft", next.id], next);
+            select((old) =>
+              old
+                .map((r) => (r.id === next.id ? next : r))
+                .filter((r) => !r.publishedMediaId),
+            );
+          }}
+          close={() => setDraftBatch(null)}
+        />
+      )}
       {special && (
         <SpecialDialog
           initial={special}

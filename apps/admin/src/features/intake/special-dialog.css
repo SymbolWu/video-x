@@ -5,6 +5,9 @@
   gap: 12px;
   min-width: 0;
 }
+.special-member strong {
+  overflow-wrap: anywhere;
+}
 .special-form small {
   color: var(--muted);
   overflow-wrap: anywhere;

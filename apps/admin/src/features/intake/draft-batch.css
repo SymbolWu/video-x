@@ -1,0 +1,48 @@
+.draft-batch {
+  display: grid;
+  gap: 12px;
+}
+.draft-batch li,
+.draft-batch-hint {
+  overflow-wrap: anywhere;
+}
+.draft-batch .glass-progress {
+  grid-template-columns: minmax(0, 1fr) max-content;
+}
+.draft-batch-hint,
+.draft-batch small {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.draft-batch ul {
+  margin: 0;
+  padding: 0;
+  max-height: 42dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.draft-batch li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.draft-batch li > div {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 136px;
+  min-width: 0;
+}
+.draft-batch-actors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 15dvh;
+  overflow: auto;
+}
+.draft-batch-actors .glass-tag {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
