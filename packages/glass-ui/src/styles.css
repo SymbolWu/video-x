@@ -82,14 +82,13 @@
 .glass-ui-controls {
   --glass-ui-control-radius: 11px;
   --glass-ui-control-border: 1px solid var(--line-2);
-  --glass-scrim-bg: light-dark(rgb(36 33 58 / 18%), rgb(4 4 14 / 42%));
-  --glass-scrim-blur: blur(4px);
   --panel: light-dark(#fff, #191a26);
   --surface-2: light-dark(#edf0f7, #242637);
   --surface-4: light-dark(#dfe1eb, #38394b);
 }
 
 .glass-ui-surface {
+  box-sizing: border-box;
   color: var(--text);
   border-radius: var(--radius-lg);
 }

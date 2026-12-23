@@ -486,7 +486,7 @@ small,
 /* ---------- 共享 UI 原语：毛玻璃、头像、芯片、分区导航 ---------- */
 .dialog-backdrop::before,
 .vx-sheet-backdrop,
-.vx-modal-surface::backdrop {
+dialog::backdrop {
   background: var(--glass-scrim-bg);
   -webkit-backdrop-filter: var(--glass-scrim-blur);
   backdrop-filter: var(--glass-scrim-blur);
@@ -498,14 +498,6 @@ small,
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .dialog-backdrop::before,
-  .vx-sheet-backdrop,
-  .vx-modal-surface::backdrop {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 .glass-panel {
   background: var(--glass-bg);

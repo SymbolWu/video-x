@@ -97,25 +97,6 @@ textarea:focus {
 input[type="checkbox"] {
   accent-color: var(--accent);
 }
-.dialog {
-  padding: 18px 20px;
-  border-color: var(--glass-line);
-  border-radius: 18px;
-  box-shadow: 0 16px 40px -28px rgb(0 0 0 / 85%);
-}
-.dialog > header {
-  margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-.dialog > header h2 {
-  font-size: 15px;
-}
-@media (max-width: 600px) {
-  .dialog {
-    padding: 14px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   button,
   a,

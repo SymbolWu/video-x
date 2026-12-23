@@ -34,9 +34,9 @@
   width: min(920px, calc(100% - 28px));
   max-height: calc(100dvh - 28px);
   padding: 12px;
-  border: 1px solid rgb(255 255 255 / 0.14);
+  border: 1px solid var(--glass-line);
   border-radius: 18px;
-  box-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.85);
+  box-shadow: var(--glass-shadow);
   color: var(--vx-text);
 }
 .still-preview-toolbar {

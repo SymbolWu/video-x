@@ -200,6 +200,7 @@
   position: fixed;
   inset: 0;
   background: var(--glass-scrim-bg);
+  -webkit-backdrop-filter: var(--glass-scrim-blur);
   backdrop-filter: var(--glass-scrim-blur);
 }
 .glass-dialog-header,

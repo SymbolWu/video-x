@@ -18,7 +18,7 @@ const surfaces: {
 }[] = [
   { id: "mist", title: "轻透", example: "人物卡片", icon: "user" },
   { id: "frost", title: "磨砂", example: "导航与工具栏", icon: "layers" },
-  { id: "dense", title: "凝霜", example: "弹窗与菜单", icon: "grid" },
+  { id: "dense", title: "凝霜", example: "登录面板", icon: "grid" },
   { id: "cinema", title: "映像", example: "播放控件", icon: "play" },
 ];
 

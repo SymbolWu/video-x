@@ -1,34 +1,3 @@
-.dialog-backdrop:has(.storage-picker) {
-  z-index: 110;
-}
-.dialog-backdrop:has(.storage-picker) .dialog {
-  width: min(660px, calc(100vw - 32px));
-  max-width: 660px;
-  padding: 24px;
-  border: 1px solid light-dark(var(--line-2), #49414a);
-  border-radius: 14px;
-  color: light-dark(var(--text), #eeeaf0);
-  max-height: 92dvh;
-  overflow: auto;
-  box-shadow: 0 24px 80px #0008;
-}
-.dialog:has(.storage-picker) > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-.dialog:has(.storage-picker) > header h2 {
-  margin: 0;
-  font-size: 20px;
-}
-.dialog:has(.storage-picker) > header button {
-  background: none;
-  border: 0;
-  font-size: 20px;
-  padding: 3px 8px;
-  color: light-dark(var(--muted), #c0b6c2);
-}
 .storage-picker {
   border: 0;
   padding: 0;
@@ -211,10 +180,6 @@
   color: var(--accent, #e98ba0);
 }
 
-body:has(.storage-picker) .select-content {
-  z-index: 180;
-}
-
 .vx-existing-file {
   color: var(--accent);
 }
@@ -348,7 +313,4 @@ body:has(.storage-picker) .select-content {
   color: var(--text);
   background: var(--accent-soft);
   border-color: var(--accent-border);
-}
-.dialog:has(.storage-picker) {
-  border-color: var(--glass-line);
 }

@@ -1,4 +1,4 @@
-@scope (.intake-layout, .intake-dialog, .dialog-backdrop:has(.intake-form,.storage-picker,.lookup-panel,.cover-compare)) {
+@scope (.intake-layout, .intake-dialog) {
   .btn {
     display: inline-flex;
     align-items: center;

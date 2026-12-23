@@ -179,14 +179,47 @@ async function setAdminAppearance(page, mode, theme) {
   await panel.waitFor({ state: "hidden" });
 }
 
-async function assertQueueGlass(surface, theme = "深色") {
+const darkScrim = "rgba(4, 5, 8, 0.26)";
+const lightScrim = "rgba(35, 41, 56, 0.14)";
+
+async function assertOverlayGlass(surface, theme = "深色", reduced = false) {
+  const light = theme === "浅色";
+  const tint = light ? lightGlassTint : darkGlassTint;
+  const solid = light ? "rgb(255, 255, 255)" : "rgb(10, 13, 19)";
   await assertGlassMaterial(
     surface,
-    theme === "浅色"
-      ? "color(srgb 0.984314 0.984314 1 / 0.82)"
-      : "color(srgb 0.109804 0.113725 0.172549 / 0.82)",
-    "blur(32px) saturate(1.55)",
+    reduced ? solid : tint,
+    reduced ? "none" : glassBlur,
   );
+  const actual = await surface.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const root = element.closest(".glass-dialog-root, .glass-drawer");
+    const mask = getComputedStyle(
+      root.querySelector(
+        ":scope > :is(.glass-dialog-mask, .glass-drawer-mask)",
+      ),
+    );
+    return [
+      style.backgroundImage,
+      style.borderTopWidth,
+      mask.backgroundColor,
+      mask.backdropFilter,
+    ];
+  });
+  assert.deepEqual(actual, [
+    "none",
+    "1px",
+    light ? lightScrim : darkScrim,
+    reduced ? "none" : "blur(2px)",
+  ]);
+}
+
+async function assertNativeScrim(dialog) {
+  const actual = await dialog.evaluate((node) => {
+    const mask = getComputedStyle(node, "::backdrop");
+    return [mask.backgroundColor, mask.backdropFilter];
+  });
+  assert.deepEqual(actual, [darkScrim, "blur(2px)"]);
 }
 
 async function assertFloatingGlass(surface, theme = "深色") {
@@ -1050,7 +1083,7 @@ test("整理目标使用共享目录树，展开与选中独立并仅保存草�
     name: "往期资料 数量未读取",
   });
   await sampleChild.waitFor();
-  await assertQueueGlass(dialog.locator(".glass-dialog-container"), "浅色");
+  await assertOverlayGlass(dialog.locator(".glass-dialog-container"), "浅色");
   assert.equal(
     await dialog
       .locator(".glass-dialog-header")
@@ -1147,7 +1180,7 @@ test("整理目标使用共享目录树，展开与选中独立并仅保存草�
   await setAdminAppearance(page, "深色");
   await trigger.click();
   await sampleChild.waitFor();
-  await assertQueueGlass(dialog.locator(".glass-dialog-container"));
+  await assertOverlayGlass(dialog.locator(".glass-dialog-container"));
   assert.equal(await location.count(), 0);
   assert.equal(await path.innerText(), "测试盘 · DevTarget");
   await captureUi(dialog, "organize-target-tree-dark");
@@ -1464,7 +1497,7 @@ test("主分类和批量抓取弹窗使用共享控件，提交和重试保留�
   }
 
   async function assertSharedFields(dialog, classes) {
-    await assertQueueGlass(dialog.locator(".glass-dialog-container"), "浅色");
+    await assertOverlayGlass(dialog.locator(".glass-dialog-container"), "浅色");
     const fields = dialog.locator(".glass-field > label");
     assert.deepEqual(
       await fields.evaluateAll((labels) =>
@@ -1619,7 +1652,7 @@ test("分集容器弹窗使用共享表单和圆角预览，并可调整来源�
     const start = dialog.getByRole("spinbutton", { name: "起始集号" });
     const preview = dialog.getByRole("region", { name: "容器资料预览" });
     const order = dialog.getByRole("list", { name: "分集顺序" });
-    await assertQueueGlass(dialog.locator(".glass-dialog-container"), theme);
+    await assertOverlayGlass(dialog.locator(".glass-dialog-container"), theme);
     await dialog.getByRole("heading", { name: "创建分集容器" }).click();
     const fields = dialog.locator(".episode-group-fields");
     assert.deepEqual(
@@ -2890,7 +2923,7 @@ test("Glass UI 应用布局用下划线标记当前页，顶栏搜索可进入�
   await p.keyboard.press("Control+k");
   await field.waitFor();
   await field.and(p.locator(":focus")).waitFor();
-  await assertGlassMaterial(search.locator(".glass-dialog-container"));
+  await assertOverlayGlass(search.locator(".glass-dialog-container"));
   await field.fill("夏");
   await captureUi(p, "glass-ui-layout-search");
   await field.press("ArrowDown");
@@ -2937,7 +2970,7 @@ test("Glass UI 应用布局顶栏和播放器共享播放列表，手机可搜�
   assert.equal(await badge.innerText(), "5");
   await button("播放列表").tap();
   await queue.waitFor();
-  await assertGlassMaterial(queue);
+  await assertOverlayGlass(queue);
   assert.equal((await queue.boundingBox()).width, 400);
   assert.equal(
     await button("播放 云海之上").getAttribute("aria-current"),
@@ -3004,7 +3037,7 @@ test("播放列表在窄屏从底部打开，长列表单独滚动，移除末�
   const trigger = p.getByRole("button", { name: "播放列表", exact: true });
   await trigger.tap();
   const queue = p.getByRole("dialog", { name: "播放列表" });
-  await assertGlassMaterial(queue);
+  await assertOverlayGlass(queue);
   const box = await queue.boundingBox();
   assert.equal(box.width, 320);
   assert.equal(Math.round(box.y + box.height), 320);
@@ -3938,6 +3971,40 @@ test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确
   );
 });
 
+test("Glass UI 确认弹窗和各方向抽屉共用面板与蒙层，减少透明度时取消模糊", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-modal", {
+    fixtures: new Map(),
+  });
+  const cdp = await p.context().newCDPSession(p);
+  for (const [component, name, theme] of [
+    ["modal", "移除封面", "浅色"],
+    ["drawer", "左侧资料", "深色"],
+    ["drawer", "右侧资料", "浅色"],
+    ["drawer", "加入收藏夹", "深色"],
+  ]) {
+    await p.evaluate((id) => {
+      location.hash = "#component-" + id;
+    }, component);
+    await setGlassPreviewMode(p, theme);
+    const trigger = p.getByRole("button", { name, exact: true });
+    await trigger.click();
+    const dialog = p.getByRole("dialog", { name, exact: true });
+    const surface =
+      component === "modal"
+        ? dialog.locator(".glass-dialog-container")
+        : dialog;
+    await assertOverlayGlass(surface, theme);
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+    });
+    await assertOverlayGlass(surface, theme, true);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [] });
+    await p.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await trigger.and(p.locator(":focus")).waitFor();
+  }
+});
+
 test("Glass UI 独立的日期、菜单与通知示例可操作", async (t) => {
   const p = await openPage(t, "/manage/glass-ui.html#component-date-picker", {
     viewport: { width: 1440, height: 900 },
@@ -3951,7 +4018,7 @@ test("Glass UI 独立的日期、菜单与通知示例可操作", async (t) => {
   await date.click();
   const calendar = p.locator(".glass-picker-dropdown:visible");
   await calendar.waitFor({ state: "visible" });
-  await assertQueueGlass(calendar);
+  await assertGlassMaterial(calendar);
   const fieldBounds = await field.boundingBox();
   const popupBounds = await calendar.boundingBox();
   assert.equal(popupBounds.width, 302);
@@ -4568,9 +4635,7 @@ test("Glass UI 播放组件入退场和状态动效，并遵循减少动态效�
         leaving,
         ["glass-select-dropdown", "glass-tooltip-surface"].includes(className)
           ? "blur(16px) saturate(1.55)"
-          : ["glass-popover", "glass-menu-panel"].includes(className)
-            ? glassBlur
-            : "blur(32px) saturate(1.55)",
+          : glassBlur,
       ],
     );
 
@@ -4721,7 +4786,7 @@ test("Glass UI 组合场景验证弹窗层级、固定列、目录选择和底�
   const trigger = p.getByRole("button", { name: "创建分集容器", exact: true });
   await trigger.click();
   const parent = p.getByRole("dialog", { name: "创建分集容器" });
-  await assertQueueGlass(parent.locator(".glass-dialog-container"), "浅色");
+  await assertOverlayGlass(parent.locator(".glass-dialog-container"), "浅色");
   const select = parent.getByRole("combobox", { name: "主分类" });
   await select.press("Enter");
   const options = p.getByRole("listbox");
@@ -4739,6 +4804,7 @@ test("Glass UI 组合场景验证弹窗层级、固定列、目录选择和底�
   await directory.click();
   const child = p.getByRole("dialog", { name: "选择整理目录" });
   await child.getByText("Download", { exact: true }).waitFor();
+  await assertOverlayGlass(child.locator(".glass-dialog-container"), "浅色");
   const tree = child.getByRole("tree");
   await tree.press("Home");
   await tree.press("ArrowDown");
@@ -4780,6 +4846,7 @@ test("Glass UI 组合场景验证弹窗层级、固定列、目录选择和底�
   await p.getByRole("button", { name: "加入收藏夹", exact: true }).click();
   const drawer = p.getByRole("dialog", { name: "加入收藏夹" });
   await drawer.getByRole("checkbox", { name: "周末想看" }).check();
+  await assertOverlayGlass(drawer, "浅色");
   await captureUi(p, "glass-ui-scenario-drawer-mobile");
   await p.keyboard.press("Escape");
   await drawer.waitFor({ state: "hidden" });
@@ -5213,7 +5280,11 @@ test("登录页连接失败有提示，窄屏和减少透明度下仍可输入",
     .getByText(/暂时无法连接服务器/)
     .waitFor();
   const panel = p.locator(".auth-panel");
-  await assertQueueGlass(panel);
+  await assertGlassMaterial(
+    panel,
+    "color(srgb 0.109804 0.113725 0.172549 / 0.82)",
+    "blur(32px) saturate(1.55)",
+  );
   const cdp = await p.context().newCDPSession(p);
   await cdp.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
@@ -8230,6 +8301,7 @@ test("卡片快捷播放后可点击播放器控件并返回当前片库", async
     .getByRole("button", { name: "播放" + film.title, exact: true })
     .click();
   const player = p.getByRole("dialog", { name: /正在播放/ });
+  await assertNativeScrim(player);
   await player.getByRole("button", { name: "播放列表" }).click();
   await player.getByText("播放列表为空").waitFor();
   await player.getByRole("button", { name: "退出播放" }).click();
@@ -8577,6 +8649,7 @@ test("影片详情只有一条区块分割线，横竖剧照在毛玻璃弹窗�
   await firstStill.click();
   const preview = p.getByRole("dialog", { name: "剧照预览" });
   await assertGlassMaterial(preview);
+  await assertNativeScrim(preview);
   async function checkImage(index, width, height) {
     const image = preview.getByRole("img", { name: `第 ${index} 张剧照` });
     await image.waitFor();
@@ -8650,7 +8723,7 @@ test("片库只允许把可发布的已核对文件追加到当前影片", async
   await jumpToEditorSection(p, "播放版本");
   await p.getByRole("button", { name: "追加版本" }).click();
   const picker = p.getByRole("dialog", { name: "追加播放版本" });
-  await assertQueueGlass(picker.locator(".glass-dialog-container"));
+  await assertOverlayGlass(picker.locator(".glass-dialog-container"));
   const publish = picker.getByRole("button", { name: "确认追加并发布" });
   assert.ok(
     await picker.getByRole("radio", { name: /缺少整理目标/ }).isDisabled(),
@@ -9073,12 +9146,11 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
     chipHeight: dialog.querySelector(".glass-segmented-item").offsetHeight,
     primaryHeight: dialog.querySelector('footer [data-variant="primary"]')
       .offsetHeight,
-    blur: getComputedStyle(dialog).backdropFilter,
   }));
   assert.equal(mobileFilterMetrics.width, 390);
   assert.ok(mobileFilterMetrics.chipHeight >= 44);
   assert.ok(mobileFilterMetrics.primaryHeight >= 44);
-  assert.equal(mobileFilterMetrics.blur, "blur(32px) saturate(1.55)");
+  await assertOverlayGlass(filters);
   const mobileYear = filters.getByRole("combobox", { name: "发行年份" });
   await mobileYear.click();
   const mobileYears = filters.getByRole("listbox");
@@ -9402,7 +9474,7 @@ test("系统状态检测 JavDB 登录并在验证后保存新 Cookie", async (t)
   const update = page.getByRole("button", { name: "更新 Cookie" });
   await update.click();
   const dialog = page.getByRole("dialog", { name: "配置 JavDB Cookie" });
-  await assertQueueGlass(dialog.locator(".glass-dialog-container"));
+  await assertOverlayGlass(dialog.locator(".glass-dialog-container"));
   const field = dialog.getByLabel("JavDB Cookie", { exact: true });
   const save = dialog.getByRole("button", { name: "验证并保存" });
   assert.equal(await field.getAttribute("type"), "password");
@@ -9824,14 +9896,14 @@ test("影片封面操作靠右，确认后才移除，缺图时只显示上传�
 
   await portrait.getByRole("button", { name: "预览竖版海报" }).click();
   const preview = page.getByRole("dialog", { name: "竖版海报" });
-  await assertQueueGlass(preview.locator(".glass-dialog-container"));
+  await assertOverlayGlass(preview.locator(".glass-dialog-container"));
   await preview.getByRole("img", { name: "竖版海报" }).waitFor();
   await page.keyboard.press("Escape");
   await preview.waitFor({ state: "hidden" });
 
   await setAdminAppearance(page, "浅色");
   await portrait.getByRole("button", { name: "预览竖版海报" }).click();
-  await assertQueueGlass(preview.locator(".glass-dialog-container"), "浅色");
+  await assertOverlayGlass(preview.locator(".glass-dialog-container"), "浅色");
   await page.keyboard.press("Escape");
   await preview.waitFor({ state: "hidden" });
   await setAdminAppearance(page, "深色");
@@ -9845,7 +9917,7 @@ test("影片封面操作靠右，确认后才移除，缺图时只显示上传�
   assert.equal(await remove.getAttribute("data-variant"), "danger");
   await remove.click();
   const confirmation = page.getByRole("dialog", { name: "移除竖版海报？" });
-  await assertQueueGlass(confirmation.locator(".glass-dialog-container"));
+  await assertOverlayGlass(confirmation.locator(".glass-dialog-container"));
   const cancel = confirmation.getByRole("button", { name: "取消" });
   await cancel.and(page.locator(":focus")).waitFor();
   await page.keyboard.press("Enter");
@@ -9933,7 +10005,7 @@ test("发行日期可键盘选闰日，拒绝无效日期并保留跨分区修�
     identifier && dateField && Math.abs(identifier.y - dateField.y) <= 3,
   );
   await date.click();
-  await assertQueueGlass(calendar);
+  await assertGlassMaterial(calendar);
   await calendar.locator('[title="2024-10-17"]').click();
   assert.equal(await date.inputValue(), "2024-10-17");
   await date.fill("1984-02-29");
@@ -10095,7 +10167,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   await sort.click();
   await stillBody.getByRole("button", { name: "完成整理" }).waitFor();
   await p.getByRole("button", { name: "调整第 3 张剧照的位置" }).click();
-  await assertQueueGlass(
+  await assertOverlayGlass(
     p
       .getByRole("dialog", { name: "调整剧照位置" })
       .locator(".glass-dialog-container"),
@@ -10114,7 +10186,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   const add = p.getByRole("button", { name: "添加演员" });
   await add.click();
   const picker = p.getByRole("dialog", { name: "添加演员" });
-  await assertQueueGlass(picker.locator(".glass-dialog-container"));
+  await assertOverlayGlass(picker.locator(".glass-dialog-container"));
   const actorCategories = picker.getByRole("group", { name: "演员分类" });
   const allActors = actorCategories.getByRole("button", { name: "全部分类" });
   assert.equal(await allActors.getAttribute("aria-pressed"), "true");
@@ -10144,7 +10216,7 @@ test("影片剧照可直接重排，演员选择跨页保留，分集和录入�
   await credits.getByRole("button", { name: "调整陈二顺序" }).press("ArrowUp");
   await credits.getByRole("button", { name: "添加导演" }).click();
   const directors = p.getByRole("dialog", { name: "添加导演" });
-  await assertQueueGlass(directors.locator(".glass-dialog-container"));
+  await assertOverlayGlass(directors.locator(".glass-dialog-container"));
   await directors.getByText("从共用人物库选择本片导演").waitFor();
   const directorCategories = directors.getByRole("group", { name: "导演分类" });
   assert.equal(
@@ -10500,7 +10572,7 @@ test("影片主分类可直接单选、保存和重置，系列及标签带入�
   });
   await seriesTrigger.click();
   const series = p.getByRole("dialog", { name: "添加系列" });
-  await assertQueueGlass(series.locator(".glass-dialog-container"));
+  await assertOverlayGlass(series.locator(".glass-dialog-container"));
   const seriesCategory = series.getByRole("group", { name: "系列分类" });
   assert.equal(
     await seriesCategory
@@ -10528,7 +10600,7 @@ test("影片主分类可直接单选、保存和重置，系列及标签带入�
 
   await p.getByRole("button", { name: "添加标签", exact: true }).click();
   const tags = p.getByRole("dialog", { name: "添加标签" });
-  await assertQueueGlass(tags.locator(".glass-dialog-container"));
+  await assertOverlayGlass(tags.locator(".glass-dialog-container"));
   const tagCategory = tags.getByRole("radiogroup", { name: "标签分类" });
   const theme = tags.getByRole("region", { name: "主题", exact: true });
   const place = tags.getByRole("region", { name: "地点", exact: true });
@@ -10777,7 +10849,7 @@ test("影片关联弹窗在深浅主题使用共享控件，版本卡使用实�
       });
       await trigger.click();
       const picker = p.getByRole("dialog", { name: "添加" + label });
-      await assertQueueGlass(
+      await assertOverlayGlass(
         picker.locator(".glass-dialog-container"),
         mode === "light" ? "浅色" : "深色",
       );
@@ -10993,7 +11065,7 @@ test("播放版本分卡显示，可设默认并从下载目录直接追加", as
   assert.equal(await list.getByText("默认播放", { exact: true }).count(), 1);
   await add.click();
   const dialog = page.getByRole("dialog", { name: "追加播放版本" });
-  await assertQueueGlass(dialog.locator(".glass-dialog-container"));
+  await assertOverlayGlass(dialog.locator(".glass-dialog-container"));
   const confirm = dialog.getByRole("button", { name: "确认追加", exact: true });
   const makeDefault = dialog.getByRole("checkbox", {
     name: "设为默认播放版本",
@@ -11117,11 +11189,11 @@ test("替换直接从下载盘选文件，入库位置固定且文件名出错�
   await page.getByRole("button", { name: "原版文件详情" }).click();
   await page.getByRole("button", { name: "恢复原文件" }).click();
   const restore = page.getByRole("dialog", { name: "恢复原播放文件" });
-  await assertQueueGlass(restore.locator(".glass-dialog-container"));
+  await assertOverlayGlass(restore.locator(".glass-dialog-container"));
   await restore.getByRole("button", { name: "取消", exact: true }).click();
   await page.getByRole("button", { name: "替换文件", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "替换播放文件" });
-  await assertQueueGlass(dialog.locator(".glass-dialog-container"));
+  await assertOverlayGlass(dialog.locator(".glass-dialog-container"));
   await dialog.getByRole("button", { name: "选择文件", exact: true }).click();
   await dialog.getByText("random(2).mp4", { exact: true }).click();
   await dialog.getByRole("button", { name: "选用文件" }).click();
@@ -11267,6 +11339,7 @@ test("管理端全局顶栏只放路径和头像，侧栏收起与窄屏抽屉�
   const drawer = page.getByRole("dialog", { name: "管理导航" });
   await open.click();
   await drawer.waitFor();
+  await assertOverlayGlass(drawer);
   assert.equal(
     await drawer.getByRole("button", { name: /收起侧栏|展开侧栏/ }).count(),
     0,
@@ -12202,7 +12275,7 @@ test("手动发布分行展示原路径与整理目标，混合批次只统计�
   const footer = modal.locator(".glass-dialog-footer");
   const items = modal.getByRole("listitem");
   await trigger.click();
-  await assertQueueGlass(modal.locator(".glass-dialog-container"), "浅色");
+  await assertOverlayGlass(modal.locator(".glass-dialog-container"), "浅色");
   await modal.getByText("待移动 1 个文件 · 617.22 MB").waitFor();
   await items.getByText(draft.move.source, { exact: true }).waitFor();
   await items
@@ -12246,7 +12319,7 @@ test("手动发布分行展示原路径与整理目标，混合批次只统计�
   assert.deepEqual(writes, []);
   await setAdminAppearance(p, "深色");
   await batch.getByRole("button", { name: "移动并发布" }).click();
-  await assertQueueGlass(modal.locator(".glass-dialog-container"));
+  await assertOverlayGlass(modal.locator(".glass-dialog-container"));
   await p.setViewportSize({ width: 390, height: 844 });
   await captureIntakeDialog(modal, "publish-mobile");
   await p.setViewportSize({ width: 320, height: 480 });
@@ -12366,7 +12439,7 @@ test("录入单条核对用共享草稿预览和固定页脚，返回不提交�
   const review = p.getByRole("button", { name: "核对确认", exact: true });
   const modal = p.getByRole("dialog", { name: "核对当前草稿" });
   await review.click();
-  await assertQueueGlass(modal.locator(".glass-dialog-container"), "浅色");
+  await assertOverlayGlass(modal.locator(".glass-dialog-container"), "浅色");
   const footer = modal.locator(".glass-dialog-footer");
   const confirm = footer.getByRole("button", { name: "确认这份资料" });
   await confirm.waitFor();
@@ -12394,7 +12467,7 @@ test("录入单条核对用共享草稿预览和固定页脚，返回不提交�
   await p.emulateMedia({ reducedMotion: "reduce" });
   await setAdminAppearance(p, "深色");
   await review.click();
-  await assertQueueGlass(modal.locator(".glass-dialog-container"));
+  await assertOverlayGlass(modal.locator(".glass-dialog-container"));
   await p.setViewportSize({ width: 390, height: 844 });
   await captureIntakeDialog(modal, "draft-review-mobile");
   await p.setViewportSize({ width: 320, height: 480 });
@@ -13067,7 +13140,7 @@ test("完整草稿在版本与文件设置整理目标，回显修改后保留�
     .waitFor();
   await captureUi(section, "draft-target-missing");
   await trigger.click();
-  await assertQueueGlass(dialog.locator(".glass-dialog-container"), "浅色");
+  await assertOverlayGlass(dialog.locator(".glass-dialog-container"), "浅色");
   await dialog.getByRole("combobox", { name: "整理位置" }).click();
   await p.getByRole("option", { name: /影片盘/ }).click();
   await tree
@@ -13794,7 +13867,7 @@ test("观看端搜索沿用通透面板，左侧展示海报，右侧保留资�
   await field.fill("测试");
   await search.locator('img[src="/api/art/poster"]').waitFor();
   const surface = search.locator(".glass-dialog-container");
-  await assertGlassMaterial(surface);
+  await assertOverlayGlass(surface);
   assert.equal(Math.round((await surface.boundingBox()).y), 96);
   for (const [name, meta] of [
     [film.title, "2026 · 测试"],
@@ -13934,10 +14007,7 @@ test("桌面我的下悬面板切换主题并链接到同环境管理端", async
   await desktop.keyboard.press("Escape");
   await desktop.getByRole("button", { name: "搜索片库", exact: true }).click();
   const search = desktop.getByRole("dialog", { name: "搜索片库", exact: true });
-  await assertGlassMaterial(
-    search.locator(".glass-dialog-container"),
-    lightGlassTint,
-  );
+  await assertOverlayGlass(search.locator(".glass-dialog-container"), "浅色");
   await desktop.keyboard.press("Escape");
   await search.waitFor({ state: "hidden" });
 
@@ -14560,7 +14630,7 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
     .getByRole("button", { name: "关闭" })
     .and(p.locator(":focus"))
     .waitFor();
-  await assertGlassMaterial(queue);
+  await assertOverlayGlass(queue);
   const queueMetrics = await queue.evaluate((dialog) => ({
     width: Math.round(dialog.getBoundingClientRect().width),
     height: Math.round(dialog.getBoundingClientRect().height),
@@ -14575,7 +14645,7 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   const search = p.getByRole("dialog", { name: "搜索片库" });
   await search.waitFor();
   const surface = search.locator(".glass-dialog-container");
-  await assertGlassMaterial(surface);
+  await assertOverlayGlass(surface);
   assert.equal((await search.boundingBox()).width, 680);
   assert.equal(
     await surface.evaluate((n) => getComputedStyle(n).borderRadius),

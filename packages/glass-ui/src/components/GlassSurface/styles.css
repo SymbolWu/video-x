@@ -2,7 +2,7 @@
 [data-glass-material],
 :root
   :is(
-    .glass-ui-surface,
+    .glass-select-dropdown,
     .glass-tooltip-surface,
     .glass-card:where(:not([data-solid]))
   ) {
@@ -45,7 +45,7 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* Floating controls share a lighter glass than modal surfaces. */
+/* Select and Tooltip use a lighter tint than the other overlays. */
 :root
   :is(
     .glass-select-dropdown.glass-ui-surface,
@@ -60,16 +60,9 @@
     0 3px 8px -4px var(--g2-shadow),
     var(--glass-shadow);
 }
-/* Viewer overlays and floating menus use the same transparent material. */
-:root
-  :is(
-    .glass-popover,
-    .glass-menu-panel,
-    .glass-search-surface,
-    .glass-queue-surface
-  ) {
+/* Dialogs, drawers and floating panels inherit the theme and transparency fallback. */
+:root .glass-ui-surface:where(:not(.glass-select-dropdown)) {
   --muted: var(--glass-muted);
-  --g2-tint: rgb(var(--glass-tint));
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -103,7 +96,7 @@
   [data-glass-material],
   :root
     :is(
-      .glass-ui-surface,
+      .glass-select-dropdown,
       .glass-tooltip-surface,
       .glass-card:where(:not([data-solid]))
     ) {
@@ -118,7 +111,7 @@
   [data-glass-material],
   :root
     :is(
-      .glass-ui-surface,
+      .glass-select-dropdown,
       .glass-tooltip-surface,
       .glass-card:where(:not([data-solid]))
     ) {

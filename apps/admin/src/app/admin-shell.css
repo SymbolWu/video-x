@@ -1,12 +1,6 @@
 html:has(.vx-admin) {
   scrollbar-gutter: stable;
 }
-/* Keep the reserved gutter while standalone selects hand off the scroll lock. */
-body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
-  overflow: visible !important;
-  margin-right: 0 !important;
-  padding-right: 0 !important;
-}
 .vx-admin {
   --admin-content-max: 1536px;
   min-height: 100dvh;
@@ -63,9 +57,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   );
   min-width: 0;
 }
-.intake-layout,
-.dialog-backdrop:has(.storage-picker),
-body:has(.intake-layout) .dialog-backdrop {
+.intake-layout {
   --studio-rose: var(--accent);
   --primary: var(--accent);
   --paper: var(--panel);

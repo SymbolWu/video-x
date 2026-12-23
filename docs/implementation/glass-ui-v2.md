@@ -24,6 +24,21 @@
 
 2026-12-16 在[按钮示例](http://localhost:5181/glass-ui.html#component-button)用琥珀色核对[浅色](evidence/glass-ui-v2/buttons/primary-light.png)与[深色](evidence/glass-ui-v2/buttons/primary-dark.png)。主按钮在静止、悬停、按下和键盘聚焦时均为纯色，无渐变、高光或阴影。影片编辑页的「保存资料」回归覆盖启用、悬停和禁用状态。
 
+## 弹窗与抽屉的默认材质
+
+2026-12-23 更新。管理端、Web 观看端和组件预览统一使用「加入收藏夹」的面板与蒙层。[共享材质](../../packages/glass-ui/src/components/GlassSurface/styles.css)直接读取[主题变量](../../packages/design-tokens/foundation.css)。编辑、确认、搜索、图片预览、导航和播放列表均沿用默认材质。业务样式负责内容布局、尺寸和滚动。
+
+| 对象 | 默认表现 | 减少透明度时 |
+| --- | --- | --- |
+| 面板 | 60% 底色、18 px 模糊、125% 饱和度，边框和阴影跟随主题 | 实底，取消模糊 |
+| 蒙层 | 2 px 模糊，深色不透明度 26%，浅色 14% | 保留遮罩颜色，取消模糊 |
+
+- 从管理端录入工作台打开「设置整理目标」，核对[浅色](evidence/glass-ui-v2/overlays/organize-light.jpg)与[深色](evidence/glass-ui-v2/overlays/organize-dark.jpg)下的目录文字、下拉和底部操作。打开影片编辑的关联选择和移除确认，关闭后回到原入口。
+- 在观看端手机布局打开[喜欢的影片筛选](evidence/glass-ui-v2/overlays/viewer-filters.jpg)。检查加入和新建收藏夹、搜索、播放列表以及剧照预览。播放器只共用蒙层，视频画面保留深色实底。
+- 用[弹窗](http://localhost:5181/glass-ui.html#component-modal)、[抽屉](http://localhost:5181/glass-ui.html#component-drawer)与[组合场景](http://localhost:5181/glass-ui.html#scenarios)检查确认框、左右抽屉、[底部面板](evidence/glass-ui-v2/overlays/glass-ui-scenario-drawer-mobile.jpg)、嵌套弹窗及减少透明度模式。按 Esc 逐层关闭，核对焦点返回。
+
+本机 Chromium 运行两端构建页面，使用模拟接口与样例数据。截图左侧为统一前，右侧为统一后。`pnpm check:push` 与 `pnpm test:ui` 通过，共 185 项浏览器回归。未在真机或其他浏览器验收，未发布。
+
 ## 管理端框架接入
 
 正式管理端从[录入工作台](http://localhost:5181/#ingest)和[影片资料库](http://localhost:5181/#media)进入。构建版路径为 `/manage/`。[AdminShell](../../apps/admin/src/app/AdminShell.tsx) 将现有分组、链接、当前路由和待核对计数交给 AppShell。背景和品牌与示例共用，正式管理端只使用主题渐变，不加载预览样片。侧栏独立滚动，顶栏和侧栏固定可见，正文保留浏览器滚动以兼容片库、草稿和分集的返回位置。
@@ -356,7 +371,7 @@ Web 观看端浏览器回归覆盖第二页进入详情并返回、影片所属�
 
 | 1.0 中的局限 | 2.0 的处理 | 如何检查 |
 | --- | --- | --- |
-| 玻璃共用 18 px 模糊、60% 底色，无法分别控制导航的通透感和文字浮层的遮盖程度 | 四档材质共享边缘高光、阴影和饱和度。弹窗用较厚底色，图像上的叠字保持深色玻璃 | [材质页](http://localhost:5181/glass-ui.html#materials)切换暗色车窗、明亮沙漠与山景。调整任一材质并还原，再切换浅色 |
+| 玻璃共用 18 px 模糊、60% 底色，无法分别控制导航的通透感和文字浮层的遮盖程度 | 四档材质共享边缘高光、阴影和饱和度。初版弹窗使用较厚底色，后续改用[统一材质](#弹窗与抽屉的默认材质)。图像上的叠字保持深色玻璃 | [材质页](http://localhost:5181/glass-ui.html#materials)切换暗色车窗、明亮沙漠与山景。调整任一材质并还原，再切换浅色 |
 | 1.0 示例中的玻璃参数写在说明里，难以对照同一背景下的不同参数 | 预览将磨砂半径和底色比例直接传给组件，用法代码同步变化 | 在同一位置来回切换「对照默认」与「返回调整」，核对样片与代码 |
 | 基础卡片缺少影视专用的封面回退、进度操作和角色信息 | 图像、独立操作、播放器和两种资料卡按职责拆开。管理端保留原图和状态，观看端提供横版、海报、演员肖像和小头像 | [影视卡片](http://localhost:5181/glass-ui.html#media)与[演员卡片](http://localhost:5181/glass-ui.html#cast)检查长片名、缺图和详情 |
 | 弹窗只将动画名传给 rc-dialog。入场被快速保存打断时，曾复现透明容器继续拦截点击 | 2.0 对弹窗和蒙层使用独立的进出场关键帧，保持玻璃模糊强度，遵循减少动态效果设置 | 资料管理中打开编辑、取消、立即重开并保存，再切换到演员 |
@@ -379,13 +394,13 @@ Web 观看端浏览器回归覆盖第二页进入详情并返回、影片所属�
 
 ## 接入边界
 
-统一后，[共享包公开入口](../../packages/glass-ui/src/index.ts)从 `@video-x/glass-ui` 一并导出基础控件、布局、材质、媒体组件及对应类型。预览和管理端加载 `@video-x/glass-ui/styles.css`。预览在根元素应用 `.glass-ui-controls`，使挂到 body 的菜单和弹窗继承同一组颜色变量。管理端仅在使用这些控件的区域应用该类，保留原有的页面根变量。观看端保持原样。
+统一后，[共享包公开入口](../../packages/glass-ui/src/index.ts)从 `@video-x/glass-ui` 一并导出基础控件、布局、材质、媒体组件及对应类型。预览、管理端和观看端都加载 `@video-x/glass-ui/styles.css`。弹窗和抽屉从根元素读取主题与蒙层变量，挂到 body 的浮层与页面主题一致。
 
 | GlassSurface 材质 | 默认模糊 | 默认底色不透明度 | 用途 |
 | --- | ---: | ---: | --- |
 | mist 轻透 | 12 px | 24% | 人物卡片、轻量工具 |
 | frost 磨砂 | 24 px | 54% | 筛选工具栏、导航 |
-| dense 凝霜 | 32 px | 82% | 弹窗、用户菜单 |
+| dense 凝霜 | 32 px | 82% | 登录面板 |
 | cinema 映像 | 20 px | 54% | 影视图片上的操作和说明 |
 
 底色比例与模糊半径可以单独覆盖。`Select` 使用 54% 底色和 16 px 模糊，以细描边和柔和阴影区分列表与背后的表格。减少透明度或缺少背景模糊支持时退回实底。[2.0 内容卡片](evidence/glass-ui-v2/film-editor/card.jpg)使用与组件演示容器相同的 68% 面板底色，叠加 18 px 背景模糊。表格、文字输入和[播放版本的文件资料](evidence/glass-ui-v2/film-editor/files.jpg)保留实底。

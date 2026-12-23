@@ -40,7 +40,10 @@ function Materials() {
           'import "@video-x/glass-ui/styles.css";\nimport { GlassSurface } from "@video-x/glass-ui";'
         }
       >
-        引入共享样式后，弹窗默认使用凝霜，下拉菜单和提示使用较轻的磨砂材质。画面上用深色映像保证字幕可读。系统要求减少透明度或不支持背景模糊时，材质自动使用实底。
+        <a href="#component-modal">弹窗</a>和
+        <a href="#component-drawer">抽屉</a>默认使用 60% 底色、18 px 模糊和 125%
+        饱和度。蒙层模糊 2 px，深色不透明度为 26%，浅色为
+        14%。系统要求减少透明度或不支持背景模糊时，面板使用实底。
       </Usage>
     </>
   );

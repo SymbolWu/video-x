@@ -1,10 +1,3 @@
-@media (prefers-reduced-transparency: reduce) {
-  .glass-dialog-mask,
-  .glass-drawer-mask {
-    backdrop-filter: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .glass-spinner,
   .glass-skeleton i {

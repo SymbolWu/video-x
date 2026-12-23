@@ -46,9 +46,6 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
 }
-.screening-room::backdrop {
-  background: #090a0c;
-}
 .screening-controls {
   position: absolute;
   z-index: 1;
@@ -361,11 +358,6 @@
   overflow: hidden;
   background: #06070a;
   box-shadow: 0 40px 100px #000c;
-}
-.vx-design .screening-room::backdrop {
-  background: rgba(3, 4, 7, 0.66);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 .vx-design .vx-play-launch {
   position: fixed;
