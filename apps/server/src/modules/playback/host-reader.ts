@@ -58,6 +58,7 @@ export function createHostPlaybackReader(
         typeof input.root !== "string" ||
         typeof input.relative !== "string" ||
         Buffer.byteLength(input.relative) > 2048 ||
+        // oxlint-disable-next-line no-control-regex -- 读取请求的路径禁止包含控制字符。
         /[\\\u0000-\u001f]/.test(input.relative) ||
         (input.relative &&
           input.relative

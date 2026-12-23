@@ -345,7 +345,7 @@ export class Catalog {
           sql`SELECT organization_id id FROM video_x.media_organizations WHERE media_id=${id} AND role='studio' ORDER BY organization_id`,
         )
       ).map((r) => r.id),
-      episodes: episodes.map(({ played, ...episode }) => episode),
+      episodes: episodes.map(({ played: _played, ...episode }) => episode),
       playEpisodeId: m.special ? preferredEpisode(episodes)?.id : undefined,
       notes: notes!.notes,
       releaseDate: notes!.releaseDate,

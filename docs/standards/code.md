@@ -27,6 +27,8 @@
 
 ## 自动检查的范围
 
+`pnpm lint` 用 Oxlint 检查管理端、观看端、服务端、共享包和工程脚本的手写 JS/TS，跳过生成的 `packages/sdk-ts/src/generated.ts`。启用正确性规则、React Hook 调用顺序和 JSX 列表 key 检查。警告和错误都会阻止推送。需要排查更多 React 问题时可单独运行 `pnpm lint --react-plugin`，额外规则不参与自动检查。
+
 `pnpm format:check` 检查应用手写 TS、TSX、CSS、服务端测试、共享包手写源码及工程脚本。单文件整理可用 `pnpm exec prettier --write <文件>`。`pnpm check:boundaries` 检查双 Web 源码的位置，以及 JS/TS 构建时的静态依赖、CSS 导入与资源引用。它能识别正式前端引用原型目录或另一个应用实现等情况。类型约束由 `pnpm typecheck` 验证。业务内聚、跨端语义和用户体验仍需按实际场景评审。
 
 管理端和共享登录页使用 Glass UI。源码边界检查同时检查这两个包的依赖声明和导入，防止重新引入 `@video-x/ui`。

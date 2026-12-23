@@ -60,7 +60,13 @@ type DirectoryRow = MediaDto & {
   played: Date | null;
   parent: string | null;
 };
-function clip({ people, specialSeen, played, parent, ...media }: DirectoryRow) {
+function clip({
+  people,
+  specialSeen,
+  played: _played,
+  parent: _parent,
+  ...media
+}: DirectoryRow) {
   return { media, people, seen: specialSeen };
 }
 

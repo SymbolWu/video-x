@@ -8,12 +8,13 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "prepare": "node tooling/install-git-hooks.mjs",
     "dev": "turbo run dev --filter=@video-x/web --filter=@video-x/admin --filter=@video-x/server",
     "dev:isolated": "VIDEO_X_DEV_DATABASE=local pnpm dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "pnpm --filter @video-x/server test",
-    "check": "pnpm check:standards && pnpm typecheck && pnpm test && pnpm build && pnpm contracts:check",
+    "check": "pnpm check:push && pnpm test && pnpm build && pnpm contracts:check",
     "db:local": "node tooling/local-db.mjs start",
     "db:stop": "node tooling/local-db.mjs stop",
     "restore:test": "node tooling/restore-test.mjs",
@@ -33,10 +34,12 @@
     "android:test": "cd apps/android && ./gradlew :app:testDebugUnitTest",
     "test:ui": "pnpm --filter @video-x/admin --filter @video-x/web build && pnpm test:ui:built",
     "test:ui:built": "node --test tooling/ui-regression.test.mjs",
+    "lint": "oxlint --deny-warnings apps/admin apps/web apps/server packages tooling",
     "format:check": "prettier --check \"apps/{admin,web,server}/src/**/*.{ts,tsx,js,jsx,mts,mjs,css}\" \"apps/{admin,web}/vite.config.ts\" \"apps/server/test/**/*.ts\" \"packages/{contracts,ui,glass-ui,ui-preview,web-auth}/src/**/*.{ts,tsx,css}\" \"packages/ui-preview/vite.ts\" \"packages/sdk-ts/src/**/*.ts\" \"packages/design-tokens/**/*.{ts,css}\" \"tooling/**/*.{mjs,ts}\"",
     "check:boundaries": "node tooling/check-web-boundaries.mjs",
     "check:branch": "node tooling/check-branch.mjs",
-    "check:standards": "pnpm format:check && pnpm check:boundaries && node --test tooling/release-date.test.mjs tooling/android-lan-proxy.test.mjs tooling/frontend-dev-proxy.test.mjs tooling/dev-server.test.mjs tooling/restore-test.test.mjs"
+    "check:standards": "pnpm lint && pnpm format:check && pnpm check:boundaries && node --test tooling/release-date.test.mjs tooling/android-lan-proxy.test.mjs tooling/frontend-dev-proxy.test.mjs tooling/dev-server.test.mjs tooling/restore-test.test.mjs",
+    "check:push": "pnpm check:standards && pnpm typecheck"
   },
   "devDependencies": {
     "turbo": "2.5.6",
@@ -44,6 +47,7 @@
     "tsx": "4.23.15",
     "@types/node": "24.10.1",
     "openapi-typescript": "7.13.0",
+    "oxlint": "1.99.0",
     "prettier": "3.6.2",
     "esbuild": "0.28.2",
     "playwright": "1.59.1"

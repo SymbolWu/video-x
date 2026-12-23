@@ -11581,7 +11581,7 @@ async function batchMetadataPage(t, fields, viewport) {
       else if ("supportsChinese" in body)
         row.fields.supportsChinese = body.supportsChinese;
       else if (body.covers) {
-        const { overwrite, ...images } = body.covers;
+        const { overwrite: _overwrite, ...images } = body.covers;
         Object.assign(row.fields, images);
       } else row.fields.actorIds.push(...body.actorIds);
       row.revision++;

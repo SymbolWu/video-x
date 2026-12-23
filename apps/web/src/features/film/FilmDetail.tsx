@@ -270,7 +270,7 @@ export function FilmDetail({
               )}
             </div>
 
-            {!!error ? (
+            {error ? (
               <div className="detail-play-controls" role="alert">
                 <span>
                   影片信息读取失败。 <button onClick={retry}>重新加载</button>

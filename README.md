@@ -82,6 +82,8 @@ Docker 测试入口为 <http://localhost:8280/>，生产入口为 <http://127.0.
 
 ## 验证
 
+日常用 `pnpm check:push` 检查当前工作区，也可单独运行 `pnpm lint` 或 `pnpm typecheck`。本地安装依赖后会启用[推送前检查](CONTRIBUTING.md#推送前检查)。
+
 ```sh
 pnpm contracts:generate
 pnpm typecheck

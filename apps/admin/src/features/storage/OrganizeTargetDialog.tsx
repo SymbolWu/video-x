@@ -57,6 +57,7 @@ export function OrganizeTargetDialog({
   const listing = directory.data;
   const folderName = newFolder?.trim() ?? "";
   let folderError = "";
+  // oxlint-disable-next-line no-control-regex -- 目录名禁止包含控制字符。
   if (folderName.startsWith(".") || /[/\\:\u0000-\u001f]/u.test(folderName)) {
     folderError = "请输入有效的子目录名称。";
   } else if (listing?.entries.some((entry) => entry.name === folderName)) {

@@ -10,6 +10,7 @@ export function relative(value: string, allowEmpty = false) {
     !value ||
     Buffer.byteLength(value) > 2048 ||
     value.includes("\\") ||
+    // oxlint-disable-next-line no-control-regex -- 存储路径禁止包含控制字符。
     /[\u0000-\u001f]/.test(value) ||
     value.split("/").some((s) => !s || s.startsWith("."))
   )

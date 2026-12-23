@@ -15,6 +15,18 @@
 3. 一次提交对应一项可验证、可单独回退的改动。标题写为 `type(scope): 行为摘要`，例如 `fix(catalog): 返回片库时恢复原卡片焦点`。检查暂存差异，按功能提交。
 4. 开发分支验收通过后合入 `main`。配置远端后，使用以 `main` 为目标的 PR 并等待检查通过。本地开发按同一验收清单自审，优先用 `git merge --ff-only` 快进合入。共享提交通过后续修复或 `git revert` 回退，涉及迁移与文件操作时另记恢复步骤。
 
+## 推送前检查
+
+在仓库根目录运行 `pnpm install --frozen-lockfile` 时，安装脚本会为本仓库启用 [pre-push](.githooks/pre-push)。已有自定义 `core.hooksPath` 或其他 Git 钩子时保留原配置，可在现有 pre-push 中调用 `pnpm check:push`。CI 和没有 `.git` 的构建目录跳过安装。
+
+推送分支时自动执行 `pnpm check:push`，依次检查 lint、格式、Web 源码边界、工程脚本测试和 TypeScript 类型。失败时推送中止，修复后重新提交并推送即可。提交、删除分支和单独推送标签不触发检查。GitHub CI 通过 `pnpm check` 复用这些检查。
+
+手动运行 `pnpm check:push` 始终检查当前工作区。Git 钩子则检查每个待推送分支的最新提交。
+
+- 推送当前提交且工作区干净时，直接检查本地代码。
+- 有未提交的修改或推送其他版本时，钩子将待推送的提交导出到临时目录，按锁文件离线安装依赖并检查，保留工作区和暂存区原样。遇到离线缓存缺失时，在对应版本执行一次 `pnpm install --frozen-lockfile`。
+- 推送尚未引入 `check:push` 的旧版本时，使用该版本的 `pnpm check:standards` 和 `pnpm typecheck`。
+
 ## 交付前怎么验
 
 测试和生产发布均须有产品负责人对目标环境的明确指令。日常改动先在本地开发版和浏览器回归中验证。获得测试环境的发布指令后，再从 8280 实际入口验收受影响的流程。管理端和观看端使用 `http://localhost:8280`，安卓模拟器连接 `http://10.0.2.2:8280/`。测试发布记录注明 test 所运行的提交和实际验收结果。需要写入媒体的验收使用 test 自有目录中的样片。容器操作见 [部署、备份与恢复操作手册](docs/implementation/deployment-runbook.md)。
@@ -25,7 +37,7 @@
 
 | 改动 | 验收方式 |
 | --- | --- |
-| 手写代码、依赖或工程结构 | `pnpm check:standards`，再运行 `pnpm typecheck`。前者检查格式和两个 Web 应用的源码边界。 |
+| 手写代码、依赖或工程结构 | `pnpm check:push`，包含 `pnpm check:standards` 和 `pnpm typecheck`。 |
 | 管理端、观看端及共享 Web 组件 | `pnpm test:ui` 构建两个前端并运行浏览器回归。通过实际入口再走一次受影响流程。样式变化附典型内容和最容易出问题的状态对照。 |
 | 服务端、Worker、迁移、SDK | `pnpm check` 包含规范、类型、独立数据库集成、构建和契约重生成比对。集成测试需要本机 PostgreSQL、FFmpeg 和指向专用 `*_test` 数据库的 `TEST_DATABASE_URL`。跨盘验收提供独立的测试文件系统，检查测试结果中的跳过项。 |
 | Android | `pnpm android:test` 和 `pnpm android:build`。涉及交互或解码时，安装开发包验证目标场景，注明模拟器或真机及实际播放的版本。 |

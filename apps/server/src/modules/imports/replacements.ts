@@ -43,6 +43,7 @@ type AppendInput = Static<typeof SubmitAppendEdition>;
 const fileStem = (title: string) =>
   title
     .normalize("NFC")
+    // oxlint-disable-next-line no-control-regex -- 从片名生成文件名时替换控制字符。
     .replace(/[<>:"/\\|?*\u0000-\u001F\u007F]/gu, " ")
     .replace(/\s+/gu, " ")
     .trim()
@@ -59,6 +60,7 @@ function nameProblem(stem: string, extension: string) {
   if (
     stem.trim() !== stem ||
     /^[.]|[.]$/u.test(stem) ||
+    // oxlint-disable-next-line no-control-regex -- 手动输入的文件名禁止包含控制字符。
     /[<>:"/\\|?*\u0000-\u001F\u007F]/u.test(stem) ||
     reservedName.test(stem)
   )

@@ -209,7 +209,9 @@ async function ownedOutput(
     throw e;
   }
 }
-function downloadMove(p: MoveFile) {
+function downloadMove(
+  p: MoveFile,
+): p is MoveFile & { scratch: Scratch & { moveFrom: string } } {
   const inbox = p.scratch?.moveFrom;
   if (!inbox) return false;
   const prefix = relative(inbox) + "/";
@@ -291,7 +293,7 @@ export async function stageFile(
         const [saved] = await db.query(sql`UPDATE video_x.import_move_plans
           SET scratch=jsonb_set(scratch,'{linkSource}',${JSON.stringify(identity(original))}::jsonb)
           WHERE item_id=${p.item_id} AND run_id=${p.run_id}
-            AND scratch->>'moveFrom'=${p.scratch?.moveFrom!}
+            AND scratch->>'moveFrom'=${p.scratch.moveFrom}
           RETURNING item_id`);
         if (!saved) throw problem("整理任务已变更，保留源文件。");
       }
