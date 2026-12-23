@@ -68,6 +68,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/me/viewer-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 更新当前用户的 Web 观看偏好
+         * @description 只写入提交的设置，保留其余偏好并返回合并后的结果。
+         */
+        patch: operations["patchViewerPreferences"];
+        trace?: never;
+    };
     "/api/auth/logout": {
         parameters: {
             query?: never;
@@ -2262,7 +2282,28 @@ export interface components {
             origins: string[];
             sources: string[];
         };
+        ViewerPreferences: {
+            /** @enum {string} */
+            appearance?: "light" | "dark";
+            /** @enum {string} */
+            theme?: "rose" | "amber" | "coral" | "jade" | "azure" | "violet";
+            /** @enum {string} */
+            detailCover?: "backdrop" | "poster";
+            /** @enum {string} */
+            libraryCover?: "backdrop" | "poster";
+            /** @enum {string} */
+            favoritesCover?: "backdrop" | "poster";
+            /** @enum {string} */
+            actorWorksCover?: "backdrop" | "poster";
+            /** @enum {string} */
+            seriesWorksCover?: "backdrop" | "poster";
+            /** @enum {string} */
+            collectionWorksCover?: "backdrop" | "poster";
+            /** @enum {string} */
+            seriesListCover?: "backdrop" | "poster";
+        };
         Profile: {
+            viewerPreferences?: components["schemas"]["ViewerPreferences"];
             /** Format: uuid */
             id: string;
             displayName: string;
@@ -3056,6 +3097,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    patchViewerPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ViewerPreferences"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewerPreferences"];
                 };
             };
             /** @description Default Response */

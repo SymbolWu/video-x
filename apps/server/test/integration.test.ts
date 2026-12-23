@@ -125,6 +125,71 @@ test("private catalog requires a live session and public readiness checks real d
   assert.equal(r.json().id, profileId);
   assert.equal(r.json().password_hash, undefined);
 });
+test("viewer preferences merge per field, survive login and preserve other profile data", async () => {
+  const url = "/api/auth/me/viewer-preferences";
+  const patch = (body: object) => request("PATCH", url, body);
+  assert.equal(
+    (await app.inject({ method: "PATCH", url, payload: { theme: "rose" } }))
+      .statusCode,
+    401,
+  );
+  for (const body of [
+    {},
+    { theme: "unknown" },
+    { detailCover: "wide" },
+    { appearance: null },
+    { profileId, theme: "coral" },
+    { recentFranchiseId: ids.franchise },
+  ])
+    assert.equal((await patch(body)).statusCode, 400);
+  assert.deepEqual(
+    (await request("GET", "/api/auth/me")).json().viewerPreferences,
+    {},
+  );
+  await db.query(
+    sql`UPDATE video_x.profiles SET preferences='{"recentFranchiseId":"keep","webViewer":{"future":"keep"}}' WHERE id=${profileId}`,
+  );
+  const expected = {
+    theme: "coral",
+    appearance: "light",
+    detailCover: "poster",
+    libraryCover: "backdrop",
+    seriesListCover: "poster",
+  };
+  const results = await Promise.all([
+    patch({ theme: "coral", appearance: "light" }),
+    patch({ detailCover: "poster" }),
+    patch({ libraryCover: "backdrop", seriesListCover: "poster" }),
+  ]);
+  for (const result of results)
+    assert.equal(result.statusCode, 200, result.body);
+  assert.deepEqual(
+    (await request("GET", "/api/auth/me")).json().viewerPreferences,
+    expected,
+  );
+  const session = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: {
+      username: "test-owner",
+      password,
+      clientKind: "web",
+      installationId: randomUUID(),
+      deviceName: "Another browser",
+    },
+  });
+  assert.deepEqual(session.json().profile.viewerPreferences, expected);
+  const [row] = await db.query(
+    sql`SELECT preferences FROM video_x.profiles WHERE id=${profileId}`,
+  );
+  assert.deepEqual(row!.preferences, {
+    recentFranchiseId: "keep",
+    webViewer: { ...expected, future: "keep" },
+  });
+  await db.query(
+    sql`UPDATE video_x.profiles SET preferences='{}' WHERE id=${profileId}`,
+  );
+});
 test("discovery rotates at 04:00 Shanghai and deals full cycles without repeats", () => {
   assert.equal(
     pickPeriod(new Date("2026-12-16T19:59:59Z")).period,

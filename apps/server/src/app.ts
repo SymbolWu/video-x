@@ -9,7 +9,12 @@ import type { Static } from "@sinclair/typebox";
 import * as C from "@video-x/contracts";
 import { Database, AppError, sql } from "./platform/db.js";
 import { config } from "./platform/config.js";
-import { login, authenticate } from "./modules/identity/service.js";
+import {
+  login,
+  authenticate,
+  getViewerPreferences,
+  patchViewerPreferences,
+} from "./modules/identity/service.js";
 import { Dictionary } from "./modules/catalog/dictionary.js";
 import { EditionFiles } from "./modules/catalog/edition-files.js";
 import { PlaybackMedia } from "./modules/playback/media-source.js";
@@ -258,7 +263,23 @@ export async function createApp(
       id: req.viewer.id,
       username: req.viewer.username,
       displayName: req.viewer.displayName,
+      viewerPreferences: await getViewerPreferences(db, req.viewer.id),
     }),
+  );
+  app.patch<{ Body: Static<typeof C.ViewerPreferences> }>(
+    "/api/auth/me/viewer-preferences",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "patchViewerPreferences",
+        summary: "更新当前用户的 Web 观看偏好",
+        description: "只写入提交的设置，保留其余偏好并返回合并后的结果。",
+        tags: ["Identity"],
+        body: C.T.Ref(C.ViewerPreferences),
+        response: response(C.ViewerPreferences),
+      },
+    },
+    async (req) => patchViewerPreferences(db, req.viewer.id, req.body),
   );
   app.post(
     "/api/auth/logout",

@@ -56,7 +56,31 @@ export const RuntimeStatus = obj("RuntimeStatus", {
   origins: T.Array(T.String()),
   sources: T.Array(T.String()),
 });
+const coverView = T.Optional(
+  T.Union([T.Literal("backdrop"), T.Literal("poster")]),
+);
+export const ViewerPreferences = obj("ViewerPreferences", {
+  appearance: T.Optional(T.Union([T.Literal("light"), T.Literal("dark")])),
+  theme: T.Optional(
+    T.Union([
+      T.Literal("rose"),
+      T.Literal("amber"),
+      T.Literal("coral"),
+      T.Literal("jade"),
+      T.Literal("azure"),
+      T.Literal("violet"),
+    ]),
+  ),
+  detailCover: coverView,
+  libraryCover: coverView,
+  favoritesCover: coverView,
+  actorWorksCover: coverView,
+  seriesWorksCover: coverView,
+  collectionWorksCover: coverView,
+  seriesListCover: coverView,
+});
 export const Profile = obj("Profile", {
+  viewerPreferences: T.Optional(T.Ref(ViewerPreferences)),
   id: id(),
   displayName: T.String(),
   username: T.String(),
@@ -1317,6 +1341,7 @@ export const schemas = [
   ErrorResponse,
   Health,
   RuntimeStatus,
+  ViewerPreferences,
   Profile,
   Login,
   LoginResult,

@@ -23,6 +23,7 @@
 
 package com.wuxinbo.videox.api.models
 
+import com.wuxinbo.videox.api.models.ViewerPreferences
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -31,6 +32,7 @@ import com.squareup.moshi.JsonClass
  * @param id
  * @param displayName
  * @param username
+ * @param viewerPreferences
  */
 
 
@@ -43,7 +45,10 @@ data class Profile (
     val displayName: kotlin.String,
 
     @Json(name = "username")
-    val username: kotlin.String
+    val username: kotlin.String,
+
+    @Json(name = "viewerPreferences")
+    val viewerPreferences: ViewerPreferences? = null
 
 ) {
 

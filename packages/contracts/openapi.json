@@ -3119,6 +3119,79 @@
           }
         }
       },
+      "ViewerPreferences": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "appearance": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ]
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "rose",
+              "amber",
+              "coral",
+              "jade",
+              "azure",
+              "violet"
+            ]
+          },
+          "detailCover": {
+            "type": "string",
+            "enum": [
+              "backdrop",
+              "poster"
+            ]
+          },
+          "libraryCover": {
+            "type": "string",
+            "enum": [
+              "backdrop",
+              "poster"
+            ]
+          },
+          "favoritesCover": {
+            "type": "string",
+            "enum": [
+              "backdrop",
+              "poster"
+            ]
+          },
+          "actorWorksCover": {
+            "type": "string",
+            "enum": [
+              "backdrop",
+              "poster"
+            ]
+          },
+          "seriesWorksCover": {
+            "type": "string",
+            "enum": [
+              "backdrop",
+              "poster"
+            ]
+          },
+          "collectionWorksCover": {
+            "type": "string",
+            "enum": [
+              "backdrop",
+              "poster"
+            ]
+          },
+          "seriesListCover": {
+            "type": "string",
+            "enum": [
+              "backdrop",
+              "poster"
+            ]
+          }
+        }
+      },
       "Profile": {
         "additionalProperties": false,
         "type": "object",
@@ -3128,6 +3201,9 @@
           "username"
         ],
         "properties": {
+          "viewerPreferences": {
+            "$ref": "#/components/schemas/ViewerPreferences"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -5312,6 +5388,135 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me/viewer-preferences": {
+      "patch": {
+        "operationId": "patchViewerPreferences",
+        "summary": "更新当前用户的 Web 观看偏好",
+        "tags": [
+          "Identity"
+        ],
+        "description": "只写入提交的设置，保留其余偏好并返回合并后的结果。",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewerPreferences"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewerPreferences"
                 }
               }
             }
