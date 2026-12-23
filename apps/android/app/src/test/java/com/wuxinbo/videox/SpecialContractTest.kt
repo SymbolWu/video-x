@@ -4,6 +4,9 @@ import com.wuxinbo.videox.core.VideoXClient
 import com.wuxinbo.videox.core.value
 import com.wuxinbo.videox.ui.library.ClipFilter
 import com.wuxinbo.videox.ui.library.matchesClip
+import com.wuxinbo.videox.ui.library.matchingPart
+import com.wuxinbo.videox.ui.library.nextVideo
+import com.wuxinbo.videox.ui.library.partLabel
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -39,6 +42,39 @@ class SpecialContractTest {
             assertTrue(clip.matchesClip("幕后", ClipFilter.ALL))
             assertFalse(clip.matchesClip("陈", ClipFilter.NEW))
             assertFalse(clip.matchesClip("其他", ClipFilter.ALL))
+        }
+    }
+
+    @Test fun specialGroupsSearchEpisodesAndContinueOnTheCorrectFile() = runBlocking {
+        MockWebServer().use { server ->
+            val catalog = VideoXClient(server.url("/").toString()) { null }.catalog
+            val special = UUID.randomUUID()
+            val work = UUID.randomUUID()
+            val upper = UUID.randomUUID()
+            val lower = UUID.randomUUID()
+            val fields = """"categoryId":"${UUID.randomUUID()}","categoryName":"影片","revision":1,"stateRevision":0,"createdAt":"2026-12-22","isFavorite":false"""
+            server.enqueue(MockResponse().setBody("""
+                {"record":{"id":"$special","title":"专访","categoryId":"${UUID.randomUUID()}","categoryName":"纪录片",
+                 "workCount":1,"watchedCount":0},"startId":"$work","clips":[
+                 {"people":[],"seen":false,"playId":"$lower","media":{"id":"$work","title":"幕后","kind":"group",$fields},
+                  "episodes":[
+                    {"people":[],"seen":true,"media":{"id":"$upper","title":"现场 #2","kind":"episode","episodeLabel":"上部","episodeNumber":1,$fields}},
+                    {"people":["林老师"],"seen":false,"media":{"id":"$lower","title":"录音 #1","kind":"episode","episodeLabel":"下部","episodeNumber":2,"resumeMs":75000,$fields}}
+                  ]}]}
+            """.trimIndent()))
+            val result = catalog.getSpecial(special, grouped = true).value()
+            assertEquals("/api/specials/$special?grouped=true", server.takeRequest().path)
+            val clip = result.clips.single()
+            assertEquals(work, clip.media.id)
+            assertEquals(lower, clip.nextVideo().id)
+            assertEquals("下部", clip.nextVideo().partLabel())
+            assertEquals(upper, clip.matchingPart("#2")?.media?.id)
+            assertTrue(clip.matchesClip("林老师", ClipFilter.STARTED))
+            assertFalse(clip.matchesClip("录音", ClipFilter.SEEN))
+            val paused = clip.episodes!!.last()
+            val between = clip.copy(episodes = listOf(clip.episodes.first(), paused.copy(media = paused.media.copy(resumeMs = null))))
+            assertTrue(between.matchesClip("", ClipFilter.STARTED))
+            assertTrue(between.copy(seen = true).matchesClip("", ClipFilter.SEEN))
         }
     }
 }

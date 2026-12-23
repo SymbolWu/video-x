@@ -55,7 +55,7 @@ internal fun LazyListScope.libraryResults(vm: LibraryViewModel) {
                     Column(modifier.clip(ControlShape).browseLink(special.id) { vm.explore(Scope(special.title, special = special.id)) }) {
                         Art(vm, special.coverId, null, Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(ControlShape))
                         GridCaption(special.title, listOfNotNull(special.categoryName, special.durationMs?.let { com.wuxinbo.videox.ui.components.durationLabel(it) }).joinToString(" · "))
-                        Text("${special.workCount} 条 · 已看 ${special.watchedCount}/${special.workCount}", color = Dim, fontSize = 11.sp)
+                        Text("${special.workCount} 部 · 已看 ${special.watchedCount}/${special.workCount}", color = Dim, fontSize = 11.sp)
                     }
                 }
             }

@@ -171,6 +171,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     private var nextFilmEntryId = 0
     internal var filmEntryId by mutableIntStateOf(0); private set
     internal val navigationDepth get() = history.size
+    internal val parentWork get() = history.lastOrNull()?.film?.media?.takeIf { work ->
+        work.special != null && work.episodes.orEmpty().any { it.id == detail?.id }
+    }
     private val libraryQueries = mutableMapOf<Section, String>()
     private fun clearDiscovery() {
         discoveryPage = null
@@ -458,7 +461,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 val id = scope?.special
                 if (id == null) {
                     val result = client.catalog.listSpecials(
-                        q = query, categoryId = category,
+                        grouped = true, q = query, categoryId = category,
                         sort = CatalogApi.SortListSpecials.entries.first { it.value == sort },
                         direction = if (ascending) CatalogApi.DirectionListSpecials.ASC else CatalogApi.DirectionListSpecials.DESC,
                         page = page, pageSize = 24,
@@ -466,7 +469,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                     specials = result.items
                     total = result.total
                 } else {
-                    val directory = client.catalog.getSpecial(id).value()
+                    val directory = client.catalog.getSpecial(id, grouped = true).value()
                     specialDetail = directory
                     total = directory.clips.size
                 }
@@ -516,16 +519,20 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         film.editions.orEmpty().firstOrNull { it.id == film.resumeEditionId }?.id
             ?: film.editions.orEmpty().firstOrNull { it.isDefault }?.id
 
-    fun open(id: UUID, play: Boolean = false) {
+    internal var matchingEpisode: UUID? = null
+        private set
+
+    fun open(id: UUID, play: Boolean = false, match: UUID? = null) {
         if (saving || discovery.draw.submitting) return
-        runRequest { openFilm(id, play) }
+        runRequest { openFilm(id, play, match) }
     }
 
-    private suspend fun openFilm(id: UUID, play: Boolean) {
+    private suspend fun openFilm(id: UUID, play: Boolean, match: UUID? = null) {
         val film = client.catalog.getMedia(id).value()
         val newEntry = detail?.id != id
         if (newEntry) pushPosition()
         Snapshot.withMutableSnapshot {
+            matchingEpisode = match
             detail = film
             if (newEntry) filmEntryId = ++nextFilmEntryId
             chosenEdition = preferredEdition(film)
@@ -536,7 +543,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             if (e is CancellationException) throw e
             playMessage = "文件或断点暂不可用，请检查媒体目录。"
         }
-        if (play && detail?.id == id && playPlan?.mode == "resume") openSession(id, restart = false)
+        if (play && detail?.id == id && playPlan != null && (film.special != null || playPlan?.mode == "resume")) openSession(id, restart = false)
     }
 
     fun startPlayer(restart: Boolean = false) {

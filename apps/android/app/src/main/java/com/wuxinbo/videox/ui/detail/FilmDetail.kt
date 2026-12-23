@@ -1,5 +1,12 @@
 package com.wuxinbo.videox.ui.detail
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -26,6 +33,9 @@ import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.api.models.MediaDetail
+import com.wuxinbo.videox.ui.library.partLabel
+import com.wuxinbo.videox.ui.playback.playbackClock
+import com.wuxinbo.videox.api.models.Media
 import com.wuxinbo.videox.ui.components.Art
 import com.wuxinbo.videox.ui.components.Bg
 import com.wuxinbo.videox.ui.components.Choice
@@ -62,8 +72,10 @@ internal fun FilmDetail(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             film.special?.let { special ->
-                Choice("所属特辑 · ${special.title}", false, {
-                    if (vm.scope?.special == special.id) onBack()
+                val work = vm.parentWork
+                val label = if (work != null) "返回作品 · ${work.title}" else "所属特辑 · ${special.title}"
+                Choice(label, false, {
+                    if (work != null || vm.scope?.special == special.id) onBack()
                     else vm.explore(com.wuxinbo.videox.Scope(special.title, special = special.id))
                 }, Modifier.fillMaxWidth())
             }
@@ -76,9 +88,13 @@ internal fun FilmDetail(
             if (edition != null) FilmVersions(vm, editions, edition)
             if (episodes.isNotEmpty()) {
                 FilmSection("分集", "${episodes.size} 集") {
-                    episodes.forEach { episode ->
-                        Choice("第 ${episode.episodeNumber} 集　${episode.title}", false,
-                            { vm.open(episode.id) }, Modifier.fillMaxWidth())
+                    if (film.special != null) {
+                        SpecialEpisodes(vm, episodes)
+                    } else {
+                        episodes.forEach { episode ->
+                            Choice(episode.partLabel() + "　" + episode.title, false,
+                                { vm.open(episode.id) }, Modifier.fillMaxWidth())
+                        }
                     }
                 }
             }
@@ -129,12 +145,18 @@ private fun FilmHeading(vm: LibraryViewModel, film: MediaDetail, onBack: () -> U
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(film.title, fontSize = titleSize.sp, lineHeight = (titleSize * 1.17f).sp,
                     letterSpacing = (-titleSize * .025f).sp, fontWeight = FontWeight.Bold)
+                val plan = vm.playPlan?.takeIf { film.special != null && it.mediaId == film.id }
                 val bits = listOfNotNull(
                     film.releaseYear?.toString(),
-                    film.durationMs?.let(::filmRuntime),
+                    (film.durationMs ?: film.episodes?.takeIf { film.special != null && it.isNotEmpty() }
+                        ?.sumOf { it.durationMs ?: 0L }?.takeIf { it > 0 })?.let(::filmRuntime),
                     film.categoryName.takeIf { it.isNotBlank() },
                     film.rating?.let { "★ $it" },
                     when {
+                        film.special != null && !film.episodes.isNullOrEmpty() ->
+                            "已看 ${film.episodes.count { it.specialSeen == true }}/${film.episodes.size}"
+                        plan?.mode == "resume" -> "观看中"
+                        plan?.completed == true -> "已看完"
                         film.watchedAt != null -> "已看"
                         film.specialSeen == true -> "已看完"
                         film.resumeMs != null && film.special != null -> "观看中"
@@ -162,4 +184,28 @@ private fun filmRuntime(milliseconds: Long): String {
     if (milliseconds < 60_000) return com.wuxinbo.videox.ui.components.durationLabel(milliseconds)
     val minutes = milliseconds / 60_000
     return if (minutes < 60) "$minutes 分钟" else "${minutes / 60} 小时 ${minutes % 60} 分"
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SpecialEpisodes(vm: LibraryViewModel, episodes: List<Media>) {
+    val match = rememberSaveable { vm.matchingEpisode?.toString().orEmpty() }
+    val located = rememberSaveable { mutableStateOf(false) }
+    episodes.forEach { episode ->
+        val selected = episode.id.toString() == match
+        val target = remember { BringIntoViewRequester() }
+        val state = episode.resumeMs?.let { "看到 " + playbackClock(it) }
+            ?: if (episode.specialSeen == true) "已看" else "未看"
+        Row(Modifier.fillMaxWidth().bringIntoViewRequester(target),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Choice("${episode.partLabel()} · $state\n${episode.title}", selected,
+                { vm.open(episode.id) }, Modifier.weight(1f))
+            SmallButton(R.drawable.vx_play, "播放" + episode.partLabel(), { vm.open(episode.id, play = true) })
+        }
+        if (selected && !located.value) LaunchedEffect(episode.id) {
+            target.bringIntoView()
+            located.value = true
+        }
+    }
 }
