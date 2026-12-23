@@ -9,7 +9,12 @@ import {
   IconButton,
   SectionHeader,
 } from "@video-x/ui";
-import { Art, FilmArtwork } from "../../shared/Art";
+import {
+  Art,
+  DetailArtwork,
+  type CoverView,
+  FilmArtwork,
+} from "../../shared/Art";
 import { Icon } from "../../shared/Icon";
 import { playTimeLong, runtime } from "../../shared/mediaText";
 import type { OpenLibraryScope } from "../library/libraryModel";
@@ -23,6 +28,7 @@ import "./film-stills.css";
 type Film = Schemas["Media"];
 export function FilmDetail({
   detail,
+  detailCover,
   info,
   profileId,
   resume,
@@ -40,6 +46,7 @@ export function FilmDetail({
   openLibrary,
 }: {
   detail: Film;
+  detailCover: CoverView;
   info?: Schemas["MediaDetail"];
   profileId: string;
   resume: boolean;
@@ -143,6 +150,7 @@ export function FilmDetail({
       ref={root}
       tabIndex={-1}
       className="film-detail"
+      data-detail-cover={detailCover}
       inert={covered}
       role="dialog"
       aria-modal="true"
@@ -179,9 +187,13 @@ export function FilmDetail({
             <div className="detail-art-column">
               {(movie.posterId || movie.backdropId) && (
                 <div className="detail-poster">
-                  <Art
-                    id={movie.posterId ?? movie.backdropId}
-                    alt={movie.title + "海报"}
+                  <DetailArtwork
+                    view={detailCover}
+                    posterId={movie.posterId}
+                    backdropId={movie.backdropId}
+                    alt={
+                      movie.title + (detailCover === "poster" ? "海报" : "封面")
+                    }
                   />
                 </div>
               )}

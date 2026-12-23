@@ -1,3 +1,5 @@
+import type { CoverView } from "../shared/Art";
+import { useViewerPreferences } from "../features/account/useViewerPreferences";
 import { SpecialDirectory } from "../features/library/Specials";
 import { LibraryToolbar } from "../features/library/LibraryToolbar";
 import { LibraryTabs } from "../features/library/LibraryTabs";
@@ -27,10 +29,8 @@ import { Playback } from "../features/playback/Playback";
 import {
   Drawer,
   SearchField,
-  loadAppearancePreferences,
-  saveAppearancePreferences,
+  Button,
   useViewerDesktop,
-  type AppearancePreferences,
 } from "@video-x/glass-ui";
 import { ViewerSearch } from "../features/search/ViewerSearch";
 import { WatchDock, WatchHeader } from "./WatchHeader";
@@ -51,7 +51,13 @@ import {
 } from "../features/library/filterModel";
 import { useLibraryData } from "../features/library/useLibraryData";
 type Film = Schemas["Media"];
-type FilmCoverView = "poster" | "backdrop";
+const listCoverKeys = {
+  library: "libraryCover",
+  collections: "favoritesCover",
+  actor: "actorWorksCover",
+  series: "seriesWorksCover",
+  collection: "collectionWorksCover",
+} as const;
 export function Experience({
   profile,
   logout,
@@ -59,22 +65,13 @@ export function Experience({
   profile: Schemas["Profile"];
   logout: () => Promise<void>;
 }) {
-  const [preferences, setPreferences] = useState(() =>
-    loadAppearancePreferences("viewer"),
-  );
-  function updateAppearance(next: AppearancePreferences) {
-    saveAppearancePreferences("viewer", next);
-    setPreferences(next);
-  }
-  const appearanceSettings = { value: preferences, onChange: updateAppearance };
+  const { settings, update, appearanceSettings, failed, retry } =
+    useViewerPreferences(profile);
+  const detailCover = settings.detailCover ?? "backdrop";
   const desktop = useViewerDesktop();
   const cache = useQueryClient(),
     [page, setPage] = useState(1),
-    [busy, setBusy] = useState(false),
-    [name, setName] = useState("");
-  const [filmCoverViews, setFilmCoverViews] = useState<
-    Partial<Record<ViewerNav | LibraryScope["kind"], FilmCoverView>>
-  >({});
+    [busy, setBusy] = useState(false);
   const initialRoute = useRef(routeFromHash(window.location.hash)).current;
   const [view, setView] = useState(initialRoute.discover);
   const draw = useDrawState(profile.id);
@@ -127,14 +124,18 @@ export function Experience({
   const [collectionTab, setCollectionTab] = useState<"folders" | "likes">(
     "folders",
   );
-  const [seriesView, setSeriesView] = useState<"poster" | "backdrop">(
-    "backdrop",
-  );
+  const seriesView = settings.seriesListCover ?? "backdrop";
   const collectionsHome = nav === "collections" && !scope;
   const filmList = view ? "discover" : (scope?.kind ?? nav);
-  const coverView = filmCoverViews[filmList] ?? "backdrop";
-  const setCoverView = (view: FilmCoverView) =>
-    setFilmCoverViews((views) => ({ ...views, [filmList]: view }));
+  const coverKey =
+    filmList === "discover" || filmList === "me" || filmList === "special"
+      ? undefined
+      : listCoverKeys[filmList];
+  const coverView = (coverKey && settings[coverKey]) ?? "backdrop";
+  const setCoverView = (view: CoverView) => {
+    if (entity === "series") update({ seriesListCover: view });
+    else if (coverKey) update({ [coverKey]: view });
+  };
   const [folderPage, setFolderPage] = useState(1);
   const foldersOnly = collectionsHome && collectionTab === "folders";
   const [notice, setNotice] = useState("");
@@ -232,16 +233,16 @@ export function Experience({
           });
       }
       if (sameRoute(navRef.current, scopeRef.current, route)) return;
+      const previous = backStack.current.at(-1);
       if (
-        scopeRef.current?.kind === "special" &&
-        !route.scope &&
-        route.nav === "library"
+        previous &&
+        previous.kind === scopeRef.current?.kind &&
+        previous.id === scopeRef.current.id &&
+        previous.from === window.location.hash
       ) {
-        const previous = backStack.current.at(-1);
-        if (previous?.id === scopeRef.current.id) {
-          backStack.current.pop()?.restore();
-          return;
-        }
+        backStack.current.pop();
+        previous.restore();
+        return;
       }
       setNav(route.nav);
       setScope(route.scope ?? null);
@@ -261,7 +262,12 @@ export function Experience({
     };
   }, []);
   const backStack = useRef<
-    Array<{ kind: LibraryScope["kind"]; id: string; restore: () => void }>
+    Array<{
+      kind: LibraryScope["kind"];
+      id: string;
+      from: string;
+      restore: () => void;
+    }>
   >([]);
   useEffect(() => {
     if (!notice) return;
@@ -456,28 +462,19 @@ export function Experience({
       setDetail((old) => (old?.id === next.id ? next : old));
     });
   }
-  function saveFolders(changes: Schemas["MembershipChange"][], id: string) {
-    void mutate(async () => {
-      if (changes.length)
-        await unwrap(
-          api.PATCH("/api/media/{id}/collections", {
-            params: { path: { id } },
-            body: { changes },
-          }),
-        );
-      setPanel(null);
-      setCollectTarget(null);
-    });
+  const collectionOrigin = useRef<Element | null>(null);
+  function openCollections(film: Film | null) {
+    collectionOrigin.current = document.activeElement;
+    setCollectTarget(film);
+    setPanel("collection");
   }
-  const newFolder = () =>
-    void mutate(async () => {
-      await unwrap(
-        api.POST("/api/collections", { body: { name: name.trim() } }),
-      );
-      setName("");
-      if (foldersOnly) setFolderPage(1);
-      setPanel(collectTarget || detail ? "collection" : null);
-    });
+  function closeCollections() {
+    setPanel(null);
+    setCollectTarget(null);
+    const trigger = collectionOrigin.current;
+    if (trigger instanceof HTMLElement)
+      requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
+  }
   const browseQuery =
     entity === "special"
       ? specialList
@@ -486,8 +483,7 @@ export function Experience({
         : entity === "series"
           ? seriesList
           : movies;
-  const loadError =
-    (scope?.kind === "collection" && collectionDetail.error) || facts.error;
+  const loadError = facts.error;
   const recentSeriesWrite = useRef(Promise.resolve());
   const explore: OpenLibraryScope = (name, kind, id, trigger) => {
     if (kind === "special" && scope?.kind === kind && scope.id === id) {
@@ -538,7 +534,7 @@ export function Experience({
         mainRef.current?.scrollTo(0, scrollTop);
       });
     };
-    backStack.current.push({ kind, id, restore });
+    backStack.current.push({ kind, id, from: window.location.hash, restore });
     setView(undefined);
     mainRef.current?.scrollTo(0, 0);
     setDetail(null);
@@ -611,10 +607,7 @@ export function Experience({
       onOpen={() => openFilm(m)}
       onFavorite={() => personal(m, { isFavorite: !m.isFavorite })}
       onPlay={() => setPlaying(m)}
-      onCollect={() => {
-        setCollectTarget(m);
-        setPanel("collection");
-      }}
+      onCollect={() => openCollections(m)}
     />
   );
   useEffect(() => {
@@ -686,8 +679,14 @@ export function Experience({
         >
           {!view && scope && scope.kind !== "special" && (
             <WorkProfile
+              detailCover={detailCover}
               scope={scope}
               folder={collectionDetail.data}
+              retryFolder={
+                scope.kind === "collection" && collectionDetail.error
+                  ? () => void collectionDetail.refetch()
+                  : undefined
+              }
               back={returnToBrowse}
               favorite={(id, isFavorite) => {
                 void mutate(() =>
@@ -704,6 +703,7 @@ export function Experience({
           )}
           {!view && scope?.kind === "special" ? (
             <SpecialDirectory
+              detailCover={detailCover}
               key={scope.id}
               id={scope.id}
               back={returnToBrowse}
@@ -746,6 +746,8 @@ export function Experience({
             />
           ) : nav === "me" ? (
             <ProfilePage
+              detailCover={detailCover}
+              setDetailCover={(detailCover) => update({ detailCover })}
               name={profile.displayName}
               facts={facts.data}
               factsError={facts.error}
@@ -767,10 +769,7 @@ export function Experience({
                   open={(name, id, trigger) =>
                     explore(name, "collection", id, trigger)
                   }
-                  create={() => {
-                    setName("");
-                    setPanel("new-folder");
-                  }}
+                  create={() => openCollections(null)}
                   selected={collectionTab}
                   setTab={(tab) => {
                     setCollectionTab(tab);
@@ -810,9 +809,7 @@ export function Experience({
                       catName={catName}
                       total={total}
                       coverView={entity === "series" ? seriesView : coverView}
-                      setCoverView={
-                        entity === "series" ? setSeriesView : setCoverView
-                      }
+                      setCoverView={setCoverView}
                       active={active}
                       favoritesOnly={nav === "collections" && !scope}
                       releaseYears={releaseYears}
@@ -899,6 +896,7 @@ export function Experience({
       )}
       {detail && (
         <FilmDetail
+          detailCover={detailCover}
           key={detail.id}
           detail={detail}
           info={info}
@@ -923,7 +921,7 @@ export function Experience({
             setDetail(film);
           }}
           personal={personal}
-          collections={() => setPanel("collection")}
+          collections={() => openCollections(detail)}
           explore={explore}
           openRelated={(film) => openFilm(film)}
           openLibrary={() => openNav("library")}
@@ -945,23 +943,27 @@ export function Experience({
           related={explore}
         />
       )}
-      <CollectionDialogs
-        panel={panel}
-        detail={collectTarget ?? detail}
-        busy={busy}
-        name={name}
-        setName={setName}
-        setPanel={(value) => {
-          setPanel(value);
-          if (!value) setCollectTarget(null);
-        }}
-        saveFolders={saveFolders}
-        newFolder={newFolder}
-        desktop={desktop}
-      />
+      {panel === "collection" && (
+        <CollectionDialogs
+          film={collectTarget}
+          desktop={desktop}
+          close={closeCollections}
+          onCreated={() => {
+            if (foldersOnly) setFolderPage(1);
+          }}
+        />
+      )}
       {loadError && (nav !== "me" || view) && (
         <div role="alert" className="vx-toast">
           {loadError.message}
+        </div>
+      )}
+      {failed && !panel && !detail && !notice && (
+        <div role="alert" className="vx-toast">
+          偏好尚未同步到账户{" "}
+          <Button size="sm" onClick={() => void retry()}>
+            重试
+          </Button>
         </div>
       )}
       {notice && panel !== "viewing-queue" && (

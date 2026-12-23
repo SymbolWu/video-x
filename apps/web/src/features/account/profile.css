@@ -88,7 +88,12 @@
 .vx-profile .glass-header h2 {
   font-weight: 650;
 }
+.vx-desktop .vx-profile .glass-card:has(.vx-profile-actions) {
+  display: flex;
+  flex-direction: column;
+}
 .vx-profile-actions {
+  flex: 1;
   display: grid;
   margin-inline: -10px;
 }
@@ -116,6 +121,9 @@
 .vx-profile .glass-appearance-labeled {
   gap: 8px;
   font-size: var(--glass-ui-font-body);
+}
+.vx-detail-cover-setting {
+  margin-top: 12px;
 }
 .vx-profile .glass-appearance-options {
   gap: 8px;
@@ -163,6 +171,10 @@
   min-height: 44px;
 }
 @media (pointer: coarse) {
+  .vx-profile
+    .glass-appearance-labeled
+    .glass-segmented[data-variant="pills"]
+    .glass-segmented-item,
   .vx-profile .glass-appearance-options button,
   .vx-profile-identity .glass-button {
     min-height: 44px;

@@ -8,10 +8,12 @@ import {
   GlassSurface,
   Icon,
   SectionHeader,
+  Segmented,
   type AppearanceControlsProps,
 } from "@video-x/glass-ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import { adminHref } from "../../app/admin-link";
+import type { CoverView } from "../../shared/Art";
 import "./profile.css";
 
 export type ProfileEntry = "likes" | "watchedCount" | "folders" | "watched";
@@ -22,6 +24,8 @@ export function ProfilePage({
   factsError,
   retry,
   appearanceSettings,
+  detailCover,
+  setDetailCover,
   browse,
   history,
   logout,
@@ -31,6 +35,8 @@ export function ProfilePage({
   factsError: Error | null;
   retry: () => void;
   appearanceSettings: AppearanceControlsProps;
+  detailCover: CoverView;
+  setDetailCover: (value: CoverView) => void;
   browse: (entry: ProfileEntry) => void;
   history: () => void;
   logout: () => Promise<void>;
@@ -145,6 +151,19 @@ export function ProfilePage({
       <Card variant="subtle">
         <SectionHeader title="外观" />
         <AppearanceControls {...appearanceSettings} variant="labeled" />
+        <div className="glass-appearance-labeled vx-detail-cover-setting">
+          <span>详情页封面</span>
+          <Segmented
+            label="详情页封面"
+            variant="pills"
+            value={detailCover}
+            onValueChange={setDetailCover}
+            options={[
+              { value: "backdrop", label: "横版封面" },
+              { value: "poster", label: "竖版海报" },
+            ]}
+          />
+        </div>
       </Card>
     </section>
   );

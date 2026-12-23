@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Segmented, SearchField, Icon } from "@video-x/glass-ui";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Art } from "../../shared/Art";
+import { Art, DetailArtwork, type CoverView } from "../../shared/Art";
 import { playTime, runtime } from "../../shared/mediaText";
 import type { OpenLibraryScope } from "./libraryModel";
 import "./specials.css";
@@ -60,12 +60,14 @@ export function SpecialCards({
 }
 export function SpecialDirectory({
   id,
+  detailCover,
   back,
   open,
   query,
   search,
 }: {
   id: string;
+  detailCover: CoverView;
   back: () => void;
   open: (m: Schemas["Media"], play?: boolean) => void;
   query: string;
@@ -124,11 +126,17 @@ export function SpecialDirectory({
       : "播放首条未看";
   return (
     <section className="special-directory">
-      <header className="work-profile">
+      <header className="work-profile" data-detail-cover={detailCover}>
         {up}
         <div className="work-identity">
           <div className="work-profile-art">
-            <Art id={record.coverId} alt="" />
+            <DetailArtwork
+              view={detailCover}
+              backdropId={record.coverId}
+              posterId={
+                clips.find((clip) => clip.media.posterId)?.media.posterId
+              }
+            />
           </div>
           <div>
             <small>特辑</small>

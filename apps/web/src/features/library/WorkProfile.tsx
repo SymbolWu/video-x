@@ -1,21 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Breadcrumb, Button, ErrorNotice } from "@video-x/ui";
+import { Alert, Breadcrumb, Button, Icon, Tag } from "@video-x/glass-ui";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Art } from "../../shared/Art";
+import { Art, DetailArtwork, type CoverView } from "../../shared/Art";
 import { CollectionCover } from "../collections/CollectionShelf";
-import { Icon } from "../../shared/Icon";
 import { libraryScopeLabels, type LibraryScope } from "./libraryModel";
 import "./work-profile.css";
 
 export function WorkProfile({
   scope,
+  detailCover,
   folder,
+  retryFolder,
   back,
   favorite,
   busy,
 }: {
   scope: LibraryScope;
+  detailCover: CoverView;
   folder?: Schemas["ManagementCollection"];
+  retryFolder?: () => void;
   back: () => void;
   favorite: (id: string, isFavorite: boolean) => void;
   busy: boolean;
@@ -52,6 +55,7 @@ export function WorkProfile({
       return {
         name: record.name,
         art: record.coverId ?? record.coverIds?.[0],
+        poster: record.coverIds?.[0],
         description: null,
         category: record.categoryName,
         firstYear,
@@ -68,7 +72,11 @@ export function WorkProfile({
     ...new Set([profile?.firstYear, profile?.lastYear].filter(Boolean)),
   ].join("–");
   return (
-    <header className="work-profile" data-kind={kind}>
+    <header
+      className="work-profile"
+      data-kind={kind}
+      data-detail-cover={detailCover}
+    >
       {isSeries && profile?.art && (
         <div className="series-profile-band" aria-hidden="true">
           <Art id={profile.art} alt="" />
@@ -77,7 +85,6 @@ export function WorkProfile({
       {kind === "collection" ? (
         <Breadcrumb
           label="收藏位置"
-          separator="›"
           items={[{ label: "收藏", onClick: back }, { label: title }]}
         />
       ) : (
@@ -85,21 +92,25 @@ export function WorkProfile({
           variant="ghost"
           size="sm"
           className="work-text-back"
-          icon={<Icon name="arrow" size={15} />}
+          icon={<Icon name="arrow" size={16} />}
           onClick={back}
         >
           返回上一页
         </Button>
       )}
       <div className="work-identity">
-        {folder && <CollectionCover folder={folder} />}
+        {folder && <CollectionCover folder={folder} view={detailCover} />}
         {kind !== "collection" && (
           <span className={"work-profile-art " + (isActor ? "portrait" : "")}>
-            <Art
-              id={profile?.art}
-              alt=""
-              fallback={isActor ? "user" : "film"}
-            />
+            {isActor ? (
+              <Art id={profile?.art} alt="" fallback="user" />
+            ) : (
+              <DetailArtwork
+                view={detailCover}
+                backdropId={profile?.art}
+                posterId={profile?.poster}
+              />
+            )}
           </span>
         )}
         <div className="work-profile-copy">
@@ -125,18 +136,10 @@ export function WorkProfile({
               {isActor ? "合作演员" : "参演演员"} · {profile?.cast.join("、")}
             </p>
           )}
-          {details.isError && (
-            <div className="work-profile-error">
-              <ErrorNotice error="资料读取失败。" />
-              <Button size="sm" onClick={() => void details.refetch()}>
-                重试
-              </Button>
-            </div>
-          )}
         </div>
         {profile && "favorite" in profile && (
           <div className="actor-profile-actions">
-            <Badge className="vx-archive-badge">馆藏 {profile.count} 部</Badge>
+            <Tag>馆藏 {profile.count} 部</Tag>
             <Button
               variant="ghost"
               size="sm"
@@ -144,7 +147,7 @@ export function WorkProfile({
               disabled={busy}
               aria-label="收藏演员"
               aria-pressed={profile.favorite}
-              icon={<Icon name="heart" size={13} />}
+              icon={<Icon name="heart" size={16} />}
               onClick={() => favorite(id, !profile.favorite)}
             >
               {profile.favorite ? "已收藏" : "收藏"}
@@ -152,6 +155,21 @@ export function WorkProfile({
           </div>
         )}
       </div>
+      {(details.isError || retryFolder) && (
+        <Alert
+          tone="danger"
+          action={
+            <Button
+              size="sm"
+              onClick={retryFolder ?? (() => void details.refetch())}
+            >
+              重试
+            </Button>
+          }
+        >
+          {label}资料读取失败。
+        </Alert>
+      )}
     </header>
   );
 }

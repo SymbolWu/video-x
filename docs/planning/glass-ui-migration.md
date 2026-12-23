@@ -2,15 +2,15 @@
 
 **目标**　管理端和观看端共用一套 Web 组件库，以现有 Glass UI 2.0 的视觉与交互为基准。最终只维护 `@video-x/glass-ui`、一套预览和一份组件文档。Android 继续使用原生 Compose 组件。
 
-**2026-12-23 进度**　整体完成 2/5 步。第三步正在迁移 Web 观看端，已完成 [4/7 批](#观看端改造进度)。按通过本地验收的步骤和批次计数，各批工作量不同。
+**2026-12-23 进度**　整体完成 2/5 步。第三步正在迁移 Web 观看端，已完成 [5/7 批](#观看端改造进度)。按通过本地验收的步骤和批次计数，各批工作量不同。
 
-**下次从这里继续**　3.5 演员、系列和[收藏夹](http://localhost:5180/#/collections)。从[片库](http://localhost:5180/#/library)进入演员、系列资料和作品，检查返回原卡片。迁移收藏夹列表、新建和加入弹窗，验证取消、保存与失败重试。
+**下次从这里继续**　3.6 影片详情。从[片库](http://localhost:5180/#/library)进入影片，迁移详情操作、演职员和剧照预览，核对逐层返回和原卡片焦点。详情封面切换已在 3.5 接入。迁移时复查 320 px 下的资料侧栏和 1280 px 下的背景横图，避免再次出现横向溢出。
 
 ## 执行顺序
 
 - [x] **第一步**　统一 Glass UI 版本，保留 2.0 的视觉和交互。预览移至 `packages/ui-preview`，见 `c4b0f96`、`adff2a8`。
 - [x] **第二步**　完成管理端迁移，拆出认证和日期工具。管理端和共用登录模块已无旧库引用，见 `473bc4b`。
-- [ ] **第三步进行中**　按业务流程迁移 Web 观看端。3.1 和 3.2 见 `44ad43c`，3.3 见 `66f1b78`，播放器留在最后一批。
+- [ ] **第三步进行中**　按业务流程迁移 Web 观看端。3.1 和 3.2 见 `44ad43c`，3.3 见 `66f1b78`，3.4 见 `fd02893`，播放器留在最后一批。
 - [ ] **第四步待开始**　确认两端都已脱离旧库，再删除 `@video-x/ui` 和旧版预览。
 - [ ] **第五步待开始**　统一预览入口、组件文档和使用示例。
 
@@ -77,11 +77,11 @@
 | [3.2 发现页](#第三步第二批回归清单) | 本地验收通过 | 保留推荐大图和横滑续播，迁移轻透侧栏、选片表单、观看历史分页与播放记录抽屉 | `features/discover/` 已无直接引用 |
 | [3.3 个人中心](#第三步第三批回归清单) | 本地验收通过 | 头像与统计、操作行、外观、退出和返回位置 | `features/account/` 已无旧库引用 |
 | [3.4 片库](#第三步第四批回归清单) | 本地验收通过 | 页签、分类、筛选、排序、分页、特辑搜索和返回位置 | `app/Experience.tsx` 和本批片库控件已无旧库引用 |
-| 3.5 演员、系列和收藏夹 | 下一批 | 资料头部、收藏夹列表和新建、加入等弹窗 | `features/library/WorkProfile.tsx` 和 `features/collections/` 下的 `CollectionShelf.tsx`、`CollectionDialogs.tsx` |
-| 3.6 影片详情 | 待迁移 | 详情操作、演职员、剧照预览和返回原卡片 | `features/film/` 下的 `FilmDetail.tsx`、`FilmPeople.tsx`、`FilmStills.tsx` |
+| [3.5 演员、系列和收藏夹](#第三步第五批回归清单) | 本地验收通过 | 资料与作品、返回原卡片、收藏夹列表、新建与加入弹窗、账号偏好与失败重试 | `features/library/` 和 `features/collections/` 已无旧库引用 |
+| 3.6 影片详情 | 下一批 | 详情操作、演职员、剧照预览和返回原卡片 | `features/film/` 下的 `FilmDetail.tsx`、`FilmPeople.tsx`、`FilmStills.tsx` |
 | 3.7 播放器 | 待迁移 | 播放控制、队列联动、版本切换、全屏、快捷键和实际续播 | `features/playback/EditionPlayback.tsx`，另查下方图标转出 |
 
-**旧库依赖核对**　从 `473bc4b` 到 `44ad43c`，观看端直接引用 `@video-x/ui` 的源码文件由 20 个降至 14 个。个人中心迁移后剩 13 个，片库迁移后剩 8 个，包括上表的 7 个业务文件和仍转出旧图标的 [shared/Icon.tsx](../../apps/web/src/shared/Icon.tsx)。逐批检查使用该入口的文件，尤其是 `Playback.tsx` 和 `ScreeningRoom.tsx`。最后移除观看端的旧库依赖声明。旧版预览仍使用该包，留到第四步清理。
+**旧库依赖核对**　从 `473bc4b` 到 `44ad43c`，观看端直接引用 `@video-x/ui` 的源码文件由 20 个降至 14 个。个人中心迁移后剩 13 个，片库迁移后剩 8 个，演员、系列和收藏夹迁移后剩 5 个，包括上表的 4 个业务文件和仍转出旧图标的 [shared/Icon.tsx](../../apps/web/src/shared/Icon.tsx)。逐批检查使用该入口的文件，尤其是 `Playback.tsx` 和 `ScreeningRoom.tsx`。最后移除观看端的旧库依赖声明。旧版预览仍使用该包，留到第四步清理。
 
 在仓库根目录可重新核对直接引用和图标转出。
 
@@ -94,7 +94,7 @@ git grep -n 'shared/Icon' -- apps/web/src
 
 ### 第三步第一批回归清单
 
-开发环境使用 [观看端片库](http://localhost:5180/#/library)、[管理端影片资料库](http://localhost:5181/#media) 和 [Glass UI 观看端示例](http://localhost:5181/glass-ui.html#layout-viewer)。本机 Docker 对照版保留在 `473bc4b`，可分别打开 [原观看端](http://localhost:8280/#/library) 和 [原管理端](http://localhost:8280/manage/#media)。同一内容下先选相同的背景和主色，滚动到封面经过面板下方的位置，再切换标签页对照。外观按端和站点分别保存。
+开发环境使用 [观看端片库](http://localhost:5180/#/library)、[管理端影片资料库](http://localhost:5181/#media) 和 [Glass UI 观看端示例](http://localhost:5181/glass-ui.html#layout-viewer)。本机 Docker 对照版保留在 `473bc4b`，可分别打开 [原观看端](http://localhost:8280/#/library) 和 [原管理端](http://localhost:8280/manage/#media)。同一内容下先选相同的背景和主色，滚动到封面经过面板下方的位置，再切换标签页对照。管理端保留站点外观。3.5 起，Web 观看端登录后读取当前账号的外观。
 
 | 范围 | 沿用与调整 | 回归操作 |
 | --- | --- | --- |
@@ -151,6 +151,20 @@ git grep -n 'shared/Icon' -- apps/web/src
 - 搜索特辑后清空关键词，检查原分类。进入目录，按人物和观看状态定位短片，查看详情后返回原短片。
 
 **2026-12-23 本地验收**　`pnpm check:push` 和 `pnpm test:ui` 通过，180 项浏览器回归均通过。使用相同的模拟数据与组件库样图，对照 `66f1b78` 和开发版的[桌面筛选](../implementation/evidence/viewer-library/desktop.jpg)、[手机列表](../implementation/evidence/viewer-library/mobile.jpg)和[手机筛选](../implementation/evidence/viewer-library/mobile-filter.jpg)。浏览器覆盖 320、390、740、768、1280、1440 px 宽度和深浅主题。用 1,286 条模拟结果核对多页导航，用 320 × 480 触屏模拟检查抽屉滚动和取消。核对 60 个模拟收藏夹的翻页，喜欢的影片第 2 页读取失败后重试仍在原页。长标题、缺图特辑可以搜索、清空并返回原卡片。未使用真实账号、真机或真实媒体，未发布。
+
+### 第三步第五批回归清单
+
+- 从[片库](http://localhost:5180/#/library)用键盘进入演员和系列，核对演员收藏状态、蓝紫色馆藏标签和系列横幅。分别通过「返回上一页」和浏览器后退回到原卡片。
+- 在[收藏](http://localhost:5180/#/collections)切换「收藏夹」与「喜欢的影片」。在收藏夹列表检查新建按钮是否位于切换栏右侧并垂直居中，喜欢的影片中隐藏该按钮。从第二页打开长名称的收藏夹，核对面包屑省略、标题全名和读取失败后的重试。返回时确认页码、滚动位置和焦点。检查缺图拼接，无图时保留文件夹占位。
+- 从影片卡片和详情进入「加入收藏夹」。按名称和说明搜索，跨搜索勾选，打开新建弹窗后按 Esc 返回。创建成功也保留原勾选，新建项由用户选择。取消后重新打开，确认没有写入收藏关系。
+- 模拟读取失败、名称重复和保存冲突。读取失败时禁用保存，创建失败保留名称。冲突后保留选择，核对新版本并再次保存。保存中按 Esc 不退出，成功后更新影片详情并恢复焦点。
+- 深浅背景下检查加入和新建两个面板，桌面弹窗与手机抽屉均用 60% 底色、18 px 模糊、125% 饱和度，蒙层模糊 2 px。
+- 在[我的](http://localhost:5180/#/me)切换详情页封面。影片、系列、收藏夹和特辑应默认横版，可切换到竖版。核对缺图回退，背景和演员头像保持原样。六类列表的封面选择互不影响。
+- 连续切换背景、配色和封面，模拟同步失败后重试。刷新或换浏览器登录同一账号，应读回最后保存的选择。换账号检查偏好隔离。并发更新不同字段时，核对两项修改和原有的最近访问系列均保留。
+
+**2026-12-23 本地验收**　`pnpm check` 与 `pnpm test:ui` 通过，184 项浏览器回归全部通过。服务端测试使用独立 PostgreSQL 测试库，因缺少第二个文件系统跳过 1 项跨卷复制恢复测试。两个独立浏览器会话接入本地 API，验证重新登录能恢复背景、配色、详情封面和片库影片布局。初版覆盖 320、390、768、1280、1440 px 宽度，使用 85 个收藏夹验证分页返回、100 个选项验证搜索和差异提交，在 320 × 480 触屏模拟中检查失败重试。调整后复查 320、390、1280 px 宽度和深浅主题，影片详情的资料侧栏和背景横图已无横向溢出。未使用真实账号、真机或真实媒体，未发布。
+
+**运行页面对照**　同一组模拟数据和组件库样图。3.5 初版与调整后对照包括[手机收藏列表](../implementation/evidence/viewer-collections/mobile.jpg)、[演员资料](../implementation/evidence/viewer-collections/actor.jpg)、[个人中心](../implementation/evidence/viewer-collections/profile.jpg)、[桌面加入弹窗](../implementation/evidence/viewer-collections/desktop-picker.jpg)、[手机加入抽屉](../implementation/evidence/viewer-collections/mobile-picker.jpg)和[手机新建抽屉](../implementation/evidence/viewer-collections/create.jpg)。横版封面与竖版海报对照见[影片](../implementation/evidence/viewer-collections/film.jpg)、[系列](../implementation/evidence/viewer-collections/series.jpg)和[收藏夹](../implementation/evidence/viewer-collections/folder.jpg)。
 
 ## 第四步　移除旧版 UI
 

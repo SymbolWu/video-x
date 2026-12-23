@@ -1,283 +1,314 @@
-import { useEffect, useState } from "react";
-import { Button, Field, Input, Modal, SearchField, Sheet } from "@video-x/ui";
+import { useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Drawer,
+  Field,
+  Icon,
+  Input,
+  Modal,
+  SearchField,
+} from "@video-x/glass-ui";
+import { api, ApiError, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Art } from "../../shared/Art";
 import { CollectionCover } from "./CollectionShelf";
-import { useQuery } from "@tanstack/react-query";
-import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { Icon } from "../../shared/Icon";
+
+type DialogProps = {
+  desktop: boolean;
+  close: () => void;
+};
+
+function CollectionOverlay({
+  desktop,
+  close,
+  title,
+  children,
+  footer,
+  width,
+}: DialogProps & {
+  title: string;
+  width: number;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return desktop ? (
+    <Modal open title={title} width={width} onClose={close} footer={footer}>
+      {children}
+    </Modal>
+  ) : (
+    <Drawer
+      open
+      placement="bottom"
+      title={title}
+      onClose={close}
+      footer={footer}
+    >
+      {children}
+    </Drawer>
+  );
+}
+
+function CreateFolder({
+  desktop,
+  close,
+  onCreated,
+}: DialogProps & { onCreated: () => void }) {
+  const cache = useQueryClient();
+  const [name, setName] = useState("");
+  const create = useMutation({
+    mutationFn: () =>
+      unwrap(api.POST("/api/collections", { body: { name: name.trim() } })),
+    onSuccess: () => {
+      void cache.invalidateQueries({ queryKey: ["folders"] });
+      void cache.invalidateQueries({ queryKey: ["browse-facts"] });
+      void cache.invalidateQueries({ queryKey: ["collection-options"] });
+    },
+  });
+  return (
+    <CollectionOverlay
+      width={480}
+      title="新建收藏夹"
+      desktop={desktop}
+      close={() => {
+        if (!create.isPending) close();
+      }}
+    >
+      <form
+        className="vx-create-folder"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!name.trim() || create.isPending) return;
+          create.mutate(undefined, {
+            onSuccess: () => {
+              onCreated();
+              close();
+            },
+          });
+        }}
+      >
+        <Field
+          label="名称"
+          htmlFor="vx-new-folder-name"
+          error={create.error?.message}
+        >
+          <Input
+            id="vx-new-folder-name"
+            required
+            autoFocus
+            data-autofocus
+            maxLength={120}
+            value={name}
+            disabled={create.isPending}
+            aria-invalid={create.isError}
+            aria-describedby={
+              create.isError ? "vx-new-folder-name-description" : undefined
+            }
+            onChange={(event) => {
+              setName(event.target.value);
+              if (create.isError) create.reset();
+            }}
+          />
+        </Field>
+        <Button
+          type="submit"
+          variant="primary"
+          loading={create.isPending}
+          disabled={!name.trim()}
+        >
+          创建
+        </Button>
+      </form>
+    </CollectionOverlay>
+  );
+}
 
 export function CollectionDialogs({
-  panel,
-  detail,
-  busy,
-  name,
-  setName,
-  setPanel,
-  saveFolders,
-  newFolder,
+  film,
   desktop,
-}: {
-  panel: string | null;
-  detail: Schemas["Media"] | null;
-  busy: boolean;
-  name: string;
-  setName: (name: string) => void;
-  setPanel: (value: string | null) => void;
-  saveFolders: (changes: Schemas["MembershipChange"][], id: string) => void;
-  newFolder: () => void;
-  desktop: boolean;
-}) {
+  close,
+  onCreated,
+}: DialogProps & { film: Schemas["Media"] | null; onCreated: () => void }) {
+  const cache = useQueryClient();
+  const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState("");
+  const [draft, setDraft] = useState<Record<string, boolean>>({});
   const options = useQuery({
-    queryKey: [
-      "collection-options",
-      panel === "collection" ? detail?.id : undefined,
-    ],
-    enabled: panel === "collection" && !!detail,
+    queryKey: ["collection-options", film?.id],
+    enabled: !!film,
     gcTime: 0,
     staleTime: 0,
     refetchOnWindowFocus: false,
     queryFn: ({ signal }) =>
       unwrap(
         api.GET("/api/media/{id}/collections", {
-          params: { path: { id: detail!.id } },
+          params: { path: { id: film!.id } },
           signal,
         }),
       ),
   });
   const folders = options.data ?? [];
-  const [search, setSearch] = useState("");
-  const [draft, setDraft] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    if (panel !== "collection" && panel !== "new-folder") {
-      setSearch("");
-      setDraft({});
-    }
-  }, [panel]);
+  const keyword = search.trim().toLocaleLowerCase();
   const visible = folders.filter((folder) =>
     [folder.name, folder.description].some((text) =>
-      text?.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+      text?.toLocaleLowerCase().includes(keyword),
     ),
   );
+  const changes = folders.flatMap((folder) => {
+    const included = draft[folder.id];
+    return included === undefined || included === folder.included
+      ? []
+      : [
+          {
+            collectionId: folder.id,
+            included,
+            expectedRevision: folder.revision,
+          },
+        ];
+  });
+  const save = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.PATCH("/api/media/{id}/collections", {
+          params: { path: { id: film!.id } },
+          body: { changes },
+        }),
+      ),
+    onSuccess: () => {
+      void cache.invalidateQueries({
+        predicate: (query) => query.queryKey[0] !== "collection-options",
+      });
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === "REVISION_CONFLICT")
+        void options.refetch();
+    },
+  });
+
+  if (!film || creating)
+    return (
+      <CreateFolder
+        desktop={desktop}
+        close={film ? () => setCreating(false) : close}
+        onCreated={onCreated}
+      />
+    );
+
+  function dismiss() {
+    if (!save.isPending) close();
+  }
+
+  const footer = (
+    <div className="vx-collector-foot">
+      <span aria-live="polite">
+        已选{" "}
+        {folders.filter((folder) => draft[folder.id] ?? folder.included).length}{" "}
+        个收藏夹
+      </span>
+      <Button variant="ghost" disabled={save.isPending} onClick={dismiss}>
+        取消
+      </Button>
+      <Button
+        variant="primary"
+        loading={save.isPending}
+        disabled={options.isFetching || !options.isSuccess}
+        onClick={() => {
+          if (changes.length) save.mutate(undefined, { onSuccess: close });
+          else close();
+        }}
+      >
+        保存
+      </Button>
+    </div>
+  );
   return (
-    <>
-      {panel === "collection" &&
-        detail &&
-        (() => {
-          const current = detail;
-          const close = () => {
-            if (!busy) setPanel(null);
-          };
-          const footer = (
-            <>
-              <span className="vx-collector-count">
-                已选 {folders.filter((f) => draft[f.id] ?? f.included).length}{" "}
-                个收藏夹
-              </span>
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setPanel(null)}
-              >
-                取消
-              </Button>
-              <Button
-                variant="primary"
-                disabled={busy || options.isFetching || !options.isSuccess}
-                onClick={() => {
-                  const changes = folders.flatMap((f) => {
-                    const included = draft[f.id];
-                    return included === undefined || included === f.included
-                      ? []
-                      : [
-                          {
-                            collectionId: f.id,
-                            included,
-                            expectedRevision: f.revision,
-                          },
-                        ];
-                  });
-                  if (changes.length) saveFolders(changes, current.id);
-                  else close();
-                }}
-              >
-                保存
-              </Button>
-            </>
-          );
-          const filmHead = (
-            <div className="vx-collector-head">
-              <span className="vx-collector-thumb">
-                <Art id={current.posterId ?? current.backdropId} alt="" />
-              </span>
-              <span className="vx-collector-heading">
-                <p>
-                  {current.title}
-                  {current.releaseYear ? ` · ${current.releaseYear}` : ""}
-                </p>
-              </span>
-            </div>
-          );
-          const tools = (
-            <div className="vx-collector-tools">
-              <SearchField
-                label="搜索收藏夹"
-                placeholder="搜索收藏夹"
-                value={search}
-                onValueChange={setSearch}
-              />
-              <Button
-                className="vx-collector-new"
-                variant="secondary"
-                size="sm"
-                icon={<Icon name="plus" size={14} />}
-                onClick={() => {
-                  setName("");
-                  setPanel("new-folder");
-                }}
-              >
-                新建收藏夹
-              </Button>
-            </div>
-          );
-          const list = (
-            <div className="vx-collector-list">
-              {options.error ? (
-                <p className="vx-collection-empty" role="alert">
-                  {options.error.message}{" "}
-                  <Button
-                    variant="ghost"
-                    onClick={() => void options.refetch()}
-                  >
-                    重试
-                  </Button>
-                </p>
-              ) : options.isPending ? (
-                <p role="status" className="vx-collection-empty">
-                  正在加载收藏夹…
-                </p>
-              ) : visible.length === 0 ? (
-                <p className="vx-collection-empty">
-                  {folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
-                </p>
-              ) : (
-                <div
-                  className="vx-collector-grid"
-                  role="group"
-                  aria-label="收藏夹"
+    <CollectionOverlay
+      width={760}
+      title="加入收藏夹"
+      desktop={desktop}
+      close={dismiss}
+      footer={footer}
+    >
+      <div className="vx-collector">
+        <div className="vx-collector-head">
+          <Art id={film.backdropId ?? film.posterId} alt="" />
+          <span>
+            {film.title}
+            {film.releaseYear ? ` · ${film.releaseYear}` : ""}
+          </span>
+        </div>
+        <div className="vx-collector-tools">
+          <SearchField
+            autoFocus={desktop}
+            label="搜索收藏夹"
+            placeholder="搜索收藏夹"
+            value={search}
+            onValueChange={setSearch}
+          />
+          <Button
+            disabled={save.isPending || options.isFetching}
+            icon={<Icon name="plus" size={16} />}
+            onClick={() => setCreating(true)}
+          >
+            新建收藏夹
+          </Button>
+        </div>
+        {save.error && !options.error && (
+          <Alert tone="danger">{save.error.message}</Alert>
+        )}
+        <div className="vx-collector-list">
+          {options.error ? (
+            <Alert
+              tone="danger"
+              action={
+                <Button
+                  loading={options.isFetching}
+                  onClick={() => void options.refetch()}
                 >
-                  {visible.map((f) => {
-                    const checked = draft[f.id] ?? f.included;
-                    return (
-                      <button
-                        key={f.id}
-                        disabled={busy}
-                        className="vx-collector-row"
-                        aria-pressed={checked}
-                        onClick={() => setDraft({ ...draft, [f.id]: !checked })}
-                      >
-                        <span className="vx-collector-covers">
-                          <CollectionCover folder={f} />
-                        </span>
-                        <span className="vx-collector-meta">
-                          <strong>{f.name}</strong>
-                          <small>{f.workCount} 部影片</small>
-                        </span>
-                        <span
-                          className={
-                            "vx-collector-check" + (checked ? " checked" : "")
-                          }
-                        >
-                          {checked && <Icon name="check" size={12} />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-          return desktop ? (
-            <Modal
-              className="viewer-overlay viewer-folder-picker"
-              title="加入收藏夹"
-              close={close}
-              headerLeading={
-                <span className="vx-collector-thumb">
-                  <Art id={current.posterId ?? current.backdropId} alt="" />
-                </span>
-              }
-              description={
-                <>
-                  {current.title}
-                  {current.releaseYear ? ` · ${current.releaseYear}` : ""}
-                </>
+                  重试
+                </Button>
               }
             >
-              {tools}
-              {list}
-              <footer className="vx-collector-foot">{footer}</footer>
-            </Modal>
+              {options.error.message}
+            </Alert>
+          ) : options.isPending ? (
+            <p role="status" className="vx-collection-empty">
+              正在加载收藏夹…
+            </p>
+          ) : !visible.length ? (
+            <p role="status" className="vx-collection-empty">
+              {folders.length ? "没有匹配的收藏夹" : "还没有收藏夹"}
+            </p>
           ) : (
-            <Sheet
-              open
-              title="加入收藏夹"
-              side="bottom"
-              onClose={close}
-              footer={footer}
-            >
-              {filmHead}
-              {tools}
-              {list}
-            </Sheet>
-          );
-        })()}
-      {panel === "new-folder" &&
-        (() => {
-          const close = () => {
-            setName("");
-            setPanel(detail ? "collection" : null);
-          };
-          const form = (
-            <form
-              className="vx-create-folder"
-              onSubmit={(e) => {
-                e.preventDefault();
-                newFolder();
-              }}
-            >
-              <Field label="名称" htmlFor="vx-new-folder-name">
-                <Input
-                  id="vx-new-folder-name"
-                  required
-                  maxLength={120}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+            <div className="vx-collector-grid" role="group" aria-label="收藏夹">
+              {visible.map((folder) => (
+                <Checkbox
+                  key={folder.id}
+                  checked={draft[folder.id] ?? folder.included}
+                  disabled={save.isPending}
+                  onCheckedChange={(checked) => {
+                    setDraft((previous) => ({
+                      ...previous,
+                      [folder.id]: checked,
+                    }));
+                    if (save.isError) save.reset();
+                  }}
+                  label={
+                    <>
+                      <CollectionCover folder={folder} />
+                      <span className="vx-collector-meta">
+                        <strong title={folder.name}>{folder.name}</strong>
+                        <small>{folder.workCount} 部影片</small>
+                      </span>
+                    </>
+                  }
                 />
-              </Field>
-              <Button
-                type="submit"
-                variant="primary"
-                className="vx-create-folder-submit"
-                disabled={busy || !name.trim()}
-              >
-                创建
-              </Button>
-            </form>
-          );
-          return desktop ? (
-            <Modal
-              className="viewer-create-folder"
-              title="新建收藏夹"
-              close={close}
-            >
-              {form}
-            </Modal>
-          ) : (
-            <Sheet open title="新建收藏夹" side="bottom" onClose={close}>
-              {form}
-            </Sheet>
-          );
-        })()}
-    </>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </CollectionOverlay>
   );
 }

@@ -68,6 +68,10 @@ const responses = new Map([
   ],
   ["/api/imports/batches", pageOf([])],
   ["/api/auth/me", { id: "reviewer", displayName: "验收" }],
+  [
+    "/api/auth/me/viewer-preferences",
+    (route) => route.fulfill({ json: route.request().postDataJSON() }),
+  ],
   ["/api/categories", []],
   ["/api/people", pageOf([])],
   [
@@ -8402,7 +8406,7 @@ test("影片列表默认横图，切换海报只影响当前列表", async (t) =
     if (title)
       await p.getByRole("heading", { name: title, exact: true }).waitFor();
     if (hash === "#/collections")
-      await p.getByRole("button", { name: /喜欢的影片/ }).click();
+      await p.getByRole("radio", { name: /喜欢的影片/ }).check();
     await toPoster.waitFor();
     await cover.waitFor();
     await checkCover(cover, "landscape", true);
@@ -8484,7 +8488,7 @@ test("收藏夹面包屑显示当前位置并返回收藏夹列表", async (t) =
   await parent.click();
   await folder.and(p.locator(":focus")).waitFor();
 
-  await main.getByRole("button", { name: /喜欢的影片/ }).click();
+  await main.getByRole("radio", { name: /喜欢的影片/ }).check();
   await p.evaluate(() => {
     location.hash = "#/collections/folder?name=" + encodeURIComponent("旧名称");
   });
@@ -8919,7 +8923,13 @@ test("演员详情采用开放式头部，在窄屏保留收藏和作品入口",
   await profile.getByText(actor.detailedName, { exact: true }).waitFor();
   await profile.getByText("馆藏作品年份 2003–2026").waitFor();
   await profile.getByText("合作演员 · 同片演员").waitFor();
-  await profile.getByText("馆藏 1 部", { exact: true }).waitFor();
+  const archive = profile.getByText("馆藏 1 部", { exact: true });
+  assert.ok(
+    await archive.evaluate(
+      (el) =>
+        getComputedStyle(el).color !== getComputedStyle(el.parentElement).color,
+    ),
+  );
   assert.equal(
     await profile.evaluate((node) => getComputedStyle(node).borderTopWidth),
     "0px",
@@ -9095,6 +9105,12 @@ test("演员、系列键盘切换并打开各自的资料和作品，返回时�
     assert.equal(await p.locator(".vx-category-bar").count(), 0);
     await p.getByRole("button", { name: "返回上一页" }).click();
     await entry.and(p.locator(":focus")).waitFor();
+    await entry.click();
+    await p.waitForURL((url) =>
+      url.hash.startsWith(`#/library/${segment}/${id}`),
+    );
+    await p.goBack();
+    await entry.and(p.locator(":focus")).waitFor();
   }
 });
 
@@ -9118,25 +9134,20 @@ test("手机发现页搜索进入片库，收藏筛选与新建收藏夹遵循�
   await p.getByRole("button", { name: "取消" }).click();
   await nav.getByRole("button", { name: "收藏" }).click();
   await p.getByRole("button", { name: "新建收藏夹" }).waitFor();
-  const folderScope = p.getByRole("button", { name: /收藏夹 ·/ });
-  const scopeStyle = await folderScope.evaluate((button) => {
-    const style = getComputedStyle(button);
-    return {
-      height: button.getBoundingClientRect().height,
-      radius: style.borderRadius,
-      weight: style.fontWeight,
-    };
-  });
-  assert.equal(scopeStyle.height, 28);
-  assert.equal(scopeStyle.radius, "7px");
-  assert.equal(scopeStyle.weight, "500");
+  const folderScope = p.getByRole("radio", { name: /收藏夹 ·/ });
+  assert.equal(await folderScope.isChecked(), true);
+  assert.ok(
+    await folderScope.evaluate(
+      (input) => input.closest("label").offsetHeight >= 44,
+    ),
+  );
   assert.equal(
     await p
       .getByRole("button", { name: "查看" + film.title, exact: true })
       .count(),
     0,
   );
-  await p.getByRole("button", { name: /喜欢的影片/ }).click();
+  await p.getByRole("radio", { name: /喜欢的影片/ }).check();
   await p.getByRole("button", { name: "筛选", exact: true }).click();
   const filters = p.getByRole("dialog", { name: "筛选影片" });
   await filters.waitFor();
@@ -13788,6 +13799,205 @@ test("个人中心在窄屏使用单列，外观选择刷新后保留，桌面�
   );
 });
 
+test("观看偏好按账号保存，连续切换与失败重试保留最后的选择", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/franchises", pageOf([]));
+  const saved = {
+    theme: "jade",
+    appearance: "light",
+    actorWorksCover: "poster",
+  };
+  let account = {
+    id: "first",
+    displayName: "用户一",
+    viewerPreferences: saved,
+  };
+  const writes = [];
+  const first = Promise.withResolvers();
+  fixtures.set("/api/auth/me", (route) => route.fulfill({ json: account }));
+  fixtures.set("/api/auth/me/viewer-preferences", async (route) => {
+    assert.equal(route.request().method(), "PATCH");
+    const patch = route.request().postDataJSON();
+    writes.push(patch);
+    if (writes.length === 1) {
+      await first.promise;
+      return route.fulfill({ status: 503, json: { message: "保存失败" } });
+    }
+    Object.assign(saved, patch);
+    return route.fulfill({ json: saved });
+  });
+  const p = await openPage(t, "/#/me", { fixtures });
+  const settings = p.getByRole("region", { name: "我的资料" });
+  const select = (name) => settings.getByRole("radio", { name, exact: true });
+  assert.ok(await select("浅色").isChecked());
+  assert.ok(await select("横版封面").isChecked());
+  assert.equal(
+    await settings
+      .getByRole("button", { name: "翡翠" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await select("竖版海报").check();
+  await select("深色").check();
+  await settings.getByRole("button", { name: "珊瑚" }).click();
+  await settings.getByRole("button", { name: "天青" }).click();
+  assert.deepEqual(writes, [{ detailCover: "poster" }]);
+  first.resolve();
+  const warning = p.getByRole("alert").filter({ hasText: "偏好尚未同步" });
+  await warning.getByRole("button", { name: "重试" }).click();
+  await warning.waitFor({ state: "hidden" });
+  await p
+    .getByRole("navigation", { name: "观看端导航" })
+    .getByRole("button", { name: "片库" })
+    .click();
+  const toggle = p.getByRole("button", { name: "切换为海报" });
+  await Promise.all([
+    p.waitForResponse("**/api/auth/me/viewer-preferences"),
+    toggle.click(),
+  ]);
+  await p.getByRole("tab", { name: /系列/ }).click();
+  await Promise.all([
+    p.waitForResponse("**/api/auth/me/viewer-preferences"),
+    toggle.click(),
+  ]);
+  assert.deepEqual(saved, {
+    theme: "azure",
+    appearance: "dark",
+    actorWorksCover: "poster",
+    detailCover: "poster",
+    libraryCover: "poster",
+    seriesListCover: "poster",
+  });
+  assert.deepEqual(writes.slice(1), [
+    { detailCover: "poster", appearance: "dark", theme: "azure" },
+    { libraryCover: "poster" },
+    { seriesListCover: "poster" },
+  ]);
+  // A separate browser has no appearance or list cache.
+  const next = await openPage(t, "/#/library", { fixtures });
+  await next.getByRole("button", { name: "切换为横图" }).waitFor();
+  await next.getByRole("tab", { name: /系列/ }).click();
+  await next.getByRole("button", { name: "切换为横图" }).waitFor();
+  await next.goto(base + "/#/me");
+  assert.ok(await next.getByRole("radio", { name: "竖版海报" }).isChecked());
+  assert.equal(
+    await next
+      .getByRole("region", { name: "我的资料" })
+      .getByRole("button", { name: "天青" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  account = { id: "second", displayName: "用户二", viewerPreferences: {} };
+  await next.reload();
+  assert.ok(await next.getByRole("radio", { name: "横版封面" }).isChecked());
+  assert.equal(
+    await next
+      .getByRole("region", { name: "我的资料" })
+      .getByRole("button", { name: "玫瑰" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.equal(writes.length, 4);
+});
+
+test("详情封面与列表独立，横图和海报覆盖影片、系列、收藏夹与特辑", async (t) => {
+  const fixtures = new Map(responses);
+  const movie = { ...film, backdropId: "wide", posterId: "tall" };
+  const series = {
+    id: "series",
+    name: "晴天",
+    coverId: "wide",
+    coverIds: ["tall"],
+    workCount: 1,
+  };
+  const folder = {
+    id: "folder",
+    name: "纪录片单",
+    workCount: 2,
+    coverIds: ["tall", "wide"],
+  };
+  fixtures.set("/api/media/" + film.id, movie);
+  fixtures.set("/api/media", pageOf([movie]));
+  fixtures.set("/api/franchises/series", { record: series, cast: [] });
+  fixtures.set("/api/manage/collections/folder", folder);
+  fixtures.set("/api/specials/demo", {
+    record: {
+      id: "demo",
+      title: "片场",
+      coverId: "wide",
+      workCount: 1,
+      watchedCount: 0,
+    },
+    clips: [{ media: movie, people: [], seen: false }],
+    startId: film.id,
+  });
+  for (const [id, width, height] of [
+    ["wide", 300, 200],
+    ["tall", 200, 300],
+  ])
+    fixtures.set("/api/art/" + id, (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`,
+      }),
+    );
+  for (const detailCover of ["backdrop", "poster"]) {
+    fixtures.set("/api/auth/me", {
+      id: "user",
+      displayName: "影迷",
+      viewerPreferences: {
+        detailCover,
+        libraryCover: detailCover === "poster" ? "backdrop" : "poster",
+      },
+    });
+    const p = await openPage(t, "/#/library", { fixtures });
+    const portrait = detailCover === "poster";
+    await p
+      .getByRole("button", { name: portrait ? "切换为海报" : "切换为横图" })
+      .waitFor();
+    for (const [path, selector] of [
+      [
+        "library/series/series",
+        ".work-profile[data-kind=series] .work-profile-art",
+      ],
+      ["collections/folder", ".work-profile .vx-folder-art"],
+      ["library/special/demo", ".special-directory .work-profile-art"],
+      ["film/" + film.id, ".detail-poster"],
+    ]) {
+      await p.goto(base + "/#/" + path);
+      const cover = p.locator(selector);
+      const img = cover.locator("img").first();
+      await img.waitFor();
+      if (path === "collections/folder")
+        assert.equal(await cover.locator("img").count(), portrait ? 1 : 2);
+      else
+        assert.equal(
+          await img.getAttribute("src"),
+          portrait ? "/api/art/tall" : "/api/art/wide",
+        );
+      for (const width of [1280, 320]) {
+        await p.setViewportSize({ width, height: 740 });
+        const box = await cover.boundingBox();
+        assert.ok(
+          box && (portrait ? box.height > box.width : box.width > box.height),
+          path,
+        );
+        const scrollport = p.locator(
+          path.startsWith("film/") ? ".film-detail" : ".vx-main",
+        );
+        assert.ok(
+          await scrollport.evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+          path + " " + width,
+        );
+      }
+    }
+    assert.equal(
+      await p.locator(".detail-scenery img").getAttribute("src"),
+      "/api/art/wide",
+    );
+  }
+});
+
 test("个人中心统计失败可重试，退出失败保留账号，换账号不沿用原统计", async (t) => {
   const fixtures = new Map(responses);
   const facts = { ...responses.get("/api/browse/facts"), films: 1286 };
@@ -14109,12 +14319,11 @@ test("观看端只在加入弹窗读取全部选项，按影片提交差异并�
   assert.equal(pages, 0);
   await p.getByRole("button", { name: "收藏夹", exact: true }).click();
   const picker = p.getByRole("dialog", { name: "加入收藏夹" });
-  const first = picker.getByRole("button", { name: /^片单 1 / });
-  await first.waitFor();
-  assert.equal(await first.getAttribute("aria-pressed"), "true");
-  await first.click();
+  const first = picker.getByRole("checkbox", { name: /^片单 1 / });
+  assert.equal(await first.isChecked(), true);
+  await first.uncheck();
   await picker.getByRole("searchbox", { name: "搜索收藏夹" }).fill("公路");
-  await picker.getByRole("button", { name: /片单 100/ }).click();
+  await picker.getByRole("checkbox", { name: /片单 100/ }).check();
   assert.equal(reads, 1);
   await picker.getByRole("button", { name: "保存" }).click();
   await tags.getByText("片单 100", { exact: true }).waitFor();
@@ -14130,126 +14339,272 @@ test("观看端只在加入弹窗读取全部选项，按影片提交差异并�
   assert.equal(reads, 1);
 });
 
-test("桌面加入收藏夹按 8380 尺寸对齐", async (t) => {
+test("桌面加入收藏夹的搜索和底栏固定，新建后可回到原选择", async (t) => {
+  const fixtures = new Map(responses);
+  const folders = Array.from({ length: 48 }, (_, index) => ({
+    id: String(index),
+    name: "周末片单 " + index,
+    workCount: 0,
+    included: false,
+    revision: 1,
+    coverIds: [],
+  }));
+  const writes = [];
+  fixtures.set("/api/media/" + film.id + "/collections", (route) => {
+    if (route.request().method() === "PATCH")
+      writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: folders });
+  });
+  fixtures.set("/api/collections", (route) => {
+    const { name } = route.request().postDataJSON();
+    const folder = { ...folders[0], id: "new", name };
+    folders.unshift(folder);
+    return route.fulfill({ json: folder });
+  });
   const p = await openPage(t, "/#/library", {
+    fixtures,
     viewport: { width: 1440, height: 900 },
   });
-  await p.getByRole("heading", { name: "片库", exact: true }).waitFor();
   await p
     .getByRole("button", { name: "查看" + film.title, exact: true })
     .click({ position: { x: 8, y: 8 } });
-  await p.getByRole("button", { name: "收藏夹", exact: true }).click();
+  const trigger = p.getByRole("button", { name: "收藏夹", exact: true });
+  await trigger.click();
   const picker = p.getByRole("dialog", { name: "加入收藏夹" });
-  await picker.waitFor();
-  await assertGlassMaterial(picker);
-  const metrics = await picker.evaluate(async (dialog) => {
-    await Promise.all(
-      dialog.getAnimations().map((animation) => animation.finished),
-    );
-    const header = dialog.querySelector(":scope > header");
+  const search = picker.getByRole("searchbox", { name: "搜索收藏夹" });
+  await search.and(p.locator(":focus")).waitFor();
+  const metrics = await picker.evaluate((dialog) => {
+    const list = dialog.querySelector(".vx-collector-list");
     const footer = dialog.querySelector(".vx-collector-foot");
-    const thumb = dialog.querySelector(".vx-collector-thumb");
-    const search = dialog.querySelector(".vx-collector-tools .vx-search");
-    const footerButton = footer?.querySelector("button");
-    const backdrop = getComputedStyle(dialog.parentElement);
-    const scrim = getComputedStyle(dialog.parentElement, "::before");
+    const input = dialog.querySelector("input");
+    const offset = () => [
+      input.getBoundingClientRect().y,
+      footer.getBoundingClientRect().y,
+    ];
+    const before = offset();
+    list.scrollTop = list.scrollHeight;
     return {
-      width: Math.round(dialog.getBoundingClientRect().width),
-      radius: getComputedStyle(dialog).borderRadius,
-      maxHeight: getComputedStyle(dialog).maxHeight,
-      gap: getComputedStyle(dialog).gap,
-      listFlex: getComputedStyle(dialog.querySelector(".vx-collector-list"))
-        .flexGrow,
-      headerHeight: Math.round(header.getBoundingClientRect().height),
-      footerHeight: Math.round(footer.getBoundingClientRect().height),
-      thumb: thumb
-        ? [
-            Math.round(thumb.getBoundingClientRect().width),
-            Math.round(thumb.getBoundingClientRect().height),
-          ]
-        : null,
-      searchFlex: search && getComputedStyle(search).flexGrow,
-      footerButton: footerButton && {
-        height: Math.round(footerButton.getBoundingClientRect().height),
-        fontSize: getComputedStyle(footerButton).fontSize,
-        radius: getComputedStyle(footerButton).borderRadius,
-      },
-      backdrop: {
-        filter: backdrop.backdropFilter,
-        background: scrim.backgroundColor,
-        blur: scrim.backdropFilter,
-      },
+      width: dialog.offsetWidth,
+      scrolled: list.scrollTop > 0,
+      before,
+      after: offset(),
     };
   });
   assert.equal(metrics.width, 760);
-  assert.equal(metrics.radius, "24px");
-  assert.equal(metrics.maxHeight, "730px");
-  assert.equal(metrics.gap, "12px");
-  assert.equal(metrics.listFlex, "1");
-  assert.equal(metrics.headerHeight, 57);
-  assert.equal(metrics.footerHeight, 41);
-  assert.deepEqual(metrics.thumb, [38, 57]);
-  assert.equal(metrics.searchFlex, "1");
-  assert.deepEqual(metrics.footerButton, {
-    height: 28,
-    fontSize: "12px",
-    radius: "5px",
-  });
-  assert.deepEqual(metrics.backdrop, {
-    filter: "none",
-    background: "rgba(4, 5, 8, 0.26)",
-    blur: "blur(2px)",
-  });
-  await picker.getByRole("searchbox", { name: "搜索收藏夹" }).click();
-  await picker
-    .locator(".vx-collector-tools .vx-search")
-    .evaluate(async (element) => {
-      await Promise.all(element.getAnimations().map((a) => a.finished));
-    });
-  const searchFocus = await picker.evaluate((dialog) => {
-    const wrapper = dialog.querySelector(".vx-collector-tools .vx-search");
-    const input = dialog.querySelector(".vx-search-input");
-    const wrapperStyle = getComputedStyle(wrapper);
-    return {
-      inputShadow: getComputedStyle(input).boxShadow,
-      wrapperBorder: wrapperStyle.borderColor,
-      wrapperShadow: wrapperStyle.boxShadow,
-    };
-  });
-  assert.equal(searchFocus.inputShadow, "none");
-  assert.match(searchFocus.wrapperBorder, /0\.52/);
-  assert.match(searchFocus.wrapperShadow, /0\.14/);
-  await picker.getByRole("button", { name: "新建收藏夹" }).click();
+  await assertOverlayGlass(picker.locator(".glass-dialog-container"));
+  assert.equal(metrics.scrolled, true);
+  assert.deepEqual(metrics.before, metrics.after);
+  await search.fill("周末片单 47");
+  const selected = picker.getByRole("checkbox", { name: /周末片单 47/ });
+  await selected.check();
+  const add = picker.getByRole("button", { name: "新建收藏夹" });
+  await add.click();
   const create = p.getByRole("dialog", { name: "新建收藏夹" });
-  await assertGlassMaterial(create);
-  await create.waitFor();
-  const createMetrics = await create.evaluate(async (dialog) => {
-    await Promise.all(
-      dialog.getAnimations().map((animation) => animation.finished),
-    );
-    const header = dialog.querySelector(":scope > header");
-    const submit = dialog.querySelector(".vx-create-folder-submit");
-    return {
-      width: Math.round(dialog.getBoundingClientRect().width),
-      radius: getComputedStyle(dialog).borderRadius,
-      padding: getComputedStyle(dialog).padding,
-      headerHeight: Math.round(header.getBoundingClientRect().height),
-      submitWidth: Math.round(submit.getBoundingClientRect().width),
-      submitHeight: Math.round(submit.getBoundingClientRect().height),
-      cancelCount: [...dialog.querySelectorAll("button")].filter(
-        (button) => button.textContent?.trim() === "取消",
-      ).length,
-    };
+  const name = create.getByRole("textbox", { name: "名称" });
+  await name.and(p.locator(":focus")).waitFor();
+  assert.equal(await create.evaluate((node) => node.offsetWidth), 480);
+  await assertOverlayGlass(create.locator(".glass-dialog-container"));
+  await name.fill("   ");
+  assert.equal(
+    await create.getByRole("button", { name: "创建" }).isDisabled(),
+    true,
+  );
+  await p.keyboard.press("Escape");
+  await picker.waitFor();
+  assert.equal(await search.inputValue(), "周末片单 47");
+  assert.equal(await selected.isChecked(), true);
+  await add.click();
+  await name.fill("  新片单  ");
+  await name.press("Enter");
+  await picker.waitFor();
+  assert.equal(await selected.isChecked(), true);
+  await search.fill("");
+  const added = picker.getByRole("checkbox", { name: /新片单/ });
+  assert.equal(await added.isChecked(), false);
+  assert.equal(folders[0].name, "新片单");
+  await picker.getByRole("button", { name: "取消" }).click();
+  await trigger.and(p.locator(":focus")).waitFor();
+  assert.deepEqual(writes, []);
+  await trigger.click();
+  assert.equal(await selected.isChecked(), false);
+  await picker.getByRole("button", { name: "关闭" }).click();
+  await trigger.and(p.locator(":focus")).waitFor();
+});
+
+test("观看端收藏夹读取和保存失败保留勾选，冲突后按新版本重试", async (t) => {
+  const fixtures = new Map(responses);
+  const folder = {
+    id: "a",
+    name: "短途旅行",
+    included: false,
+    revision: 1,
+    workCount: 1,
+    coverIds: [],
+  };
+  let reads = 0;
+  const writes = [];
+  let complete;
+  fixtures.set("/api/media/" + film.id + "/collections", async (route) => {
+    if (route.request().method() === "GET") {
+      if (++reads === 1)
+        return route.fulfill({
+          status: 503,
+          json: { message: "暂时无法读取收藏夹" },
+        });
+      return route.fulfill({ json: [folder] });
+    }
+    writes.push(route.request().postDataJSON().changes);
+    if (writes.length === 1) {
+      folder.revision++;
+      return route.fulfill({
+        status: 409,
+        json: { code: "REVISION_CONFLICT", message: "请重新核对收藏夹" },
+      });
+    }
+    await new Promise((resolve) => {
+      complete = resolve;
+    });
+    return route.fulfill({ json: [folder] });
   });
-  assert.equal(createMetrics.width, 480);
-  assert.equal(createMetrics.radius, "16px");
-  assert.equal(createMetrics.padding, "0px");
-  assert.equal(createMetrics.headerHeight, 68);
-  assert.equal(createMetrics.submitWidth, 446);
-  assert.equal(createMetrics.submitHeight, 46);
-  assert.equal(createMetrics.cancelCount, 0);
-  await create.getByRole("button", { name: "关闭" }).click();
-  await create.waitFor({ state: "hidden" });
+  const p = await openPage(t, "/#/library", {
+    fixtures,
+    viewport: { width: 320, height: 480 },
+    hasTouch: true,
+  });
+  await p
+    .getByRole("button", { name: "查看" + film.title, exact: true })
+    .click({ position: { x: 8, y: 8 } });
+  const trigger = p.getByRole("button", { name: "收藏夹", exact: true });
+  await trigger.click();
+  const picker = p.getByRole("dialog", { name: "加入收藏夹" });
+  const save = picker.getByRole("button", { name: "保存" });
+  await picker.getByText("暂时无法读取收藏夹").waitFor();
+  assert.equal(await save.isDisabled(), true);
+  await picker.getByRole("button", { name: "重试" }).click();
+  await assertOverlayGlass(picker);
+  const check = picker.getByRole("checkbox", { name: /短途旅行/ });
+  await check.check();
+  await save.click();
+  await picker.getByText("请重新核对收藏夹").waitFor();
+  assert.equal(await check.isChecked(), true);
+  assert.ok(
+    await picker.evaluate(
+      (node) =>
+        node.clientWidth === node.scrollWidth &&
+        node.getBoundingClientRect().bottom <= innerHeight,
+    ),
+  );
+  await save.click();
+  await save.and(p.locator('[aria-busy="true"]')).waitFor();
+  await p.keyboard.press("Escape");
+  assert.ok(await save.isDisabled());
+  assert.ok(await check.isDisabled());
+  complete();
+  await trigger.and(p.locator(":focus")).waitFor();
+  assert.equal(reads, 3);
+  assert.deepEqual(
+    writes,
+    [1, 2].map((expectedRevision) => [
+      { collectionId: "a", included: true, expectedRevision },
+    ]),
+  );
+});
+
+test("观看端收藏页窄屏两列，创建失败保留名称，缺图和资料失败可恢复", async (t) => {
+  const fixtures = new Map(responses);
+  const folders = [
+    { id: "one", name: "旅行", workCount: 2, coverIds: ["broken", "road"] },
+    {
+      id: "two",
+      name: "等有空看的长片单".repeat(8),
+      workCount: 0,
+      coverIds: [],
+    },
+  ];
+  fixtures.set("/api/manage/collections", (route) =>
+    route.fulfill({ json: { ...pageOf(folders), pageSize: 48 } }),
+  );
+  fixtures.set("/api/art/broken", (route) => route.fulfill({ status: 404 }));
+  fixtures.set("/api/art/road", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="100" />',
+    }),
+  );
+  let attempts = 0,
+    reads = 0;
+  fixtures.set("/api/collections", (route) => {
+    if (++attempts === 1)
+      return route.fulfill({
+        status: 409,
+        json: { message: "收藏夹名称重复" },
+      });
+    const folder = {
+      id: "three",
+      name: route.request().postDataJSON().name,
+      workCount: 0,
+      coverIds: [],
+    };
+    folders.unshift(folder);
+    return route.fulfill({ json: folder });
+  });
+  fixtures.set("/api/manage/collections/three", (route) =>
+    ++reads === 1
+      ? route.fulfill({ status: 503, json: { message: "稍后再试" } })
+      : route.fulfill({ json: { ...folders[0], description: "收藏夹说明" } }),
+  );
+  const p = await openPage(t, "/#/collections", {
+    fixtures,
+    viewport: { width: 320, height: 480 },
+    hasTouch: true,
+  });
+  const main = p.getByRole("main");
+  const art = main.locator(".vx-folder-art").first();
+  await art.locator('img[src="/api/art/road"]').waitFor();
+  await art
+    .locator('img[src="/api/art/broken"]')
+    .waitFor({ state: "detached" });
+  assert.ok(
+    await art.evaluate(
+      (node) => node.firstElementChild.clientWidth === node.clientWidth,
+    ),
+  );
+  assert.ok(
+    await main.evaluate((node) => node.clientWidth === node.scrollWidth),
+  );
+  const boxes = await main
+    .locator(".vx-collection")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().y),
+    );
+  assert.equal(boxes[0], boxes[1]);
+  const add = main.getByRole("button", { name: "新建收藏夹" });
+  const centers = await main
+    .locator(".vx-collection-bar > *")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.offsetTop + node.offsetHeight / 2),
+    );
+  assert.equal(centers.length, 2);
+  assert.ok(Math.abs(centers[0] - centers[1]) <= 1);
+  await add.click();
+  const dialog = p.getByRole("dialog", { name: "新建收藏夹" });
+  const input = dialog.getByRole("textbox", { name: "名称" });
+  await assertOverlayGlass(dialog);
+  await input.fill("旅行");
+  await input.press("Enter");
+  await dialog.getByText("收藏夹名称重复").waitFor();
+  assert.equal(await input.inputValue(), "旅行");
+  await input.fill("  夏夜  ");
+  await dialog.getByRole("button", { name: "创建" }).click();
+  await add.and(p.locator(":focus")).waitFor();
+  const card = main.getByRole("button", { name: /夏夜/ });
+  await card.click();
+  await main.getByText("收藏夹资料读取失败。").waitFor();
+  await main.getByRole("button", { name: "重试" }).click();
+  await main.getByText("收藏夹说明").waitFor();
+  await p.goBack();
+  await card.and(p.locator(":focus")).waitFor();
+  assert.equal(attempts, 2);
 });
 
 test("系列列表标题单行省略并在 tooltip 保留完整标题", async (t) => {

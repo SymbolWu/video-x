@@ -1,9 +1,16 @@
 import "./collections.css";
+import { useState } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
-import { Button, ChoiceChipGroup, PageHeader } from "@video-x/ui";
-import { Icon } from "../../shared/Icon";
+import {
+  Alert,
+  Button,
+  Empty,
+  Icon,
+  PageHeader,
+  Segmented,
+} from "@video-x/glass-ui";
 import { LibraryPagination } from "../library/LibraryResults";
-import { Art } from "../../shared/Art";
+import { artUrl, type CoverView } from "../../shared/Art";
 
 export function CollectionShelf({
   result,
@@ -31,14 +38,14 @@ export function CollectionShelf({
   const folders = result?.items ?? [];
   return (
     <div className="vx-collections">
-      <PageHeader className="vx-collection-heading" title="收藏" />
+      <PageHeader title="收藏" />
       <div className="vx-collection-bar">
-        <ChoiceChipGroup
-          className="vx-collection-scopes"
+        <Segmented
           label="收藏类型"
+          variant="pills"
           value={selected}
-          onValueChange={(value) => setTab(value as "folders" | "likes")}
-          items={[
+          onValueChange={setTab}
+          options={[
             {
               value: "folders",
               label: `收藏夹 · ${result?.total ?? count ?? 0}`,
@@ -47,38 +54,33 @@ export function CollectionShelf({
           ]}
         />
         {selected === "folders" && (
-          <Button
-            className="vx-collection-new"
-            size="sm"
-            icon={<Icon name="plus" size={15} />}
-            onClick={create}
-          >
+          <Button icon={<Icon name="plus" size={16} />} onClick={create}>
             新建收藏夹
           </Button>
         )}
       </div>
       {selected === "folders" &&
         (error ? (
-          <p className="vx-collection-empty" role="alert">
-            {error.message}{" "}
-            <Button variant="ghost" onClick={retry}>
-              重试
-            </Button>
-          </p>
+          <Alert tone="danger" action={<Button onClick={retry}>重试</Button>}>
+            {error.message}
+          </Alert>
         ) : !result ? (
           <p role="status" className="vx-collection-empty">
             正在加载收藏夹…
           </p>
         ) : folders.length === 0 ? (
-          <p className="vx-collection-empty">
-            还没有收藏夹。新建后，就能把影片归到一起。
-          </p>
+          <Empty
+            title="还没有收藏夹"
+            description="新建后，就能把影片归到一起。"
+          />
         ) : (
           <div className="collection-grid">
             {folders.map((folder) => (
               <button
+                type="button"
                 key={folder.id}
                 className="vx-collection"
+                title={folder.name}
                 data-library-origin={`collection:${folder.id}`}
                 onClick={(event) =>
                   open(folder.name, folder.id, event.currentTarget)
@@ -86,17 +88,14 @@ export function CollectionShelf({
               >
                 <CollectionCover folder={folder} />
                 <span className="vx-collection-copy">
-                  <b>{folder.name}</b>
-                  {folder.description ? (
-                    <span className="vx-collection-desc">
-                      {folder.description}
-                    </span>
-                  ) : null}
-                  <span className="vx-collection-foot">
-                    {folder.workCount} 部
-                    <Icon name="chevron" size={14} />
-                  </span>
+                  <strong>{folder.name}</strong>
+                  <small>{folder.workCount} 部</small>
                 </span>
+                {folder.description && (
+                  <span className="vx-collection-desc">
+                    {folder.description}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -115,21 +114,30 @@ export function CollectionShelf({
 
 export function CollectionCover({
   folder,
+  view = "backdrop",
 }: {
   folder: Schemas["ManagementCollection"];
+  view?: CoverView;
 }) {
-  const ids = folder.coverIds.slice(0, 3);
+  const [failed, setFailed] = useState<string[]>([]);
+  const ids = [...new Set(folder.coverIds)]
+    .filter((id) => !failed.includes(id))
+    .slice(0, view === "poster" ? 1 : 3);
   return (
-    <div
-      className="vx-folder-art"
-      data-count={ids.length || 1}
-      aria-hidden="true"
-    >
+    <span className="vx-folder-art" aria-hidden="true">
       {ids.length ? (
-        ids.map((id) => <Art key={id} id={id} alt="" />)
+        ids.map((id) => (
+          <img
+            key={id}
+            src={artUrl(id)}
+            alt=""
+            loading="lazy"
+            onError={() => setFailed((previous) => [...previous, id])}
+          />
+        ))
       ) : (
-        <Art alt="" />
+        <Icon name="folderRounded" size={28} />
       )}
-    </div>
+    </span>
   );
 }

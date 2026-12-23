@@ -288,14 +288,6 @@
   background: transparent;
   color: light-dark(var(--text), #f4f5f8);
 }
-.work-profile-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.work-profile-error .error {
-  margin: 0;
-}
 .vx-design .vx-page-header-title h1 {
   font-size: 22px;
 }
