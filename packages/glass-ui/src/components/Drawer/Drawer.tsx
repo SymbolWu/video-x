@@ -11,9 +11,11 @@ export function Drawer({
   onClose,
   children,
   footer,
+  container,
   placement = "right",
   variant = "default",
 }: OverlayProps & {
+  container?: HTMLElement;
   placement?: "right" | "left" | "bottom";
   variant?: "default" | "queue";
 }) {
@@ -23,6 +25,7 @@ export function Drawer({
   const width = queue ? 400 : 420;
   return (
     <RcDrawer
+      getContainer={container}
       open={open}
       onClose={onClose}
       prefixCls="glass-drawer"

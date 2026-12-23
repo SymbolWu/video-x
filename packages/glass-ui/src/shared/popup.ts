@@ -21,7 +21,8 @@ export type TriggerElement = ReactElement<{
 
 export function popupContainer(trigger: HTMLElement) {
   return (
-    trigger.closest<HTMLElement>(".glass-dialog, .glass-drawer-section") ??
-    trigger.ownerDocument.body
+    trigger.closest<HTMLElement>(
+      ".glass-dialog, .glass-drawer-section, :fullscreen, dialog[open]",
+    ) ?? trigger.ownerDocument.body
   );
 }

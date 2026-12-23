@@ -2,21 +2,21 @@
 
 **目标**　管理端和观看端共用一套 Web 组件库，以现有 Glass UI 2.0 的视觉与交互为基准。最终只维护 `@video-x/glass-ui`、一套预览和一份组件文档。Android 继续使用原生 Compose 组件。
 
-**2026-12-23 进度**　整体完成 2/5 步。第三步正在迁移 Web 观看端，已完成 [5/7 批](#观看端改造进度)。按通过本地验收的步骤和批次计数，各批工作量不同。
+**2026-12-23 进度**　整体完成 3/5 步。Web 观看端 [7/7 批](#观看端改造进度)均已通过本地验收。
 
-**下次从这里继续**　3.6 影片详情。从[片库](http://localhost:5180/#/library)进入影片，迁移详情操作、演职员和剧照预览，核对逐层返回和原卡片焦点。详情封面切换已在 3.5 接入。迁移时复查 320 px 下的资料侧栏和 1280 px 下的背景横图，避免再次出现横向溢出。
+**下次从这里继续**　第四步清理旧版预览和旧组件包。先核对仍被示例或测试引用的内容。
 
 ## 执行顺序
 
 - [x] **第一步**　统一 Glass UI 版本，保留 2.0 的视觉和交互。预览移至 `packages/ui-preview`，见 `c4b0f96`、`adff2a8`。
 - [x] **第二步**　完成管理端迁移，拆出认证和日期工具。管理端和共用登录模块已无旧库引用，见 `473bc4b`。
-- [ ] **第三步进行中**　按业务流程迁移 Web 观看端。3.1 和 3.2 见 `44ad43c`，3.3 见 `66f1b78`，3.4 见 `fd02893`，播放器留在最后一批。
+- [x] **第三步**　迁移 Web 观看端。3.1 和 3.2 见 `44ad43c`，3.3 见 `66f1b78`，3.4 见 `fd02893`，3.5 见 `660147f`，3.6 和 3.7 见[详情与播放器验收](#第三步第六批和第七批回归清单)。
 - [ ] **第四步待开始**　确认两端都已脱离旧库，再删除 `@video-x/ui` 和旧版预览。
 - [ ] **第五步待开始**　统一预览入口、组件文档和使用示例。
 
 ## 第一步　统一 Glass UI 版本
 
-合并前，Glass UI 1.0 和 2.0 共用 [packages/glass-ui](../../packages/glass-ui/) 的基础组件，管理端加载 2.0 样式。观看端依赖的 `packages/ui` 是独立的旧库，保留到第四步。
+合并前，Glass UI 1.0 和 2.0 共用 [packages/glass-ui](../../packages/glass-ui/) 的基础组件，管理端加载 2.0 样式。观看端此前依赖的 `packages/ui` 是独立的旧库，保留到第四步。
 
 1. 将 `v2.ts` 的组件导出并入 `index.ts`，将 `v2.css` 的有效样式并入 `styles.css` 及各组件样式。统一使用 `@video-x/glass-ui` 和 `@video-x/glass-ui/styles.css`。
 2. 同步更新管理端、预览和源码边界检查。确认调用方已切换后，清除版本专用入口、`data-glass-version` 判断和失效样式。
@@ -43,9 +43,9 @@
 | `features/film-editor/CommonFields.tsx`、`FilmWorkspace.tsx` | 拆出日期规范化和校验函数，保留原有输入、校验和保存语义。 |
 | `features/storage/`、`features/intake/QueueControls.tsx` | 统一目录树、弹窗和错误提示，清理旧组件回退逻辑及 `TreeView` 类型依赖。 |
 
-**验收**　管理端源码和依赖声明中不再引用 `@video-x/ui`。验证登录与退出、片库翻页后返回、无效日期纠错、目录选择与取消、草稿保存及失败重试。观看端仍能独立登录和使用旧库。
+**验收**　管理端源码和依赖声明中不再引用 `@video-x/ui`。验证登录与退出、片库翻页后返回、无效日期纠错、目录选择与取消、草稿保存及失败重试。当时的观看端仍能独立登录和使用旧库。
 
-两端用 [web-auth](../../packages/web-auth/src/) 处理会话并按需加载登录页，发行日期工具移至 [contracts](../../packages/contracts/src/releaseDate.ts)。管理端直接使用 Glass UI，并共享 [FormDialog](../../apps/admin/src/shared/FormDialog.tsx) 和 [RequestError](../../apps/admin/src/shared/RequestError.tsx)。旧组件库仍供观看端业务页面和旧库预览使用。
+两端用 [web-auth](../../packages/web-auth/src/) 处理会话并按需加载登录页，发行日期工具移至 [contracts](../../packages/contracts/src/releaseDate.ts)。管理端直接使用 Glass UI，并共享 [FormDialog](../../apps/admin/src/shared/FormDialog.tsx) 和 [RequestError](../../apps/admin/src/shared/RequestError.tsx)。该阶段旧组件库仍供观看端业务页面和旧库预览使用。
 
 **2026-12-22 本地验收通过**　锁文件安装、`pnpm check:standards`、`pnpm typecheck`、`pnpm test:ui` 均通过，浏览器回归 152 项。源码边界检查会拒绝管理端和共享登录页引用旧库。
 
@@ -69,19 +69,19 @@
 
 ### 观看端改造进度
 
-按业务流程迁移 [apps/web](../../apps/web/)，每批包括相关弹窗、抽屉和子控件。下表列出本批范围和仍直接引用旧库的文件，路径相对 [apps/web/src](../../apps/web/src/)。
+按业务流程迁移 [apps/web](../../apps/web/)，每批包括相关弹窗、抽屉和子控件。下表记录各批验收范围与旧库引用清理情况，路径相对 [apps/web/src](../../apps/web/src/)。
 
-| 批次 | 状态 | 已完成或待验收的范围 | 旧库引用位置 |
+| 批次 | 状态 | 验收范围 | 旧库引用清理 |
 | --- | --- | --- | --- |
 | [3.1 导航与共用组件](#第三步第一批回归清单) | 本地验收通过 | 两端标志、背景和头像面板，观看端导航、顶栏搜索、播放列表和图下标题影片卡片 | 顶栏搜索已迁移，特辑页内搜索归 3.4 |
 | [3.2 发现页](#第三步第二批回归清单) | 本地验收通过 | 保留推荐大图和横滑续播，迁移轻透侧栏、选片表单、观看历史分页与播放记录抽屉 | `features/discover/` 已无直接引用 |
 | [3.3 个人中心](#第三步第三批回归清单) | 本地验收通过 | 头像与统计、操作行、外观、退出和返回位置 | `features/account/` 已无旧库引用 |
 | [3.4 片库](#第三步第四批回归清单) | 本地验收通过 | 页签、分类、筛选、排序、分页、特辑搜索和返回位置 | `app/Experience.tsx` 和本批片库控件已无旧库引用 |
 | [3.5 演员、系列和收藏夹](#第三步第五批回归清单) | 本地验收通过 | 资料与作品、返回原卡片、收藏夹列表、新建与加入弹窗、账号偏好与失败重试 | `features/library/` 和 `features/collections/` 已无旧库引用 |
-| 3.6 影片详情 | 下一批 | 详情操作、演职员、剧照预览和返回原卡片 | `features/film/` 下的 `FilmDetail.tsx`、`FilmPeople.tsx`、`FilmStills.tsx` |
-| 3.7 播放器 | 待迁移 | 播放控制、队列联动、版本切换、全屏、快捷键和实际续播 | `features/playback/EditionPlayback.tsx`，另查下方图标转出 |
+| [3.6 影片详情](#第三步第六批和第七批回归清单) | 本地验收通过 | 详情操作、演职员、资料、剧照预览和逐层返回 | `features/film/` 已无旧库引用 |
+| [3.7 播放器](#第三步第六批和第七批回归清单) | 本地验收通过 | 实播与续播、版本切换、队列、全屏和快捷键 | `features/playback/` 已无旧库引用，已删除旧图标转出与观看端旧库依赖 |
 
-**旧库依赖核对**　从 `473bc4b` 到 `44ad43c`，观看端直接引用 `@video-x/ui` 的源码文件由 20 个降至 14 个。个人中心迁移后剩 13 个，片库迁移后剩 8 个，演员、系列和收藏夹迁移后剩 5 个，包括上表的 4 个业务文件和仍转出旧图标的 [shared/Icon.tsx](../../apps/web/src/shared/Icon.tsx)。逐批检查使用该入口的文件，尤其是 `Playback.tsx` 和 `ScreeningRoom.tsx`。最后移除观看端的旧库依赖声明。旧版预览仍使用该包，留到第四步清理。
+**旧库依赖核对**　观看端直接引用 `@video-x/ui` 的源码文件数由迁移前的 20 个降至 3.2 后的 14 个，随后为 13、8、5 个。3.6 和 3.7 清除最后 5 处引用，移除 `shared/Icon.tsx` 与观看端依赖声明。源码边界检查覆盖管理端、观看端和共享登录页。旧版预览仍使用该包，留到第四步清理。
 
 在仓库根目录可重新核对直接引用和图标转出。
 
@@ -165,6 +165,23 @@ git grep -n 'shared/Icon' -- apps/web/src
 **2026-12-23 本地验收**　`pnpm check` 与 `pnpm test:ui` 通过，184 项浏览器回归全部通过。服务端测试使用独立 PostgreSQL 测试库，因缺少第二个文件系统跳过 1 项跨卷复制恢复测试。两个独立浏览器会话接入本地 API，验证重新登录能恢复背景、配色、详情封面和片库影片布局。初版覆盖 320、390、768、1280、1440 px 宽度，使用 85 个收藏夹验证分页返回、100 个选项验证搜索和差异提交，在 320 × 480 触屏模拟中检查失败重试。调整后复查 320、390、1280 px 宽度和深浅主题，影片详情的资料侧栏和背景横图已无横向溢出。未使用真实账号、真机或真实媒体，未发布。
 
 **运行页面对照**　同一组模拟数据和组件库样图。3.5 初版与调整后对照包括[手机收藏列表](../implementation/evidence/viewer-collections/mobile.jpg)、[演员资料](../implementation/evidence/viewer-collections/actor.jpg)、[个人中心](../implementation/evidence/viewer-collections/profile.jpg)、[桌面加入弹窗](../implementation/evidence/viewer-collections/desktop-picker.jpg)、[手机加入抽屉](../implementation/evidence/viewer-collections/mobile-picker.jpg)和[手机新建抽屉](../implementation/evidence/viewer-collections/create.jpg)。横版封面与竖版海报对照见[影片](../implementation/evidence/viewer-collections/film.jpg)、[系列](../implementation/evidence/viewer-collections/series.jpg)和[收藏夹](../implementation/evidence/viewer-collections/folder.jpg)。
+
+### 第三步第六批和第七批回归清单
+
+从[观看端片库](http://localhost:5180/#/library)进入，使用独立测试目录、测试库和样片。对照图来自 `660147f` 与本批构建页面，使用相同的合成资料、组件库样图与独立视频。
+
+| 入口 | 操作与预期 | 页面对照 |
+| --- | --- | --- |
+| 影片详情 | 切换详情封面偏好，核对两种主题下的选择状态和文字对比度。桌面版本卡片和窄屏选择框紧接「播放版本」标题。320 px 下检查长片名、演员、系列、收藏夹及版本选择。喜欢、已看和评分分别保存，再点当前星级可清除评分 | [横版封面](../implementation/evidence/viewer-playback/detail.jpg)、[竖版海报](../implementation/evidence/viewer-playback/poster.jpg)、[手机](../implementation/evidence/viewer-playback/mobile.jpg) |
+| 剧照和演职员 | 1280 × 840 下预览为 920 × 668 px，左上显示计数，右上翻页和关闭。横竖图切换时弹窗等高、图片完整，窄屏无溢出。用方向键和按钮切到首尾，Esc 仅关闭预览并聚焦原剧照。从演员进入另一部影片，再依次返回演员作品、原详情和片库，核对滚动位置和焦点 | [剧照预览](../implementation/evidence/viewer-playback/stills.jpg) |
+| 详情播放与卡片快捷播放 | 观察解码、进度和控制栏自动隐藏。切换暂停、音量、倍速与全屏，连续快进后切换版本。退出再打开时核对实际文件与断点。文件离线时保留原记录 | [桌面播放器](../implementation/evidence/viewer-playback/player.jpg)、[手机播放器](../implementation/evidence/viewer-playback/mobile-player.jpg) |
+| 播放列表 | 从详情加入多片，检查当前项、选播、移除与空列表。播完自动接续下一部，退出返回对应详情。全屏内打开版本菜单或队列，关闭后仍可操作播放器 | [320 px 底部抽屉](../implementation/evidence/viewer-playback/mobile-queue.jpg) |
+
+**2026-12-23 本地验收**　锁文件离线安装和 `pnpm check` 通过。服务端 65 项通过，缺少第二个测试文件系统，跳过 1 项跨卷复制恢复测试。`pnpm test:ui` 的 189 项浏览器回归通过。收尾调整播放器版本框和控制栏显隐后复验 12 项。浏览器回归使用 FFmpeg 生成的双版本 WebM 样片。另在 Chrome 中连接独立 PostgreSQL 和本地 API，验证两段 H.264／AAC 样片。最后一次实测中，原版和剪辑版分别记录 10.483 秒和 20.442 秒。刷新后恢复到剪辑版，切回原版仍读回原断点。
+
+调整版本标题和剧照预览后，`pnpm check:push` 和 189 项浏览器回归再次通过。另验单张剧照、100 张剧照、横屏坏图翻页、组件库剧照示例和管理端普通图片预览。管理端保留底部翻页。
+
+检查了深浅两种模式，视口宽度包括 320、390、768、1280 和 1440 px。可见浏览器窗口验证原生全屏，无头浏览器另验拒绝全屏时的窗口内展开。手机使用触屏模拟，未进行真机或跨设备接力验收。未发布。
 
 ## 第四步　移除旧版 UI
 

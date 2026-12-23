@@ -18,6 +18,7 @@ export type MediaCardProps = {
   quality?: string;
   rating?: number;
   status?: ReactNode;
+  openId?: string;
   onOpen?: () => void;
   favorite?: boolean;
   onFavoriteChange?: (next: boolean) => void;
@@ -76,6 +77,7 @@ export function MediaCard(props: MediaCardProps) {
       {onOpen && (
         <button
           type="button"
+          id={props.openId}
           className="g2-open"
           aria-label={(admin ? "编辑" : "查看") + title}
           onClick={onOpen}

@@ -94,7 +94,7 @@ pnpm contracts:check
 pnpm android:build
 ```
 
-浏览器回归使用本地构建和内置测试资料，覆盖管理端与窄屏观看端。可使用已安装的 Chrome，或先执行 `pnpm exec playwright install chromium`。
+浏览器回归使用本地构建和内置测试资料，覆盖管理端与窄屏观看端。播放用例需要可从命令行调用的 FFmpeg（含 libvpx），在临时目录生成独立样片。可使用已安装的 Chrome，或先执行 `pnpm exec playwright install chromium`。
 
 全新空开发库可用 `pnpm dev:bootstrap` 生成随机账号及样例。该命令生成的开发凭据仅限本机开发库使用。
 

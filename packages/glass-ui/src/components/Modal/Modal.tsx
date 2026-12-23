@@ -1,5 +1,11 @@
 import RcDialog from "@rc-component/dialog";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEventHandler,
+  type ReactNode,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { Alert } from "../Alert/Alert";
 import { Button } from "../Button/Button";
@@ -19,6 +25,7 @@ type ModalProps = Omit<OverlayProps, "title"> & {
   variant?: "default" | "search";
   width?: number;
   className?: string;
+  onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
 };
 
 function ModalDialog({
@@ -30,6 +37,7 @@ function ModalDialog({
   variant = "default",
   width = variant === "search" ? 680 : 520,
   className,
+  onKeyDown,
   closeDisabled,
   maskClosable = true,
   afterClose,
@@ -67,6 +75,7 @@ function ModalDialog({
           : className
       }
       visible={open}
+      wrapProps={{ onKeyDown }}
       title={title}
       onClose={onClose}
       afterClose={afterClose}

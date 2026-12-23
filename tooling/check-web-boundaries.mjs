@@ -37,7 +37,11 @@ const local = (path) => relative(root, path).split(sep).join("/");
 const inside = (path, dir) => path === dir || path.startsWith(dir + "/");
 const owner = (path) => roots.find((dir) => inside(path, dir));
 
-const glassOnly = new Set(["apps/admin/src", "packages/web-auth/src"]);
+const glassOnly = new Set([
+  "apps/admin/src",
+  "apps/web/src",
+  "packages/web-auth/src",
+]);
 for (const dir of glassOnly) {
   const file = resolve(root, dir, "../package.json");
   const manifest = JSON.parse(readFileSync(file, "utf8"));
@@ -62,7 +66,7 @@ function inspect(from, spec, kind) {
     else if (inside(from, dir + "/shared") && !inside(target, dir + "/shared"))
       reason = "shared 依赖了上层页面";
   } else if (spec === "@video-x/ui" && glassOnly.has(dir))
-    reason = "管理端与共享登录页已迁移，请使用 Glass UI";
+    reason = "两端与共享登录页已迁移，请使用 Glass UI";
   else if (spec.startsWith("@video-x/") && !publicEntrypoints.has(spec))
     reason = "请引用共享包的公开入口";
   else if (spec.startsWith("/") && kind !== "url-token")

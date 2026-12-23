@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 
@@ -8172,7 +8175,12 @@ test("窄屏无封面影片可选版本，关闭收藏夹回到影片，退出�
   const picker = dialog.getByRole("combobox", { name: "播放版本" });
   await picker.click();
   await p.getByRole("option", { name: "4K", exact: true }).click();
-  assert.equal(await picker.innerText(), "4K");
+  assert.equal(
+    await dialog
+      .locator(".detail-edition-compact .glass-select-label")
+      .innerText(),
+    "4K",
+  );
   await picker.click();
   await p.getByRole("listbox").waitFor();
   await p.keyboard.press("Escape");
@@ -8190,9 +8198,126 @@ test("窄屏无封面影片可选版本，关闭收藏夹回到影片，退出�
   await p.getByRole("dialog", { name: "加入收藏夹" }).waitFor();
   await p.keyboard.press("Escape");
   await picker.waitFor();
-  assert.equal(await picker.innerText(), "4K");
+  assert.equal(
+    await dialog
+      .locator(".detail-edition-compact .glass-select-label")
+      .innerText(),
+    "4K",
+  );
   await dialog.getByRole("button", { name: "片库", exact: true }).click();
   await card.waitFor();
+});
+
+test("影片详情从演员作品逐层返回，保留演员位置和原影片焦点", async (t) => {
+  const actor = { id: "a", fullName: "演员甲", workCount: 2 };
+  const other = { ...film, id: "another", title: "演员的另一部作品" };
+  const item = {
+    ...film,
+    actors: [actor],
+    summary: "第一幕。第二幕。".repeat(85),
+  };
+  const fixtures = new Map(responses)
+    .set("/api/franchises", pageOf([]))
+    .set("/api/media", pageOf([item, other]))
+    .set("/api/media/" + film.id, item)
+    .set("/api/media/" + other.id, other)
+    .set("/api/people/a", {
+      record: actor,
+      firstYear: 2025,
+      lastYear: 2026,
+      cast: [],
+    });
+  const p = await openPage(t, "/#/library", {
+    fixtures,
+    viewport: { width: 390, height: 680 },
+  });
+  const card = p.getByRole("button", {
+    name: "查看" + film.title,
+    exact: true,
+  });
+  await card.click({ position: { x: 8, y: 8 } });
+  const details = p.getByRole("dialog", { name: film.title, exact: true });
+  const person = details.getByRole("button", { name: /演员甲/ });
+  await person.scrollIntoViewIfNeeded();
+  const top = await details.evaluate((el) => el.scrollTop);
+  assert.ok(top > 0);
+  await person.click();
+  await p.getByRole("heading", { name: "参演作品" }).waitFor();
+  await p
+    .getByRole("button", { name: "查看" + other.title, exact: true })
+    .click({ position: { x: 8, y: 8 } });
+  await p.getByRole("dialog", { name: other.title, exact: true }).waitFor();
+  await p.keyboard.press("Escape");
+  await p.getByRole("button", { name: "返回上一页" }).click();
+  await person.and(p.locator(":focus")).waitFor();
+  assert.equal(await details.evaluate((el) => el.scrollTop), top);
+  await p.keyboard.press("Escape");
+  await card.and(p.locator(":focus")).waitFor();
+});
+
+async function assertEditionHeaderSpacing(picker) {
+  const gap = await picker.evaluate((node) => {
+    const title = node.closest(".detail-editions").querySelector("h3");
+    return (
+      node.getBoundingClientRect().top - title.getBoundingClientRect().bottom
+    );
+  });
+  assert.equal(gap, 0, "播放版本标题与选项之间不留额外间距");
+}
+
+test("影片详情窄屏长资料可换版本，喜欢、评分和已看独立更新", async (t) => {
+  let item = {
+    ...film,
+    title: "影片" + "LongTitle".repeat(12),
+    directors: [{ id: "director", fullName: "Director".repeat(12) }],
+    franchises: [{ id: "series", name: "系列".repeat(40), workCount: 1 }],
+    collections: [{ id: "folder", name: "收藏".repeat(40) }],
+    actors: [{ id: "actor", fullName: "演员".repeat(24), workCount: 1 }],
+    stateRevision: 1,
+    rating: null,
+    isFavorite: false,
+  };
+  const changes = [];
+  const fixtures = new Map(responses)
+    .set("/api/media/" + film.id, (route) => route.fulfill({ json: item }))
+    .set("/api/media/" + film.id + "/state", (route) => {
+      const { expectedRevision, watched, ...patch } = route
+        .request()
+        .postDataJSON();
+      changes.push([expectedRevision, watched, patch]);
+      item = { ...item, ...patch, stateRevision: item.stateRevision + 1 };
+      if (watched !== undefined)
+        item.watchedAt = watched ? "2026-12-23T00:00:00Z" : null;
+      return route.fulfill({ json: item });
+    });
+  const p = await openPage(t, "/#/film/" + film.id, {
+    fixtures,
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+  });
+  const detail = p.getByRole("dialog", { name: item.title });
+  const button = (name) => detail.getByRole("button", { name, exact: true });
+  await detail.getByRole("combobox", { name: "播放版本" }).waitFor();
+  await assertEditionHeaderSpacing(detail.locator(".detail-edition-compact"));
+  assert.ok(await detail.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await button("喜欢影片").tap();
+  await detail
+    .getByRole("button", { name: "喜欢影片", pressed: true })
+    .waitFor();
+  await button("标记已看").tap();
+  await button("已看过").waitFor();
+  await button("4 星").tap();
+  await detail.getByRole("button", { name: "4 星", pressed: true }).waitFor();
+  await button("4 星").tap();
+  await detail.getByRole("button", { name: "4 星", pressed: false }).waitFor();
+  assert.deepEqual(changes, [
+    [1, undefined, { isFavorite: true }],
+    [2, true, {}],
+    [3, undefined, { rating: 4 }],
+    [4, undefined, { rating: null }],
+  ]);
+  assert.ok(item.watchedAt && item.isFavorite);
+  assert.ok(await detail.evaluate((el) => el.scrollWidth <= el.clientWidth));
 });
 
 test("观看端影片卡片保留图下标题、进度和独立操作，横图失败后回退海报", async (t) => {
@@ -8291,11 +8416,8 @@ test("卡片快捷播放后可点击播放器控件并返回当前片库", async
     })
     .set("/api/playback/card-stream", (route) => route.fulfill({ status: 204 }))
     .set("/api/playback/sessions/card/close", { status: "closed" });
-  // Playback generates request IDs with crypto.randomUUID in a secure context.
-  const p = await openPage(t, "/#/library", {
-    fixtures,
-    origin: "https://video-x.test",
-  });
+  // A LAN viewer can open playback over HTTP without crypto.randomUUID.
+  const p = await openPage(t, "/#/library", { fixtures });
   const cover = p.getByRole("button", {
     name: "查看" + film.title,
     exact: true,
@@ -8307,11 +8429,263 @@ test("卡片快捷播放后可点击播放器控件并返回当前片库", async
   const player = p.getByRole("dialog", { name: /正在播放/ });
   await assertNativeScrim(player);
   await player.getByRole("button", { name: "播放列表" }).click();
-  await player.getByText("播放列表为空").waitFor();
+  const queue = player.getByRole("dialog", { name: "播放列表" });
+  await queue.getByText("播放列表为空").waitFor();
+  await assertOverlayGlass(queue);
+  await p.keyboard.press("Escape");
+  await queue.waitFor({ state: "hidden" });
   await player.getByRole("button", { name: "退出播放" }).click();
   await player.waitFor({ state: "hidden" });
   await cover.waitFor();
   assert.equal(new URL(p.url()).hash, "#/library");
+});
+
+async function samplePlayback(t) {
+  const dir = await mkdtemp(join(tmpdir(), "vx-player-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const fixtures = new Map(responses).set("/api/franchises", pageOf([]));
+  for (const [id, width] of [
+    ["one", 160],
+    ["two", 320],
+  ]) {
+    const path = join(dir, id + ".webm");
+    execFileSync("ffmpeg", [
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      `testsrc2=size=${width}x90:rate=5:duration=40`,
+      "-c:v",
+      "libvpx",
+      "-g",
+      "5",
+      "-threads",
+      "1",
+      path,
+    ]);
+    const data = await readFile(path);
+    fixtures.set("/api/stream/" + id, (route) => {
+      const start = Number(
+        route
+          .request()
+          .headers()
+          .range?.match(/^bytes=(\d+)-/)?.[1] ?? 0,
+      );
+      return route.fulfill({
+        status: 206,
+        headers: {
+          "accept-ranges": "bytes",
+          "content-range": `bytes ${start}-${data.length - 1}/${data.length}`,
+        },
+        contentType: "video/webm",
+        body: data.subarray(start),
+      });
+    });
+  }
+  const saved = new Map();
+  const starts = [];
+  let seq = 0;
+  function position({ mediaId, editionId, intent }) {
+    return intent === "restart"
+      ? 0
+      : (saved.get(mediaId + "/" + editionId) ?? 0);
+  }
+  fixtures.set("/api/playback/plans", (route) => {
+    const positionMs = position(route.request().postDataJSON());
+    return route.fulfill({
+      json: {
+        mode: positionMs ? "resume" : "play",
+        mime: "video/webm",
+        positionMs,
+      },
+    });
+  });
+  fixtures.set("/api/playback/sessions", (route) => {
+    const body = route.request().postDataJSON();
+    const { mediaId, editionId, intent } = body;
+    const sessionId = "test-" + ++seq;
+    const endpoint = "/api/playback/sessions/" + sessionId;
+    fixtures.set(endpoint + "/events", (r) => {
+      const { kind, positionMs } = r.request().postDataJSON();
+      if (kind === "start")
+        starts.push({ mediaId, editionId, intent, positionMs });
+      saved.set(mediaId + "/" + editionId, positionMs);
+      return r.fulfill({ json: { status: "ack" } });
+    });
+    fixtures.set(endpoint + "/close", { status: "closed" });
+    return route.fulfill({
+      json: {
+        sessionId,
+        partId: editionId,
+        streamUrl: "/api/stream/" + editionId,
+        positionMs: position(body),
+        durationMs: 40000,
+      },
+    });
+  });
+  return { fixtures, starts };
+}
+
+test("双版本样片实播、全屏、快捷键与独立断点续播", async (t) => {
+  const { fixtures, starts } = await samplePlayback(t);
+  const p = await openPage(t, "/#/library", {
+    fixtures,
+    origin: "https://video-x.test",
+  });
+  const card = p.getByRole("button", {
+    name: "查看" + film.title,
+    exact: true,
+  });
+  await card.click({ position: { x: 8, y: 8 } });
+  const detail = p.getByRole("dialog", { name: film.title, exact: true });
+  await detail.getByRole("button", { name: "播放", exact: true }).click();
+  const player = p.getByRole("dialog", { name: /正在播放/ });
+  const video = player.locator("video");
+  const button = (name) => player.getByRole("button", { name, exact: true });
+  const version = player.getByRole("combobox", { name: "播放版本" });
+  async function playing(width, seconds, count) {
+    await t.waitFor(() => assert.equal(starts.length, count));
+    await p.waitForFunction(
+      ([w, s]) => {
+        const v = document.querySelector("video");
+        return (
+          v?.videoWidth === w &&
+          v.readyState >= 2 &&
+          !v.paused &&
+          v.currentTime > s
+        );
+      },
+      [width, seconds],
+    );
+  }
+  await playing(160, 0, 1);
+  await player.locator('.g2-player[data-controls="hidden"]').waitFor();
+  await p.mouse.move(200, 200);
+  await player.locator('.g2-player:not([data-controls="hidden"])').waitFor();
+  await p.keyboard.press("Space");
+  await button("播放").waitFor();
+  await p.keyboard.press("ArrowRight");
+  await p.keyboard.press("ArrowRight");
+  await p.waitForFunction(
+    () => document.querySelector("video").currentTime >= 20,
+  );
+  await p.keyboard.press("ArrowLeft");
+  await p.waitForFunction(
+    () => document.querySelector("video").currentTime < 15,
+  );
+  await p.keyboard.press("m");
+  await button("恢复音量").waitFor();
+  await button("恢复音量").click();
+  await button("静音").waitFor();
+  await player.getByRole("slider", { name: "音量" }).press("ArrowLeft");
+  assert.equal(await video.evaluate((v) => v.volume), 0.99);
+  await button("切换倍速，当前 1.0 倍").click();
+  assert.equal(await video.evaluate((v) => v.playbackRate), 1.25);
+  await p.keyboard.press("f");
+  await button("退出全屏").waitFor();
+  assert.ok(
+    await video.evaluate((v) => {
+      const rect = v.getBoundingClientRect();
+      return rect.width === innerWidth && rect.height === innerHeight;
+    }),
+  );
+  await version.click();
+  await player.getByRole("option", { name: "4K", exact: true }).waitFor();
+  await p.keyboard.press("Escape");
+  await player.getByRole("listbox").waitFor({ state: "hidden" });
+  await button("播放列表").click();
+  const drawer = player.getByRole("dialog", { name: "播放列表" });
+  await drawer.getByRole("button", { name: "关闭" }).click();
+  await drawer.waitFor({ state: "hidden" });
+  await button("退出全屏").click();
+  await button("全屏").waitFor();
+  assert.equal(await p.evaluate(() => !!document.fullscreenElement), false);
+  await button("前进 10 秒").click();
+  await p.waitForFunction(
+    () => document.querySelector("video").currentTime >= 20,
+  );
+  await version.click();
+  await player.getByRole("option", { name: "4K", exact: true }).click();
+  await playing(320, 0, 2);
+  assert.ok(await video.evaluate((v) => v.currentTime < 5));
+  await p.keyboard.press("k");
+  await button("播放").waitFor();
+  await version.click();
+  await player.getByRole("option", { name: /原版/ }).click();
+  await playing(160, 20, 3);
+  await button("退出播放").click();
+  const resume = detail.getByRole("button", { name: /继续播放/ });
+  await resume.and(p.locator(":focus")).waitFor();
+  await resume.click();
+  await playing(160, 20, 4);
+  await p.keyboard.press("Escape");
+  await player.waitFor({ state: "hidden" });
+  await resume.waitFor();
+  assert.deepEqual(
+    starts.map((s) => [s.editionId, s.intent]),
+    [
+      ["one", "play"],
+      ["two", "play"],
+      ["one", "resume"],
+      ["one", "resume"],
+    ],
+  );
+  assert.ok(
+    starts.slice(2).every((s) => s.positionMs >= 20000 && s.positionMs < 25000),
+  );
+  await p.keyboard.press("Escape");
+  await card.and(p.locator(":focus")).waitFor();
+});
+
+test("双版本样片在窄屏播放列表中选播、播完接续并返回对应影片", async (t) => {
+  const { fixtures, starts } = await samplePlayback(t);
+  const other = { ...film, id: "second", title: "第二部样片" };
+  fixtures.set("/api/media", pageOf([film, other]));
+  fixtures.set("/api/media/" + other.id, other);
+  const p = await openPage(t, "/#/library", {
+    fixtures,
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+  });
+  for (const item of [film, other]) {
+    await p
+      .getByRole("button", { name: "查看" + item.title, exact: true })
+      .tap({ position: { x: 8, y: 8 } });
+    await p.getByRole("button", { name: "加入队列" }).tap();
+    if (item === film) await p.keyboard.press("Escape");
+  }
+  await p
+    .getByRole("dialog", { name: other.title })
+    .getByRole("button", { name: "播放", exact: true })
+    .tap();
+  const player = p.getByRole("dialog", { name: /正在播放/ });
+  const list = player.getByRole("dialog", { name: "播放列表" });
+  await player.getByRole("button", { name: "播放列表" }).tap();
+  await list.getByText("正在播放", { exact: true }).waitFor();
+  await list.getByRole("button", { name: "播放 " + film.title }).tap();
+  await p.getByRole("dialog", { name: film.title + " · 正在播放" }).waitFor();
+  await p.waitForFunction(
+    () => document.querySelector("video")?.currentTime > 0,
+  );
+  assert.equal(new URL(p.url()).hash, "#/film/" + film.id);
+  assert.ok(
+    await player.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  );
+  await player.locator("video").evaluate((v) => {
+    v.currentTime = v.duration - 0.25;
+  });
+  await p.getByRole("dialog", { name: other.title + " · 正在播放" }).waitFor();
+  await p.waitForFunction(
+    () => document.querySelector("video")?.currentTime > 0,
+  );
+  await player.getByRole("button", { name: "退出播放" }).tap();
+  await p.getByRole("dialog", { name: other.title, exact: true }).waitFor();
+  assert.equal(new URL(p.url()).hash, "#/film/" + other.id);
+  assert.deepEqual(
+    starts.slice(-2).map((s) => s.mediaId),
+    [film.id, other.id],
+  );
 });
 
 test("影片列表默认横图，切换海报只影响当前列表", async (t) => {
@@ -8533,19 +8907,17 @@ test("影片详情用封面补齐横幅，播放失败提示浮在操作区之�
   await banner.evaluate((image) => image.decode());
   assert.equal(await banner.getAttribute("src"), "/api/art/poster");
   const versions = p.locator(".detail-edition-rows");
+  await assertEditionHeaderSpacing(versions);
   const original = versions.getByRole("radio", { name: /原版/ });
   const alternative = versions.getByRole("radio", { name: /4K/ });
   async function checkSelection(selected, other) {
     assert.equal(await selected.isChecked(), true);
     assert.equal(await other.isChecked(), false);
-    assert.equal(
-      await selected.locator("xpath=..").getAttribute("data-selected"),
-      "true",
-    );
-    assert.equal(
-      await other.locator("xpath=..").getAttribute("data-selected"),
-      null,
-    );
+    const background = (radio) =>
+      radio.evaluate(
+        (input) => getComputedStyle(input.closest("label")).backgroundColor,
+      );
+    assert.notEqual(await background(selected), await background(other));
   }
   await checkSelection(original, alternative);
   await alternative.locator("xpath=..").click();
@@ -8652,8 +9024,8 @@ test("影片详情只有一条区块分割线，横竖剧照在毛玻璃弹窗�
   const firstStill = stills.getByRole("button", { name: "查看第 1 张剧照" });
   await firstStill.click();
   const preview = p.getByRole("dialog", { name: "剧照预览" });
-  await assertGlassMaterial(preview);
-  await assertNativeScrim(preview);
+  await assertOverlayGlass(preview.locator(".glass-dialog-container"));
+  assert.equal(await preview.locator(".glass-dialog-footer").count(), 0);
   async function checkImage(index, width, height) {
     const image = preview.getByRole("img", { name: `第 ${index} 张剧照` });
     await image.waitFor();
@@ -8676,6 +9048,38 @@ test("影片详情只有一条区块分割线，横竖剧照在毛玻璃弹窗�
       [result.naturalWidth, result.naturalHeight, result.fill],
       [width, height, "contain"],
     );
+    const counter = preview.getByText(`剧照 ${index} / 2`, { exact: true });
+    await counter.waitFor();
+    const panel = await preview.boundingBox();
+    const desktop = p.viewportSize().width === 1440;
+    assert.deepEqual(
+      [panel.width, panel.height, result.height],
+      desktop ? [920, 700, 620] : [362, 535, 455],
+    );
+    const toolbar = await preview.evaluate((dialog) => {
+      const box = (selector) =>
+        dialog.querySelector(selector).getBoundingClientRect();
+      const image = box("img");
+      const count = box('[aria-live="polite"]');
+      const buttons = ["上一张", "下一张", "关闭"].map((label) =>
+        box(`button[aria-label="${label}"]`),
+      );
+      return (
+        count.left === image.left &&
+        count.right <= buttons[0].left &&
+        buttons[0].right <= buttons[1].left &&
+        buttons[1].right <= buttons[2].left &&
+        buttons[2].right === image.right &&
+        buttons.every(
+          (button) =>
+            button.top === buttons[0].top &&
+            button.bottom <= image.top &&
+            button.width >= 44 &&
+            button.height >= 44,
+        )
+      );
+    });
+    assert.ok(toolbar, "剧照计数靠左，翻页与关闭按钮在图片上方靠右对齐");
     assert.ok(
       await preview.evaluate((node) => {
         const box = node.getBoundingClientRect();

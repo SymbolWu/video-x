@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { api, ApiError, unwrap, type Schemas } from "@video-x/sdk-ts";
+import {
+  api,
+  ApiError,
+  newClientId,
+  unwrap,
+  type Schemas,
+} from "@video-x/sdk-ts";
 import {
   Alert,
   Button,
@@ -12,28 +18,10 @@ import {
 import "@video-x/glass-ui/styles.css";
 import "./login.css";
 
-// A LAN origin served over HTTP may expose getRandomValues but not randomUUID.
-function newDeviceId() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join("-");
-}
-
 function installationId() {
   const saved = localStorage.getItem("video-x-installation");
   if (saved) return saved;
-  const id = newDeviceId();
+  const id = newClientId();
   localStorage.setItem("video-x-installation", id);
   return id;
 }

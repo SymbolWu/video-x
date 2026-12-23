@@ -148,9 +148,6 @@ importers:
       '@video-x/sdk-ts':
         specifier: workspace:*
         version: link:../../packages/sdk-ts
-      '@video-x/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       '@video-x/web-auth':
         specifier: workspace:*
         version: link:../../packages/web-auth

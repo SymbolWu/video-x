@@ -65,6 +65,12 @@ export default {
     },
   ],
   props: [
+    [
+      "onKeyDown",
+      "KeyboardEventHandler<HTMLDivElement>",
+      "—",
+      "监听弹窗内的按键，例如左右切换剧照",
+    ],
     ["open", "boolean", "必填", "显示状态"],
     [
       "title",

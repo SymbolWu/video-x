@@ -28,6 +28,7 @@ export function FilmCard({
   const duration = m.durationMs;
   return (
     <MediaCard
+      openId={"film-" + m.id}
       variant={coverView === "poster" ? "poster" : "landscape"}
       captionPlacement="below"
       title={m.title}

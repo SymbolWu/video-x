@@ -390,6 +390,7 @@ export function MediaExample({ kind }: { kind: "images" | "files" | "queue" }) {
           打开剧照
         </UI.Button>
         <UI.ImagePreview
+          variant="stills"
           images={stills}
           index={index}
           onIndexChange={setIndex}

@@ -25,7 +25,7 @@ import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
-import { Playback } from "../features/playback/Playback";
+import { EditionPlayback } from "../features/playback/EditionPlayback";
 import {
   Drawer,
   SearchField,
@@ -144,11 +144,7 @@ export function Experience({
     items: viewingQueue,
     play: (film) => {
       setPanel(null);
-      if (detail) {
-        episodeParents.current = [];
-        setDetail(film);
-        setResumeOnOpen(true);
-      } else openFilm(film, true);
+      openFilm(film, true);
     },
     remove: (id) =>
       setViewingQueue((items) => items.filter((item) => item.id !== id)),
@@ -189,6 +185,17 @@ export function Experience({
   useEffect(() => {
     const apply = () => {
       const route = routeFromHash(window.location.hash);
+      const previous = backStack.current.at(-1);
+      if (
+        previous &&
+        previous.kind === scopeRef.current?.kind &&
+        previous.id === scopeRef.current.id &&
+        previous.from === window.location.hash
+      ) {
+        backStack.current.pop();
+        previous.restore();
+        return;
+      }
       if (route.filmId) {
         if (detailRef.current?.id !== route.filmId) {
           filmPushed.current = true;
@@ -233,17 +240,6 @@ export function Experience({
           });
       }
       if (sameRoute(navRef.current, scopeRef.current, route)) return;
-      const previous = backStack.current.at(-1);
-      if (
-        previous &&
-        previous.kind === scopeRef.current?.kind &&
-        previous.id === scopeRef.current.id &&
-        previous.from === window.location.hash
-      ) {
-        backStack.current.pop();
-        previous.restore();
-        return;
-      }
       setNav(route.nav);
       setScope(route.scope ?? null);
       setPage(1);
@@ -323,7 +319,9 @@ export function Experience({
       if (
         event.key === "Escape" &&
         !event.defaultPrevented &&
-        !document.querySelector("dialog[open]")
+        !document.querySelector(
+          'dialog[open], .glass-dialog, .film-detail [role="combobox"][aria-expanded="true"]',
+        )
       ) {
         event.preventDefault();
         closeFilm();
@@ -362,16 +360,24 @@ export function Experience({
     scope,
     filters,
     folderPage: foldersOnly ? folderPage : undefined,
-    detail,
+    detail: detail ?? playing,
     discoveryOpen: !!view,
   });
+  useEffect(() => {
+    if (!playing || !detailReq.error) return;
+    setNotice(detailReq.error.message || "影片信息读取失败。");
+    setPlaying(null);
+  }, [playing, detailReq.error]);
   const episodeParents = useRef<Film[]>([]);
   const filmOrigin = useRef<HTMLElement | null>(null);
   function openFilm(film: Film, resume = false) {
-    filmOrigin.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+    setPlaying(null);
+    if (!detail) {
+      filmOrigin.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    }
     episodeParents.current = [];
     setResumeOnOpen(resume);
     setDetail(film);
@@ -508,6 +514,8 @@ export function Experience({
     const origin = trigger?.dataset.libraryOrigin;
     const parents = [...episodeParents.current];
     const previousOrigin = filmOrigin.current;
+    const previousFilmPushed = filmPushed.current;
+    const detailScroll = trigger?.closest(".film-detail")?.scrollTop;
     const scrollTop = mainRef.current?.scrollTop || 0;
     const restore = () => {
       setView(view);
@@ -517,6 +525,9 @@ export function Experience({
       setFilters(filters);
       setQuery(query);
       setScope(scope);
+      // popstate and hashchange may arrive before the restored detail renders.
+      detailRef.current = detail;
+      filmPushed.current = previousFilmPushed;
       setDetail(detail);
       episodeParents.current = parents;
       filmOrigin.current = previousOrigin;
@@ -525,6 +536,9 @@ export function Experience({
         const root = detail
           ? document.querySelector(".film-detail")
           : mainRef.current;
+        if (detail && !previousOrigin?.isConnected)
+          filmOrigin.current = document.getElementById("film-" + detail.id);
+        if (detailScroll != null) root?.scrollTo(0, detailScroll);
         if (origin)
           root
             ?.querySelector<HTMLElement>(
@@ -552,7 +566,9 @@ export function Experience({
       (entry) => entry.kind === scope?.kind && entry.id === scope.id,
     );
     const entry = stack[index];
-    if (entry) {
+    if (entry?.from.startsWith("#/film/")) {
+      window.history.back();
+    } else if (entry) {
       stack.length = index;
       entry.restore();
     } else if (scope?.kind === "special") setTab("special");
@@ -876,20 +892,20 @@ export function Experience({
         </main>
         {!desktop && !view && <WatchDock nav={activeNav} openNav={openNav} />}
       </div>
-      {playing && (
+      {playing && info && (
         <div className="vx-play-launch">
-          <Playback
+          <EditionPlayback
             key={playing.id}
-            mediaId={playing.id}
-            title={playing.title}
+            media={info}
             profileId={profile.id}
-            selector={() => null}
-            startOnChange
-            viewingQueue={queueActions}
-            onExit={() => setPlaying(null)}
-            onError={(message) => {
-              setNotice(message);
-              setPlaying(null);
+            queue={queueActions}
+            resume
+            launch={{
+              onExit: () => setPlaying(null),
+              onError: (message) => {
+                setNotice(message);
+                setPlaying(null);
+              },
             }}
           />
         </div>

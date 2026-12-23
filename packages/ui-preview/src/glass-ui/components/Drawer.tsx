@@ -40,6 +40,12 @@ export default {
     },
   ],
   props: [
+    [
+      "container",
+      "HTMLElement",
+      "document.body",
+      "挂载抽屉与蒙层的容器，全屏播放时传入画面容器",
+    ],
     ["open", "boolean", "必填", "显示状态"],
     ["title", "string", "必填", "可见标题与无障碍名称"],
     ["onClose", "() => void", "必填", "请求关闭时通知"],

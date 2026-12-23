@@ -14,6 +14,7 @@ export function ViewerCard({
   duration,
   progress,
   favorite = false,
+  openId,
   onOpen,
   onFavoriteChange,
   onPlay,
@@ -25,6 +26,7 @@ export function ViewerCard({
       <div className="g2-film-art">
         <button
           type="button"
+          id={openId}
           className="g2-film-cover"
           onClick={onOpen}
           aria-label={"查看" + title}

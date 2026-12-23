@@ -89,6 +89,14 @@ const props = {
     ["children", "ReactNode", "—", "替换预览图的媒体元素"],
     ["meta", "ReactNode", "—", "年份、类型与版本"],
     ["label", "string", "—", "左上角状态标签"],
+    ["leading", "ReactNode", "—", "状态标签前的返回等操作"],
+    ["fill", "boolean", "false", "填满有明确高度的播放器容器"],
+    [
+      "controlsVisible",
+      "boolean",
+      "true",
+      "显示控制栏、片名和遮罩。隐藏时仍可用键盘聚焦控件",
+    ],
     ["actions", "ReactNode", "—", "右上角的收藏、队列等操作"],
     ["position", "number", "必填", "当前时间，单位为秒"],
     ["duration", "number", "必填", "总时长，单位为秒"],
@@ -147,6 +155,7 @@ const props = {
     ],
   ] satisfies Properties<ActorCardProps>,
   MediaCard: [
+    ["openId", "string", "—", "封面入口的元素 ID，用于返回列表时定位原卡片"],
     [
       "variant",
       "landscape | poster | admin",

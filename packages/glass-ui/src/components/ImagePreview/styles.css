@@ -11,3 +11,36 @@
   justify-content: flex-end;
   gap: 8px;
 }
+.glass-dialog-stills .glass-dialog-body {
+  padding: 12px;
+  max-height: none;
+  overflow: visible;
+}
+.glass-dialog-stills .glass-image-navigation {
+  height: 54px;
+  gap: 4px;
+  padding-inline-end: 48px;
+}
+.glass-dialog-stills .glass-image-navigation span {
+  order: -1;
+  margin-inline-end: auto;
+  font-size: 14px;
+  font-weight: 700;
+}
+.glass-dialog-stills .glass-dialog-close {
+  inset-block-start: 17px;
+  inset-inline-end: 12px;
+  width: 44px;
+  height: 44px;
+  color: var(--text);
+}
+/* Leave room for the toolbar, panel padding, border and viewport gutters. */
+.glass-dialog-stills :is(.glass-image-preview, [role="status"]) {
+  height: min(70dvh, 620px, 100dvh - 108px);
+  max-height: none;
+  border-radius: 0;
+}
+.glass-dialog-stills [role="status"] {
+  display: grid;
+  place-items: center;
+}
