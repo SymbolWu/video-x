@@ -80,7 +80,7 @@ internal fun LibraryBrowseControls(
 }
 
 @Composable
-private fun CategoryPill(label: String, selected: Boolean, onSelect: () -> Unit) {
+internal fun CategoryPill(label: String, selected: Boolean, onSelect: () -> Unit) {
     val accent = Pink
     Box(
         Modifier.heightIn(min = 30.dp).clip(CircleShape)

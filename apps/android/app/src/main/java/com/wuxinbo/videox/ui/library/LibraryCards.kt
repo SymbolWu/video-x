@@ -42,18 +42,8 @@ internal fun FilmCard(
     modifier: Modifier,
     showDetails: Boolean = true,
 ) {
-    val shape = RoundedCornerShape(10.dp)
     Column(modifier.browseLink(film.id) { vm.open(film.id) }) {
-        Box(Modifier.fillMaxWidth().aspectRatio(FilmCoverRatio).clip(shape).border(1.dp, SubtleLine, shape)) {
-            Art(vm, film.backdropId, film.title, Modifier.matchParentSize(), fallbackId = film.posterId)
-            film.resumeMs?.takeIf { it > 0 }?.let { position ->
-                film.durationMs?.takeIf { it > 0 }?.let { duration ->
-                    FilmProgress(
-                        (position.toFloat() / duration).coerceIn(0f, 1f), 2.5.dp,
-                        Modifier.align(Alignment.BottomStart),
-                    )
-                }
-            }
+        FilmCover(vm, film) {
             FilmCoverBadges(film, Modifier.align(Alignment.BottomEnd).padding(6.dp))
             Box(
                 Modifier.align(Alignment.BottomStart).padding(6.dp).size(22.dp).clip(CircleShape)
@@ -82,6 +72,31 @@ internal fun FilmCard(
                 Text("★ $it", Modifier.padding(start = 4.dp), fontSize = 10.sp, color = Gold)
             }
         }
+    }
+}
+
+@Composable
+internal fun FilmCover(
+    vm: LibraryViewModel,
+    film: Media,
+    playable: Media = film,
+    actions: @Composable BoxScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(Modifier.fillMaxWidth().aspectRatio(FilmCoverRatio).clip(shape).border(1.dp, SubtleLine, shape)) {
+        Art(
+            vm, film.backdropId ?: film.posterId, film.title, Modifier.matchParentSize(),
+            fallbackId = film.posterId ?: playable.backdropId ?: playable.posterId,
+        )
+        val position = playable.resumeMs ?: 0L
+        val duration = playable.durationMs ?: 0L
+        if (position > 0 && duration > 0) {
+            FilmProgress(
+                (position.toFloat() / duration).coerceIn(0f, 1f), 2.5.dp,
+                Modifier.align(Alignment.BottomStart),
+            )
+        }
+        actions()
     }
 }
 

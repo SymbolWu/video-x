@@ -7,6 +7,8 @@ import com.wuxinbo.videox.ui.library.matchesClip
 import com.wuxinbo.videox.ui.library.matchingPart
 import com.wuxinbo.videox.ui.library.nextVideo
 import com.wuxinbo.videox.ui.library.partLabel
+import com.wuxinbo.videox.ui.library.playLabel
+import com.wuxinbo.videox.ui.library.progressText
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -38,6 +40,9 @@ class SpecialContractTest {
             assertEquals(result.startId, clip.media.id)
             assertEquals(id, clip.media.special?.id)
             assertEquals(750000L, clip.media.resumeMs)
+            assertEquals("继续观看 · 12:30", clip.nextVideo().playLabel(false))
+            assertEquals("看到 12:30", clip.progressText())
+            assertEquals("从头播放", clip.media.copy(resumeMs = null).playLabel(true))
             assertTrue(clip.matchesClip("陈", ClipFilter.STARTED))
             assertTrue(clip.matchesClip("幕后", ClipFilter.ALL))
             assertFalse(clip.matchesClip("陈", ClipFilter.NEW))
@@ -73,6 +78,9 @@ class SpecialContractTest {
             assertFalse(clip.matchesClip("录音", ClipFilter.SEEN))
             val paused = clip.episodes!!.last()
             val between = clip.copy(episodes = listOf(clip.episodes.first(), paused.copy(media = paused.media.copy(resumeMs = null))))
+            assertEquals("上下部 · 已看 1/2", clip.progressText())
+            assertEquals("继续观看 · 下部 · 1:15", clip.nextVideo().playLabel(false))
+            assertEquals("播放下部", between.nextVideo().playLabel(false))
             assertTrue(between.matchesClip("", ClipFilter.STARTED))
             assertTrue(between.copy(seen = true).matchesClip("", ClipFilter.SEEN))
         }

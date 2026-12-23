@@ -98,7 +98,8 @@ internal fun ScopedHeader(vm: LibraryViewModel, onBack: () -> Unit) {
     val scope = vm.scope ?: return
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         SmallButton(R.drawable.vx_arrow, "返回", onBack)
-        Text(scope.name, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+        val title = vm.specialDetail?.record?.takeIf { it.id == scope.special }?.title ?: scope.name
+        Text(title, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         vm.actorProfile?.takeIf { it.id == scope.actor }?.let { actor ->
             SmallButton(
@@ -115,7 +116,7 @@ internal fun LibrarySearchTabs(vm: LibraryViewModel, search: Boolean, setSearch:
     val label = if (vm.section == Section.PEOPLE) "搜索演员姓名" else "搜索${vm.section.label}名称"
     Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
         if (search) {
-            LibrarySearchField(vm, label) { setSearch(false) }
+            LibrarySearchField(vm.query, vm::search, label) { setSearch(false) }
         } else {
             val keyword = vm.query.trim()
             val searchColor = if (keyword.isEmpty()) SecondaryText else Pink
@@ -202,7 +203,12 @@ internal fun LibraryTab(label: String, selected: Boolean, count: Int? = null, on
 }
 
 @Composable
-private fun LibrarySearchField(vm: LibraryViewModel, label: String, onDone: () -> Unit) {
+internal fun LibrarySearchField(
+    query: String,
+    search: (String) -> Unit,
+    label: String,
+    onDone: () -> Unit,
+) {
     val focus = remember { FocusRequester() }
     val shape = RoundedCornerShape(12.dp)
     Row(
@@ -215,8 +221,8 @@ private fun LibrarySearchField(vm: LibraryViewModel, label: String, onDone: () -
     ) {
         Glyph(R.drawable.vx_search, null, 18, Pink)
         BasicTextField(
-            value = vm.query,
-            onValueChange = vm::search,
+            value = query,
+            onValueChange = search,
             modifier = Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = label },
             singleLine = true,
             textStyle = TextStyle(color = TextColor, fontSize = 14.sp),
@@ -225,13 +231,13 @@ private fun LibrarySearchField(vm: LibraryViewModel, label: String, onDone: () -
             keyboardActions = KeyboardActions(onSearch = { onDone() }),
             decorationBox = { editor ->
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                    if (vm.query.isEmpty()) Text(label, fontSize = 13.sp, color = Dim)
+                    if (query.isEmpty()) Text(label, fontSize = 13.sp, color = Dim)
                     editor()
                 }
             },
         )
-        if (vm.query.isNotEmpty()) {
-            IconButton(onClick = { vm.search("") }, modifier = Modifier.size(40.dp)) {
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { search("") }, modifier = Modifier.size(40.dp)) {
                 Glyph(R.drawable.vx_close, "清除搜索关键词", 16, SecondaryText)
             }
         }
