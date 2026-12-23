@@ -15,7 +15,10 @@ import {
   DiscoverDetail,
   DiscoverPage,
 } from "../features/discover/DiscoverPage";
-import { ProfilePage } from "../features/account/ProfilePage";
+import {
+  ProfilePage,
+  type ProfileEntry,
+} from "../features/account/ProfilePage";
 import { useEffect, useRef, useState } from "react";
 import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
@@ -294,6 +297,23 @@ export function Experience({
     setQuery("");
     setEntity("film");
   };
+  function browseFromProfile(entry: ProfileEntry) {
+    // 两个已看入口指向同一列表，返回时需要区分原按钮。
+    window.history.replaceState(
+      {
+        ...window.history.state,
+        profileOrigin: { entry, top: mainRef.current?.scrollTop ?? 0 },
+      },
+      "",
+    );
+    if (entry === "likes" || entry === "folders") {
+      openNav("collections");
+      setCollectionTab(entry);
+    } else {
+      openNav("library");
+      setFilters({ ...defaults, seen: "watched" });
+    }
+  }
   useEffect(() => {
     if (!detail || panel) return;
     const close = (event: KeyboardEvent) => {
@@ -580,7 +600,14 @@ export function Experience({
     view.classList.remove("view-enter");
     void view.offsetWidth;
     view.classList.add("view-enter");
-    view.scrollTo({ top: 0 });
+    const origin = nav === "me" ? window.history.state?.profileOrigin : null;
+    view.scrollTo({ top: origin?.top ?? 0 });
+    if (origin)
+      view
+        .querySelector<HTMLElement>(
+          `[data-profile-entry="${CSS.escape(origin.entry)}"]`,
+        )
+        ?.focus({ preventScroll: true });
     const clear = () => view.classList.remove("view-enter");
     view.addEventListener("animationend", clear, { once: true });
     return () => view.removeEventListener("animationend", clear);
@@ -731,18 +758,12 @@ export function Experience({
             <ProfilePage
               name={profile.displayName}
               facts={facts.data}
+              factsError={facts.error}
+              retry={() => void facts.refetch()}
               appearanceSettings={appearanceSettings}
-              likes={() => {
-                openNav("collections");
-                setCollectionTab("likes");
-              }}
-              folders={() => openNav("collections")}
+              browse={browseFromProfile}
               history={() => openView("history")}
-              watched={() => {
-                openNav("library");
-                setFilters({ ...defaults, seen: "watched" });
-              }}
-              logout={() => void logout().catch((e) => setNotice(e.message))}
+              logout={logout}
             />
           ) : (
             <>
@@ -959,7 +980,7 @@ export function Experience({
         newFolder={newFolder}
         desktop={desktop}
       />
-      {loadError && (
+      {loadError && (nav !== "me" || view) && (
         <div role="alert" className="vx-toast">
           {loadError.message}
         </div>

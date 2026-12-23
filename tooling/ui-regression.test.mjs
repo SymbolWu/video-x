@@ -13620,6 +13620,159 @@ test("两端共用观看端标志和渐变，观看导航随屏宽切换并保�
   );
 });
 
+test("个人中心从历史、收藏和已看影片返回时恢复原按钮和滚动位置", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/browse/facts", {
+    ...responses.get("/api/browse/facts"),
+    favorites: 8,
+    watched: 17,
+  });
+  const filters = [];
+  fixtures.set("/api/media", (route) => {
+    filters.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: pageOf([film]) });
+  });
+  const p = await openPage(t, "/#/me", {
+    fixtures,
+    viewport: { width: 320, height: 480 },
+    hasTouch: true,
+  });
+  const profile = p.getByRole("region", { name: "我的资料" });
+  await profile.getByText("17").waitFor();
+  assert.equal(
+    await profile
+      .getByRole("link", { name: "进入管理端" })
+      .getAttribute("href"),
+    "/manage/",
+  );
+  for (const [name, route] of [
+    [/已喜欢/, "#/collections"],
+    [/已看$/, "#/library"],
+    ["观看历史", "#/discover/history"],
+    ["我的收藏", "#/collections"],
+    ["看过的影片", "#/library"],
+  ]) {
+    const trigger = profile.getByRole("button", { name });
+    await trigger.focus();
+    await p.locator("main").evaluate((main) => main.scrollTo(0, 80));
+    await p.keyboard.press("Enter");
+    await p.waitForURL(base + "/" + route);
+    if (route === "#/discover/history") {
+      await p.getByRole("button", { name: "返回", exact: true }).click();
+    } else {
+      if (name === "我的收藏")
+        await p.getByRole("button", { name: "新建收藏夹" }).waitFor();
+      else {
+        await p.getByText(film.title, { exact: true }).first().waitFor();
+        const key = route === "#/library" ? "watched" : "favorite";
+        assert.equal(filters.at(-1).get(key), "true");
+      }
+      await p.goBack();
+    }
+    await p.waitForURL(base + "/#/me");
+    await profile.locator("button:focus").waitFor();
+    assert.ok(await trigger.evaluate((n) => n === document.activeElement));
+    assert.equal(await p.locator("main").evaluate((n) => n.scrollTop), 80);
+  }
+});
+
+test("个人中心在窄屏使用单列，外观选择刷新后保留，桌面并排显示两组设置", async (t) => {
+  const fixtures = new Map(responses);
+  fixtures.set("/api/auth/me", {
+    id: "viewer",
+    displayName: "长昵称".repeat(10),
+  });
+  const p = await openPage(t, "/#/me", {
+    fixtures,
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+  });
+  const profile = p.getByRole("region", { name: "我的资料" });
+  const watch = profile.getByRole("heading", { name: "观看与收藏" });
+  const appearance = profile.getByRole("heading", { name: "外观" });
+  await watch.waitFor();
+  assert.ok((await watch.boundingBox()).y < (await appearance.boundingBox()).y);
+  assert.ok(
+    await p.locator("main").evaluate((m) => m.scrollWidth <= m.clientWidth),
+  );
+  const colors = profile.getByRole("group", { name: "主题色" });
+  assert.equal(await colors.getByRole("button").count(), 6);
+  assert.ok(
+    await profile
+      .locator("button, a")
+      .evaluateAll((items) => items.every((item) => item.offsetHeight >= 44)),
+  );
+  await profile.getByText("浅色", { exact: true }).tap();
+  const coral = colors.getByRole("button", { name: "珊瑚" });
+  await coral.tap();
+  await p.reload();
+  await coral.waitFor();
+  assert.equal(await coral.getAttribute("aria-pressed"), "true");
+  assert.ok(await profile.getByRole("radio", { name: "浅色" }).isChecked());
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await p.locator(".vx-desktop").waitFor();
+  assert.equal(
+    (await watch.boundingBox()).y,
+    (await appearance.boundingBox()).y,
+  );
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  assert.equal(
+    await profile
+      .locator(".vx-profile-summary")
+      .evaluate((n) => getComputedStyle(n).backdropFilter),
+    "none",
+  );
+});
+
+test("个人中心统计失败可重试，退出失败保留账号，换账号不沿用原统计", async (t) => {
+  const fixtures = new Map(responses);
+  const facts = { ...responses.get("/api/browse/facts"), films: 1286 };
+  fixtures.set("/api/browse/facts", (route) =>
+    route.fulfill({ status: 503, json: { message: "统计暂时不可用" } }),
+  );
+  const p = await openPage(t, "/#/me", { fixtures });
+  const profile = p.getByRole("region", { name: "我的资料" });
+  await profile.getByText("统计暂时不可用").waitFor();
+  fixtures.set("/api/browse/facts", facts);
+  await profile.getByRole("button", { name: "重试" }).click();
+  await profile.getByText("1286").waitFor();
+  const pending = Promise.withResolvers();
+  fixtures.set("/api/auth/logout", async (route) => {
+    await pending.promise;
+    return route.fulfill({ status: 503, json: { message: "退出失败" } });
+  });
+  const logout = profile.getByRole("button", { name: "退出登录" });
+  await logout.click();
+  await profile
+    .getByRole("button", { name: "正在退出…", disabled: true })
+    .waitFor();
+  pending.resolve();
+  await profile.getByRole("alert").getByText("退出失败").waitFor();
+  fixtures.set("/api/auth/logout", { ok: true });
+  await logout.click();
+  const form = p.getByRole("form", { name: "回到你的片库" });
+  await form.waitFor();
+  fixtures.set("/api/auth/login", {
+    profile: { id: "second", username: "second", displayName: "另一位观众" },
+    token: null,
+  });
+  fixtures.set("/api/browse/facts", {
+    ...facts,
+    films: 0,
+    favorites: 0,
+    watched: 0,
+  });
+  await form.getByLabel("账号", { exact: true }).fill("second");
+  await form.getByLabel("密码", { exact: true }).fill("test-only");
+  await form.getByRole("button", { name: "登录", exact: true }).click();
+  await profile.getByRole("heading", { name: "另一位观众" }).waitFor();
+  await profile.getByText("0", { exact: true }).first().waitFor();
+  assert.equal(await profile.getByText("1286").count(), 0);
+});
+
 test("观看端搜索沿用通透面板，左侧展示海报，右侧保留资料和进入箭头", async (t) => {
   const art = (route) =>
     route.fulfill({
