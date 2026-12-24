@@ -165,15 +165,6 @@
   gap: 12px;
   width: 100%;
 }
-.ig-page .glass-button,
-.intake-dialog .glass-button {
-  border-radius: var(--glass-ui-control-radius);
-  padding-block: 4px;
-}
-.ig-page .glass-search button,
-.intake-dialog .glass-dialog-close {
-  padding: 0;
-}
 .ig-identity-copy .glass-button[data-variant="link"] {
   max-width: 100%;
   padding: 0;
@@ -935,9 +926,6 @@
 .intake-dialog .glass-card {
   overflow: hidden;
 }
-.intake-dialog .glass-field > label {
-  display: block;
-}
 .intake-dialog .glass-tree-frame {
   border: 0;
 }
@@ -961,7 +949,7 @@
   color: var(--muted);
   white-space: nowrap;
 }
-.intake-dialog :is(.vx-device, .vx-tree-foot, .vx-tree-search) {
+.intake-dialog :is(.vx-device, .vx-tree-foot) {
   background: var(--surface-2);
   border-color: var(--line);
   color: var(--muted);
@@ -972,26 +960,6 @@
 .intake-dialog .vx-directory {
   background: var(--panel);
   border-color: var(--line);
-}
-.intake-dialog .vx-tree-search .glass-input {
-  padding-block: 4px;
-  box-shadow: none;
-}
-.intake-dialog .vx-tree-search:focus-within {
-  border-color: var(--accent);
-}
-.intake-dialog .vx-picker-actions > .glass-button {
-  border-color: transparent;
-  padding-inline: 12px;
-}
-.intake-dialog .vx-picker-actions > .glass-button[data-variant="primary"] {
-  color: var(--accent-ink);
-  background-color: var(--accent);
-}
-:root[data-vx-appearance="light"]
-  .glass-ui-controls
-  .glass-button[data-variant="primary"]:disabled {
-  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
 }
 .ig-page .ig-identity-copy .glass-button[data-variant="link"]:hover {
   text-decoration: none;

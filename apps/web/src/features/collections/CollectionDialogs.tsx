@@ -284,6 +284,7 @@ export function CollectionDialogs({
             <div className="vx-collector-grid" role="group" aria-label="收藏夹">
               {visible.map((folder) => (
                 <Checkbox
+                  variant="card"
                   key={folder.id}
                   checked={draft[folder.id] ?? folder.included}
                   disabled={save.isPending}

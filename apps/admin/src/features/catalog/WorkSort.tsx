@@ -38,7 +38,7 @@ function SortOptions<K extends keyof typeof fields>({
     return (
       <Button
         key={value}
-        variant="ghost"
+        variant="option"
         aria-pressed={active}
         onClick={() => setDraft({ ...draft, [key]: value })}
       >

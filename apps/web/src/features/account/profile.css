@@ -118,24 +118,8 @@
   margin-left: auto;
   color: var(--muted);
 }
-.vx-profile .glass-appearance-labeled {
-  gap: 8px;
-  font-size: var(--glass-ui-font-body);
-}
 .vx-detail-cover-setting {
-  margin-top: 12px;
-}
-.vx-profile .glass-appearance-options {
-  gap: 8px;
-}
-.vx-profile .glass-appearance-options button {
-  min-height: 40px;
-  gap: 7px;
-  border-radius: var(--radius-md);
-}
-.vx-profile .glass-appearance-options button::before {
-  width: 12px;
-  height: 12px;
+  margin-top: 4px;
 }
 .vx-mobile .vx-profile {
   grid-template-columns: minmax(0, 1fr);
@@ -171,11 +155,6 @@
   min-height: 44px;
 }
 @media (pointer: coarse) {
-  .vx-profile
-    .glass-appearance-labeled
-    .glass-segmented[data-variant="pills"]
-    .glass-segmented-item,
-  .vx-profile .glass-appearance-options button,
   .vx-profile-identity .glass-button {
     min-height: 44px;
   }

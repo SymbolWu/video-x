@@ -60,7 +60,7 @@ export default {
     {
       title: "由页面控制的底部提示",
       description:
-        "显示位置和关闭时机由调用方控制。播放失败时可保留重试或从头播放操作。",
+        "两个位置共用浮层毛玻璃，减少透明度时使用实底。页面控制关闭时机，播放失败时可保留重试或从头播放操作。",
       preview: <ControlledToast />,
       code: '{failed && <Toast role="alert" placement="bottomRight" action={<Button onClick={retry}>重试</Button>}>播放失败</Toast>}',
     },

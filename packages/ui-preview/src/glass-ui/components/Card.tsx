@@ -33,8 +33,18 @@ export default {
       ),
       code: '<Card variant="subtle" title="片库概览">\n  210 部影片 · 278 位演员 · 6 个系列\n</Card>',
     },
+    {
+      title: "紧凑标题",
+      preview: (
+        <UI.Card compactHeader title="播放版本">
+          原版 · 1080p
+        </UI.Card>
+      ),
+      code: '<Card compactHeader title="播放版本">原版 · 1080p</Card>',
+    },
   ],
   props: [
+    ["compactHeader", "boolean", "false", "收起标题与正文之间的间距和分隔线"],
     ["title", "ReactNode", "—", "显示卡片标题"],
     ["actions", "ReactNode", "—", "标题栏右侧操作"],
     [

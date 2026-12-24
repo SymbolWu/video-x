@@ -3,13 +3,17 @@ import { useState } from "react";
 import { previewScope } from "../PreviewFrame";
 import type { ComponentReference } from "../Reference";
 
-function AppearanceControlsExample() {
+function AppearanceControlsExample({ variant }: { variant?: "settings" }) {
   const [value, setValue] = useState(() =>
     UI.loadAppearancePreferences(previewScope),
   );
   return (
     <div className="glass-demo-form">
-      <UI.AppearanceControls value={value} onChange={setValue} />
+      <UI.AppearanceControls
+        variant={variant}
+        value={value}
+        onChange={setValue}
+      />
       <output>
         {value.appearance === "light" ? "浅色" : "深色"} · {value.theme.label}
       </output>
@@ -25,13 +29,19 @@ export default {
       preview: <AppearanceControlsExample />,
       code: "<AppearanceControls value={preferences} onChange={setPreferences} />",
     },
+    {
+      title: "设置页",
+      preview: <AppearanceControlsExample variant="settings" />,
+      code: '<AppearanceControls variant="settings" value={preferences} onChange={setPreferences} />',
+    },
   ],
   props: [
+    ["children", "ReactNode", "—", "在配色下方继续排列其他偏好设置"],
     [
       "variant",
-      '"compact" | "labeled"',
+      '"compact" | "labeled" | "settings"',
       '"compact"',
-      "紧凑色点或带色名的双行网格。头像面板使用 labeled。",
+      "紧凑色点、带色名的头像面板或间距更宽的设置页。",
     ],
     ["value", "AppearancePreferences", "必填", "当前背景和主色配置"],
     [

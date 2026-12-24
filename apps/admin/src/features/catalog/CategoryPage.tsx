@@ -121,6 +121,7 @@ export function CategoryPage({ query }: { query: UseQueryResult<Category[]> }) {
                       <Button
                         variant="ghost"
                         size="sm"
+                        className="category-visibility"
                         aria-label={toggle + "分类 " + row.name}
                         icon={
                           <Icon

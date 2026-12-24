@@ -6,7 +6,6 @@ import {
   loadAppearancePreferences,
 } from "@video-x/design-tokens/appearance";
 import { AuthGate } from "@video-x/web-auth";
-import "@video-x/design-tokens";
 import "./app/style.css";
 import { Admin } from "./app/Admin";
 applyAppearancePreferences(loadAppearancePreferences("admin"));

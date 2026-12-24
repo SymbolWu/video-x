@@ -1,5 +1,18 @@
 .glass-breadcrumb li {
   display: inline-flex;
+  align-items: center;
   gap: 8px;
   color: var(--muted);
+}
+.glass-breadcrumb button:hover {
+  color: var(--text);
+}
+.glass-breadcrumb[data-truncate-current] li {
+  min-width: 0;
+  max-width: 100%;
+}
+.glass-breadcrumb[data-truncate-current] [aria-current="page"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

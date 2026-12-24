@@ -27,6 +27,7 @@ export function FilmPeople({
       <div className="detail-people">
         {people.map((p) => (
           <button
+            className="vx-plain-button"
             type="button"
             key={p.id}
             data-library-origin={`actor:${p.id}`}

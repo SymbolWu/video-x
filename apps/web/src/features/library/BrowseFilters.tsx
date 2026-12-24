@@ -132,7 +132,7 @@ function FilterOptions({
     return (
       <Button
         key={value}
-        variant="ghost"
+        variant="option"
         aria-pressed={selected}
         onClick={() => setDraft({ ...draft, [key]: value })}
       >

@@ -123,7 +123,7 @@ export function LibraryResults({
         <div className="vx-people-grid">
           {visiblePeople.map((p) => (
             <button
-              className="vx-person"
+              className="vx-plain-button vx-person"
               key={p.id}
               data-library-origin={`actor:${p.id}`}
               onClick={(event) =>
@@ -148,7 +148,7 @@ export function LibraryResults({
             ).slice(0, 3);
             return (
               <button
-                className="vx-series"
+                className="vx-plain-button vx-series"
                 key={s.id}
                 title={s.name}
                 data-library-origin={`series:${s.id}`}

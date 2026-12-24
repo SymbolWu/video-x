@@ -39,6 +39,23 @@ function AmountExample() {
   );
 }
 
+function CategoryExample() {
+  const [category, setCategory] = useState("全部");
+  return (
+    <UI.Segmented
+      label="无边框分类"
+      variant="pills"
+      borderless
+      value={category}
+      onValueChange={setCategory}
+      options={["全部", "剧情", "科幻"].map((value) => ({
+        value,
+        label: value,
+      }))}
+    />
+  );
+}
+
 export default {
   examples: [
     {
@@ -68,8 +85,19 @@ export default {
       ),
       code: '<Segmented\n  label="不可切换的视图"\n  options={options.map((option) => ({ ...option, disabled: true }))}\n  value="card"\n  onValueChange={setView}\n/>',
     },
+    {
+      title: "无边框分类",
+      preview: <CategoryExample />,
+      code: '<Segmented label="无边框分类" variant="pills" borderless value={category} onValueChange={setCategory} options={["全部", "剧情", "科幻"].map(value => ({ value, label: value }))} />',
+    },
   ],
   props: [
+    [
+      "borderless",
+      "boolean",
+      "false",
+      "仅对 pills 生效，隐藏描边，保留焦点和选中底色",
+    ],
     ["label", "string", "必填", "选项组的无障碍名称"],
     [
       "options",

@@ -7,23 +7,13 @@
   --vx-subtle: var(--text-4);
 }
 
-:root[data-vx-appearance="light"] {
-  --admin-button: var(--surface-2);
-  --admin-hover: var(--surface-2);
-  --admin-button-hover: var(--surface-3);
-}
-
 :root:has(.vx-design) {
   --glass-ui-control-height: var(--glass-ui-control-height-compact);
 }
 
 /* Back navigation keeps its hit area and keyboard focus ring. */
 .vx-design
-  :is(
-    .glass-button.work-text-back,
-    .glass-button.discover-back,
-    .glass-breadcrumb button
-  ):hover {
+  :is(.glass-button.work-text-back, .glass-button.discover-back):hover {
   background: transparent;
   box-shadow: none;
   color: var(--text);

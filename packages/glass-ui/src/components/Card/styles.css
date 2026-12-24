@@ -35,3 +35,11 @@
 .glass-card[data-variant="subtle"] > .glass-card-body {
   padding: 0;
 }
+.glass-card[data-compact-header] > header {
+  padding-bottom: 0;
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.glass-card[data-compact-header] > .glass-card-body {
+  padding-top: 0;
+}

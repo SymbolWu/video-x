@@ -33,8 +33,13 @@
 }
 .glass-segmented-item input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset-inline-start: 2px;
+  inset-block-start: 50%;
+  width: 2px;
+  height: 2px;
+  margin: 0;
+  padding: 0;
+  cursor: inherit;
   opacity: 0;
 }
 .glass-segmented:focus-visible {
@@ -136,6 +141,9 @@
   border-color: var(--accent-border);
   color: var(--accent);
   background: var(--accent-soft);
+}
+.glass-segmented[data-variant="pills"][data-borderless] .glass-segmented-item {
+  border: 0;
 }
 .glass-segmented[data-variant="pills"] .glass-segmented-item-disabled {
   color: var(--text-4);

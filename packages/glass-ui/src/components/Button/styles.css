@@ -25,9 +25,20 @@
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 35%, transparent);
 }
-.glass-button:is([data-variant="ghost"], [data-variant="link"]) {
+.glass-button:is(
+  [data-variant="ghost"],
+  [data-variant="link"],
+  [data-variant="option"]
+) {
   background: transparent;
   border-color: transparent;
+}
+.glass-button[data-variant="option"] {
+  justify-content: space-between;
+}
+.glass-button[data-variant="option"][aria-pressed="true"]:not([data-disabled]) {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .glass-button[data-variant="link"] {
   color: var(--accent);

@@ -12,6 +12,7 @@ export function FilmStills({ ids }: { ids: string[] }) {
       <div className="film-stills">
         {ids.map((id, index) => (
           <button
+            className="vx-plain-button"
             key={id}
             aria-label={`查看第 ${index + 1} 张剧照`}
             onClick={() => setActive(index)}

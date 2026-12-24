@@ -7,10 +7,6 @@
   gap: 12px;
   font-size: 13px;
 }
-.storage-picker button,
-.storage-picker input {
-  font: inherit;
-}
 .vx-device {
   display: flex;
   align-items: center;
@@ -46,8 +42,12 @@
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  background: light-dark(var(--surface-2), #252229);
-  border-bottom: 1px solid light-dark(var(--line-2), #3c353f);
+  background: var(--surface-2);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.vx-tree-search:focus-within {
+  border-color: var(--accent);
 }
 .vx-tree-search svg {
   width: 16px;
@@ -60,11 +60,11 @@
   background: transparent;
   color: light-dark(var(--text), #f0eaf0);
   border: 0;
-  padding: 10px 2px;
+  padding: 4px 2px;
+  box-shadow: none;
   outline-offset: -2px;
 }
-.vx-tree-search button,
-.vx-tree-extra > button {
+.vx-tree-search button {
   border: 0;
   background: transparent;
   color: light-dark(var(--accent), #e7b4c6);
@@ -123,18 +123,6 @@
   overflow-wrap: anywhere;
   font-size: 12px;
 }
-.vx-picker-actions > button {
-  background: light-dark(var(--surface-2), #2d2930);
-  border: 1px solid light-dark(var(--line-2), #4b424e);
-  color: light-dark(var(--text), #eee6ed);
-  border-radius: 7px;
-  padding: 8px 14px;
-}
-.vx-picker-actions > button.primary {
-  background: light-dark(var(--accent), #e2a7bb);
-  border-color: light-dark(var(--line-2), #e2a7bb);
-  color: light-dark(var(--accent-ink), #271820);
-}
 .vx-picked {
   display: flex;
   flex-wrap: wrap;
@@ -152,11 +140,6 @@
   border: 1px solid light-dark(var(--line-2), #59404e);
   border-radius: 5px;
   font-size: 11px;
-}
-.vx-tree-extra label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .move-status {
@@ -226,9 +209,6 @@
 .organize-folder-input > .glass-button {
   flex: none;
 }
-.organize-target-directory .glass-field .glass-field-error {
-  color: var(--danger);
-}
 @media (max-width: 560px) {
   .organize-folder-input {
     flex-wrap: wrap;
@@ -273,7 +253,13 @@
   border-radius: var(--radius-xs);
 }
 .organize-target
-  :is(small, .organize-target-meta, .organize-target-feedback, footer p) {
+  :is(
+    .queue-tree-label small,
+    .organize-target-files small,
+    .organize-target-meta,
+    .organize-target-feedback,
+    footer p
+  ) {
   color: var(--muted);
   font-size: 12px;
 }
@@ -341,7 +327,10 @@
   overflow-wrap: anywhere;
 }
 .storage-volume-selection button[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--accent-soft);
   border-color: var(--accent);
+  border-radius: 8px;
 }
 .storage-volume-selection button small {
   margin-inline-start: auto;
@@ -353,11 +342,6 @@
   color: var(--muted);
 }
 
-.storage-picker :is(.vx-device, [aria-pressed="true"]) {
+.storage-picker .vx-device {
   border-radius: 8px;
-}
-.storage-picker [aria-pressed="true"] {
-  color: var(--text);
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
 }

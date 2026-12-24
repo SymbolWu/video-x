@@ -164,9 +164,6 @@
 .vx-design .discover-main .vx-film-grid {
   gap: 20px 14px;
 }
-.vx-design .discover-main .g2-film-cover {
-  border-radius: 13px;
-}
 .vx-design .discover-main .g2-film-rating {
   height: 19px;
   color: #ffd9a3;
@@ -338,10 +335,6 @@
 .resume-copy .glass-progress {
   margin: 9px 0 6px;
 }
-.resume-copy .glass-progress-rail {
-  height: 2px;
-  background: light-dark(#2329381f, #ffffff1f);
-}
 .resume-times {
   font-size: 10px;
   color: light-dark(var(--text-4), #7b8494);
@@ -457,9 +450,6 @@
 .discover-series small {
   display: block;
   margin: 4px 0 10px;
-}
-.discover-series .glass-progress-rail {
-  height: 2px;
 }
 .discover-actors {
   display: grid;

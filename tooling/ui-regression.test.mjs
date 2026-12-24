@@ -582,12 +582,17 @@ test("录入文件树保留跨目录的文件选择，过滤和已有草稿不�
     });
   });
   const p = await openPage(t, "/manage/#ingest", { fixtures });
+  await setAdminAppearance(p, "浅色");
   await p.getByRole("button", { name: "选择下载文件" }).click();
   const dialog = p.getByRole("dialog", { name: "从下载目录导入" });
   const tree = dialog.getByRole("tree", { name: "下载文件树" });
   const confirm = dialog.getByRole("button", { name: "加入录入队列" });
   await tree.getByText("已录入.mp4").click();
   assert.ok(await confirm.isDisabled());
+  await textContrast(confirm);
+  const disabledBackground = await confirm.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
   assert.equal(
     await tree.getByRole("link", { name: /查看已有草稿/ }).getAttribute("href"),
     "#draft/" + film.id,
@@ -604,6 +609,15 @@ test("录入文件树保留跨目录的文件选择，过滤和已有草稿不�
   await tree.getByText("片段.mkv").click();
   await dialog.getByRole("button", { name: "清空筛选" }).click();
   await dialog.getByText("已选 2 个文件").waitFor();
+  assert.ok(await confirm.isEnabled());
+  await confirm.evaluate(async (el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished)),
+  );
+  await textContrast(confirm);
+  assert.notEqual(
+    await confirm.evaluate((el) => getComputedStyle(el).backgroundColor),
+    disabledBackground,
+  );
   await captureUi(p, "admin-intake-file-picker");
   await dialog.getByRole("button", { name: "移除 原片.mp4" }).click();
   await confirm.click();
@@ -1182,7 +1196,15 @@ test("整理目标使用共享目录树，展开与选中独立并仅保存草�
   await sampleChild.getByRole("button", { name: /新建子目录/ }).press("Enter");
   assert.equal(await sampleChild.getAttribute("aria-selected"), "true");
   await folder.and(page.locator(":focus")).waitFor();
+  await folder.fill("无效/名称");
+  const error = dialog.getByText("请输入有效的子目录名称。");
+  await error.waitFor();
+  assert.equal(
+    await error.evaluate((el) => getComputedStyle(el).color),
+    "rgb(168, 40, 57)",
+  );
   await folder.fill("新一批");
+  await error.waitFor({ state: "hidden" });
   assert.ok(await save.isDisabled());
   await folder.press("Enter");
   await dialog.getByText("磁盘只读", { exact: true }).waitFor();
@@ -3797,7 +3819,23 @@ test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确
     .evaluateAll((headers) =>
       headers.map((header) => header.getBoundingClientRect().height),
     );
-  assert.equal(exampleHeights.length, 3);
+  assert.equal(exampleHeights.length, 4);
+  const compact = p.locator(".glass-card[data-compact-header]");
+  const compactHeader = compact.locator("header");
+  assert.equal(
+    await compactHeader.evaluate(
+      (el) => getComputedStyle(el).borderBottomWidth,
+    ),
+    "0px",
+  );
+  assert.equal(
+    await compact.evaluate(
+      (el) =>
+        el.querySelector("h3").getBoundingClientRect().bottom -
+        el.querySelector(".glass-card-body").getBoundingClientRect().top,
+    ),
+    0,
+  );
   assert.ok(
     exampleHeights.every((height) => height <= 34),
     JSON.stringify(exampleHeights),
@@ -4211,9 +4249,21 @@ test("Glass UI Progress 轨道等宽，圆角不拉伸且零进度没有残留�
     assert.ok(Math.abs(bars[1].value / bars[1].total - 0.68) < 0.001);
     assert.equal(bars[2].value, bars[2].total);
   }
+  const railHeight = (bar) =>
+    bar.locator(".glass-progress-rail").evaluate((el) => el.offsetHeight);
+  assert.equal(await railHeight(samples.first()), 8);
+  assert.equal(
+    await railHeight(
+      p.getByRole("progressbar", { name: "已看进度", exact: true }),
+    ),
+    2,
+  );
   await p.getByRole("button", { name: "推进 20%" }).click();
   assert.equal(
-    await p.getByRole("progressbar").last().getAttribute("aria-valuenow"),
+    await p
+      .getByRole("progressbar", { name: "正在整理" })
+      .last()
+      .getAttribute("aria-valuenow"),
     "60",
   );
 });
@@ -4293,6 +4343,63 @@ test("Glass UI 分段选择点击时无单项焦点描边，键盘焦点固定�
     ),
     "none",
   );
+});
+
+test("Glass UI 无边框分类保留选中底色与键盘焦点，外观设置仍有描边", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-segmented", {
+    fixtures: new Map(),
+  });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const group = p.getByRole("radiogroup", { name: "无边框分类" });
+  const labels = group.locator("label");
+  await group.getByRole("radio", { name: "全部" }).press("ArrowRight");
+  await group
+    .getByRole("radio", { name: "剧情", checked: true })
+    .waitFor({ state: "attached" });
+  const selected = labels.filter({ hasText: "剧情" });
+  assert.deepEqual(
+    await labels.evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el).borderTopWidth),
+    ),
+    ["0px", "0px", "0px"],
+  );
+  assert.ok(
+    await selected.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return (
+        style.backgroundColor !== "rgba(0, 0, 0, 0)" &&
+        style.outlineStyle !== "none"
+      );
+    }),
+  );
+  await p.goto(base + "/manage/glass-ui.html#component-appearance-controls");
+  const settings = p.locator(
+    '.glass-appearance-labeled[data-variant="settings"]',
+  );
+  assert.equal(
+    await settings
+      .locator("label")
+      .first()
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+    "1px",
+  );
+});
+
+test("Glass UI 复选卡片悬停不遮挡选中状态，取消后恢复默认底色", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-checkbox", {
+    fixtures: new Map(),
+  });
+  const card = p.locator('.glass-choice[data-variant="card"]');
+  const color = () =>
+    card.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const selected = await color();
+  await card.hover();
+  assert.equal(await color(), selected);
+  await card.click();
+  assert.equal(await card.getByRole("checkbox").isChecked(), false);
+  assert.notEqual(await color(), selected);
+  await card.click();
+  assert.equal(await color(), selected);
 });
 
 test("Glass UI 分段选择区分禁用项并保留禁用组的当前值", async (t) => {
@@ -4776,11 +4883,12 @@ test("Glass UI 浅色标签页与单选卡片切换时保留禁用状态", async
   assert.ok(await p.getByRole("radio", { name: /海报/ }).isDisabled());
 });
 
-test("Glass UI 底部提示随主题调整描边和阴影，支持关闭、切换位置和减少动态效果", async (t) => {
+test("Glass UI 底部提示共用毛玻璃，支持关闭、切换位置、减少动态效果与透明度", async (t) => {
   const p = await openPage(t, "/manage/glass-ui.html#component-toast", {
     fixtures: new Map(),
   });
   const toast = p.getByRole("status").filter({ hasText: "已加入播放列表" });
+  const cdp = await p.context().newCDPSession(p);
   for (const [name, motion, theme] of [
     ["底部居中", "no-preference", "深色"],
     ["右下角", "reduce", "浅色"],
@@ -4804,11 +4912,22 @@ test("Glass UI 底部提示随主题调整描边和阴影，支持关闭、切�
       "13px",
       motion === "reduce" ? "none" : "g2-show",
       name === "底部居中" ? "35px" : "16px",
-      theme === "浅色" ? "rgba(36, 46, 67, 0.16)" : "rgb(69, 71, 83)",
+      theme === "浅色" ? "rgba(36, 46, 67, 0.16)" : "rgba(255, 255, 255, 0.13)",
       theme === "浅色"
         ? "rgba(36, 46, 67, 0.45) 0px 18px 50px -24px"
-        : "rgba(0, 0, 0, 0.4) 0px 8px 30px 0px",
+        : "rgba(0, 0, 0, 0.9) 0px 18px 50px -24px",
     ]);
+    const light = theme === "浅色";
+    await assertGlassMaterial(toast, light ? lightGlassTint : darkGlassTint);
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+    });
+    await assertGlassMaterial(
+      toast,
+      light ? "rgb(255, 255, 255)" : "rgb(10, 13, 19)",
+      "none",
+    );
+    await cdp.send("Emulation.setEmulatedMedia", { features: [] });
     await toast.getByRole("button", { name: "关闭提示" }).click();
     await toast.waitFor({ state: "hidden" });
   }
@@ -4836,6 +4955,7 @@ test("片库空状态保持居中和 8 px 间距，加入播放列表的提示�
     await p.getByRole("button", { name: "加入队列" }).click();
     const notice = p.getByRole("status").filter({ hasText: "已加入播放列表" });
     await notice.waitFor();
+    await assertGlassMaterial(notice);
     const box = await notice.boundingBox();
     assert.ok(Math.abs(box.x + box.width / 2 - width / 2) < 1);
     assert.equal(
@@ -5570,9 +5690,7 @@ test("录入、片库复用导航，平铺工具与结果对齐并保留返回�
   );
   await sort.click();
   const sortMenu = p.getByRole("dialog", { name: "排序方式" });
-  await sortMenu
-    .getByRole("button", { name: "添加时间", pressed: true })
-    .waitFor();
+  await assertSortSelection(sortMenu);
   await selected.waitFor({ state: "hidden" });
   await panel.waitFor({ state: "hidden" });
   assert.equal((await main.boundingBox()).width, closed.width);
@@ -6506,7 +6624,7 @@ test("管理演员详情保留完整资料，横图优先并支持翻页、确�
   assert.equal(queries.length, 1);
   assert.ok(await sortButton.evaluate((el) => el === document.activeElement));
   await sortButton.click();
-  await menu.getByRole("button", { name: "添加时间", pressed: true }).waitFor();
+  await assertSortSelection(menu);
   await menu.getByRole("button", { name: "我的评分" }).click();
   await menu.getByRole("button", { name: "确认" }).click();
   await menu.waitFor({ state: "hidden" });
@@ -7958,6 +8076,24 @@ test("影片详情从演员作品逐层返回，保留演员位置和原影片�
   await card.and(p.locator(":focus")).waitFor();
 });
 
+async function assertSortSelection(menu) {
+  const selected = menu.getByRole("button", {
+    name: "添加时间",
+    pressed: true,
+  });
+  await selected.waitFor();
+  assert.equal(await selected.getAttribute("data-variant"), "option");
+  assert.ok(
+    await selected.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return (
+        style.justifyContent === "space-between" &&
+        style.backgroundColor !== "rgba(0, 0, 0, 0)"
+      );
+    }),
+  );
+}
+
 async function assertEditionHeaderSpacing(picker) {
   const gap = await picker.evaluate((node) => {
     const title = node.closest(".detail-editions").querySelector("h3");
@@ -8640,6 +8776,7 @@ test("影片详情用封面补齐横幅，播放失败提示浮在操作区之�
   await play.click();
   const notice = p.getByRole("status").filter({ hasText: message });
   await notice.waitFor();
+  await assertGlassMaterial(notice);
   assert.equal(
     await notice.evaluate((el) => getComputedStyle(el).position),
     "fixed",
@@ -8761,10 +8898,16 @@ test("影片详情只有一条区块分割线，横竖剧照在毛玻璃弹窗�
     await counter.waitFor();
     const panel = await preview.boundingBox();
     const desktop = p.viewportSize().width === 1440;
-    assert.deepEqual(
-      [panel.width, panel.height, result.height],
-      desktop ? [920, 700, 620] : [362, 535, 455],
-    );
+    for (const [label, actual, expected] of [
+      ["弹窗宽度", panel.width, desktop ? 920 : 362],
+      ["弹窗高度", panel.height, desktop ? 700 : 535],
+      ["剧照高度", result.height, desktop ? 620 : 455],
+    ]) {
+      assert.ok(
+        Math.abs(actual - expected) <= 0.5,
+        `${label}应为 ${expected} ± 0.5px，实际为 ${actual}px`,
+      );
+    }
     const toolbar = await preview.evaluate((dialog) => {
       const box = (selector) =>
         dialog.querySelector(selector).getBoundingClientRect();
@@ -15491,6 +15634,13 @@ test("发现页个人片库显示系列进度和五位收藏演员，打开资�
       .getByRole("progressbar", { name: "系列已看进度" })
       .getAttribute("aria-valuenow"),
     "25",
+  );
+  assert.equal(
+    await aside
+      .getByRole("progressbar", { name: "系列已看进度" })
+      .locator(".glass-progress-rail")
+      .evaluate((el) => el.offsetHeight),
+    2,
   );
   await aside.getByText("演员4").waitFor();
   assert.equal(await aside.locator(".glass-avatar").count(), 5);

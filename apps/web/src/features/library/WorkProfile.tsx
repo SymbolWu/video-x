@@ -84,6 +84,7 @@ export function WorkProfile({
       )}
       {kind === "collection" ? (
         <Breadcrumb
+          truncateCurrent
           label="收藏位置"
           items={[{ label: "收藏", onClick: back }, { label: title }]}
         />

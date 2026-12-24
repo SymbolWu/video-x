@@ -443,11 +443,7 @@
   flex: 1 1 260px;
   min-width: 0;
 }
-.vx-category-bar .glass-segmented-group {
-  gap: 6px;
-}
 .vx-category-bar .glass-segmented[data-variant="pills"] .glass-segmented-item {
-  border: 0;
   padding-inline: 12px;
 }
 .vx-toolbar {
@@ -519,13 +515,6 @@
 }
 .vx-browse-menu[data-mode="sort"] .vx-filter-content {
   gap: 2px;
-}
-.vx-filter-content > .glass-button {
-  justify-content: space-between;
-}
-.vx-filter-content > .glass-button[aria-pressed="true"] {
-  color: var(--accent);
-  background: var(--accent-soft);
 }
 .vx-filter-content .glass-divider {
   margin: 5px 0;

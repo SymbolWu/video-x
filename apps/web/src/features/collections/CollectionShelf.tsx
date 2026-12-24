@@ -43,6 +43,8 @@ export function CollectionShelf({
         <Segmented
           label="收藏类型"
           variant="pills"
+          borderless
+          wrap
           value={selected}
           onValueChange={setTab}
           options={[
@@ -79,7 +81,7 @@ export function CollectionShelf({
               <button
                 type="button"
                 key={folder.id}
-                className="vx-collection"
+                className="vx-plain-button vx-collection"
                 title={folder.name}
                 data-library-origin={`collection:${folder.id}`}
                 onClick={(event) =>

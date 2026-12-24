@@ -1,25 +1,18 @@
+@import "@video-x/design-tokens" layer(base);
 @import "@video-x/glass-ui/styles.css";
 
 :root {
-  --admin-input: rgb(0 0 0 / 30%);
-  --admin-field-line: var(--line-2);
   --admin-secondary: var(--text-3);
   --admin-success: var(--success);
   --admin-warning: var(--warning);
   --admin-hover: rgb(255 255 255 / 3.5%);
-  --admin-button: rgb(255 255 255 / 7%);
-  --admin-button-hover: rgb(255 255 255 / 12%);
   --admin-accent-hover: var(--accent-hi);
   --admin-radius: 13px;
-  --admin-control-radius: 9px;
   --admin-title: 17px;
   --admin-content-inset: 18px;
 }
 :root[data-vx-appearance="light"] {
-  --admin-input: var(--surface-2);
   --admin-hover: var(--surface-2);
-  --admin-button: var(--surface-2);
-  --admin-button-hover: var(--raised);
   --admin-warning-soft: color-mix(in srgb, var(--warning) 12%, var(--panel));
   --admin-success-soft: color-mix(in srgb, var(--success) 12%, var(--panel));
   --admin-info-soft: color-mix(in srgb, var(--blue) 12%, var(--panel));
@@ -42,23 +35,6 @@ body {
   font-size: 13px;
   line-height: 1.5;
 }
-button {
-  padding: 6px 10px;
-  border-color: var(--line);
-  border-radius: var(--admin-control-radius);
-  background: var(--admin-button);
-}
-button.primary {
-  background: var(--accent);
-  border-color: transparent;
-  color: var(--accent-ink);
-}
-button.primary:hover:not(:disabled) {
-  background: var(--admin-accent-hover);
-}
-button.primary:active:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 92%, black);
-}
 .vx-content .glass-page-layout {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -69,33 +45,6 @@ button.primary:active:not(:disabled) {
 .vx-content .glass-page-layout > .glass-header > div {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-input,
-select,
-textarea {
-  padding: 7px 10px;
-  border-radius: var(--admin-control-radius);
-  border-color: var(--admin-field-line);
-  background: var(--admin-input);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s,
-    background 0.15s;
-}
-input:hover:not(:disabled):not(:focus),
-select:hover:not(:disabled):not(:focus),
-textarea:hover:not(:disabled):not(:focus) {
-  border-color: light-dark(rgb(35 41 56 / 18%), rgb(255 255 255 / 18%));
-}
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
-  border-color: var(--focus-border);
-  box-shadow: var(--field-focus-shadow);
-}
-input[type="checkbox"] {
-  accent-color: var(--accent);
 }
 @media (prefers-reduced-motion: reduce) {
   button,

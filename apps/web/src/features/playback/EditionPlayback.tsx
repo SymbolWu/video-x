@@ -82,7 +82,7 @@ export function EditionPlayback({
   return (
     <>
       <aside className="detail-editions" aria-label="播放版本">
-        <Card title="播放版本">
+        <Card title="播放版本" compactHeader>
           <div className="detail-edition-rows">
             {versions.map((item) => (
               <ChoiceCard

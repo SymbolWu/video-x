@@ -70,21 +70,8 @@
   margin-bottom: 10px;
   font-size: 12px;
 }
-.detail-breadcrumb li {
-  min-width: 0;
-  max-width: 100%;
-  align-items: center;
-}
 .detail-breadcrumb button {
   min-height: 28px;
-}
-.detail-breadcrumb button:hover {
-  color: var(--accent);
-}
-.detail-breadcrumb [aria-current] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .detail-head,
 .detail-lower {
@@ -193,13 +180,6 @@
   grid-area: side;
   min-width: 0;
   font-size: 13px;
-}
-.detail-editions .glass-card > header {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-.detail-editions .glass-card-body {
-  padding-top: 0;
 }
 .detail-editions .glass-card-body,
 .detail-edition-rows {

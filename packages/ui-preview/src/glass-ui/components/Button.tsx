@@ -44,6 +44,19 @@ function IconActions() {
   );
 }
 
+function OptionExample() {
+  const [selected, setSelected] = useState(true);
+  return (
+    <UI.Button
+      variant="option"
+      aria-pressed={selected}
+      onClick={() => setSelected(!selected)}
+    >
+      仅显示已看 {selected && <UI.Icon name="check" size={16} />}
+    </UI.Button>
+  );
+}
+
 export default {
   examples: [
     {
@@ -129,11 +142,16 @@ export default {
       ),
       code: '<>\n  <Button loading variant="primary">\n    保存中\n  </Button>\n  <Button variant="primary" disabled>保存资料</Button>\n  <Button disabled>暂不可用</Button>\n  <Button disabledReason="请先选择草稿">发布所选</Button>\n</>',
     },
+    {
+      title: "可选操作",
+      preview: <OptionExample />,
+      code: '<Button variant="option" aria-pressed={selected} onClick={() => setSelected(!selected)}>仅显示已看 {selected && <Icon name="check" size={16} />}</Button>',
+    },
   ],
   props: [
     [
       "variant",
-      '"secondary" | "primary" | "ghost" | "link" | "danger"',
+      '"secondary" | "primary" | "ghost" | "link" | "danger" | "option"',
       '"secondary"、"ghost" 或 "link"',
       "普通按钮默认有边框，纯图标按钮默认透明，带 href 默认使用链接外观",
     ],

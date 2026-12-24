@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   themes,
   type AppearancePreferences,
@@ -8,17 +8,22 @@ import { Segmented } from "../Segmented/Segmented";
 export type AppearanceControlsProps = {
   value: AppearancePreferences;
   onChange: (value: AppearancePreferences) => void;
-  variant?: "compact" | "labeled";
+  variant?: "compact" | "labeled" | "settings";
+  children?: ReactNode;
 };
 
 export function AppearanceControls({
   value,
   onChange,
   variant = "compact",
+  children,
 }: AppearanceControlsProps) {
-  const labeled = variant === "labeled";
+  const labeled = variant !== "compact";
   return (
-    <div className={labeled ? "glass-appearance-labeled" : "glass-appearance"}>
+    <div
+      className={labeled ? "glass-appearance-labeled" : "glass-appearance"}
+      data-variant={variant}
+    >
       {labeled && <span>背景</span>}
       <Segmented
         variant="pills"
@@ -52,6 +57,7 @@ export function AppearanceControls({
           </button>
         ))}
       </div>
+      {children}
     </div>
   );
 }

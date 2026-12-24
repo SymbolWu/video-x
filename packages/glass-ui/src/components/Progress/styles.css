@@ -16,6 +16,10 @@
   background: var(--surface-4);
   overflow: hidden;
 }
+.glass-progress[data-size="sm"] .glass-progress-rail {
+  height: 2px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
 .glass-progress-fill {
   display: block;
   height: 100%;

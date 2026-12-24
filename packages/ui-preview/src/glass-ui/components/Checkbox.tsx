@@ -34,8 +34,19 @@ export default {
       preview: <ControlledCheckbox />,
       code: '<Checkbox label="已确认" checked={checked} onCheckedChange={setChecked} />',
     },
+    {
+      title: "整行勾选",
+      preview: <UI.Checkbox variant="card" label="周末片单" defaultChecked />,
+      code: '<Checkbox variant="card" label="周末片单" defaultChecked />',
+    },
   ],
   props: [
+    [
+      "variant",
+      '"default" | "card"',
+      '"default"',
+      "卡片形式将勾选框放在行末，整行显示选中状态",
+    ],
     ["label", "ReactNode", "必填", "选项文字"],
     ["checked / defaultChecked", "boolean", "false", "受控或初始勾选"],
     ["onCheckedChange", "(checked: boolean) => void", "—", "勾选变化"],

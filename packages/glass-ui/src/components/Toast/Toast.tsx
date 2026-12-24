@@ -57,7 +57,11 @@ export function Toast({
   action?: ReactNode;
 }) {
   return (
-    <div className="glass-toast-message" data-placement={placement} role={role}>
+    <div
+      className="glass-toast-message glass-ui-surface"
+      data-placement={placement}
+      role={role}
+    >
       <span>{children}</span>
       {action}
     </div>

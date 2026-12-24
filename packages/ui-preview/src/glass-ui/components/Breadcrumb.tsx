@@ -7,6 +7,7 @@ function ActionBreadcrumb() {
   return (
     <div className="glass-demo-form">
       <UI.Breadcrumb
+        truncateCurrent
         items={[
           { label: "返回", onClick: () => setMessage("已请求返回") },
           { label: "潮汐来信" },
@@ -35,10 +36,11 @@ export default {
     {
       title: "回调项与当前位置",
       preview: <ActionBreadcrumb />,
-      code: '<Breadcrumb\n  items={[{ label: "返回", onClick: back }, { label: "潮汐来信" }]}\n/>',
+      code: '<Breadcrumb truncateCurrent\n  items={[{ label: "返回", onClick: back }, { label: "潮汐来信" }]}\n/>',
     },
   ],
   props: [
+    ["truncateCurrent", "boolean", "false", "宽度不足时省略当前页的长标题"],
     ["items", "readonly BreadcrumbItem[]", "必填", "最后一项显示为当前位置"],
     ["label", "string", '"当前位置"', "导航的无障碍名称"],
   ],

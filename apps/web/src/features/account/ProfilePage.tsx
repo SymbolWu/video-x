@@ -150,9 +150,8 @@ export function ProfilePage({
       </Card>
       <Card variant="subtle">
         <SectionHeader title="外观" />
-        <AppearanceControls {...appearanceSettings} variant="labeled" />
-        <div className="glass-appearance-labeled vx-detail-cover-setting">
-          <span>详情页封面</span>
+        <AppearanceControls {...appearanceSettings} variant="settings">
+          <span className="vx-detail-cover-setting">详情页封面</span>
           <Segmented
             label="详情页封面"
             variant="pills"
@@ -163,7 +162,7 @@ export function ProfilePage({
               { value: "poster", label: "竖版海报" },
             ]}
           />
-        </div>
+        </AppearanceControls>
       </Card>
     </section>
   );

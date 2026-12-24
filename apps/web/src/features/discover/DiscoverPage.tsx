@@ -55,7 +55,11 @@ function ShelfHeader({
   return (
     <SectionHeader
       title={
-        <button data-discover-link={title} onClick={go}>
+        <button
+          className="vx-plain-button"
+          data-discover-link={title}
+          onClick={go}
+        >
           {title}
         </button>
       }
@@ -122,7 +126,7 @@ function Daily({
           {films.slice(0, 2).map((film) => (
             <button
               key={film.id}
-              className="discover-feature"
+              className="vx-plain-button discover-feature"
               onClick={() => open(film)}
             >
               <span className="discover-feature-art">
@@ -283,6 +287,7 @@ function History({
                   {canResume && !!film.durationMs && (
                     <Progress
                       label="观看进度"
+                      size="sm"
                       value={(position / film.durationMs) * 100}
                       showInfo={false}
                     />
@@ -300,7 +305,7 @@ function History({
             );
             return enter ? (
               <button
-                className="vx-continue"
+                className="vx-plain-button vx-continue"
                 key={film.id}
                 onClick={() => (canResume ? resume(film) : open(film))}
               >
@@ -308,7 +313,10 @@ function History({
               </button>
             ) : (
               <article className="vx-continue" key={film.id}>
-                <button className="history-open" onClick={() => open(film)}>
+                <button
+                  className="vx-plain-button history-open"
+                  onClick={() => open(film)}
+                >
                   {copy}
                 </button>
                 <div className="history-actions">
@@ -432,6 +440,7 @@ export function DiscoverPage({
           <SectionHeader
             title={
               <button
+                className="vx-plain-button"
                 data-discover-link="随便看看"
                 onClick={() => enter("random")}
               >
@@ -471,7 +480,7 @@ export function DiscoverPage({
         >
           {series ? (
             <button
-              className="discover-series"
+              className="vx-plain-button discover-series"
               data-library-origin={`series:${series.id}`}
               onClick={(event) =>
                 explore(series.name, "series", series.id, event.currentTarget)
@@ -488,6 +497,7 @@ export function DiscoverPage({
                 {series.workCount > 0 && (
                   <Progress
                     label="系列已看进度"
+                    size="sm"
                     value={(watched / series.workCount) * 100}
                     showInfo={false}
                   />
@@ -515,6 +525,7 @@ export function DiscoverPage({
             <div className="discover-actors">
               {actors.slice(0, 5).map((actor) => (
                 <button
+                  className="vx-plain-button"
                   key={actor.id}
                   data-library-origin={`actor:${actor.id}`}
                   onClick={(event) =>

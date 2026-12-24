@@ -43,6 +43,7 @@ export function SpecialCards({
     <div className="special-cards">
       {items.map((s) => (
         <button
+          className="vx-plain-button"
           key={s.id}
           data-library-origin={"special:" + s.id}
           onClick={(e) => explore(s.title, "special", s.id, e.currentTarget)}
@@ -223,7 +224,10 @@ export function SpecialDirectory({
         <ul className="special-clips">
           {visible.map(({ media: m, seen, people }) => (
             <li key={m.id}>
-              <button className="special-open" onClick={() => open(m)}>
+              <button
+                className="vx-plain-button special-open"
+                onClick={() => open(m)}
+              >
                 <span className="special-thumb">
                   <Art id={m.backdropId ?? m.posterId} alt="" />
                   {m.resumeMs && m.durationMs ? (

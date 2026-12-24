@@ -1,10 +1,12 @@
 export function Progress({
   label,
   value,
+  size,
   showInfo = true,
 }: {
   label: string;
   value: number;
+  size?: "sm" | "md";
   showInfo?: boolean;
 }) {
   const percent = Number.isFinite(value)
@@ -13,6 +15,7 @@ export function Progress({
   return (
     <span
       className="glass-progress"
+      data-size={size}
       data-compact={!showInfo || undefined}
       role="progressbar"
       aria-label={label}

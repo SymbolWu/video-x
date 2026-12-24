@@ -93,6 +93,26 @@
   outline: var(--focus-outline-width) solid var(--accent);
   outline-offset: 1px;
 }
+.glass-appearance-labeled[data-variant="settings"] {
+  gap: 8px;
+  font-size: var(--glass-ui-font-body);
+}
+.glass-appearance-labeled[data-variant="settings"] .glass-appearance-options {
+  gap: 8px;
+}
+:where(.glass-appearance-labeled[data-variant="settings"])
+  .glass-appearance-options
+  button {
+  min-height: 40px;
+  gap: 7px;
+  border-radius: var(--radius-md);
+}
+.glass-appearance-labeled[data-variant="settings"]
+  .glass-appearance-options
+  button::before {
+  width: 12px;
+  height: 12px;
+}
 @media (pointer: coarse) {
   .glass-appearance-options button,
   .glass-appearance-labeled

@@ -187,6 +187,7 @@ export function FilmDetail({
         <header className="detail-hero">
           <div className="detail-breadcrumb">
             <Breadcrumb
+              truncateCurrent
               label="影片位置"
               items={[
                 { label: "片库", onClick: onClose },
@@ -397,7 +398,7 @@ export function FilmDetail({
                   {relatedItems.map((film) => (
                     <button
                       key={film.id}
-                      className="detail-related-card"
+                      className="vx-plain-button detail-related-card"
                       onClick={() => openRelated(film)}
                     >
                       <span className="detail-related-art">
@@ -444,7 +445,7 @@ export function FilmDetail({
                   {info.franchises.map((f) => (
                     <button
                       key={f.id}
-                      className="detail-series-card"
+                      className="vx-plain-button detail-series-card"
                       data-library-origin={`series:${f.id}`}
                       onClick={(event) =>
                         explore(f.name, "series", f.id, event.currentTarget)

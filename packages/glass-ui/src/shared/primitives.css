@@ -104,6 +104,7 @@
 .glass-breadcrumb button,
 .glass-tag button {
   display: inline-grid;
+  padding: 0;
   place-items: center;
   flex: none;
   border: 0;

@@ -26,13 +26,8 @@
 }
 .vx-collections .glass-segmented[data-variant="pills"] .glass-segmented-item {
   min-height: 34px;
-  border: 0;
   font-size: 14px;
   font-weight: 500;
-}
-.vx-collections .glass-segmented-group {
-  max-width: 100%;
-  flex-wrap: wrap;
 }
 .collection-grid {
   display: grid;
@@ -147,9 +142,6 @@
   flex: 1;
   min-width: 0;
 }
-.vx-collector-tools .glass-search button {
-  padding: 0;
-}
 .vx-collector-tools .glass-button {
   flex: none;
 }
@@ -164,25 +156,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 10px;
-}
-.vx-collector-grid .glass-choice {
-  padding: 8px 12px 8px 8px;
-  gap: 10px;
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-.vx-collector-grid .glass-choice:hover {
-  background: var(--surface-3);
-}
-.vx-collector-grid .glass-choice:has(:checked) {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
-}
-.vx-collector-grid .glass-choice:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-}
-.vx-collector-grid .glass-check {
-  order: 1;
 }
 .vx-collector-grid .vx-folder-art {
   flex: none;

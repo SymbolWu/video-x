@@ -11,6 +11,7 @@ export type ControlSize = "xs" | "sm" | "md" | "lg";
 export type ButtonVariant =
   | "primary"
   | "secondary"
+  | "option"
   | "ghost"
   | "link"
   | "danger";

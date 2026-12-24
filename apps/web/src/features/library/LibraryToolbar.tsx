@@ -62,6 +62,7 @@ export function LibraryToolbar({
           <div className="vx-category-bar">
             <Segmented
               variant="pills"
+              borderless
               wrap={desktop}
               label="分类"
               value={filters.category}

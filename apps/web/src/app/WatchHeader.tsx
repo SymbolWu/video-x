@@ -91,7 +91,7 @@ export function WatchHeader({
         leading={
           <button
             type="button"
-            className="watch-home"
+            className="vx-plain-button watch-home"
             aria-label="video-x 首页"
             onClick={() => openNav("discover")}
           >

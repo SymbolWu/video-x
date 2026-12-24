@@ -29,12 +29,7 @@
 .vx-design * {
   box-sizing: border-box;
 }
-:where(.vx-design) :is(button, input, a) {
-  -webkit-tap-highlight-color: transparent;
-  font: inherit;
-}
-:where(.vx-design) button {
-  cursor: pointer;
+:where(.vx-plain-button) {
   color: inherit;
   background: none;
   border: 0;
@@ -51,12 +46,7 @@
 .vx-design svg {
   flex-shrink: 0;
 }
-.vx-design :where(.vx-main) button {
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.vx-design :where(.vx-main) button:active {
+.vx-plain-button:active {
   opacity: 0.8;
 }
 .vx-body {
@@ -140,9 +130,6 @@
   place-items: center;
   width: 100%;
   height: 100%;
-}
-.vx-design button:disabled {
-  opacity: 0.55;
 }
 
 :root[data-vx-appearance="dark"] .vx-design {

@@ -37,8 +37,16 @@ export default {
       preview: <ProgressExample />,
       code: '<Progress label="正在整理" value={progress} />',
     },
+    {
+      title: "细进度条",
+      preview: (
+        <UI.Progress size="sm" label="已看进度" value={25} showInfo={false} />
+      ),
+      code: '<Progress size="sm" label="已看进度" value={25} showInfo={false} />',
+    },
   ],
   props: [
+    ["size", '"sm" | "md"', '"md"', "轨道高度分别为 2px 和 8px"],
     ["label", "string", "必填", "进度条的无障碍名称"],
     ["value", "number", "必填", "当前进度，值限制在 0–100"],
     ["showInfo", "boolean", "true", "是否在轨道右侧显示百分比"],
