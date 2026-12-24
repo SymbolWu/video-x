@@ -1,6 +1,6 @@
 import * as UI from "@video-x/glass-ui";
 import type { ComponentReference } from "../Reference";
-import sampleImage from "../../design-system/assets/glass-chrome.webp";
+import sampleImage from "../art/glass-chrome.webp";
 
 export default {
   examples: [

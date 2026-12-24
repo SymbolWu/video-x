@@ -7,6 +7,13 @@ import lin from "./art/lin.jpg";
 import sora from "./art/sora.jpg";
 import noah from "./art/noah.jpg";
 import mia from "./art/mia.jpg";
+import stillWide from "./art/glass-panel.webp";
+import stillClose from "./art/glass-chrome.webp";
+
+export const stills = [
+  { src: stillWide, alt: "城市上空的桥梁" },
+  { src: stillClose, alt: "影片剧照近景" },
+];
 
 export const films = [
   {

@@ -189,9 +189,6 @@ export function PreviewRail({
           </nav>
         </>
       )}
-      <a className="glass-preview-previous" href="./gallery.html">
-        现有组件库 <span aria-hidden="true">↗</span>
-      </a>
     </aside>
   );
 }

@@ -63,7 +63,7 @@ python3 -m http.server 8092 --bind 127.0.0.1 --directory design/2026-11-redesign
 修改 `src/components/generated/Experience.tsx` 或 `experience.css` 后，可在项目根目录重新构建：
 
 ```sh
-NODE_PATH="$PWD/packages/ui/node_modules" pnpm exec esbuild design/2026-11-redesign/src/main.tsx --bundle --loader:.jpg=file --asset-names=cinema/[name]-[hash] --outdir=design/2026-11-redesign/preview --minify --define:process.env.NODE_ENV='"production"'
+NODE_PATH="$PWD/apps/web/node_modules" pnpm exec esbuild design/2026-11-redesign/src/main.tsx --bundle --loader:.jpg=file '--asset-names=cinema/[name]-[hash]' --outdir=design/2026-11-redesign/preview --minify --define:process.env.NODE_ENV='"production"'
 ```
 
 `Experience` 共享交互和设计变量；`desktop` 参数切换端布局。演示状态只在当前页面内存中，刷新会重置。图片已包含在本地，Google Fonts 中文补充字体需要网络；Mac/Android 上有系统中文字体回退。正式 Android 应使用原生 Compose 布局、ModalBottomSheet 和系统返回栈，不能直接把这个 HTML 包进 WebView 交付。

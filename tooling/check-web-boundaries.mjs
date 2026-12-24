@@ -8,14 +8,12 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const roots = [
   "apps/admin/src",
   "apps/web/src",
-  "packages/ui/src",
   "packages/web-auth/src",
   "packages/ui-preview/src",
   "packages/glass-ui/src",
   "packages/design-tokens",
 ];
 const publicEntrypoints = new Set([
-  "@video-x/ui",
   "@video-x/web-auth",
   "@video-x/contracts/release-date",
   "@video-x/glass-ui",
@@ -37,22 +35,21 @@ const local = (path) => relative(root, path).split(sep).join("/");
 const inside = (path, dir) => path === dir || path.startsWith(dir + "/");
 const owner = (path) => roots.find((dir) => inside(path, dir));
 
-const glassOnly = new Set([
-  "apps/admin/src",
-  "apps/web/src",
-  "packages/web-auth/src",
-]);
-for (const dir of glassOnly) {
-  const file = resolve(root, dir, "../package.json");
-  const manifest = JSON.parse(readFileSync(file, "utf8"));
+const legacyPackage = "@video-x/ui";
+for (const path of [
+  "package.json",
+  ...globSync("{apps,packages}/*/package.json", { cwd: root }),
+]) {
+  const manifest = JSON.parse(readFileSync(resolve(root, path), "utf8"));
+  if (manifest.name === legacyPackage) errors.add(path + " 请勿恢复旧组件库");
   for (const group of [
     "dependencies",
     "devDependencies",
     "peerDependencies",
     "optionalDependencies",
   ]) {
-    if (manifest[group]?.["@video-x/ui"])
-      errors.add(local(file) + " 已迁移至 Glass UI，请勿重新依赖 @video-x/ui");
+    if (Object.hasOwn(manifest[group] ?? {}, legacyPackage))
+      errors.add(path + " 请使用 Glass UI，请勿重新依赖 @video-x/ui");
   }
 }
 
@@ -65,9 +62,7 @@ function inspect(from, spec, kind) {
       reason = "相对依赖超出本模块目录，请使用共享包的公开入口";
     else if (inside(from, dir + "/shared") && !inside(target, dir + "/shared"))
       reason = "shared 依赖了上层页面";
-  } else if (spec === "@video-x/ui" && glassOnly.has(dir))
-    reason = "两端与共享登录页已迁移，请使用 Glass UI";
-  else if (spec.startsWith("@video-x/") && !publicEntrypoints.has(spec))
+  } else if (spec.startsWith("@video-x/") && !publicEntrypoints.has(spec))
     reason = "请引用共享包的公开入口";
   else if (spec.startsWith("/") && kind !== "url-token")
     reason = "模块请使用相对路径或工作区包名";
@@ -86,7 +81,7 @@ for (const path of sources) {
   }
   if (!path.endsWith(".css")) {
     const source = readFileSync(resolve(root, path), "utf8");
-    if (/^packages\/(ui|glass-ui)\/src\/index\.tsx?$/.test(path)) {
+    if (/^packages\/glass-ui\/src\/index\.tsx?$/.test(path)) {
       const entry = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
       if (
         path.endsWith(".tsx") ||

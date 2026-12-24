@@ -123,55 +123,8 @@
   }
 }
 
-.vx-section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 25px 0 14px;
-}
-.vx-section-heading h2 {
-  font-size: 17px;
-  font-weight: 600;
-}
-.vx-section-heading span,
-.vx-section-heading button {
-  font-size: 11px;
-  color: var(--vx-muted);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-.vx-design .vx-primary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 13px;
-  font-weight: 650;
-  padding: 0 18px;
-}
-.vx-toast {
-  position: absolute;
-  bottom: 95px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: 90%;
-  width: max-content;
-  border: 1px solid #454753;
-  border-radius: 9px;
-  background: light-dark(var(--raised), #2a2c34f5);
-  color: light-dark(var(--text), #eee);
-  font-size: 12px;
-  padding: 12px 16px;
-  z-index: 100;
-  box-shadow: 0 8px 30px #0006;
-}
-.vx-desktop .vx-toast {
-  bottom: 35px;
+.vx-mobile {
+  --glass-toast-bottom: 95px;
 }
 @media (prefers-reduced-motion: reduce) {
   .vx-design * {
@@ -192,12 +145,6 @@
   opacity: 0.55;
 }
 
-.vx-design .vx-primary:hover:not(:disabled) {
-  background: light-dark(
-    var(--accent-hi),
-    color-mix(in srgb, var(--accent) 85%, white)
-  );
-}
 :root[data-vx-appearance="dark"] .vx-design {
   --panel: #13161d;
   --raised: #1a1e27;
@@ -259,8 +206,4 @@
     scrollbar-width: thin;
     scrollbar-color: light-dark(#2329381f, #ffffff1f) transparent;
   }
-}
-
-.vx-design .vx-page-header-title h1 {
-  font-size: 22px;
 }

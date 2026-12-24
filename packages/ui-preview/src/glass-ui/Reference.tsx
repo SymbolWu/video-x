@@ -82,7 +82,8 @@ function Reference({
   const index = components.findIndex(([item]) => item === name);
   const previous = components[index - 1];
   const next = components[index + 1];
-  const exportNames = name === "Toast" ? "ToastProvider, useToast" : name;
+  const exportNames =
+    name === "Toast" ? "Toast, ToastProvider, useToast" : name;
   return (
     <div className="glass-docs">
       <code className="glass-doc-import">

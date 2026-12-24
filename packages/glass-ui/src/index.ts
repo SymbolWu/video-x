@@ -66,7 +66,7 @@ export { Table, type TableColumn } from "./components/Table/Table";
 export { Tabs, type TabItem } from "./components/Tabs/Tabs";
 export { Tag } from "./components/Tag/Tag";
 export { Textarea } from "./components/Textarea/Textarea";
-export { ToastProvider, useToast } from "./components/Toast/Toast";
+export { Toast, ToastProvider, useToast } from "./components/Toast/Toast";
 export { Tooltip } from "./components/Tooltip/Tooltip";
 export { Tree, type TreeNode } from "./components/Tree/Tree";
 export { Typography } from "./components/Typography/Typography";

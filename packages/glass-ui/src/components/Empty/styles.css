@@ -8,3 +8,31 @@
 .glass-empty p {
   margin: 0;
 }
+.glass-empty[data-variant="page"] {
+  grid-column: 1 / -1;
+  color: light-dark(var(--muted), var(--text-3));
+  place-items: center;
+  gap: var(--space-2);
+  padding: clamp(24px, 6vw, 55px) var(--space-3);
+  margin: var(--space-3) 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.glass-empty[data-variant="page"] > svg {
+  margin-bottom: 18px;
+}
+.glass-empty[data-variant="page"] h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--text);
+  font-size: 16px;
+}
+.glass-empty[data-variant="page"] p {
+  max-width: 34em;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.glass-empty[data-variant="page"] > .glass-button {
+  margin-top: 20px;
+}

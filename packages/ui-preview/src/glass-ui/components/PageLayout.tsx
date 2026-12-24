@@ -1,26 +1,90 @@
+import { useState } from "react";
 import * as UI from "@video-x/glass-ui";
+import { films } from "../data";
 import type { ComponentReference } from "../Reference";
 
+const categories = [
+  { value: "all", label: "全部分类" },
+  ...Array.from(new Set(films.map((film) => film.genre)), (genre) => ({
+    value: genre,
+    label: genre,
+  })),
+];
+
 function LayoutExample() {
+  const [showActions, setActions] = useState(true);
+  const [showFilters, setFilters] = useState(true);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const results = films.filter(
+    (film) =>
+      film.title.includes(query.trim()) &&
+      (category === "all" || film.genre === category),
+  );
+  function reset() {
+    setFilters(true);
+    setQuery("");
+    setCategory("all");
+  }
   return (
-    <UI.PageLayout
-      header={
-        <UI.PageHeader
-          title="影片资料库"
-          description="105 部"
-          actions={<UI.Button variant="primary">添加资料</UI.Button>}
+    <div className="glass-doc-layout">
+      <div className="glass-demo-actions">
+        <UI.Checkbox
+          label="显示页头操作"
+          checked={showActions}
+          onCheckedChange={setActions}
         />
-      }
-      filters={<UI.SearchField label="搜索影片" onSearch={() => undefined} />}
-    >
-      <UI.Card title="结果">
-        <UI.SectionHeader title="最近加入" description="按添加时间排列" />
-        <UI.Divider decorative />
-        <UI.Tag variant="status" tone="accent">
-          4K UHD
-        </UI.Tag>
-      </UI.Card>
-    </UI.PageLayout>
+        <UI.Checkbox
+          label="显示筛选区"
+          checked={showFilters}
+          onCheckedChange={setFilters}
+        />
+      </div>
+      <UI.PageLayout
+        header={
+          <UI.PageHeader
+            title="影片资料库"
+            description={results.length + " 部"}
+            actions={
+              showActions && <UI.Button onClick={reset}>重置示例</UI.Button>
+            }
+          />
+        }
+        filters={
+          showFilters && (
+            <>
+              <UI.SearchField
+                label="示例影片关键词"
+                placeholder="搜索片名"
+                value={query}
+                onValueChange={setQuery}
+              />
+              <UI.Select
+                label="示例影片分类"
+                value={category}
+                options={categories}
+                onValueChange={setCategory}
+              />
+            </>
+          )
+        }
+      >
+        <UI.Card title="筛选结果">
+          {results.length ? (
+            <div className="glass-demo-actions">
+              {results.map((film) => (
+                <UI.Tag key={film.id}>{film.title}</UI.Tag>
+              ))}
+            </div>
+          ) : (
+            <UI.Empty
+              title="没有匹配的影片"
+              action={<UI.Button onClick={reset}>清空筛选</UI.Button>}
+            />
+          )}
+        </UI.Card>
+      </UI.PageLayout>
+    </div>
   );
 }
 
@@ -29,7 +93,9 @@ export default {
     {
       title: "含筛选区的列表",
       preview: <LayoutExample />,
-      code: '<PageLayout\n  header={<PageHeader title="影片资料库" />}\n  filters={<SearchField label="搜索影片" onSearch={search} />}\n>\n  <Card title="结果">影片列表</Card>\n</PageLayout>',
+      description:
+        "试着隐藏页头操作或筛选区。收起筛选区会保留当前的关键词和分类。",
+      code: '<PageLayout\n  header={<PageHeader title="影片资料库" actions={showActions && <Button onClick={reset}>重置示例</Button>} />}\n  filters={showFilters && <SearchField label="搜索片名" value={query} onValueChange={setQuery} />}\n>\n  <Card title="筛选结果">{results}</Card>\n</PageLayout>',
     },
     {
       title: "省略筛选区",

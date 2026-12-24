@@ -81,15 +81,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 29px 20px;
 }
-.vx-list-end {
-  border-top: 1px solid var(--vx-line);
-  margin-top: 39px;
-  padding-top: 23px;
-  color: light-dark(var(--text-4), #626975);
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-}
 .vx-desktop .vx-people-grid {
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 18px;
@@ -142,10 +133,6 @@
   border-radius: 50%;
   height: auto;
 }
-.vx-list-end button {
-  padding: 8px;
-}
-
 .vx-series > .vx-art-empty {
   position: absolute;
   inset: 0;
@@ -299,19 +286,6 @@
 .vx-design .vx-series:hover {
   background: transparent;
 }
-.vx-design .vx-desktop .vx-section-heading h2 {
-  font-size: 15px;
-  font-weight: 650;
-}
-.vx-design .vx-desktop .vx-library h1,
-.vx-design .vx-desktop .vx-main h1 {
-  font-weight: 600;
-}
-
-.vx-design.vx-desktop .vx-section-heading h2 {
-  font-size: 15px;
-  font-weight: 650;
-}
 .vx-design.vx-desktop .vx-main h1 {
   font-weight: 600;
 }
@@ -425,33 +399,6 @@
 }
 .vx-design[data-series-covers="backdrop"] .vx-series-art {
   aspect-ratio: 1 / 0.5511;
-}
-
-.vx-empty {
-  grid-column: 1 / -1;
-  padding: 70px 10px;
-  color: var(--vx-muted);
-  text-align: center;
-}
-.vx-empty svg {
-  margin: 0 auto 18px;
-}
-.vx-empty h3 {
-  margin: 0 0 8px;
-  color: var(--vx-text);
-  font-size: 16px;
-}
-.vx-empty p {
-  font-size: 12px;
-}
-.vx-empty .glass-button {
-  margin-top: 20px;
-}
-.vx-design .vx-empty {
-  margin: 12px 0;
-  padding: clamp(24px, 6vw, 55px) 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
 }
 
 .vx-entity-tabs > .glass-header {

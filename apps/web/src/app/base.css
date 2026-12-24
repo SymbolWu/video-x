@@ -13,7 +13,6 @@
   --admin-button-hover: var(--surface-3);
 }
 
-/* Compact Glass controls without changing the legacy library filters. */
 :root:has(.vx-design) {
   --glass-ui-control-height: var(--glass-ui-control-height-compact);
 }

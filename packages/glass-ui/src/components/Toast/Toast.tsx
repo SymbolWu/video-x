@@ -43,3 +43,23 @@ export function useToast() {
   if (!toast) throw new Error("useToast requires ToastProvider");
   return toast;
 }
+
+// Keep actionable messages mounted for as long as the owning operation requires.
+export function Toast({
+  children,
+  placement = "bottom",
+  role = "status",
+  action,
+}: {
+  children: ReactNode;
+  placement?: "bottom" | "bottomRight";
+  role?: "status" | "alert";
+  action?: ReactNode;
+}) {
+  return (
+    <div className="glass-toast-message" data-placement={placement} role={role}>
+      <span>{children}</span>
+      {action}
+    </div>
+  );
+}

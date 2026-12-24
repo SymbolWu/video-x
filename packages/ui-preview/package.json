@@ -12,7 +12,6 @@
   "dependencies": {
     "@video-x/design-tokens": "workspace:*",
     "@video-x/glass-ui": "workspace:*",
-    "@video-x/ui": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

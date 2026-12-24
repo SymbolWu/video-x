@@ -23,7 +23,7 @@ Glass UI 面向管理端和观看端的现有页面、交互和视觉需求。�
 - 第三方 UI 底层统一使用 `@rc-component/*`。Select、DatePicker、Dialog、Drawer、Dropdown、Tree、Table、Tabs 和 Pagination 等优先接入 rc 系列。按钮、链接、基础排版和布局使用原生 HTML 和 CSS。容器内的业务数据、请求和流程由应用管理。
 - 主题与基础视觉值共享 `@video-x/design-tokens`。深浅主题、六种主色、尺寸、圆角、浅色 1 px 描边、焦点和玻璃材质沿用现有规范。Glass UI 维护自己的组件样式。组件调用通过 `size`、`variant`、`borderless` 等公开属性表达需求。
 - Glass UI 的默认正文字号为 13 px。
-- 独立预览入口为开发版 `/glass-ui.html`、构建版 `/manage/glass-ui.html`。预览使用样例数据，并与 `/gallery.html` 并行供对照。启动命令见 [Glass UI 组件库预览](../../README.md#glass-ui-组件库预览)。
+- 独立预览入口为开发版 `/glass-ui.html`、构建版 `/manage/glass-ui.html`。预览使用内置样例数据。启动命令见 [Glass UI 组件库预览](../../README.md#glass-ui-组件库预览)。
 
 ## 2. 分四批完成组件
 

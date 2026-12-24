@@ -1,6 +1,6 @@
 # 预览图片
 
-仅用于 Glass UI 预览的虚构样例。下列三张原图由内置 imagegen 工具生成，使用 FFmpeg 按网格拆分并编码为 JPEG。图片在构建时随独立预览打包。
+[样例素材](http://localhost:5181/glass-ui.html#samples)集中展示预览与浏览器回归使用的图片。下列三张原图由内置 imagegen 工具生成，使用 FFmpeg 按网格拆分并编码为 JPEG。图片在构建时随独立预览打包。
 
 ## summit.jpg
 
@@ -13,3 +13,7 @@ Use case: photorealistic-natural. A full bleed 3:2 landscape cinematic contact s
 ## lin.jpg、sora.jpg、noah.jpg、mia.jpg
 
 Use case: photorealistic-natural. Square photographic contact sheet with exactly FOUR equal square portraits in a seamless two by two grid, edge to edge with no margins, no captions, no graphics and no lines. Four completely fictional adult actors for a cinema cast library. Individually photographed impeccable portrait photographs with natural skin texture, subtle 35mm grain and expressive eyes. Each photo shows one person, well framed head and shoulders, center face in each square, hair fully in frame. Top left: striking Chinese man age 34 with slightly tousled black hair in a dark charcoal outdoor jacket, looking sideways in late afternoon mountain light. Top right: beautiful Japanese woman age 29 with short black bob haircut and a white button up shirt, direct gaze, muted pale blue grey background. Bottom left: handsome bearded white man age 45 with brown hair, intense gaze, dark navy crew neck, soft dark grey background. Bottom right: elegant black woman age 34 with short natural curly hair, small gold earrings, cream top and caramel colored studio background. Cinematic premium editorial portraits in color, no text, no watermark.
+
+## glass-panel.webp、glass-chrome.webp
+
+两张 780 × 439 的仓库既有剧照从旧版预览移入此处。用于图片预览、头像示例和管理端表单回归。没有新增外部图片请求。

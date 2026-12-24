@@ -221,12 +221,12 @@ async function assertOverlayGlass(surface, theme = "深色", reduced = false) {
   ]);
 }
 
-async function assertNativeScrim(dialog) {
+async function assertNativeScrim(dialog, reduced = false) {
   const actual = await dialog.evaluate((node) => {
     const mask = getComputedStyle(node, "::backdrop");
     return [mask.backgroundColor, mask.backdropFilter];
   });
-  assert.deepEqual(actual, [darkScrim, "blur(2px)"]);
+  assert.deepEqual(actual, [darkScrim, reduced ? "none" : "blur(2px)"]);
 }
 
 async function assertFloatingGlass(surface, theme = "深色") {
@@ -1245,34 +1245,26 @@ test("整理目标使用共享目录树，展开与选中独立并仅保存草�
   assert.equal(saves.length, 2);
 });
 
-test("组件库目录树示例支持键盘展开和选择目录", async (t) => {
-  const page = await openPage(t, "/manage/gallery.html");
-  const example = page.locator(".ds-tree-example");
-  const tree = example.getByRole("tree", { name: "影片资料目录示例" });
-  const documentary = tree.getByRole("treeitem", {
-    name: "纪录片",
-    exact: true,
+test("Glass UI 目录树支持键盘展开和选择目录", async (t) => {
+  const page = await openPage(t, "/manage/glass-ui.html#component-tree", {
+    fixtures: new Map(),
   });
-  await tree
-    .getByRole("treeitem", { name: "自然 8 部", selected: true })
-    .waitFor();
-  const control = example.locator("input");
-  await control.focus();
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowLeft");
-  assert.equal(await documentary.getAttribute("aria-expanded"), "false");
-  assert.equal(
-    await tree.getByRole("treeitem", { name: "自然 8 部" }).count(),
-    0,
-  );
-  await page.keyboard.press("ArrowRight");
-  await tree.getByRole("treeitem", { name: "历史 0 部" }).waitFor();
-  await page.keyboard.press("Enter");
-  await tree
-    .getByRole("treeitem", { name: "纪录片", selected: true })
-    .waitFor();
-  await captureUi(example, "gallery-tree-view");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const sample = page.getByRole("group", { name: "示例目录" }).last();
+  const tree = sample.getByRole("tree");
+  await tree.press("Home");
+  await tree.press("ArrowLeft");
+  await sample
+    .getByText("纪录片", { exact: true })
+    .waitFor({ state: "hidden" });
+  await tree.press("ArrowRight");
+  await sample.getByText("纪录片", { exact: true }).waitFor();
+  await tree.press("ArrowDown");
+  await tree.press("Enter");
+  await page.getByText("Download / 纪录片", { exact: true }).waitFor();
+  await tree.press("ArrowDown");
+  await tree.press("Enter");
+  await page.getByText("Download / 剧情", { exact: true }).waitFor();
 });
 
 async function openMoreActions(p) {
@@ -2236,317 +2228,92 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
   await captureUi(p, "admin-intake-preview-mobile");
 });
 
-test("组件库弹窗、抽屉和底部面板入场遵循减少动态效果设置", async (t) => {
-  const p = await openPage(t, "/manage/gallery.html");
-  await p.evaluate(() => {
-    document.addEventListener("animationstart", (event) => {
+test("Glass UI 减少动态效果时，弹窗和两种抽屉直接打开并在关闭后归还焦点", async (t) => {
+  const page = await openPage(t, "/manage/glass-ui.html#component-modal", {
+    fixtures: new Map(),
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => {
+    window.panelMotion = [];
+    function record(event) {
       if (
-        event.target instanceof HTMLElement &&
-        event.target.matches('[role="dialog"]')
-      ) {
-        event.target.dataset.entryAnimation = event.animationName;
-      }
-    });
-  });
-
-  for (const reducedMotion of ["no-preference", "reduce"]) {
-    await p.emulateMedia({ reducedMotion });
-    for (const [trigger, title, animation] of [
-      ["打开核对弹窗", "核对当前资料", "vx-dialog-in"],
-      ["打开检视面板", "检视面板", "vx-sheet-right"],
-      ["打开筛选面板", "筛选影片", "vx-sheet-up"],
-    ]) {
-      await p.getByRole("button", { name: trigger }).click();
-      const dialog = p.getByRole("dialog", { name: title, exact: true });
-      const animations = await dialog.evaluate((element) => {
-        const backdrop = element.closest(".dialog-backdrop");
-        const scrim = backdrop
-          ? getComputedStyle(backdrop, "::before")
-          : getComputedStyle(element.previousElementSibling);
-        return [getComputedStyle(element).animationName, scrim.animationName];
-      });
-      assert.deepEqual(
-        animations,
-        reducedMotion === "reduce"
-          ? ["none", "none"]
-          : [animation, "vx-fade-in"],
-      );
-      if (reducedMotion === "no-preference") {
-        await p
-          .locator(`[role="dialog"][data-entry-animation="${animation}"]`)
-          .waitFor();
-      }
-      await p.keyboard.press("Escape");
-      await dialog.waitFor({ state: "hidden" });
+        event.target.matches(
+          ".glass-dialog, .glass-dialog-mask, .glass-drawer-content-wrapper, .glass-drawer-mask",
+        )
+      )
+        window.panelMotion.push(event.target.className);
     }
+    document.addEventListener("animationstart", record);
+    document.addEventListener("transitionrun", record);
+  });
+  for (const [id, name] of [
+    ["modal", "设置主分类"],
+    ["drawer", "右侧资料"],
+    ["drawer", "加入收藏夹"],
+  ]) {
+    await page.evaluate((id) => {
+      location.hash = "#component-" + id;
+    }, id);
+    const trigger = page.getByRole("button", { name, exact: true });
+    await trigger.click();
+    const panel = page.getByRole("dialog", { name, exact: true });
+    await panel.waitFor();
+    await page.keyboard.press("Escape");
+    await panel.waitFor({ state: "hidden" });
+    await trigger.and(page.locator(":focus")).waitFor();
   }
+  assert.deepEqual(await page.evaluate(() => window.panelMotion), []);
 });
 
-test("组件库页面布局固定区域间距，可省略操作和筛选并在窄屏换行", async (t) => {
-  const p = await openPage(t, "/manage/gallery.html#ds-page-layout", {
-    viewport: { width: 1440, height: 900 },
-  });
-  await p.waitForFunction(() => {
-    const top = document
-      .getElementById("ds-page-layout")
-      ?.getBoundingClientRect().top;
-    return top !== undefined && top >= 0 && top < innerHeight;
-  });
-  await p.getByRole("button", { name: "浅色", exact: true }).click();
-  assert.equal(
-    await p
-      .getByRole("link", { name: "页面布局", exact: true })
-      .getAttribute("href"),
-    "#ds-page-layout",
+test("Glass UI 页面布局保持区域间距，切换页头和筛选区时保留筛选", async (t) => {
+  const page = await openPage(
+    t,
+    "/manage/glass-ui.html#component-page-layout",
+    { fixtures: new Map(), viewport: { width: 1280, height: 800 } },
   );
-  const section = p.locator("#ds-page-layout");
-  const layout = section.locator(".vx-page-layout");
-  const header = layout.locator("header");
-  const title = header.getByRole("heading", { name: "影片资料", level: 3 });
-  const subtitle = header.getByText("浏览和维护片库中的影片资料。", {
-    exact: true,
-  });
-  const filters = layout.getByRole("group", { name: "搜索与筛选" });
-  const content = layout.locator(".vx-page-layout-content");
-  const reset = header.getByRole("button", { name: "重置示例" });
-  const search = filters.getByRole("searchbox", { name: "示例影片关键词" });
-  const category = filters.getByRole("combobox", { name: "示例影片分类" });
-  await content.getByText("暂无影片").waitFor();
-  const [top, middle, bottom, action] = await Promise.all([
-    header.boundingBox(),
-    filters.boundingBox(),
-    content.boundingBox(),
-    reset.boundingBox(),
-  ]);
-  assert.equal(middle.y - top.y - top.height, 16);
-  assert.equal(bottom.y - middle.y - middle.height, 16);
-  assert.deepEqual([top.x, middle.x], [bottom.x, bottom.x]);
-  assert.deepEqual([top.width, middle.width], [bottom.width, bottom.width]);
-  assert.equal(action.x + action.width, top.x + top.width);
-  assert.equal(action.height, 34);
-  assert.equal(top.height, action.height);
-  const [titleBox, subtitleBox] = await Promise.all([
-    title.boundingBox(),
-    subtitle.boundingBox(),
-  ]);
-  assert.ok(subtitleBox.x >= titleBox.x + titleBox.width);
-  assert.ok(
-    Math.abs(
-      subtitleBox.y + subtitleBox.height - titleBox.y - titleBox.height,
-    ) <= 1,
-  );
-  await captureUi(
-    section.locator(".ds-page-layout-preview"),
-    "admin-page-layout-light",
-  );
-
-  await search.fill("样片");
-  await category.press("ArrowDown");
-  await p.getByRole("option", { name: "纪录片" }).click();
+  const layout = page.locator(".glass-page-layout").first();
+  const query = layout.getByRole("searchbox", { name: "示例影片关键词" });
+  const category = layout.getByRole("combobox", { name: "示例影片分类" });
+  const reset = layout.getByRole("button", { name: "重置示例" });
+  const gaps = () =>
+    layout.evaluate((el) => {
+      const rects = Array.from(el.children, (child) =>
+        child.getBoundingClientRect(),
+      );
+      return rects.slice(1).map((rect, i) => rect.top - rects[i].bottom);
+    });
+  await query.waitFor();
+  assert.deepEqual(await gaps(), [16, 16]);
+  await category.press("Enter");
+  await page.getByRole("option", { name: "剧情", exact: true }).click();
+  await layout.getByText("雨夜列车").waitFor();
+  await layout.getByText("1 部", { exact: true }).waitFor();
+  const actions = page.getByRole("checkbox", { name: "显示页头操作" });
+  const filters = page.getByRole("checkbox", { name: "显示筛选区" });
+  await actions.uncheck();
+  await filters.uncheck();
+  assert.equal(await reset.count(), 0);
+  assert.equal(await query.count(), 0);
+  assert.deepEqual(await gaps(), [16]);
+  await layout.getByText("1 部", { exact: true }).waitFor();
+  await filters.check();
+  await actions.check();
+  await query.fill("云海");
+  await layout.getByText("没有匹配的影片").waitFor();
   await reset.click();
-  assert.equal(await search.inputValue(), "");
-  assert.equal(await category.textContent(), "全部分类");
-
-  const showActions = section.getByRole("checkbox", { name: "显示页头操作" });
-  const showFilters = section.getByRole("checkbox", { name: "显示筛选区" });
-  await showActions.press("Space");
-  assert.equal(await header.locator(".vx-page-header-actions").count(), 0);
-  await filters.waitFor();
-  await showFilters.press("Space");
-  assert.equal(await filters.count(), 0);
-  const headerOnly = await header.boundingBox();
-  const emptyContent = await content.boundingBox();
-  assert.equal(headerOnly.height, action.height);
-  assert.equal(emptyContent.y - headerOnly.y - headerOnly.height, 16);
-
-  await showActions.press("Space");
-  await showFilters.press("Space");
-  await p.setViewportSize({ width: 320, height: 820 });
-  const [narrow, searchbox, select, narrowTitle, narrowSubtitle] =
-    await Promise.all([
-      layout.boundingBox(),
-      filters.locator(".vx-search").boundingBox(),
-      category.boundingBox(),
-      title.boundingBox(),
-      subtitle.boundingBox(),
-    ]);
-  assert.ok(narrowSubtitle.y >= narrowTitle.y + narrowTitle.height);
-  assert.ok((await header.boundingBox()).height > action.height);
-  assert.ok(select.y >= searchbox.y + searchbox.height);
-  for (const control of [searchbox, select, narrowSubtitle]) {
-    assert.ok(
-      control.x >= narrow.x &&
-        control.x + control.width <= narrow.x + narrow.width,
-    );
-  }
-  await captureUi(
-    section.locator(".ds-page-layout-preview"),
-    "admin-page-layout-narrow",
-  );
-});
-
-test("组件库预览页可独立打开并展示基础原语", async (t) => {
-  const p = await openPage(t, "/manage/gallery.html", {
-    viewport: { width: 1440, height: 900 },
-  });
-  await p.getByRole("heading", { name: "一套原语，两个客户端。" }).waitFor();
-  await p.getByRole("heading", { name: "按钮", exact: true }).waitFor();
-  await p.getByText("浮层、抽屉与弹窗", { exact: true }).waitFor();
-  const separators = p.getByRole("separator");
-  assert.deepEqual(
-    await separators.evaluateAll((elements) =>
-      elements.map((element) => element.getAttribute("aria-orientation")),
+  await layout.getByText("云海之上", { exact: true }).waitFor();
+  assert.equal(await query.inputValue(), "");
+  await page.setViewportSize({ width: 360, height: 740 });
+  const [search, select] = await Promise.all([
+    query.boundingBox(),
+    category.boundingBox(),
+  ]);
+  assert.ok(select.y > search.y + search.height);
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
     ),
-    ["horizontal", "vertical"],
   );
-  await p.getByRole("button", { name: "保存资料", exact: true }).waitFor();
-  await p.getByRole("button", { name: "打开核对弹窗" }).click();
-  const dialog = p.getByRole("dialog", { name: "核对当前资料" });
-  await dialog.waitFor();
-  await assertGlassMaterial(dialog);
-  await p.keyboard.press("Escape");
-  await dialog.waitFor({ state: "hidden" });
-  await p.getByRole("tab", { name: "版本", exact: true }).click();
-  await p.getByRole("tabpanel", { name: "版本", exact: true }).waitFor();
-  await p.getByRole("heading", { name: "图标", exact: true }).waitFor();
-  assert.ok((await p.locator(".ds-icon-cell").count()) > 20);
-  const tabIndicator = p.locator(".vx-tabs-indicator").first();
-  assert.ok(
-    Number.parseFloat(
-      await tabIndicator.evaluate((element) => element.style.width),
-    ) > 0,
-  );
-  const sectionIndicator = p.locator(".vx-section-nav-indicator").first();
-  assert.ok(
-    Number.parseFloat(
-      await sectionIndicator.evaluate((element) => element.style.width),
-    ) > 0,
-  );
-  await p.getByLabel("主编号 / 番号").click();
-  await p.waitForFunction(() => {
-    const input = document.querySelector("#ds-identifier");
-    return Boolean(input && getComputedStyle(input).boxShadow.includes("0.14"));
-  });
-  const focusShadow = await p
-    .getByLabel("主编号 / 番号")
-    .evaluate((element) => getComputedStyle(element).boxShadow);
-  assert.match(focusShadow, /0\.14\)/);
-  assert.ok(Number.parseFloat(focusShadow.split(" ").at(-1)) >= 2.9);
-
-  await p.getByLabel("搜索影片").fill("沙丘");
-  await p.getByRole("button", { name: "清除搜索" }).click();
-  assert.equal(await p.getByLabel("搜索影片").inputValue(), "");
-
-  const coded = p.getByRole("button", { name: "有码", exact: true }).first();
-  await coded.click();
-  assert.equal(await coded.getAttribute("aria-pressed"), "true");
-
-  const listView = p
-    .locator("#ds-choice .vx-segmented-item")
-    .filter({ hasText: "列表" });
-  await listView.click();
-  assert.equal(await listView.getAttribute("aria-pressed"), "true");
-
-  const radioCard = p.locator(".vx-radio-card").filter({ hasText: "4K UHD" });
-  await radioCard.click();
-  assert.ok(await radioCard.locator("input").isChecked());
-
-  await p.getByRole("button", { name: "打开筛选面板" }).click();
-  const sheet = p.getByRole("dialog", { name: "筛选影片" });
-  await sheet.waitFor();
-  await p.keyboard.press("Escape");
-  await sheet.waitFor({ state: "hidden" });
-
-  const overlays = p.locator("#ds-overlays");
-  await overlays.getByRole("button", { name: "更多操作" }).click();
-  const menu = p.getByRole("menu");
-  await menu.waitFor();
-  await assertGlassMaterial(menu);
-  assert.equal(await p.getByRole("menuitem").count(), 3);
-  await p.getByRole("menuitem", { name: "编辑" }).click();
-  await menu.waitFor({ state: "hidden" });
-  assert.ok(
-    await overlays
-      .getByRole("button", { name: "更多操作" })
-      .evaluate((element) => document.activeElement === element),
-  );
-
-  assert.equal(
-    await p.getByRole("progressbar", { name: "图片存储" }).count(),
-    1,
-  );
-  assert.equal(await p.getByRole("meter", { name: "影片盘已用" }).count(), 1);
-  assert.equal(await p.getByRole("navigation", { name: "面包屑" }).count(), 2);
-  assert.equal(
-    await p.getByRole("heading", { name: "影片资料库", exact: true }).count(),
-    1,
-  );
-  assert.equal(
-    await p.getByRole("heading", { name: "演员", exact: true }).count(),
-    1,
-  );
-
-  const accent = p.getByRole("button", { name: "琥珀", exact: true });
-  await accent.click();
-  assert.equal(await accent.getAttribute("aria-pressed"), "true");
-  assert.equal(await p.locator(".ds-app").getAttribute("data-accent"), "amber");
-
-  const themedFocus = await p
-    .getByLabel("主编号 / 番号")
-    .evaluate((element) =>
-      getComputedStyle(element).getPropertyValue("--focus-border").trim(),
-    );
-  assert.match(themedFocus, /#f0b072/i);
-
-  const searchInput = p.getByLabel("搜索影片");
-  await searchInput.click();
-  await p.waitForTimeout(200);
-  const searchFocus = await searchInput.evaluate(
-    (element) => getComputedStyle(element).outlineStyle,
-  );
-  assert.equal(searchFocus, "none");
-  const searchWrapperShadow = await p
-    .locator(".vx-search")
-    .first()
-    .evaluate((element) => getComputedStyle(element).boxShadow);
-  assert.match(searchWrapperShadow, /0\.14\)/);
-
-  await p.locator("#ds-fields .select-trigger").first().click();
-  await assertGlassMaterial(p.getByRole("listbox"));
-  const selectedOption = p.locator(
-    '.select-content .select-item[data-state="checked"]',
-  );
-  await selectedOption.waitFor();
-  const selectedOptionStyle = await selectedOption.evaluate((element) => ({
-    accent: getComputedStyle(element).getPropertyValue("--accent").trim(),
-    background: getComputedStyle(element).backgroundColor,
-  }));
-  assert.match(selectedOptionStyle.accent, /#f0b072/i);
-  assert.ok(!selectedOptionStyle.background.includes("1 0.360784 0.478431"));
-  assert.match(
-    await p
-      .locator(".select-content .select-check")
-      .first()
-      .evaluate((element) => getComputedStyle(element).color),
-    /240, 176, 114/,
-  );
-  await p.keyboard.press("Escape");
-
-  await p.getByRole("button", { name: "筛选", exact: true }).click();
-  const popover = p.getByRole("dialog", { name: "筛选影片" });
-  await popover.waitFor();
-  await assertGlassMaterial(popover);
-  await p.keyboard.press("Escape");
-  await popover.waitFor({ state: "hidden" });
-
-  await p.getByRole("button", { name: "保存成功" }).click();
-  await p.getByText("已保存资料", { exact: true }).waitFor();
-  await p.getByRole("button", { name: "关闭通知" }).click();
-
-  await p.getByLabel("发行日期（必填）").waitFor();
-  await p.getByRole("button", { name: "选择发行日期" }).click();
-  await assertGlassMaterial(p.getByRole("dialog", { name: "选择发行日期" }));
-  await p.keyboard.press("Escape");
 });
 
 async function textContrast(locator) {
@@ -2621,7 +2388,7 @@ async function setGlassPreviewMode(page, mode) {
     .check();
 }
 
-test("旧版预览书签保留查询参数和组件位置，统一入口可返回旧库对照", async (t) => {
+test("旧版预览书签保留查询参数和组件位置并转到统一入口", async (t) => {
   const p = await openPage(
     t,
     "/manage/glass-ui-v2.html?from=docs#component-button",
@@ -2635,9 +2402,6 @@ test("旧版预览书签保留查询参数和组件位置，统一入口可返�
   await p.goto(base + "/manage/glass-ui.html#glass");
   await p.getByRole("group", { name: "材质背景" }).waitFor();
   assert.equal(p.url(), base + "/manage/glass-ui.html#materials");
-  await p.getByRole("link", { name: "现有组件库" }).click();
-  await p.getByRole("heading", { name: "一套原语，两个客户端。" }).waitFor();
-  assert.equal(p.url(), base + "/manage/gallery.html");
 });
 
 async function assertPreviewHeader(header, light = false) {
@@ -3567,10 +3331,6 @@ test("Glass UI 独立预览使用共享主题、密度、焦点与玻璃 Token",
   assert.equal(
     await field.evaluate((node) => getComputedStyle(node).height),
     "32px",
-  );
-  assert.equal(
-    await p.getByRole("link", { name: "现有组件库" }).getAttribute("href"),
-    "./gallery.html",
   );
   await captureUi(p, "glass-ui-foundation-dark", { fullPage: true });
 
@@ -4920,278 +4680,127 @@ test("Glass UI 组合场景验证弹窗层级、固定列、目录选择和底�
   assert.equal(await slider.getAttribute("aria-valuenow"), "37");
 });
 
-test("组件库在双主题共用玻璃材质，并遵循减少透明度偏好", async (t) => {
-  const p = await openPage(t, "/manage/gallery.html", {
-    viewport: { width: 1440, height: 900 },
+test("Glass UI 无边框表单保留尺寸、焦点、只读与清空操作", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-input", {
+    fixtures: new Map(),
   });
-  const examples = p.locator(".ds-material-block");
-  const surfaces = [
-    p.locator(".ds-top"),
-    examples.locator(".ds-specimen-glass").nth(0),
-    examples.locator(".ds-specimen-glass").nth(1),
-  ];
-  for (const [label, tint, theme] of [
-    ["深色", darkGlassTint, "dark"],
-    ["浅色", lightGlassTint, "light"],
-  ]) {
-    await p.getByRole("button", { name: label, exact: true }).click();
-    for (const surface of surfaces) await assertGlassMaterial(surface, tint);
-    await captureUi(examples, "gallery-glass-" + theme);
-  }
-
-  const cdp = await p.context().newCDPSession(p);
-  await cdp.send("Emulation.setEmulatedMedia", {
-    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
-  });
-  for (const surface of surfaces)
-    await assertGlassMaterial(surface, "rgb(255, 255, 255)", "none");
-
-  await p.getByRole("button", { name: "打开核对弹窗" }).click();
-  await assertGlassMaterial(
-    p.getByRole("dialog", { name: "核对当前资料" }),
-    "rgb(255, 255, 255)",
-    "none",
-  );
-});
-
-test("无边框表单保留尺寸、焦点和下拉行为", async (t) => {
-  const p = await openPage(t, "/manage/gallery.html");
-  const examples = p.locator("#ds-borderless-fields");
-  const transparent = "rgba(0, 0, 0, 0)";
-  const title = examples.getByRole("textbox", { name: "影片名称" });
-  const search = examples.getByRole("searchbox", { name: "搜索资料" });
-  const searchFrame = examples.locator(".vx-search");
-  const select = examples.getByRole("combobox", { name: "影片分类" });
-  const date = examples.getByRole("textbox", { name: "上映日期" });
-  const note = examples.getByRole("textbox", { name: "编辑备注" });
-  const borderColor = (control) =>
-    control.evaluate((element) => getComputedStyle(element).borderTopColor);
-
-  for (const [label, theme, tint] of [
-    ["深色", "dark", darkGlassTint],
-    ["浅色", "light", lightGlassTint],
-  ]) {
-    await p.getByRole("button", { name: label, exact: true }).click();
-    for (const control of [title, searchFrame, select, date, note]) {
-      assert.equal(await control.getAttribute("data-borderless"), "true");
-      await p.waitForFunction(
-        ([element, color]) =>
-          getComputedStyle(element).borderTopColor === color,
-        [await control.elementHandle(), transparent],
-      );
-    }
-    const standard = p.locator("#ds-identifier");
-    assert.notEqual(await borderColor(standard), transparent);
-    const measure = (control) =>
-      control.evaluate((element) => ({
-        height: element.getBoundingClientRect().height,
-        borderWidth: getComputedStyle(element).borderTopWidth,
-      }));
-    assert.deepEqual(await measure(title), await measure(standard));
-    await captureUi(examples, "gallery-borderless-" + theme);
-
-    await title.focus();
-    await p.waitForFunction(
-      (input) => getComputedStyle(input).borderTopColor !== "rgba(0, 0, 0, 0)",
-      await title.elementHandle(),
-    );
-    await search.fill("冬日");
-    await p.waitForFunction(
-      (field) => getComputedStyle(field).borderTopColor !== "rgba(0, 0, 0, 0)",
-      await searchFrame.elementHandle(),
-    );
-    assert.equal(
-      await search.evaluate((input) => getComputedStyle(input).boxShadow),
-      "none",
-    );
-    await examples.getByRole("button", { name: "清除搜索" }).click();
-    assert.equal(await search.inputValue(), "");
-
-    await select.press("Space");
-    const options = p.getByRole("listbox");
-    await assertGlassMaterial(options, tint);
-    const choice = theme === "dark" ? "纪录片" : "喜剧";
-    await options.getByRole("option", { name: choice }).click();
-    assert.equal(await select.textContent(), choice);
-    await examples.getByRole("button", { name: "选择上映日期" }).click();
-    const calendar = p.getByRole("dialog", { name: "选择上映日期" });
-    await assertGlassMaterial(calendar, tint);
-    await p.keyboard.press("Escape");
-    await calendar.waitFor({ state: "hidden" });
-
-    await title.evaluate((input) => input.setAttribute("aria-invalid", "true"));
-    const errorColor = await p
-      .locator("#ds-fields .vx-field-error")
-      .evaluate((error) => getComputedStyle(error).color);
-    await p.waitForFunction(
-      ([input, color]) => getComputedStyle(input).borderTopColor === color,
-      [await title.elementHandle(), errorColor],
-    );
-    await title.evaluate((input) => input.removeAttribute("aria-invalid"));
-  }
-});
-
-test("组件库浅色预览覆盖表单、选择、反馈、导航与所有浮层", async (t) => {
-  const p = await openPage(t, "/manage/gallery.html", {
-    viewport: { width: 1440, height: 900 },
-  });
-  const light = p.getByRole("button", { name: "浅色", exact: true });
-  await light.click();
-  await p.getByRole("button", { name: "天青", exact: true }).click();
-  await p.reload();
-  assert.equal(await light.getAttribute("aria-pressed"), "true");
-  assert.equal(await p.locator(".ds-app").getAttribute("data-accent"), "azure");
-  const fixedDemo = p.locator(".ds-fixed-table");
-  const fixedEdges = () =>
-    fixedDemo
-      .locator("thead th[data-fixed]")
-      .evaluateAll((cells) =>
-        cells.map((cell) => cell.getBoundingClientRect().left),
-      );
-  const demoStart = await fixedEdges();
-  assert.equal(demoStart.length, 2);
-  const demoScroll = await fixedDemo.evaluate((viewport) => {
-    viewport.scrollLeft = viewport.scrollWidth;
-    return viewport.scrollLeft;
-  });
-  assert.ok(demoScroll > 0);
-  const demoEnd = await fixedEdges();
-  assert.ok(demoStart.every((left, i) => Math.abs(left - demoEnd[i]) <= 1));
-
-  const iconBorder = await p
-    .locator(".ds-icon-cell")
-    .first()
-    .evaluate((icon) => {
-      const style = getComputedStyle(icon);
-      return { color: style.borderTopColor, width: style.borderTopWidth };
-    });
-  assert.equal(iconBorder.width, "1px");
-  for (const selector of [
-    "#ds-identifier",
-    "#ds-note",
-    "#ds-fields .select-trigger",
-    "#ds-fields .vx-search",
-    "#ds-fields .vx-date-control > .vx-input",
-  ]) {
-    const border = await p
-      .locator(selector)
-      .first()
-      .evaluate((control) => {
-        const style = getComputedStyle(control);
-        return { color: style.borderTopColor, width: style.borderTopWidth };
-      });
-    assert.deepEqual(border, iconBorder);
-  }
-
-  for (const selector of [
-    "#ds-foundations .ds-swatch strong",
-    "#ds-icons .ds-icon-cell code",
-    "#ds-buttons .vx-btn",
-    "#ds-buttons .vx-btn:disabled",
-    "#ds-fields .vx-field-error",
-    "#ds-fields .vx-input:disabled",
-    "#ds-fields .vx-textarea",
-    "#ds-fields .vx-search-input",
-    "#ds-choice .vx-choice-text",
-    "#ds-choice .vx-choice-input:disabled ~ .vx-choice-text",
-    "#ds-choice .vx-choice-chip",
-    "#ds-choice .vx-segmented-item",
-    "#ds-choice .vx-toggle-item",
-    "#ds-choice .vx-radio-card-copy",
-    "#ds-choice .vx-option-card-copy",
-    "#ds-data .vx-avatar",
-    "#ds-data .vx-chip",
-    "#ds-data .vx-badge[data-tone='success']",
-    "#ds-data .vx-badge[data-tone='warning']",
-    "#ds-data .vx-badge[data-tone='danger']",
-    "#ds-data .vx-table td",
-    "#ds-data .vx-description-row dt",
-    "#ds-data .vx-property-label",
-    "#ds-data .vx-progress-head",
-    "#ds-data .vx-page-header h1",
-    "#ds-data .vx-section-header-title",
-    "#ds-feedback .hero-placeholder strong",
-    "#ds-feedback .vx-empty strong",
-    "#ds-navigation .vx-breadcrumb",
-    "#ds-navigation .vx-tabs-trigger",
-    "#ds-navigation .vx-section-nav button",
-    "#ds-navigation .pager button",
-    "#ds-sortable li",
-  ]) {
-    await textContrast(p.locator(selector).first());
-  }
-  const visibleSurfaces = await p.evaluate(() =>
-    [
-      ".vx-skeleton",
-      ".vx-segmented-indicator",
-      ".vx-progress-track",
-      ".vx-divider",
-    ].map((selector) => {
-      const style = getComputedStyle(document.querySelector(selector));
-      return (
-        style.backgroundImage !== "none" ||
-        style.backgroundColor !== "rgba(0, 0, 0, 0)"
-      );
-    }),
-  );
-  assert.deepEqual(visibleSurfaces, [true, true, true, true]);
-
-  const select = p.getByRole("combobox", { name: "主分类" });
-  await select.press("ArrowDown");
-  const listbox = p.getByRole("listbox");
-  await assertGlassMaterial(listbox, lightGlassTint);
-  for (const option of await listbox.getByRole("option").all()) {
-    await textContrast(option);
-  }
+  await setGlassPreviewMode(p, "浅色");
+  const field = (name) => p.getByRole("textbox", { name, exact: true });
+  const input = field("无边框片名");
   assert.equal(
-    await listbox
-      .getByRole("option", { name: "暂不可选" })
-      .getAttribute("aria-disabled"),
-    "true",
+    (await field("片名").boundingBox()).height,
+    (await input.boundingBox()).height,
   );
-  await captureUi(p, "gallery-light-select");
-  await p.keyboard.press("Escape");
-  await listbox.waitFor({ state: "hidden" });
-  await p.waitForFunction(() =>
-    document.activeElement?.matches('.select-trigger[aria-label="主分类"]'),
-  );
-
-  for (const [trigger, title] of [
-    ["选择发行日期", "选择发行日期"],
-    ["打开核对弹窗", "核对当前资料"],
-    ["筛选", "筛选影片"],
-    ["打开锚定面板", "影片操作"],
-    ["打开筛选面板", "筛选影片"],
-    ["打开检视面板", "检视面板"],
+  assert.ok(await field("禁用编号").isDisabled());
+  assert.ok(!(await field("只读编号").isEditable()));
+  for (const [id, name] of [
+    ["input", "无边框片名"],
+    ["textarea", "无边框备注"],
+    ["search-field", "无边框搜索"],
   ]) {
-    await p.getByRole("button", { name: trigger, exact: true }).click();
-    const dialog = p.getByRole("dialog", { name: title, exact: true });
-    await textContrast(dialog);
-    await assertGlassMaterial(dialog, lightGlassTint);
-    if (trigger === "打开核对弹窗")
-      await captureUi(p, "gallery-light-dialog-frosted");
-    await p.keyboard.press("Escape");
-    await dialog.waitFor({ state: "hidden" });
+    await p.evaluate((id) => {
+      location.hash = "#component-" + id;
+    }, id);
+    const search = id === "search-field";
+    const control = search ? p.getByRole("searchbox", { name }) : field(name);
+    const frame = search
+      ? p.getByRole("search").filter({ has: control })
+      : control;
+    await control.waitFor();
+    assert.equal(
+      await frame.evaluate((el) => getComputedStyle(el).borderTopColor),
+      "rgba(0, 0, 0, 0)",
+    );
+    await control.fill("海岸线");
+    await frame.evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((a) => a.finished));
+    });
+    assert.notEqual(
+      await frame.evaluate((el) => getComputedStyle(el).borderTopColor),
+      "rgba(0, 0, 0, 0)",
+    );
+    if (search) {
+      await frame.getByRole("button", { name: "清空搜索" }).click();
+      assert.equal(await control.inputValue(), "");
+    }
   }
+});
 
-  await p
-    .locator("#ds-overlays")
-    .getByRole("button", { name: "更多操作" })
-    .click();
-  const menu = p.getByRole("menu");
-  for (const item of await menu.getByRole("menuitem").all())
-    await textContrast(item);
-  await p.keyboard.press("Escape");
-  await menu.waitFor({ state: "hidden" });
-  await p.getByRole("button", { name: "保存成功" }).click();
-  await textContrast(p.getByText("已保存资料", { exact: true }));
-  await p.getByRole("button", { name: "关闭通知" }).click();
+test("Glass UI 浅色标签页与单选卡片切换时保留禁用状态", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-tabs", {
+    fixtures: new Map(),
+  });
+  await setGlassPreviewMode(p, "浅色");
+  const published = p.getByRole("tab", { name: "已发布" }).last();
+  await published.click();
+  await p.getByText("当前项 published", { exact: true }).waitFor();
+  assert.equal(await published.getAttribute("aria-selected"), "true");
+  assert.ok(await p.getByRole("tab", { name: "已归档" }).last().isDisabled());
+  await p.evaluate(() => {
+    location.hash = "#component-choice-card";
+  });
+  const row = p.getByRole("radio", { name: /列表/ });
+  await row.check();
+  assert.ok(await row.isChecked());
+  assert.ok(await p.getByRole("radio", { name: /海报/ }).isDisabled());
+});
 
-  const tooltipTrigger = p
-    .locator("#ds-overlays")
-    .getByRole("button", { name: "保存", exact: true });
-  await tooltipTrigger.hover();
-  await textContrast(p.getByRole("tooltip"));
+test("Glass UI 底部提示支持关闭、切换位置和减少动态效果", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-toast", {
+    fixtures: new Map(),
+  });
+  const toast = p.getByRole("status").filter({ hasText: "已加入播放列表" });
+  for (const [name, motion] of [
+    ["底部居中", "no-preference"],
+    ["右下角", "reduce"],
+  ]) {
+    await p.emulateMedia({ reducedMotion: motion });
+    await p.getByRole("button", { name, exact: true }).click();
+    const styles = await toast.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return [css.position, css.borderRadius, css.animationName, css.bottom];
+    });
+    assert.deepEqual(styles, [
+      "fixed",
+      "13px",
+      motion === "reduce" ? "none" : "g2-show",
+      name === "底部居中" ? "35px" : "16px",
+    ]);
+    await toast.getByRole("button", { name: "关闭提示" }).click();
+    await toast.waitFor({ state: "hidden" });
+  }
+});
+
+test("片库空状态保持居中和 8 px 间距，加入播放列表的提示自动消失并避开底栏", async (t) => {
+  const fixtures = new Map(responses)
+    .set("/api/media", pageOf([]))
+    .set("/api/browse/facts", { films: 0, actors: 0, series: 0, years: [] });
+  for (const width of [1280, 390]) {
+    const p = await openPage(t, "/#/library", {
+      fixtures,
+      viewport: { width, height: 800 },
+      hasTouch: width < 600,
+    });
+    const empty = p.locator(".glass-empty").filter({ hasText: "暂无影片" });
+    assert.deepEqual(
+      await empty.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [style.display, style.placeItems, style.gap];
+      }),
+      ["grid", "center", "8px"],
+    );
+    await p.goto(base + "/#/film/" + film.id);
+    await p.getByRole("button", { name: "加入队列" }).click();
+    const notice = p.getByRole("status").filter({ hasText: "已加入播放列表" });
+    await notice.waitFor();
+    const box = await notice.boundingBox();
+    assert.ok(Math.abs(box.x + box.width / 2 - width / 2) < 1);
+    assert.equal(
+      await notice.evaluate((node) => getComputedStyle(node).bottom),
+      width < 600 ? "95px" : "35px",
+    );
+    await notice.waitFor({ state: "hidden" });
+  }
 });
 
 test("浅色登录页的品牌、字段和主按钮可以读清", async (t) => {
@@ -5448,7 +5057,7 @@ test("浅色管理片库面板下拉使用有边框的简洁版，与搜索框�
   const fixtures = new Map(responses);
   const sample = await readFile(
     new URL(
-      "../packages/ui-preview/src/design-system/assets/glass-panel.webp",
+      "../packages/ui-preview/src/glass-ui/art/glass-panel.webp",
       import.meta.url,
     ),
   );
@@ -8479,6 +8088,12 @@ test("卡片快捷播放后可点击播放器控件并返回当前片库", async
     .click();
   const player = p.getByRole("dialog", { name: /正在播放/ });
   await assertNativeScrim(player);
+  const transparency = await p.context().newCDPSession(p);
+  await transparency.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  await assertNativeScrim(player, true);
+  await transparency.send("Emulation.setEmulatedMedia", { features: [] });
   await player.getByRole("button", { name: "播放列表" }).click();
   const queue = player.getByRole("dialog", { name: "播放列表" });
   await queue.getByText("播放列表为空").waitFor();
@@ -8983,7 +8598,7 @@ test("影片详情用封面补齐横幅，播放失败提示浮在操作区之�
   const notice = p.getByRole("status").filter({ hasText: message });
   await notice.waitFor();
   assert.equal(
-    await notice.evaluate((el) => getComputedStyle(el.parentElement).position),
+    await notice.evaluate((el) => getComputedStyle(el).position),
     "fixed",
   );
   assert.deepEqual(await actions.boundingBox(), initial);

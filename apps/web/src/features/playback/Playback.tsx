@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { playTimeLong } from "../../shared/mediaText";
-import { Button, Icon } from "@video-x/glass-ui";
+import { Button, Icon, Toast } from "@video-x/glass-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
@@ -373,24 +373,31 @@ export function Playback({
         </div>
       )}
       {message && !session && (
-        <div className="vx-toast playback-notice">
-          <span role="status">{message}</span>
-          {plan?.mode !== "resume" && code === "PLAYBACK_RESTART_REQUIRED" && (
-            <Button
-              size="sm"
-              disabled={busy}
-              onClick={() => void open("restart")}
-            >
-              从头播放
-            </Button>
-          )}
-          <Button
-            size="sm"
-            icon={<Icon name="close" size={16} />}
-            aria-label="关闭播放提示"
-            onClick={() => setMessage("")}
-          />
-        </div>
+        <Toast
+          placement="bottomRight"
+          action={
+            <>
+              {plan?.mode !== "resume" &&
+                code === "PLAYBACK_RESTART_REQUIRED" && (
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void open("restart")}
+                  >
+                    从头播放
+                  </Button>
+                )}
+              <Button
+                size="sm"
+                icon={<Icon name="close" size={16} />}
+                aria-label="关闭播放提示"
+                onClick={() => setMessage("")}
+              />
+            </>
+          }
+        >
+          {message}
+        </Toast>
       )}
     </section>
   );

@@ -72,15 +72,3 @@
       env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 }
-.vx-design .playback-notice {
-  position: fixed;
-  inset: auto 16px max(16px, env(safe-area-inset-bottom)) auto;
-  transform: none;
-  max-width: min(440px, calc(100vw - 32px));
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.playback-notice button {
-  flex: none;
-}

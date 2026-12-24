@@ -3,7 +3,7 @@ import { posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizePath, type Plugin } from "vite";
 
-const pages = ["gallery.html", "glass-ui.html"];
+const page = "glass-ui.html";
 // Old bookmarks and dated acceptance records can target individual components.
 const oldPage = "glass-ui-v2.html";
 const redirect = `<!doctype html><meta charset="utf-8">
@@ -13,29 +13,26 @@ const directory = fileURLToPath(new URL(".", import.meta.url));
 const source = normalizePath(resolve(directory, "src"));
 
 export function uiPreview(): Plugin {
-  const entries = new Map<string, string>();
+  const templateFile = resolve(directory, page);
+  let entry: string;
   return {
     name: "video-x:ui-preview",
     config(config, { command }) {
       // Vite derives HTML output paths from the entry IDs relative to its root.
       if (command !== "build") return;
-      for (const page of pages) {
-        const id = normalizePath(resolve(config.root ?? ".", page));
-        entries.set(id, resolve(directory, page));
-      }
+      entry = normalizePath(resolve(config.root ?? ".", page));
       return {
         resolve: { alias: { "/ui-preview": source } },
-        build: { rollupOptions: { input: [...entries.keys()] } },
+        build: { rollupOptions: { input: [entry] } },
       };
     },
     resolveId(id) {
-      if (entries.has(id)) return id;
+      if (id === entry) return id;
     },
     load(id) {
-      const file = entries.get(id);
-      if (file) {
-        this.addWatchFile(file);
-        return readFile(file, "utf8");
+      if (id === entry) {
+        this.addWatchFile(templateFile);
+        return readFile(templateFile, "utf8");
       }
     },
     generateBundle() {
@@ -49,11 +46,8 @@ export function uiPreview(): Plugin {
         const path = originalUrl?.split("?")[0];
         if (path === "/" + oldPage || path + ".html" === "/" + oldPage)
           return redirect;
-        const page = pages.find(
-          (name) => path === "/" + name || path + ".html" === "/" + name,
-        );
-        if (!page) return html;
-        const template = await readFile(resolve(directory, page), "utf8");
+        if (path !== "/" + page && path + ".html" !== "/" + page) return html;
+        const template = await readFile(templateFile, "utf8");
         // React Refresh imports the entry itself. Use Vite's canonical URL so
         // the browser evaluates createRoot only once.
         return template.replace(

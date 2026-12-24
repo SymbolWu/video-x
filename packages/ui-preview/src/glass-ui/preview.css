@@ -96,31 +96,24 @@ body {
   gap: 2px;
 }
 
-.glass-preview-rail nav:first-child,
-.glass-preview-previous {
+.glass-preview-rail nav:first-child {
   flex: none;
 }
 
-.glass-preview-rail nav a,
-.glass-preview-previous {
+.glass-preview-rail nav a {
   padding: 5px 8px;
   border-radius: var(--radius-xs);
   color: var(--muted);
   font-size: var(--glass-ui-font-control);
 }
 
-.glass-preview-rail nav a:hover,
-.glass-preview-previous:hover {
+.glass-preview-rail nav a:hover {
   color: var(--text);
   background: var(--accent-soft);
 }
 
 .glass-preview-rail a:focus-visible {
   outline-offset: -2px;
-}
-
-.glass-preview-previous span {
-  margin-inline-start: 4px;
 }
 
 .glass-preview-main {

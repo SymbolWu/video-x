@@ -34,16 +34,11 @@
   min-width: min(100%, 180px);
 }
 .catalog-tools > button,
-.catalog-tools .select-trigger,
 .catalog-options button {
   min-height: 34px;
   padding: 6px 11px;
   font-size: 13px;
   border-radius: 7px;
-}
-.catalog-tools > .select-trigger {
-  min-width: 104px;
-  margin-left: auto;
 }
 .catalog-tools button[aria-expanded="true"] {
   background: var(--accent-soft);
@@ -350,7 +345,6 @@
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-.catalog-index .catalog-tools > .select-trigger,
 .catalog-index .catalog-options button {
   min-height: 34px;
 }

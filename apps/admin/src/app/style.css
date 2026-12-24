@@ -99,8 +99,7 @@ input[type="checkbox"] {
 }
 @media (prefers-reduced-motion: reduce) {
   button,
-  a,
-  .select-icon {
+  a {
     transition: none;
   }
 }

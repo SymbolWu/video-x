@@ -3,7 +3,7 @@ import { SpecialCards } from "./Specials";
 import type { ReactNode } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 
-import { Button, Icon, Pagination } from "@video-x/glass-ui";
+import { Button, Empty, Icon, Pagination, Spinner } from "@video-x/glass-ui";
 import { Art } from "../../shared/Art";
 import {
   libraryEntityLabels,
@@ -77,17 +77,22 @@ export function LibraryResults({
   const label = libraryEntityLabels[entity];
   if (pending)
     return (
-      <div className="vx-empty" role="status">
-        正在读取{label}…
-      </div>
+      <Empty
+        variant="page"
+        icon={null}
+        title={<Spinner label={`正在读取${label}…`} />}
+      />
     );
   if (error)
     return (
-      <div className="vx-empty" role="alert">
-        <h3>{label}加载失败</h3>
-        <p>{error.message}</p>
-        <Button onClick={retry}>重新加载</Button>
-      </div>
+      <Empty
+        variant="page"
+        icon={null}
+        role="alert"
+        title={label + "加载失败"}
+        description={error.message}
+        action={<Button onClick={retry}>重新加载</Button>}
+      />
     );
   const empty =
     entity === "film"
@@ -99,13 +104,16 @@ export function LibraryResults({
           : !visibleSeries.length;
   if (empty)
     return (
-      <div className="vx-empty">
-        <Icon name={filtered ? "search" : "grid"} size={28} />
-        <h3>
-          {filtered ? "没有符合条件的" + label : (emptyTitle ?? "暂无" + label)}
-        </h3>
-        {filtered && <Button onClick={resetFilters}>清除搜索与筛选</Button>}
-      </div>
+      <Empty
+        variant="page"
+        icon={<Icon name={filtered ? "search" : "grid"} size={28} />}
+        title={
+          filtered ? "没有符合条件的" + label : (emptyTitle ?? "暂无" + label)
+        }
+        action={
+          filtered && <Button onClick={resetFilters}>清除搜索与筛选</Button>
+        }
+      />
     );
   return (
     <>

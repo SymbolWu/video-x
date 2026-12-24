@@ -1,7 +1,6 @@
 import { useState } from "react";
 import * as UI from "@video-x/glass-ui";
-import stillWide from "../design-system/assets/glass-panel.webp";
-import stillClose from "../design-system/assets/glass-chrome.webp";
+import { stills } from "./data";
 
 export const categoriesExample = [
   { value: "documentary", label: "纪录片" },
@@ -349,11 +348,6 @@ export function CollectionExample() {
     </>
   );
 }
-
-const stills = [
-  { src: stillWide, alt: "城市上空的桥梁" },
-  { src: stillClose, alt: "影片剧照近景" },
-];
 
 export function MediaExample({ kind }: { kind: "images" | "files" | "queue" }) {
   const [files, setFiles] = useState<File[]>([]);

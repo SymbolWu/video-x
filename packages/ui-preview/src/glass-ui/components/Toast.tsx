@@ -1,5 +1,28 @@
+import { useState } from "react";
 import * as UI from "@video-x/glass-ui";
 import type { ComponentReference } from "../Reference";
+
+function ControlledToast() {
+  const [position, setPosition] = useState<"bottom" | "bottomRight">();
+  return (
+    <div className="glass-demo-actions">
+      <UI.Button onClick={() => setPosition("bottom")}>底部居中</UI.Button>
+      <UI.Button onClick={() => setPosition("bottomRight")}>右下角</UI.Button>
+      {position && (
+        <UI.Toast
+          placement={position}
+          action={
+            <UI.Button size="sm" onClick={() => setPosition(undefined)}>
+              关闭提示
+            </UI.Button>
+          }
+        >
+          已加入播放列表
+        </UI.Toast>
+      )}
+    </div>
+  );
+}
 
 function ToastExample() {
   const toast = UI.useToast();
@@ -35,6 +58,13 @@ function ToastStates() {
 export default {
   examples: [
     {
+      title: "由页面控制的底部提示",
+      description:
+        "显示位置和关闭时机由调用方控制。播放失败时可保留重试或从头播放操作。",
+      preview: <ControlledToast />,
+      code: '{failed && <Toast role="alert" placement="bottomRight" action={<Button onClick={retry}>重试</Button>}>播放失败</Toast>}',
+    },
+    {
       title: "成功提示",
       preview: (
         <UI.ToastProvider>
@@ -54,7 +84,16 @@ export default {
     },
   ],
   props: [
-    ["children", "ReactNode", "必填", "ToastProvider 下可调用 useToast 的内容"],
+    ["children", "ReactNode", "必填", "受控提示的内容"],
+    ["placement", '"bottom" | "bottomRight"', '"bottom"', "底部居中或右下角"],
+    ["role", '"status" | "alert"', '"status"', "普通消息或需立即播报的错误"],
+    ["action", "ReactNode", "—", "关闭、重试等操作"],
+    [
+      "ToastProvider",
+      "组件",
+      "—",
+      "包裹调用 useToast 的内容，通知从右上角弹出",
+    ],
     [
       "useToast()",
       "(options: ToastOptions) => void",

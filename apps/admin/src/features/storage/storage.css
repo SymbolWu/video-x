@@ -35,10 +35,6 @@
   margin-top: 3px;
   font-size: 12px;
 }
-.vx-device .select-trigger {
-  max-width: 50%;
-  width: auto;
-}
 .vx-directory {
   border: 1px solid light-dark(var(--line-2), #443d47);
   background: light-dark(var(--panel), #19181c);

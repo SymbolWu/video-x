@@ -28,6 +28,7 @@ import { QueueList, type QueueActions } from "../features/playback/QueueList";
 import { EditionPlayback } from "../features/playback/EditionPlayback";
 import {
   Drawer,
+  Toast,
   SearchField,
   Button,
   useViewerDesktop,
@@ -969,23 +970,25 @@ export function Experience({
           }}
         />
       )}
-      {loadError && (nav !== "me" || view) && (
-        <div role="alert" className="vx-toast">
-          {loadError.message}
-        </div>
-      )}
-      {failed && !panel && !detail && !notice && (
-        <div role="alert" className="vx-toast">
-          偏好尚未同步到账户{" "}
-          <Button size="sm" onClick={() => void retry()}>
-            重试
-          </Button>
-        </div>
-      )}
-      {notice && panel !== "viewing-queue" && (
-        <div className="vx-toast" role="status">
-          {notice}
-        </div>
+      {notice && panel !== "viewing-queue" ? (
+        <Toast>{notice}</Toast>
+      ) : loadError && (nav !== "me" || view) ? (
+        <Toast role="alert">{loadError.message}</Toast>
+      ) : (
+        failed &&
+        !panel &&
+        !detail && (
+          <Toast
+            role="alert"
+            action={
+              <Button size="sm" onClick={() => void retry()}>
+                重试
+              </Button>
+            }
+          >
+            偏好尚未同步到账户
+          </Toast>
+        )
       )}
     </div>
   );

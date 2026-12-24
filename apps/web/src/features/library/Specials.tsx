@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Segmented, SearchField, Icon } from "@video-x/glass-ui";
+import {
+  Button,
+  Empty,
+  Segmented,
+  SearchField,
+  Icon,
+  Spinner,
+} from "@video-x/glass-ui";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Art, DetailArtwork, type CoverView } from "../../shared/Art";
 import { playTime, runtime } from "../../shared/mediaText";
@@ -98,16 +105,24 @@ export function SpecialDirectory({
     return (
       <>
         {up}
-        <div className="vx-empty">
-          {result.isError ? (
-            <>
-              <p role="alert">{result.error.message}</p>
+        {result.isError ? (
+          <Empty
+            variant="page"
+            icon={null}
+            role="alert"
+            title="特辑加载失败"
+            description={result.error.message}
+            action={
               <Button onClick={() => void result.refetch()}>重新加载</Button>
-            </>
-          ) : (
-            "正在读取特辑…"
-          )}
-        </div>
+            }
+          />
+        ) : (
+          <Empty
+            variant="page"
+            icon={null}
+            title={<Spinner label="正在读取特辑…" />}
+          />
+        )}
       </>
     );
   const { record, clips, startId } = result.data;
@@ -189,17 +204,21 @@ export function SpecialDirectory({
         </div>
       )}
       {!visible.length ? (
-        <div className="vx-empty">
-          <h3>没有匹配的短片</h3>
-          <Button
-            onClick={() => {
-              setStatus("all");
-              search("");
-            }}
-          >
-            清除搜索与筛选
-          </Button>
-        </div>
+        <Empty
+          variant="page"
+          icon={null}
+          title="没有匹配的短片"
+          action={
+            <Button
+              onClick={() => {
+                setStatus("all");
+                search("");
+              }}
+            >
+              清除搜索与筛选
+            </Button>
+          }
+        />
       ) : (
         <ul className="special-clips">
           {visible.map(({ media: m, seen, people }) => (

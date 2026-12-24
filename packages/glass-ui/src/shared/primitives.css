@@ -199,6 +199,10 @@
   --glass-motion-duration: var(--duration-base);
   position: fixed;
   inset: 0;
+}
+.glass-dialog-mask,
+.glass-drawer-mask,
+dialog::backdrop {
   background: var(--glass-scrim-bg);
   -webkit-backdrop-filter: var(--glass-scrim-blur);
   backdrop-filter: var(--glass-scrim-blur);

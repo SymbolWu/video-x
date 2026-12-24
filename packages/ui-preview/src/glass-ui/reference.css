@@ -254,3 +254,14 @@
   align-items: center;
   gap: 12px;
 }
+
+.glass-doc-layout {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  width: 100%;
+}
+.glass-doc-layout .glass-page-filters > * {
+  flex: 1 1 180px;
+  min-width: 0;
+}

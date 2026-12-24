@@ -27,7 +27,7 @@ pnpm --filter @video-x/admin dev
 
 [家庭影院](http://localhost:5181/glass-ui.html#cinema)和[资料管理](http://localhost:5181/glass-ui.html#library)使用内置样例。播放器采用静帧和模拟时间轴，收藏、播放和资料修改只在预览中生效。详见[设计与验收记录](docs/implementation/glass-ui-v2.md)。
 
-组件实现在 [packages/glass-ui](packages/glass-ui/src/)，Glass UI 和[旧版组件库](http://localhost:5181/gallery.html)的预览入口、文档和样例放在 [packages/ui-preview](packages/ui-preview/)。启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动开发环境，直接打开同一地址。
+组件实现在 [packages/glass-ui](packages/glass-ui/src/)，Glass UI 的预览入口、文档和样例放在 [packages/ui-preview](packages/ui-preview/)。启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动开发环境，直接打开同一地址。
 
 ### 日常开发
 
