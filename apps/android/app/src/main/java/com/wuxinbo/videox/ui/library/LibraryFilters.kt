@@ -17,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.Section
 import com.wuxinbo.videox.api.apis.CatalogApi.GenderListPeople
+import com.wuxinbo.videox.ui.components.CardFill
 import com.wuxinbo.videox.ui.components.CinemaSheet
 import com.wuxinbo.videox.ui.components.CoralTint
 import com.wuxinbo.videox.ui.components.Pink
@@ -180,7 +180,7 @@ private fun FilterChoices(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Choices(title: String, list: List<String>, selected: Int, choose: (Int) -> Unit) {
+internal fun Choices(title: String, list: List<String>, selected: Int, choose: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         FilterHeading(title)
         FlowRow(
@@ -205,7 +205,7 @@ private fun FilterChoice(label: String, selected: Boolean, choose: () -> Unit) {
     Box(
         Modifier.minimumInteractiveComponentSize()
             .clip(CircleShape)
-            .background(if (selected) CoralTint else Color.White.copy(alpha = .045f))
+            .background(if (selected) CoralTint else CardFill)
             .border(1.dp, if (selected) Pink.copy(alpha = .42f) else SubtleLine, CircleShape)
             .selectable(selected, role = Role.RadioButton, onClick = choose)
             .heightIn(min = 34.dp)

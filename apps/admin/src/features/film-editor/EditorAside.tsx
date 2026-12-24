@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Card, Descriptions, Empty } from "@video-x/glass-ui";
-import { MediaArtwork } from "@video-x/glass-ui/v2";
+import { Card, Descriptions, Empty, MediaArtwork } from "@video-x/glass-ui";
 import type { Fields } from "./FilmWorkspace";
 
 export function EditorAside({

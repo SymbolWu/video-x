@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,6 +25,7 @@ import com.wuxinbo.videox.Section
 import com.wuxinbo.videox.core.ArtworkSize
 import com.wuxinbo.videox.api.models.ManagementCollection
 import com.wuxinbo.videox.ui.components.Art
+import com.wuxinbo.videox.ui.components.CardFill
 import com.wuxinbo.videox.ui.components.Dim
 import com.wuxinbo.videox.ui.components.Glyph
 import com.wuxinbo.videox.ui.components.Pink
@@ -61,7 +61,7 @@ internal fun LazyListScope.collectionFolders(vm: LibraryViewModel) {
         GridRow(row, 2, columnSpacing = 8.dp) { folder, modifier ->
             val shape = RoundedCornerShape(12.dp)
             Column(
-                modifier.clip(shape).background(Color.White.copy(alpha = .04f))
+                modifier.clip(shape).background(CardFill)
                     .border(1.dp, SubtleLine, shape)
                     .clickable { vm.explore(Scope(folder.name, collection = folder.id)) }
                     .padding(8.dp),

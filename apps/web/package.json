@@ -5,17 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host localhost --port 5180 --strictPort",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit"
+    "build": "tsc --noEmitOnError && vite build",
+    "typecheck": "tsc --noEmitOnError"
   },
   "dependencies": {
     "@video-x/contracts": "workspace:*",
+    "@video-x/glass-ui": "workspace:*",
     "@video-x/sdk-ts": "workspace:*",
-    "@video-x/ui": "workspace:*",
     "@video-x/design-tokens": "workspace:*",
     "@tanstack/react-query": "5.90.10",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@video-x/web-auth": "workspace:*"
   },
   "devDependencies": {
     "vite": "8.3.8",

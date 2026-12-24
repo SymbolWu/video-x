@@ -10,12 +10,15 @@ import {
   Icon,
   Input,
   useSortable,
+  MediaArtwork,
 } from "@video-x/glass-ui";
 import { uploadArtwork } from "../../shared/Artwork";
-import { MediaArtwork } from "@video-x/glass-ui/v2";
 import { EditorError } from "./EditorParts";
 import { moveItem } from "./moveItem";
 import type { Fields } from "./FilmWorkspace";
+import { ArtworkStudio } from "./ArtworkStudio";
+import { StillGenerator } from "./StillGenerator";
+import type { FrameOption } from "./FramePicker";
 import "./film-artwork.css";
 
 type CoverKey = "posterId" | "backdropId";
@@ -95,13 +98,17 @@ export function FilmArtwork({
   d,
   patch,
   onUploading,
+  sources = [],
 }: {
   mode: "cover" | "stills";
+  sources?: FrameOption[];
   d: Fields;
   patch: (p: Partial<Fields>) => void;
   onUploading: (uploading: boolean) => void;
 }) {
   const coverPickerId = useId();
+  const [studio, openStudio] = useState<"video" | "stills">();
+  const [generating, generate] = useState(false);
   const [error, setError] = useState("");
   const [ordering, setOrdering] = useState(false);
   const [preview, setPreview] = useState<CoverKey | number>();
@@ -155,6 +162,23 @@ export function FilmArtwork({
           {ordering ? "完成整理" : "调整顺序"}
         </Button>
       )}
+      <Button
+        size="sm"
+        icon={<Icon name="film" size={15} />}
+        disabledReason={
+          !sources.length
+            ? "暂无绑定视频"
+            : stills.length >= stillLimit
+              ? "剧照已满，请先移除部分图片。"
+              : undefined
+        }
+        onClick={() => {
+          setError("");
+          generate(true);
+        }}
+      >
+        从视频生成剧照
+      </Button>
       <FilePicker
         label="添加剧照"
         accept="image/jpeg,image/png"
@@ -185,6 +209,37 @@ export function FilmArtwork({
       <EditorError error={error} />
       {mode === "cover" ? (
         <div className="cover-studio">
+          <div className="cover-tools">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!sources.length}
+              onClick={() => openStudio("video")}
+            >
+              从视频截取
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!stills.length}
+              onClick={() => openStudio("stills")}
+            >
+              从剧照选择
+            </Button>
+            {!sources.length && <small>暂无绑定视频</small>}
+            {!stills.length && <small>暂无剧照</small>}
+          </div>
+          {studio && (
+            <ArtworkStudio
+              sources={sources}
+              video={studio === "video"}
+              d={d}
+              patch={patch}
+              close={() => openStudio(undefined)}
+              onUploading={onUploading}
+              limit={stillLimit}
+            />
+          )}
           <div
             className="cover-grid"
             data-empty={(!d.posterId && !d.backdropId) || undefined}
@@ -282,6 +337,16 @@ export function FilmArtwork({
       ) : (
         <>
           {stillActions}
+          {generating && (
+            <StillGenerator
+              sources={sources}
+              stills={stills}
+              limit={stillLimit}
+              onUploading={onUploading}
+              apply={(stillIds) => patch({ stillIds })}
+              close={() => generate(false)}
+            />
+          )}
           {stills.length ? (
             <ol className="editor-still-grid">
               {stills.map((id, index) => (

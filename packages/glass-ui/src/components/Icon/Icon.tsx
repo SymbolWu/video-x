@@ -35,6 +35,7 @@ export const iconPaths = {
       <circle cx="19" cy="12" r="1" />
     </>
   ),
+  trash: <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />,
   edit: <path d="m15 4 5 5M4 20l4-1L21 6l-5-5L3 14l1 6Z" />,
   eye: (
     <>

@@ -1,3 +1,11 @@
+:root[data-vx-density="standard"] {
+  --g2-card-padding: 12px;
+  --g2-card-title: 14px;
+  --g2-card-meta: 12px;
+  --g2-action-size: 42px;
+  --g2-actor-size: 52px;
+}
+
 .g2-media,
 .g2-actor,
 .g2-player {

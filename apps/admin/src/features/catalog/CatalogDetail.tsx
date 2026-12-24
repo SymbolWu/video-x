@@ -13,8 +13,8 @@ import {
   SearchField,
   Skeleton,
   Tooltip,
+  MediaCard,
 } from "@video-x/glass-ui";
-import { MediaCard } from "@video-x/glass-ui/v2";
 import { FilmFilterMenu, FilterSummary } from "./WorkFilters";
 import { emptyFilters } from "./filmFilters";
 import { WorkSort } from "./WorkSort";

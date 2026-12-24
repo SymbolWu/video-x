@@ -22,3 +22,34 @@
   background: transparent;
   cursor: pointer;
 }
+.glass-toast-message {
+  position: fixed;
+  z-index: 100;
+  bottom: max(var(--glass-toast-bottom, 35px), env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: 90%;
+  padding: var(--space-3) var(--space-4);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+.glass-toast-message[data-placement="bottomRight"] {
+  inset: auto 16px max(16px, env(safe-area-inset-bottom)) auto;
+  transform: none;
+  max-width: min(440px, calc(100vw - 32px));
+  gap: 10px;
+}
+.glass-toast-message > button {
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass-toast-message {
+    --glass-motion-offset: 0 6px;
+    animation: g2-show var(--duration-base) var(--ease-out) both;
+  }
+}

@@ -1,5 +1,6 @@
-import { LibraryToolbar } from "../features/library/LibraryToolbar";
-import { LibraryTabs } from "../features/library/LibraryTabs";
+import type { CoverView } from "../shared/Art";
+import { useViewerPreferences } from "../features/account/useViewerPreferences";
+import { SpecialDirectory } from "../features/library/Specials";
 import { CollectionShelf } from "../features/collections/CollectionShelf";
 import { CollectionDialogs } from "../features/collections/CollectionDialogs";
 import { WorkProfile } from "../features/library/WorkProfile";
@@ -8,43 +9,69 @@ import type {
   LibraryScope,
   OpenLibraryScope,
 } from "../features/library/libraryModel";
-import { DiscoverPage } from "../features/discover/DiscoverPage";
-import { ProfilePage } from "../features/account/ProfilePage";
+import { RandomPage, useDrawState } from "../features/discover/RandomPage";
+import {
+  DiscoverDetail,
+  DiscoverPage,
+} from "../features/discover/DiscoverPage";
+import {
+  ProfilePage,
+  type ProfileEntry,
+} from "../features/account/ProfilePage";
 import { useEffect, useRef, useState } from "react";
 import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Icon } from "../shared/Icon";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
-import { Playback } from "../features/playback/Playback";
 import {
-  Sheet,
-  type IconName,
-  loadAppearancePreferences,
-  saveAppearancePreferences,
-  type AppearancePreferences,
-} from "@video-x/ui";
+  Drawer,
+  Toast,
+  SearchField,
+  Button,
+  useViewerDesktop,
+} from "@video-x/glass-ui";
 import { ViewerSearch } from "../features/search/ViewerSearch";
-import { WatchHeader } from "./WatchHeader";
+import { lazyFeature } from "./lazyFeature";
+import { WatchDock, WatchHeader } from "./WatchHeader";
 import {
   hashForRoute,
   routeFromHash,
   sameRoute,
-  viewerNavLabels,
   type ViewerNav,
+  type DiscoverView,
 } from "./routes";
 import { LibraryResults } from "../features/library/LibraryResults";
-import { BrowseFilters } from "../features/library/BrowseFilters";
 import { FilmCard } from "../features/library/FilmCard";
-import { FilmDetail } from "../features/film/FilmDetail";
 import {
   defaultFilters,
   defaults,
   type Filters,
 } from "../features/library/filterModel";
 import { useLibraryData } from "../features/library/useLibraryData";
+
+const LibraryView = lazyFeature(
+  "片库",
+  async () => (await import("../features/library/LibraryView")).LibraryView,
+  "inline",
+);
+const FilmDetail = lazyFeature(
+  "影片详情",
+  async () => (await import("../features/film/FilmDetail")).FilmDetail,
+);
+const EditionPlayback = lazyFeature(
+  "播放器",
+  async () =>
+    (await import("../features/playback/EditionPlayback")).EditionPlayback,
+);
+
 type Film = Schemas["Media"];
-type FilmCoverView = "poster" | "backdrop";
+const listCoverKeys = {
+  library: "libraryCover",
+  collections: "favoritesCover",
+  actor: "actorWorksCover",
+  series: "seriesWorksCover",
+  collection: "collectionWorksCover",
+} as const;
 export function Experience({
   profile,
   logout,
@@ -52,33 +79,52 @@ export function Experience({
   profile: Schemas["Profile"];
   logout: () => Promise<void>;
 }) {
-  const [preferences, setPreferences] = useState(() =>
-    loadAppearancePreferences("viewer"),
-  );
-  function updateAppearance(next: AppearancePreferences) {
-    saveAppearancePreferences("viewer", next);
-    setPreferences(next);
-  }
-  const appearanceSettings = { preferences, onChange: updateAppearance };
-  const [desktop, setDesktop] = useState(() => window.innerWidth >= 740);
-  useEffect(() => {
-    const m = matchMedia("(min-width:740px)");
-    const update = () => setDesktop(m.matches);
-    m.addEventListener("change", update);
-    return () => m.removeEventListener("change", update);
-  }, []);
+  const { settings, update, appearanceSettings, failed, retry } =
+    useViewerPreferences(profile);
+  const detailCover = settings.detailCover ?? "backdrop";
+  const desktop = useViewerDesktop();
   const cache = useQueryClient(),
     [page, setPage] = useState(1),
-    [busy, setBusy] = useState(false),
-    [name, setName] = useState("");
-  const [filmCoverViews, setFilmCoverViews] = useState<
-    Partial<Record<ViewerNav | LibraryScope["kind"], FilmCoverView>>
-  >({});
+    [busy, setBusy] = useState(false);
   const initialRoute = useRef(routeFromHash(window.location.hash)).current;
+  const [view, setView] = useState(initialRoute.discover);
+  const draw = useDrawState(profile.id);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const originRef = useRef<
+    { top: number; left: number; link?: string } | undefined
+  >(undefined);
+  function openView(next: DiscoverView) {
+    const main = mainRef.current;
+    originRef.current = {
+      top: main?.scrollTop ?? 0,
+      left: main?.querySelector(".resume-grid")?.scrollLeft ?? 0,
+      link: (document.activeElement as HTMLElement)?.dataset?.discoverLink,
+    };
+    window.history.pushState(
+      { from: window.location.hash },
+      "",
+      "#/discover/" + next,
+    );
+    setView(next);
+    setSearchOpen(false);
+    main?.scrollTo(0, 0);
+    requestAnimationFrame(() =>
+      main
+        ?.querySelector<HTMLElement>(".discover-back")
+        ?.focus({ preventScroll: true }),
+    );
+  }
+  function backFromView() {
+    if (window.history.state?.from) window.history.back();
+    else {
+      window.history.replaceState(null, "", "#/discover");
+      openNav("discover");
+    }
+  }
   const [nav, setNav] = useState<ViewerNav>(initialRoute.nav),
     [entity, setEntity] = useState<LibraryEntity>("film"),
     [filters, setFilters] = useState<Filters>(defaults),
-    [draft, setDraft] = useState<Filters>(defaults),
     [panel, setPanel] = useState<string | null>(null),
     [detail, setDetail] = useState<Film | null>(null),
     [playing, setPlaying] = useState<Film | null>(null),
@@ -92,15 +138,18 @@ export function Experience({
   const [collectionTab, setCollectionTab] = useState<"folders" | "likes">(
     "folders",
   );
-  const [seriesView, setSeriesView] = useState<"poster" | "backdrop">(
-    "backdrop",
-  );
-  const [filterAnchor, setFilterAnchor] = useState<DOMRect>();
+  const seriesView = settings.seriesListCover ?? "backdrop";
   const collectionsHome = nav === "collections" && !scope;
-  const filmList = scope?.kind ?? nav;
-  const coverView = filmCoverViews[filmList] ?? "backdrop";
-  const setCoverView = (view: FilmCoverView) =>
-    setFilmCoverViews((views) => ({ ...views, [filmList]: view }));
+  const filmList = view ? "discover" : (scope?.kind ?? nav);
+  const coverKey =
+    filmList === "discover" || filmList === "me" || filmList === "special"
+      ? undefined
+      : listCoverKeys[filmList];
+  const coverView = (coverKey && settings[coverKey]) ?? "backdrop";
+  const setCoverView = (view: CoverView) => {
+    if (entity === "series") update({ seriesListCover: view });
+    else if (coverKey) update({ [coverKey]: view });
+  };
   const [folderPage, setFolderPage] = useState(1);
   const foldersOnly = collectionsHome && collectionTab === "folders";
   const [notice, setNotice] = useState("");
@@ -109,16 +158,13 @@ export function Experience({
     items: viewingQueue,
     play: (film) => {
       setPanel(null);
-      if (detail) {
-        episodeParents.current = [];
-        setDetail(film);
-        setResumeOnOpen(true);
-      } else openFilm(film, true);
+      openFilm(film, true);
     },
     remove: (id) =>
       setViewingQueue((items) => items.filter((item) => item.id !== id)),
   };
   const mainRef = useRef<HTMLElement>(null);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
   const firstView = useRef(true);
   const navRef = useRef(nav);
   navRef.current = nav;
@@ -138,7 +184,7 @@ export function Experience({
       firstHash.current = false;
       return;
     }
-    const next = hashForRoute(nav, scope);
+    const next = view ? "#/discover/" + view : hashForRoute(nav, scope);
     if (window.location.hash === next) {
       firstHash.current = false;
       return;
@@ -149,10 +195,21 @@ export function Experience({
       return;
     }
     window.location.hash = next;
-  }, [nav, scope, detail]);
+  }, [nav, scope, detail, view]);
   useEffect(() => {
     const apply = () => {
       const route = routeFromHash(window.location.hash);
+      const previous = backStack.current.at(-1);
+      if (
+        previous &&
+        previous.kind === scopeRef.current?.kind &&
+        previous.id === scopeRef.current.id &&
+        previous.from === window.location.hash
+      ) {
+        backStack.current.pop();
+        previous.restore();
+        return;
+      }
       if (route.filmId) {
         if (detailRef.current?.id !== route.filmId) {
           filmPushed.current = true;
@@ -164,6 +221,37 @@ export function Experience({
         setDetail(null);
         setResumeOnOpen(false);
         filmPushed.current = false;
+        requestAnimationFrame(() => {
+          const target = filmOrigin.current;
+          (target?.isConnected
+            ? target
+            : (mainRef.current?.querySelector<HTMLElement>(
+                ".draw-actions button[data-variant=primary]:not(:disabled)",
+              ) ??
+              mainRef.current?.querySelector<HTMLElement>(".discover-back"))
+          )?.focus({ preventScroll: true });
+        });
+      }
+      if (route.discover) {
+        if (!viewRef.current) mainRef.current?.scrollTo(0, 0);
+        setView(route.discover);
+        return;
+      }
+      if (viewRef.current) {
+        setView(undefined);
+        const origin = originRef.current;
+        if (origin && sameRoute(navRef.current, scopeRef.current, route))
+          requestAnimationFrame(() => {
+            const main = mainRef.current;
+            main?.scrollTo(0, origin.top);
+            main?.querySelector(".resume-grid")?.scrollTo(origin.left, 0);
+            if (origin.link)
+              main
+                ?.querySelector<HTMLElement>(
+                  '[data-discover-link="' + CSS.escape(origin.link) + '"]',
+                )
+                ?.focus({ preventScroll: true });
+          });
       }
       if (sameRoute(navRef.current, scopeRef.current, route)) return;
       setNav(route.nav);
@@ -184,7 +272,12 @@ export function Experience({
     };
   }, []);
   const backStack = useRef<
-    Array<{ kind: LibraryScope["kind"]; id: string; restore: () => void }>
+    Array<{
+      kind: LibraryScope["kind"];
+      id: string;
+      from: string;
+      restore: () => void;
+    }>
   >([]);
   useEffect(() => {
     if (!notice) return;
@@ -202,6 +295,7 @@ export function Experience({
     });
   };
   const openNav = (next: ViewerNav) => {
+    setView(undefined);
     backStack.current = [];
     mainRef.current?.scrollTo(0, 0);
     setPage(1);
@@ -216,13 +310,32 @@ export function Experience({
     setQuery("");
     setEntity("film");
   };
+  function browseFromProfile(entry: ProfileEntry) {
+    // 两个已看入口指向同一列表，返回时需要区分原按钮。
+    window.history.replaceState(
+      {
+        ...window.history.state,
+        profileOrigin: { entry, top: mainRef.current?.scrollTop ?? 0 },
+      },
+      "",
+    );
+    if (entry === "likes" || entry === "folders") {
+      openNav("collections");
+      setCollectionTab(entry);
+    } else {
+      openNav("library");
+      setFilters({ ...defaults, seen: "watched" });
+    }
+  }
   useEffect(() => {
     if (!detail || panel) return;
     const close = (event: KeyboardEvent) => {
       if (
         event.key === "Escape" &&
         !event.defaultPrevented &&
-        !document.querySelector("dialog[open]")
+        !document.querySelector(
+          'dialog[open], .glass-dialog, .film-detail [role="combobox"][aria-expanded="true"]',
+        )
       ) {
         event.preventDefault();
         closeFilm();
@@ -237,12 +350,13 @@ export function Experience({
     catName,
     releaseYears,
     movies,
-    preview,
+    mediaParams,
     actorList,
     seriesList,
+    specialList,
     collectionList,
     detailReq,
-    continuing,
+    mediaQuery,
     recentFranchise,
     favoriteActors,
     films,
@@ -259,18 +373,25 @@ export function Experience({
     query,
     scope,
     filters,
-    draft,
-    panel,
     folderPage: foldersOnly ? folderPage : undefined,
-    detail,
+    detail: detail ?? playing,
+    discoveryOpen: !!view,
   });
+  useEffect(() => {
+    if (!playing || !detailReq.error) return;
+    setNotice(detailReq.error.message || "影片信息读取失败。");
+    setPlaying(null);
+  }, [playing, detailReq.error]);
   const episodeParents = useRef<Film[]>([]);
   const filmOrigin = useRef<HTMLElement | null>(null);
   function openFilm(film: Film, resume = false) {
-    filmOrigin.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+    setPlaying(null);
+    if (!detail) {
+      filmOrigin.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    }
     episodeParents.current = [];
     setResumeOnOpen(resume);
     setDetail(film);
@@ -361,34 +482,34 @@ export function Experience({
       setDetail((old) => (old?.id === next.id ? next : old));
     });
   }
-  function saveFolders(changes: Schemas["MembershipChange"][], id: string) {
-    void mutate(async () => {
-      if (changes.length)
-        await unwrap(
-          api.PATCH("/api/media/{id}/collections", {
-            params: { path: { id } },
-            body: { changes },
-          }),
-        );
-      setPanel(null);
-      setCollectTarget(null);
-    });
+  const collectionOrigin = useRef<Element | null>(null);
+  function openCollections(film: Film | null) {
+    collectionOrigin.current = document.activeElement;
+    setCollectTarget(film);
+    setPanel("collection");
   }
-  const newFolder = () =>
-    void mutate(async () => {
-      await unwrap(
-        api.POST("/api/collections", { body: { name: name.trim() } }),
-      );
-      setName("");
-      if (foldersOnly) setFolderPage(1);
-      setPanel(collectTarget || detail ? "collection" : null);
-    });
+  function closeCollections() {
+    setPanel(null);
+    setCollectTarget(null);
+    const trigger = collectionOrigin.current;
+    if (trigger instanceof HTMLElement)
+      requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
+  }
   const browseQuery =
-    entity === "actor" ? actorList : entity === "series" ? seriesList : movies;
-  const loadError =
-    (scope?.kind === "collection" && collectionDetail.error) || facts.error;
+    entity === "special"
+      ? specialList
+      : entity === "actor"
+        ? actorList
+        : entity === "series"
+          ? seriesList
+          : movies;
+  const loadError = facts.error;
   const recentSeriesWrite = useRef(Promise.resolve());
   const explore: OpenLibraryScope = (name, kind, id, trigger) => {
+    if (kind === "special" && scope?.kind === kind && scope.id === id) {
+      closeFilm();
+      return;
+    }
     if (kind === "series") {
       recentSeriesWrite.current = recentSeriesWrite.current
         .then(async () => {
@@ -407,14 +528,20 @@ export function Experience({
     const origin = trigger?.dataset.libraryOrigin;
     const parents = [...episodeParents.current];
     const previousOrigin = filmOrigin.current;
+    const previousFilmPushed = filmPushed.current;
+    const detailScroll = trigger?.closest(".film-detail")?.scrollTop;
     const scrollTop = mainRef.current?.scrollTop || 0;
     const restore = () => {
+      setView(view);
       setPage(previousPage);
       setNav(nav);
       setEntity(entity);
       setFilters(filters);
       setQuery(query);
       setScope(scope);
+      // popstate and hashchange may arrive before the restored detail renders.
+      detailRef.current = detail;
+      filmPushed.current = previousFilmPushed;
       setDetail(detail);
       episodeParents.current = parents;
       filmOrigin.current = previousOrigin;
@@ -423,6 +550,9 @@ export function Experience({
         const root = detail
           ? document.querySelector(".film-detail")
           : mainRef.current;
+        if (detail && !previousOrigin?.isConnected)
+          filmOrigin.current = document.getElementById("film-" + detail.id);
+        if (detailScroll != null) root?.scrollTo(0, detailScroll);
         if (origin)
           root
             ?.querySelector<HTMLElement>(
@@ -432,7 +562,8 @@ export function Experience({
         mainRef.current?.scrollTo(0, scrollTop);
       });
     };
-    backStack.current.push({ kind, id, restore });
+    backStack.current.push({ kind, id, from: window.location.hash, restore });
+    setView(undefined);
     mainRef.current?.scrollTo(0, 0);
     setDetail(null);
     setPanel(null);
@@ -449,10 +580,13 @@ export function Experience({
       (entry) => entry.kind === scope?.kind && entry.id === scope.id,
     );
     const entry = stack[index];
-    if (entry) {
+    if (entry?.from.startsWith("#/film/")) {
+      window.history.back();
+    } else if (entry) {
       stack.length = index;
       entry.restore();
-    } else if (scope?.kind === "collection") openNav("collections");
+    } else if (scope?.kind === "special") setTab("special");
+    else if (scope?.kind === "collection") openNav("collections");
     else if (scope?.kind === "actor") browseActors();
     else {
       setScope(null);
@@ -465,17 +599,12 @@ export function Experience({
     setFilters(defaultFilters("actor"));
   };
   const changeSearch = (value: string) => {
-    if (nav === "discover" || nav === "me") {
+    if (view || nav === "discover" || nav === "me") {
       openNav("library");
       setSearchOpen(!desktop);
     }
     setPage(1);
     setQuery(value);
-  };
-  const openFilters = (mode: string, anchor: HTMLElement) => {
-    setFilterAnchor(desktop ? anchor.getBoundingClientRect() : undefined);
-    setDraft({ ...filters });
-    setPanel(mode);
   };
   useEffect(() => {
     const view = mainRef.current;
@@ -487,7 +616,14 @@ export function Experience({
     view.classList.remove("view-enter");
     void view.offsetWidth;
     view.classList.add("view-enter");
-    view.scrollTo({ top: 0 });
+    const origin = nav === "me" ? window.history.state?.profileOrigin : null;
+    view.scrollTo({ top: origin?.top ?? 0 });
+    if (origin)
+      view
+        .querySelector<HTMLElement>(
+          `[data-profile-entry="${CSS.escape(origin.entry)}"]`,
+        )
+        ?.focus({ preventScroll: true });
     const clear = () => view.classList.remove("view-enter");
     view.addEventListener("animationend", clear, { once: true });
     return () => view.removeEventListener("animationend", clear);
@@ -501,61 +637,57 @@ export function Experience({
       onOpen={() => openFilm(m)}
       onFavorite={() => personal(m, { isFavorite: !m.isFavorite })}
       onPlay={() => setPlaying(m)}
-      onCollect={() => {
-        setCollectTarget(m);
-        setPanel("collection");
-      }}
+      onCollect={() => openCollections(m)}
     />
   );
   useEffect(() => {
-    if (!desktop || detail) return;
+    if (!desktop || detail || playing) return;
     const search = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if (event.defaultPrevented || event.isComposing) return;
+      const shortcut =
+        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
+      if (shortcut && panel === "global-search") {
         event.preventDefault();
-        setPanel((current) =>
-          current === "global-search" ? null : (current ?? "global-search"),
-        );
-      } else if (
-        event.key === "/" &&
-        !panel &&
-        !(event.target instanceof HTMLInputElement)
+        setPanel(null);
+        return;
+      }
+      if (panel || document.querySelector('[role="dialog"]')) return;
+      if (
+        shortcut ||
+        (event.key === "/" && !(event.target instanceof HTMLInputElement))
       ) {
         event.preventDefault();
+        searchTrigger.current?.focus({ preventScroll: true });
         setPanel("global-search");
       }
     };
     window.addEventListener("keydown", search);
     return () => window.removeEventListener("keydown", search);
-  }, [desktop, detail, panel]);
-  const navItems: [ViewerNav, IconName][] = [
-    ["discover", "discover"],
-    ["library", "grid"],
-    ["collections", "heart"],
-    ["me", "user"],
-  ];
-  const activeNav = scope?.kind === "collection" ? "collections" : nav;
+  }, [desktop, detail, panel, playing]);
+  const activeNav = view
+    ? "discover"
+    : scope?.kind === "collection"
+      ? "collections"
+      : nav;
   return (
     <div
       className={`vx-design ${desktop ? "vx-desktop" : "vx-mobile"}`}
       data-covers={coverView}
       data-series-covers={seriesView}
     >
-      <div className="vx-aurora" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
       <div className="vx-body">
         <WatchHeader
           desktop={desktop}
           scope={scope}
-          nav={nav}
+          nav={activeNav}
           entity={entity}
-          query={query}
+          query={view ? "" : query}
           name={profile.displayName}
+          searchTrigger={searchTrigger}
           searchOpen={searchOpen}
           appearanceSettings={appearanceSettings}
           queueCount={viewingQueue.length}
+          queueOpen={panel === "viewing-queue"}
           openQueue={() => setPanel("viewing-queue")}
           openNav={openNav}
           changeSearch={changeSearch}
@@ -571,14 +703,20 @@ export function Experience({
           ref={mainRef}
           className="vx-main"
           inert={!!detail || !!panel}
-          data-view={nav}
+          data-view={view ? "discover" : nav}
           data-scoped={Boolean(scope)}
           data-profile={scope?.kind}
         >
-          {scope && (
+          {!view && scope && scope.kind !== "special" && (
             <WorkProfile
+              detailCover={detailCover}
               scope={scope}
               folder={collectionDetail.data}
+              retryFolder={
+                scope.kind === "collection" && collectionDetail.error
+                  ? () => void collectionDetail.refetch()
+                  : undefined
+              }
               back={returnToBrowse}
               favorite={(id, isFavorite) => {
                 void mutate(() =>
@@ -593,12 +731,40 @@ export function Experience({
               busy={busy}
             />
           )}
-          {nav === "discover" ? (
+          {!view && scope?.kind === "special" ? (
+            <SpecialDirectory
+              detailCover={detailCover}
+              key={scope.id}
+              id={scope.id}
+              back={returnToBrowse}
+              open={openFilm}
+              query={query}
+              search={changeSearch}
+            />
+          ) : view ? (
+            <DiscoverDetail
+              view={view}
+              back={backFromView}
+              open={openFilm}
+              resume={(film) => openFilm(film, true)}
+              openLibrary={() => openNav("library")}
+              card={card}
+            >
+              <RandomPage
+                selection={
+                  (nav === "library" && draw.librarySelection) || draw.selection
+                }
+                save={draw.save}
+                card={card}
+                open={openFilm}
+              />
+            </DiscoverDetail>
+          ) : nav === "discover" ? (
             <DiscoverPage
               films={films}
-              continuing={continuing.data?.items ?? []}
+              enter={openView}
               recentFeed={movies}
-              resumeFeed={continuing}
+              hasDraw={!!draw.selection.sessionId}
               recentFranchise={recentFranchise}
               favoriteActors={favoriteActors}
               facts={facts}
@@ -610,19 +776,16 @@ export function Experience({
             />
           ) : nav === "me" ? (
             <ProfilePage
+              detailCover={detailCover}
+              setDetailCover={(detailCover) => update({ detailCover })}
               name={profile.displayName}
               facts={facts.data}
+              factsError={facts.error}
+              retry={() => void facts.refetch()}
               appearanceSettings={appearanceSettings}
-              likes={() => {
-                openNav("collections");
-                setCollectionTab("likes");
-              }}
-              folders={() => openNav("collections")}
-              watched={() => {
-                openNav("library");
-                setFilters({ ...defaults, seen: "watched" });
-              }}
-              logout={() => void logout().catch((e) => setNotice(e.message))}
+              browse={browseFromProfile}
+              history={() => openView("history")}
+              logout={logout}
             />
           ) : (
             <>
@@ -636,10 +799,7 @@ export function Experience({
                   open={(name, id, trigger) =>
                     explore(name, "collection", id, trigger)
                   }
-                  create={() => {
-                    setName("");
-                    setPanel("new-folder");
-                  }}
+                  create={() => openCollections(null)}
                   selected={collectionTab}
                   setTab={(tab) => {
                     setCollectionTab(tab);
@@ -650,52 +810,78 @@ export function Experience({
                   favorites={facts.data?.favorites}
                 />
               )}
-              {!scope && nav === "library" && (
-                <LibraryTabs
+              {!foldersOnly && (
+                <LibraryView
+                  enabled={!scope && nav === "library"}
                   desktop={desktop}
-                  entity={entity}
                   facts={facts.data}
                   setTab={setTab}
-                />
-              )}
-              {!foldersOnly && (
-                <>
-                  <LibraryToolbar
-                    scope={scope}
-                    entity={entity}
-                    filters={filters}
-                    categories={categories}
-                    catName={catName}
-                    total={total}
-                    coverView={entity === "series" ? seriesView : coverView}
-                    setCoverView={
-                      entity === "series" ? setSeriesView : setCoverView
-                    }
-                    openFilters={openFilters}
-                    active={active}
-                    panel={panel}
-                    browseActors={browseActors}
-                    setFilters={(value) => {
+                  actions={
+                    entity === "special" && (
+                      <div className="special-search">
+                        <SearchField
+                          label="搜索特辑"
+                          placeholder="搜索特辑名称或简介"
+                          value={query}
+                          onValueChange={changeSearch}
+                        />
+                      </div>
+                    )
+                  }
+                  toolbar={{
+                    scope,
+                    entity,
+                    filters,
+                    categories,
+                    catName,
+                    total,
+                    coverView: entity === "series" ? seriesView : coverView,
+                    setCoverView,
+                    active,
+                    favoritesOnly: nav === "collections" && !scope,
+                    releaseYears,
+                    mediaParams,
+                    browseActors,
+                    draw:
+                      nav === "library" && !scope && entity === "film"
+                        ? () => {
+                            draw.fromLibrary(
+                              mediaQuery,
+                              filters,
+                              catName(filters.category),
+                            );
+                            openView("random");
+                          }
+                        : undefined,
+                    setFilters: (value) => {
                       setPage(1);
                       setFilters(value);
-                    }}
-                  />
+                    },
+                  }}
+                >
                   <LibraryResults
                     entity={entity}
                     films={films}
                     visiblePeople={visiblePeople}
                     visibleSeries={visibleSeries}
+                    specials={specialList.data?.items ?? []}
                     renderFilm={card}
                     explore={explore}
                     resetFilters={() => {
                       setPage(1);
                       setQuery("");
-                      setFilters(defaultFilters(entity));
+                      setFilters({
+                        ...defaults,
+                        sort: filters.sort,
+                        direction: filters.direction,
+                      });
                     }}
                     page={page}
                     setPage={setPage}
                     total={total}
-                    filtered={Boolean(query || active)}
+                    filtered={Boolean(
+                      query || active.length || filters.category !== "all",
+                    )}
                     emptyTitle={
                       scope
                         ? scope.kind === "collection"
@@ -709,49 +895,34 @@ export function Experience({
                     error={browseQuery.error}
                     retry={() => void browseQuery.refetch()}
                   />
-                </>
+                </LibraryView>
               )}
             </>
           )}
         </main>
-        {!desktop && (
-          <nav className="vx-bottom-nav" aria-label="主导航">
-            {navItems.map(([item, icon]) => (
-              <button
-                key={item}
-                aria-current={activeNav === item ? "page" : undefined}
-                className={activeNav === item ? "active" : ""}
-                onClick={() => openNav(item)}
-              >
-                <span>
-                  <Icon name={icon} size={21} />
-                </span>
-                {viewerNavLabels[item]}
-              </button>
-            ))}
-          </nav>
-        )}
+        {!desktop && !view && <WatchDock nav={activeNav} openNav={openNav} />}
       </div>
-      {playing && (
+      {playing && info && (
         <div className="vx-play-launch">
-          <Playback
+          <EditionPlayback
             key={playing.id}
-            mediaId={playing.id}
-            title={playing.title}
+            media={info}
             profileId={profile.id}
-            selector={() => null}
-            startOnChange
-            viewingQueue={queueActions}
-            onExit={() => setPlaying(null)}
-            onError={(message) => {
-              setNotice(message);
-              setPlaying(null);
+            queue={queueActions}
+            resume
+            launch={{
+              onExit: () => setPlaying(null),
+              onError: (message) => {
+                setNotice(message);
+                setPlaying(null);
+              },
             }}
           />
         </div>
       )}
       {detail && (
         <FilmDetail
+          detailCover={detailCover}
           key={detail.id}
           detail={detail}
           info={info}
@@ -776,50 +947,21 @@ export function Experience({
             setDetail(film);
           }}
           personal={personal}
-          collections={() => setPanel("collection")}
+          collections={() => openCollections(detail)}
           explore={explore}
           openRelated={(film) => openFilm(film)}
           openLibrary={() => openNav("library")}
         />
       )}
-      {panel === "viewing-queue" &&
-        (desktop ? (
-          <Sheet
-            open
-            side="right"
-            title="播放列表"
-            onClose={() => setPanel(null)}
-          >
-            <QueueList {...queueActions} />
-          </Sheet>
-        ) : (
-          <Sheet
-            open
-            side="bottom"
-            title="播放列表"
-            onClose={() => setPanel(null)}
-          >
-            <QueueList {...queueActions} />
-          </Sheet>
-        ))}
-      {(panel === "filters" || panel === "sort") && (
-        <BrowseFilters
-          favoritesOnly={nav === "collections" && !scope}
-          panel={panel}
-          entity={entity}
-          draft={draft}
-          setDraft={setDraft}
-          anchor={filterAnchor}
-          releaseYears={releaseYears}
-          total={preview.data?.total}
-          onClose={() => setPanel(null)}
-          apply={() => {
-            setPage(1);
-            setFilters(draft);
-            setPanel(null);
-          }}
-        />
-      )}
+      <Drawer
+        open={panel === "viewing-queue"}
+        variant="queue"
+        placement={desktop ? "right" : "bottom"}
+        title="播放列表"
+        onClose={() => setPanel(null)}
+      >
+        <QueueList {...queueActions} />
+      </Drawer>
       {panel === "global-search" && (
         <ViewerSearch
           close={() => setPanel(null)}
@@ -827,29 +969,35 @@ export function Experience({
           related={explore}
         />
       )}
-      <CollectionDialogs
-        panel={panel}
-        detail={collectTarget ?? detail}
-        busy={busy}
-        name={name}
-        setName={setName}
-        setPanel={(value) => {
-          setPanel(value);
-          if (!value) setCollectTarget(null);
-        }}
-        saveFolders={saveFolders}
-        newFolder={newFolder}
-        desktop={desktop}
-      />
-      {loadError && (
-        <div role="alert" className="vx-toast">
-          {loadError.message}
-        </div>
+      {panel === "collection" && (
+        <CollectionDialogs
+          film={collectTarget}
+          desktop={desktop}
+          close={closeCollections}
+          onCreated={() => {
+            if (foldersOnly) setFolderPage(1);
+          }}
+        />
       )}
-      {notice && (
-        <div className="vx-toast" role="status">
-          {notice}
-        </div>
+      {notice && panel !== "viewing-queue" ? (
+        <Toast>{notice}</Toast>
+      ) : loadError && (nav !== "me" || view) ? (
+        <Toast role="alert">{loadError.message}</Toast>
+      ) : (
+        failed &&
+        !panel &&
+        !detail && (
+          <Toast
+            role="alert"
+            action={
+              <Button size="sm" onClick={() => void retry()}>
+                重试
+              </Button>
+            }
+          >
+            偏好尚未同步到账户
+          </Toast>
+        )
       )}
     </div>
   );

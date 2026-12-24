@@ -1,3 +1,5 @@
+import { FormDialog } from "../../shared/FormDialog";
+import { RequestError } from "../../shared/RequestError";
 import { StoragePicker, useStorage } from "../storage/StoragePicker";
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,7 +17,6 @@ import {
   Tag,
   Tooltip,
 } from "@video-x/glass-ui";
-import { QueueDialog, QueueError } from "./QueueControls";
 type Row = Schemas["ImportRow"];
 type Lookup = Schemas["SourceLookup"];
 type Key = Schemas["ApplyLookup"]["fields"][number];
@@ -107,11 +108,20 @@ function SourceFacts({
   );
 }
 const defaultQuery = (r: Row) =>
-  r.fields.identifier ||
+  r.javdbUrl ||
+  (!r.localIdentifier && r.fields.identifier) ||
   r.fields.title.match(
     /(?:^|[^A-Za-z0-9])([A-Za-z]{2,12}[-_ ]\d{2,8})(?!\d)/,
   )?.[1] ||
   r.fields.title;
+export function saveJavdbUrl(row: Row, value: string) {
+  return unwrap(
+    api.PUT("/api/imports/{id}/javdb-url", {
+      params: { path: { id: row.id } },
+      body: { url: value.trim() || null, expectedRevision: row.revision },
+    }),
+  );
+}
 function useProviders() {
   return useQuery({
     queryKey: ["metadata-providers"],
@@ -137,6 +147,23 @@ export function LookupForm({
   const provider = code || source.data?.[0]?.code || "";
   const formId = useId();
   const providerId = formId + "-provider";
+  const single = rows.length === 1 ? rows[0] : undefined;
+  const link = single ? (queries[single.id]?.trim() ?? "") : "";
+  async function saveOnly(row: Row) {
+    wait(true);
+    fail("");
+    try {
+      const updated = await saveJavdbUrl(row, link);
+      cache.setQueryData(["intake", "draft", row.id], updated);
+      set({ [row.id]: defaultQuery(updated) });
+      await cache.invalidateQueries({ queryKey: ["intake"] });
+      finish();
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   async function submit() {
     wait(true);
     fail("");
@@ -201,8 +228,23 @@ export function LookupForm({
           />
         </Field>
       ))}
-      <QueueError error={error || source.error} />
+      <span>
+        抓取成功后，剧照会自动去重并追加到草稿，已有剧照和顺序保留。其他字段需手动采用。
+      </span>
+      <RequestError error={error || source.error} />
       <div className="intake-action-footer">
+        {single &&
+          provider === "javdb" &&
+          link !== (single.javdbUrl ?? "") &&
+          (/^https?:/i.test(link) || (!link && single.javdbUrl)) && (
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => void saveOnly(single)}
+            >
+              {link ? "只保存链接" : "清除已存链接"}
+            </Button>
+          )}
         <Button
           type="submit"
           variant="primary"
@@ -530,7 +572,7 @@ function Proposal({
           ]}
         />
       </div>
-      <QueueError error={err} />
+      <RequestError error={err} />
       {message && <Alert tone="success">{message}</Alert>}
       <Button
         type="button"
@@ -589,7 +631,7 @@ export function SourceReview({
         />
       )}
       {locked && <Alert>请先保存当前编辑，再查询或采用来源资料。</Alert>}
-      <QueueError error={err} />
+      <RequestError error={err} />
       {l?.state === "choices" && (
         <section>
           <h3>选择匹配影片</h3>
@@ -644,7 +686,7 @@ export function QueueSource({
     refetchInterval: (q) => (fetching(q.state.data?.lookup) ? 900 : false),
   });
   return (
-    <QueueDialog
+    <FormDialog
       title={
         (q.data?.lookup?.candidate ? "核对字段 · " : "在线抓取 · ") +
         (q.data?.fields.title ?? "读取中")
@@ -652,7 +694,7 @@ export function QueueSource({
       close={close}
     >
       <div className="intake-form">
-        <QueueError error={q.error} />
+        <RequestError error={q.error} />
         {q.data && (
           <SourceReview
             row={q.data}
@@ -663,7 +705,7 @@ export function QueueSource({
           />
         )}
       </div>
-    </QueueDialog>
+    </FormDialog>
   );
 }
 export function BindForm({
@@ -744,7 +786,7 @@ export function BindForm({
           ? "请先保存当前编辑。"
           : "支持 MP4、MKV。若扫描已为此文件生成未经编辑的草稿，会合并到当前草稿。"}
       </p>
-      <QueueError error={error} />
+      <RequestError error={error} />
       <Button
         type="submit"
         variant="primary"

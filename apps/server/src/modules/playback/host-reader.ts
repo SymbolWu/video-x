@@ -1,4 +1,9 @@
 import Fastify from "fastify";
+import {
+  createChildDirectory,
+  type DirectoryWrite,
+} from "../imports/create-directory.js";
+import type { configureHostMediaJobs } from "../imports/host-media-jobs.js";
 import { timingSafeEqual } from "node:crypto";
 import { isAbsolute, normalize } from "node:path";
 import { AppError } from "../../platform/db.js";
@@ -21,6 +26,10 @@ export function createHostPlaybackReader(
   roots: Record<string, string>,
   token: string,
   ffprobe?: string,
+  jobs?: Pick<
+    ReturnType<typeof configureHostMediaJobs>,
+    "targets" | "filesystem" | "primaryRoot"
+  >,
 ) {
   const allowed = new Map(Object.entries(roots));
   const authorization = Buffer.from(`Bearer ${token}`);
@@ -41,6 +50,43 @@ export function createHostPlaybackReader(
       timingSafeEqual(supplied, authorization)
     );
   }
+  // Playback-only installations never register a write endpoint.
+  if (jobs)
+    app.post<{ Body: DirectoryWrite }>(
+      "/storage/target-directories",
+      {
+        bodyLimit: 16384,
+        onRequest: async (req, reply) => {
+          if (!authorized(req.headers.authorization))
+            return reply.code(401).send();
+        },
+      },
+      async (req, reply) => {
+        const input = req.body;
+        const t = jobs.targets.find((t) => t.key === input?.target);
+        if (
+          !t ||
+          t.root !== input.root ||
+          (input.root !== jobs.primaryRoot && !allowed.has(input.root)) ||
+          typeof input.parent !== "string" ||
+          typeof input.name !== "string" ||
+          typeof input.marker !== "string" ||
+          (t.dir &&
+            input.parent !== t.dir &&
+            !input.parent.startsWith(t.dir + "/"))
+        )
+          return reply.code(403).send();
+        try {
+          return { result: await createChildDirectory(jobs.filesystem, input) };
+        } catch (error) {
+          if (error instanceof AppError)
+            return reply
+              .code(error.statusCode)
+              .send({ code: error.code, message: error.message });
+          throw error;
+        }
+      },
+    );
   app.post<{ Body: ReadRequest & { operation: ReadOperation } }>(
     "/storage/read",
     {
@@ -58,12 +104,15 @@ export function createHostPlaybackReader(
         typeof input.root !== "string" ||
         typeof input.relative !== "string" ||
         Buffer.byteLength(input.relative) > 2048 ||
+        // oxlint-disable-next-line no-control-regex -- 读取请求的路径禁止包含控制字符。
         /[\\\u0000-\u001f]/.test(input.relative) ||
         (input.relative &&
           input.relative
             .split("/")
             .some((part) => !part || part === "." || part === "..")) ||
-        (["file", "probe", "exists", "nameExists"].includes(input.operation) &&
+        (["file", "addedAt", "probe", "frame", "exists", "nameExists"].includes(
+          input.operation,
+        ) &&
           !input.relative) ||
         (input.marker !== undefined &&
           (typeof input.marker !== "string" ||

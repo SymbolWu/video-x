@@ -4,6 +4,8 @@
 
 M2 进行中，本地扫描、草稿编辑、人工发布以及 Web 和 Android 的真实播放与跨端毫秒续播已贯通。M0/M1 本地版本已交付，三端真实资料切片已运行；本机 Docker 构建、启动与重启验收已通过。能力及边界见 [阶段记录](docs/implementation/status.md)，完整目标见 [产品需求](docs/planning/product-requirements.md)。现有开发样例与用户旧库独立。
 
+后续功能讨论见 [AI 功能建议](docs/planning/ai-opportunities.md)，涵盖相似影片、标签整理、资料翻译与自然语言找片。
+
 ## 开发约定
 
 从[贡献指南](CONTRIBUTING.md)开始。目录与依赖遵循[代码规范](docs/standards/code.md)，页面设计和验收遵循[界面与交互规范](docs/standards/interface.md)。仓库代理入口为 [AGENTS.md](AGENTS.md)。
@@ -12,6 +14,8 @@ M2 进行中，本地扫描、草稿编辑、人工发布以及 Web 和 Android 
 
 ### Glass UI 组件库预览
 
+管理端、Web 观看端和共享登录页共用 [Glass UI](packages/glass-ui/src/)。设计基础、组件、组合案例和样例素材都在同一份[预览](packages/ui-preview/)中。启动预览无需数据库或 API 服务。
+
 使用 Node 24 和 pnpm 9，在仓库根目录执行以下命令。
 
 ```sh
@@ -19,11 +23,13 @@ pnpm install --frozen-lockfile
 pnpm --filter @video-x/admin dev
 ```
 
-打开 [Glass UI 2.0 总览](http://localhost:5181/glass-ui-v2.html) 或[组件目录](http://localhost:5181/glass-ui-v2.html#components)。可以在[玻璃材质](http://localhost:5181/glass-ui-v2.html#materials)切换背景、分别调节四种材质并对照默认值，或试用[家庭影院](http://localhost:5181/glass-ui-v2.html#cinema)和[资料管理](http://localhost:5181/glass-ui-v2.html#library)。播放器使用静帧和模拟时间轴，收藏、播放和资料修改只在预览中生效。详见[设计与验收记录](docs/implementation/glass-ui-v2.md)。
+打开 [Glass UI 总览](http://localhost:5181/glass-ui.html)。按 ⌘K 或 Ctrl+K 搜索名称和用途，回车进入第一项。窄屏可以打开左上角目录。
 
-对照 1.0 时，打开 [Glass UI 预览](http://localhost:5181/glass-ui.html)，也可直接进入[组件目录](http://localhost:5181/glass-ui.html#components)或[组合场景](http://localhost:5181/glass-ui.html#scenarios)。
+- 从[组件目录](http://localhost:5181/glass-ui.html#components)查看 49 个条目的示例、用法与 API。可在[玻璃材质](http://localhost:5181/glass-ui.html#materials)对照四种预设，或在[页面布局](http://localhost:5181/glass-ui.html#component-page-layout)试用筛选、空状态和重置。
+- 切换顶栏的背景、主色和密度，再打开[管理端布局](http://localhost:5181/glass-ui.html#layout-admin)或[观看端布局](http://localhost:5181/glass-ui.html#layout-viewer)。[组合场景](http://localhost:5181/glass-ui.html#scenarios)可体验嵌套弹窗、目录选择与抽屉。
+- [家庭影院](http://localhost:5181/glass-ui.html#cinema)和[资料管理](http://localhost:5181/glass-ui.html#library)使用[内置样图](http://localhost:5181/glass-ui.html#samples)。播放使用静帧和模拟时间轴，刷新后还原收藏、进度和编辑内容。
 
-预览使用内置样例，启动管理端 Vite 即可浏览。若已通过 `pnpm dev` 启动开发环境，直接打开同一地址。
+构建后入口为 `/manage/glass-ui.html`。已有 `glass-ui-v2.html` 书签会带着查询参数和锚点跳转。见[迁移验收与页面截图](docs/planning/glass-ui-migration.md#清理验收)。
 
 ### 日常开发
 
@@ -78,6 +84,8 @@ Docker 测试入口为 <http://localhost:8280/>，生产入口为 <http://127.0.
 
 ## 验证
 
+日常用 `pnpm check:push` 检查当前工作区，也可单独运行 `pnpm lint` 或 `pnpm typecheck`。本地安装依赖后会启用[推送前检查](CONTRIBUTING.md#推送前检查)。
+
 ```sh
 pnpm contracts:generate
 pnpm typecheck
@@ -88,7 +96,7 @@ pnpm contracts:check
 pnpm android:build
 ```
 
-浏览器回归使用本地构建和内置测试资料，覆盖管理端与窄屏观看端。可使用已安装的 Chrome，或先执行 `pnpm exec playwright install chromium`。
+浏览器回归使用本地构建和内置测试资料，覆盖管理端与窄屏观看端。播放用例需要可从命令行调用的 FFmpeg（含 libvpx），在临时目录生成独立样片。可使用已安装的 Chrome，或先执行 `pnpm exec playwright install chromium`。
 
 全新空开发库可用 `pnpm dev:bootstrap` 生成随机账号及样例。该命令生成的开发凭据仅限本机开发库使用。
 

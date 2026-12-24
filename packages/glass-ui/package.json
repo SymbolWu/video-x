@@ -6,17 +6,6 @@
   "sideEffects": ["**/*.css"],
   "exports": {
     ".": "./src/index.ts",
-    "./appearance": "./src/appearance.ts",
-    "./appearance-controls": "./src/components/AppearanceControls/AppearanceControls.tsx",
-    "./avatar": "./src/components/Avatar/Avatar.tsx",
-    "./breadcrumb": "./src/components/Breadcrumb/Breadcrumb.tsx",
-    "./button": "./src/components/Button/Button.tsx",
-    "./icon": "./src/components/Icon/Icon.tsx",
-    "./input": "./src/components/Input/Input.tsx",
-    "./popover": "./src/components/Popover/Popover.tsx",
-    "./segmented": "./src/components/Segmented/Segmented.tsx",
-    "./v2": "./src/v2.ts",
-    "./v2.css": "./src/v2.css",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

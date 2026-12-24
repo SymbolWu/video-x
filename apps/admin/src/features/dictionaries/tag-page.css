@@ -38,10 +38,10 @@
 .tag-topic .glass-header .topic-actions {
   gap: 4px;
 }
-.topic-actions .glass-button:first-of-type {
+.topic-actions .topic-edit {
   color: var(--muted);
 }
-.topic-actions .glass-button:nth-of-type(2) {
+.topic-actions .topic-add {
   color: var(--accent);
 }
 .topic-tags {

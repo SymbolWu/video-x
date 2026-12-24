@@ -1,8 +1,8 @@
 /* Materials are also available on native buttons and labels. Cinema stays dark on light pages. */
 [data-glass-material],
-[data-glass-version="2"]
+:root
   :is(
-    .glass-ui-surface,
+    .glass-select-dropdown,
     .glass-tooltip-surface,
     .glass-card:where(:not([data-solid]))
   ) {
@@ -27,17 +27,26 @@
   -webkit-backdrop-filter: blur(var(--g2-blur)) saturate(155%);
   backdrop-filter: blur(var(--g2-blur)) saturate(155%);
 }
-[data-glass-version="2"] :is(.glass-select-dropdown, .glass-tooltip) {
+:root :is(.glass-select-dropdown, .glass-tooltip) {
   --glass-motion-duration: 190ms;
 }
-[data-glass-version="2"] .glass-card:where(:not([data-solid])) {
+:root .glass-card:where(:not([data-solid])) {
   --g2-tint: var(--panel);
   --g2-opacity: 68%;
   --g2-blur: 18px;
   --g2-sheen: light-dark(#ffffff26, #ffffff08);
 }
-/* Floating controls share a lighter glass than modal surfaces. */
-[data-glass-version="2"]
+:root .glass-card:where([data-variant="subtle"]) {
+  --g2-opacity: 2%;
+  --g2-blur: 0px;
+  background: color-mix(in srgb, var(--text) var(--g2-opacity), transparent);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Select and Tooltip use a lighter tint than the other overlays. */
+:root
   :is(
     .glass-select-dropdown.glass-ui-surface,
     .glass-tooltip .glass-tooltip-surface
@@ -50,6 +59,15 @@
     inset 0 1px var(--g2-highlight),
     0 3px 8px -4px var(--g2-shadow),
     var(--glass-shadow);
+}
+/* Dialogs, drawers and floating panels inherit the theme and transparency fallback. */
+:root .glass-ui-surface:where(:not(.glass-select-dropdown)) {
+  --muted: var(--glass-muted);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
 }
 [data-glass-material] {
   box-sizing: border-box;
@@ -76,9 +94,9 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   [data-glass-material],
-  [data-glass-version="2"]
+  :root
     :is(
-      .glass-ui-surface,
+      .glass-select-dropdown,
       .glass-tooltip-surface,
       .glass-card:where(:not([data-solid]))
     ) {
@@ -91,9 +109,9 @@
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   [data-glass-material],
-  [data-glass-version="2"]
+  :root
     :is(
-      .glass-ui-surface,
+      .glass-select-dropdown,
       .glass-tooltip-surface,
       .glass-card:where(:not([data-solid]))
     ) {

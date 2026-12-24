@@ -13,7 +13,9 @@ export function isViewerNav(value: string): value is ViewerNav {
   return Object.hasOwn(viewerNavLabels, value);
 }
 
+export type DiscoverView = "daily" | "history" | "random";
 export type ViewerRoute = {
+  discover?: DiscoverView;
   nav: ViewerNav;
   scope?: LibraryScope;
   filmId?: string;
@@ -26,10 +28,21 @@ export function routeFromHash(hash: string): ViewerRoute {
   const [section = "", subpath, id] = parts;
   if (section === "film" && subpath) return { nav: "library", filmId: subpath };
   const nav = isViewerNav(section) ? section : "discover";
+  if (
+    nav === "discover" &&
+    (subpath === "daily" || subpath === "history" || subpath === "random")
+  )
+    return { nav, discover: subpath };
   const name = new URLSearchParams(queryPart).get("name") ?? "";
   if (nav === "library" && id) {
     const kind =
-      subpath === "person" ? "actor" : subpath === "series" ? "series" : null;
+      subpath === "special"
+        ? "special"
+        : subpath === "person"
+          ? "actor"
+          : subpath === "series"
+            ? "series"
+            : null;
     if (kind) return { nav, scope: { kind, id, name } };
   }
   if (nav === "collections" && subpath) {
@@ -49,7 +62,7 @@ export function hashForRoute(
   if (scope.kind === "collection") return "#/collections/" + scope.id + name;
   return (
     "#/library/" +
-    (scope.kind === "actor" ? "person" : "series") +
+    (scope.kind === "actor" ? "person" : scope.kind) +
     "/" +
     scope.id +
     name

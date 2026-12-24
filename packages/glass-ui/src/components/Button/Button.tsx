@@ -11,12 +11,14 @@ export type ControlSize = "xs" | "sm" | "md" | "lg";
 export type ButtonVariant =
   | "primary"
   | "secondary"
+  | "option"
   | "ghost"
   | "link"
   | "danger";
 
 type ButtonOptions = {
   variant?: ButtonVariant;
+  highlight?: boolean;
   size?: ControlSize;
   loading?: boolean;
   icon?: ReactNode;
@@ -39,6 +41,7 @@ function blockLinkActivation(event: MouseEvent<HTMLAnchorElement>) {
 
 export function Button({
   variant,
+  highlight,
   size = "md",
   loading,
   icon,
@@ -59,6 +62,7 @@ export function Button({
     "data-variant":
       variant ?? (linked ? "link" : iconOnly ? "ghost" : "secondary"),
     "data-size": size,
+    "data-highlight": inactive ? undefined : highlight,
     "data-icon-only": iconOnly ? "" : undefined,
     "data-disabled": inactive || undefined,
     "aria-busy": loading || nativeProps["aria-busy"],

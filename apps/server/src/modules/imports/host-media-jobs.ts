@@ -108,8 +108,13 @@ export function configureHostMediaJobs(
     ffprobe,
     root(alias, mode, file) {
       const mount = roots.get(alias);
-      if (!mount || (mode === "write" && !writable.has(alias)))
+      if (!mount || (mode !== "read" && !writable.has(alias)))
         throw problem("此环境未登记该媒体盘，或没有对应的写入权限。");
+      if (
+        mode === "remove-download" &&
+        (!file || (isolatedDisk && !relative(file).startsWith("DevDownload/")))
+      )
+        throw problem("只能在发布成功后移除已核对的下载文件。");
       if (
         mode === "write" &&
         isolatedDisk &&
@@ -120,5 +125,11 @@ export function configureHostMediaJobs(
     },
   };
 
-  return { databaseUrl, primaryRoot, filesystem, layoutJson };
+  return {
+    databaseUrl,
+    primaryRoot,
+    filesystem,
+    layoutJson,
+    targets: config.targets,
+  };
 }

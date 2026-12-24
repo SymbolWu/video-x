@@ -70,7 +70,7 @@
 - ReviewPublishDialog.tsx
 - EpisodeGroupDialog.tsx
 
-抽屉可复用 packages/ui/src/dialog/Modal.tsx，但桌面端建议使用右侧抽屉而不是居中弹窗。
+桌面端建议使用右侧抽屉。正式实现可复用 [Glass UI Drawer](../../packages/glass-ui/src/components/Drawer/)。
 
 ## 4. 观看端片库
 

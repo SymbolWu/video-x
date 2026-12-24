@@ -1,6 +1,6 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
-import { StudioIcon } from "../../shared/StudioIcon";
+import { Icon } from "@video-x/glass-ui";
 
 export function CatalogCover({
   film,
@@ -10,41 +10,24 @@ export function CatalogCover({
   compact?: boolean;
 }) {
   const [failedIds, setFailedIds] = useState<string[]>([]);
-  const [loadedImage, setLoadedImage] = useState<string>();
   const candidates = [film.backdropId, film.posterId];
   const image = candidates.find((id) => id && !failedIds.includes(id));
 
   if (!image) {
     return (
       <span className="film-cover-empty">
-        <StudioIcon name="film" />
+        <Icon size={16} name="film" />
         {compact ? null : "暂无封面"}
       </span>
     );
   }
-  const src = "/api/art/" + image;
-  const foreground = (
+  return (
     <img
       key={image}
       loading="lazy"
       alt=""
-      src={src}
-      onLoad={compact ? undefined : () => setLoadedImage(image)}
+      src={"/api/art/" + image}
       onError={() => setFailedIds((ids) => [...ids, image])}
     />
-  );
-  if (compact) return foreground;
-
-  return (
-    <span
-      className="film-cover-art"
-      style={
-        loadedImage === image
-          ? ({ "--film-cover-image": `url("${src}")` } as CSSProperties)
-          : undefined
-      }
-    >
-      {foreground}
-    </span>
   );
 }

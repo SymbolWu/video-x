@@ -23,6 +23,7 @@
 
 package com.wuxinbo.videox.api.models
 
+import com.wuxinbo.videox.api.models.InspectAppendEditionDestination
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -35,6 +36,7 @@ import com.squareup.moshi.JsonClass
  * @param fileVersion
  * @param name
  * @param makeDefault
+ * @param destination
  */
 
 
@@ -59,7 +61,10 @@ data class SubmitAppendEdition (
     val name: kotlin.String,
 
     @Json(name = "makeDefault")
-    val makeDefault: kotlin.Boolean
+    val makeDefault: kotlin.Boolean,
+
+    @Json(name = "destination")
+    val destination: InspectAppendEditionDestination? = null
 
 ) {
 

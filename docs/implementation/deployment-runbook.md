@@ -49,10 +49,22 @@ curl -fsS http://127.0.0.1:8380/api/health/ready
 - 管理端路径为 `/manage/`。两套环境有各自的登录文件 `$state/deploy/<环境>/login.json`，它们是账号密码的来源。项目内的私有登记文档由本机维护，并由 Git 忽略。 [本机管理员账号与密码](../local-deployment-credentials.md)
 - 四个卷均由各自 Compose 以 `external: true` 引用。数据库卷挂到 `db:/var/lib/postgresql/data`，图片卷挂到本环境 API 和 Worker 的 `/var/lib/video-x/art`。命名卷的数据在 Docker Desktop 的 `Docker.raw` 中。宿主机备份目录独立于这个文件。
 - 两套 API 经 `host.docker.internal` 和各自的密钥访问 macOS 媒体盘服务。服务从各自数据库取文件任务，并在核对盘标识后访问外置盘。容器挂载本机工作区 `$state/workspaces/<环境>/media` 作兼容读取，外置媒体由宿主服务直接访问。程序在各自部署目录的 `playback-reader/app/dist/entrypoints/playback-reader.js`，由登录启动项启动，使用 macOS 上的 FFprobe 检测文件。配置可通过 `ffprobe` 指定绝对路径，默认查找 Homebrew 的安装路径。
-- 管理端「系统状态 → 媒体存储」显示盘状态和目录。整理任务校验目标文件并保留外置下载源，允许写入的目录取自 `VIDEO_X_STORAGE_LAYOUT.targets`。服务关系见 [当前媒体部署](architecture.md#当前媒体部署)。
-- 局域网代理程序与证书在 `$state/deploy/production/android-lan`，负责把 `https://192.168.1.2:8381/` 的观看端接口转发到 8380。管理端路径应返回 404。IP 变化时同时核对监听地址、证书和 Android 打包配置。重新打包在 `apps/android` 运行 `./gradlew :app:assembleDebug -PvideoXLanResources="$state/deploy/production/android-lan/android-res"`。
+- 管理端「系统状态 → 媒体存储」显示盘状态和目录。新提交的普通下载草稿在同卷发布成功后移除原下载路径。跨盘整理保留外置下载源。追加、替换版本和历史任务沿用原规则。整理目标取自 `VIDEO_X_STORAGE_LAYOUT.targets`。服务关系见 [当前媒体部署](architecture.md#当前媒体部署)。
+- 局域网代理程序与证书在 `$state/deploy/production/android-lan`，负责把 `https://192.168.1.2:8381/` 的观看端接口转发到 8380。放行范围和日志见下方「安卓局域网请求排查」。IP 变化时同时核对监听地址、证书和 Android 打包配置。重新打包在 `apps/android` 运行 `./gradlew :app:assembleDebug -PvideoXLanResources="$state/deploy/production/android-lan/android-res"`。
 - `com.video-x.storage-status` 独立采集两块盘的容量。脚本在 `$state/macos-storage-snapshot.mjs`，盘 UUID 登记在 `$state/storage-status/volume-identities.json`，`storage.json` 是可重新生成的输出。此采集器的启动项与登记文件随宿主机配置单独保管。
 - 系统状态会列出当前环境通过 macOS 媒体服务登记的影片盘。「可读取」表示 API 能读到正确的磁盘标识。测试中的 WD 8T 盘仅供已登记影片播放读取。
+
+## 安卓局域网请求排查
+
+生产 Mac 上的 `com.video-x.production-android-lan` 只接收指定网段的 HTTPS 请求，按请求方法和路径匹配 `tooling/android-lan-proxy.mjs`，通过后转至本机 `127.0.0.1:8380`。增加安卓功能时核对涉及的读写接口，运行 `node --test tooling/android-lan-proxy.test.mjs`。代理脚本单独安装，更新 APK 或容器不会替换已安装的 `proxy.mjs`。
+
+- `GET /api/manage/collections` 是三端共用的个人收藏夹分页查询。影片勾选状态由 `GET /api/media/{id}/collections` 读取，`PATCH` 同一路径保存。API 校验登录状态与收藏夹归属。管理页面 `/manage/`、`/api/manage/media` 和 `/api/manage/collections/{id}` 仍应在 8381 返回 404。
+- 在 Mac 上复现时查看下列日志。`android.lan.denied` 的 `subnet` 表示来源网段被拒绝（403），`route` 表示请求方法或路径未列入允许范围（404）。记录使用 UTC 时间，每分钟最多 60 条，隐藏资源标识和未知路径段，不记录查询参数、请求头、正文或客户端地址。代理直接拒绝的请求不会出现在网关日志中。请求转发后，在生产网关日志核对时间、方法、路径和状态码。受保护接口在未登录时应返回 401。
+
+```sh
+lan="$HOME/Library/Application Support/video-x/deploy/production/android-lan"
+tail -n 60 "$lan/stderr.log" | grep -F 'android.lan.denied'
+```
 
 ## JavDB 登录凭据
 
@@ -103,7 +115,7 @@ macOS 媒体盘服务独立于 API 镜像更新。涉及读取协议或文件任
 
 播放读取入口支持可选的 `mediaJobs` 配置。测试与生产均已启用。同一 macOS 进程处理读取请求并消费该环境的 `media.scan` 和 `media.move`。盘别名、数据库中的相对路径、整理任务与恢复记录沿用现有格式。状态页优先通过宿主服务取外置盘容量，采集快照用于兼容和回退。容器 Worker 设置 `VIDEO_X_MEDIA_JOB_OWNER=host` 后只处理资料等非媒体任务。旧版 Docker 任务模式由容器 Worker 消费媒体任务。
 
-在相应环境的宿主配置中，`mediaJobs` 包含环境 `environment`、本机回环地址或 Unix socket 的 `databaseUrl`、逻辑工作区 `primaryRoot`、实际内置盘路径 `workspace`、允许写入的别名 `writableRoots` 和与 API 一致的 `storageLayout`。外置盘别名对应现有的 `roots`。测试可启用外置样片区，下载来源固定为 `WD_12T_DISK/DevDownload`，写入范围限于同一盘的 `DevTarget`，保留下载源。生产只开放已登记的目标盘和目录。宿主配置与数据库连接凭据按现有私有配置权限保管。
+在相应环境的宿主配置中，`mediaJobs` 包含环境 `environment`、本机回环地址或 Unix socket 的 `databaseUrl`、逻辑工作区 `primaryRoot`、实际内置盘路径 `workspace`、允许写入的别名 `writableRoots` 和与 API 一致的 `storageLayout`。外置盘别名对应现有的 `roots`。测试可启用外置样片区，下载来源固定为 `WD_12T_DISK/DevDownload`，目标仅限同一盘的 `DevTarget`。仅普通下载草稿新提交同卷移动、发布事务已提交且两端仍为同一文件时，允许移除 `DevDownload` 中对应的原路径。验收使用可丢弃样片。回退前先排空整理及清理队列，再回退 API 和宿主服务，已完成的移动不会自动撤销。生产只开放已登记的目标盘和目录。宿主配置与数据库连接凭据按现有私有配置权限保管。
 
 使用独立的容器转发进程连接环境各自的 PostgreSQL 时，只向 Mac 回环地址发布端口。测试使用 15432，生产使用 15433，两者均转发到各自 Compose 网络的 `db:5432`。保留 PostgreSQL 认证和环境独立的数据库卷。转发进程使用同一后端镜像的 `dist/entrypoints/media-db-relay.js`。
 
@@ -146,6 +158,21 @@ node "$bundle/deployment-data.mjs" restore \
 2. 用工具返回的入口核对登录、片库记录、封面、剧照和两盘的可播放影片。需要验证备份里的宿主程序时，用临时回环端口启动恢复出的播放程序并读取两块盘，结束后停掉进程。记录各项结果和演练的准确项目名。
 3. 正式重装或换盘先演练，准备 macOS、Node、Docker Desktop 和原命名的两块外置媒体盘，确认宿主机可读取正确的卷标识。使用同一命令，将 `--drill` 改成 `--install`。目标项目、部署目录、工作区和命名卷需要是全新的；同名旧数据先按单独确认的方案导出、保全或切换。工具拒绝覆盖已有目标。
 4. 正式恢复会注册媒体服务和数据库回环转发，生产还会注册 Android 局域网代理。检查真实入口、盘标识、图片和播放。配置了宿主任务的媒体服务先以只读模式运行。核对恢复出的待处理任务、下载目录和目标目录后，将对应环境的 `playback-reader/active-host.with-media-jobs.json` 改名为 `active-host.json`，重启该环境的媒体服务以恢复文件任务，再用目标环境的 `./compose up -d --no-deps worker` 启动资料 Worker。
+
+## 查看录入发布耗时
+
+在运行服务的 Mac 项目目录执行以下只读命令。将 `production` 改成 `test` 可查看测试环境。
+
+```sh
+pnpm logs:publish --env production
+pnpm logs:publish --env production --follow
+pnpm --silent logs:publish --env production --json
+```
+
+- 默认取当前 API 容器最后 1000 行和宿主 `playback-reader/stdout.log` 最后 100 行，按时间显示其中最近 40 条 `import.publish` 记录。`--follow` 只输出启动后完成的请求和任务，Ctrl+C 停止。服务更换后重新执行命令。日志随容器和宿主日志保留，不补写历史任务。
+- 提交请求与后台整理通过 `runId` 关联，原位发布只有请求记录。每次后台投递独立记录 `jobId` 和重试计数。后台合计为队列等待加本次处理，手动重试从新投递开始计时。API 接口时间可能与排队重叠，不能直接累加。录入列表活跃时约每秒刷新一次，页面刷新耗时另计。
+- 阶段以毫秒计。等锁包括获取数据库连接，预检包含目录容量检查。文件准备、入库事务、清理和收尾分开记录。操作明细属于所在阶段，不能重复累加。copy 是实际复制，digest 是全文摘要，sync 是落盘，link 是建链接，publishLock 是等发布锁，relations 是匹配与同步来源资料。
+- `fastMoves` 计同卷快速就位的文件数，`reusedTargets` 计已存在且归任务所有的目标，`copiedBytes` 计本次复制写入字节。复用旧目标仍可能计算全文摘要。失败记录保留阶段和错误码。`cleanupPending` 表示发布已提交，需检查清理状态。日志不含片名、路径、抓取内容或凭据。
 
 ## 影片盘故障
 

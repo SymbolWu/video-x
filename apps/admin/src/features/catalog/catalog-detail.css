@@ -236,9 +236,6 @@
   width: 224px;
   min-width: 0;
 }
-.work-tools .glass-search button {
-  padding: 0;
-}
 @container (width < 560px) {
   .catalog-works .glass-header:has(.glass-search) {
     display: grid;

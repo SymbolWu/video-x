@@ -1,25 +1,18 @@
-@import "@video-x/glass-ui/v2.css";
+@import "@video-x/design-tokens" layer(base);
+@import "@video-x/glass-ui/styles.css";
 
 :root {
-  --admin-input: rgb(0 0 0 / 30%);
-  --admin-field-line: var(--line-2);
   --admin-secondary: var(--text-3);
   --admin-success: var(--success);
   --admin-warning: var(--warning);
   --admin-hover: rgb(255 255 255 / 3.5%);
-  --admin-button: rgb(255 255 255 / 7%);
-  --admin-button-hover: rgb(255 255 255 / 12%);
   --admin-accent-hover: var(--accent-hi);
   --admin-radius: 13px;
-  --admin-control-radius: 9px;
   --admin-title: 17px;
   --admin-content-inset: 18px;
 }
 :root[data-vx-appearance="light"] {
-  --admin-input: var(--surface-2);
   --admin-hover: var(--surface-2);
-  --admin-button: var(--surface-2);
-  --admin-button-hover: var(--raised);
   --admin-warning-soft: color-mix(in srgb, var(--warning) 12%, var(--panel));
   --admin-success-soft: color-mix(in srgb, var(--success) 12%, var(--panel));
   --admin-info-soft: color-mix(in srgb, var(--blue) 12%, var(--panel));
@@ -42,23 +35,6 @@ body {
   font-size: 13px;
   line-height: 1.5;
 }
-button {
-  padding: 6px 10px;
-  border-color: var(--line);
-  border-radius: var(--admin-control-radius);
-  background: var(--admin-button);
-}
-button.primary {
-  background: var(--accent);
-  border-color: transparent;
-  color: var(--accent-ink);
-}
-button.primary:hover:not(:disabled) {
-  background: var(--admin-accent-hover);
-}
-button.primary:active:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 92%, black);
-}
 .vx-content .glass-page-layout {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -70,56 +46,9 @@ button.primary:active:not(:disabled) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-input,
-select,
-textarea {
-  padding: 7px 10px;
-  border-radius: var(--admin-control-radius);
-  border-color: var(--admin-field-line);
-  background: var(--admin-input);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s,
-    background 0.15s;
-}
-input:hover:not(:disabled):not(:focus),
-select:hover:not(:disabled):not(:focus),
-textarea:hover:not(:disabled):not(:focus) {
-  border-color: light-dark(rgb(35 41 56 / 18%), rgb(255 255 255 / 18%));
-}
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
-  border-color: var(--focus-border);
-  box-shadow: var(--field-focus-shadow);
-}
-input[type="checkbox"] {
-  accent-color: var(--accent);
-}
-.dialog {
-  padding: 18px 20px;
-  border-color: var(--glass-line);
-  border-radius: 18px;
-  box-shadow: 0 16px 40px -28px rgb(0 0 0 / 85%);
-}
-.dialog > header {
-  margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-.dialog > header h2 {
-  font-size: 15px;
-}
-@media (max-width: 600px) {
-  .dialog {
-    padding: 14px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   button,
-  a,
-  .select-icon {
+  a {
     transition: none;
   }
 }
@@ -342,20 +271,6 @@ legend {
   width: 55px;
   border-radius: 5px;
 }
-.studio-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: light-dark(var(--muted), #a49fa8);
-  margin: 14px 0;
-  font-size: 12px;
-}
-.studio-extra .actions {
-  justify-content: flex-end;
-}
-.studio-extra .heading {
-  margin-bottom: 24px;
-}
 .runtime-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -432,35 +347,29 @@ legend {
 .studio-cards.compact {
   grid-template-columns: repeat(auto-fill, minmax(210px, 270px));
 }
-.studio-card,
-.ops-panel {
+.studio-card {
   background: light-dark(var(--surface-2), #1c1c23);
   border: 1px solid light-dark(var(--line-2), #302e36);
   border-radius: 9px;
   overflow: hidden;
 }
-.studio-card-copy,
-.ops-panel {
+.studio-card-copy {
   padding: 20px;
 }
-.studio-card-copy h3,
-.ops-panel h3 {
+.studio-card-copy h3 {
   font-size: 17px;
   margin: 8px 0 12px;
 }
-.studio-card-copy p,
-.ops-panel p {
+.studio-card-copy p {
   color: light-dark(var(--muted), #aaa6b0);
   font-size: 13px;
   line-height: 1.7;
 }
-.studio-card-copy small,
-.people-pills small {
+.studio-card-copy small {
   color: light-dark(var(--muted), #afa9b4);
   font-size: 11px;
 }
-.studio-card button,
-.ops-panel button {
+.studio-card button {
   padding: 6px 10px;
   font-size: 12px;
 }
@@ -487,11 +396,7 @@ legend {
     light-dark(var(--panel), #1c1c23)
   );
 }
-.ops-panel {
-  margin: 18px 0;
-}
-.source-stages,
-.people-pills {
+.source-stages {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -503,9 +408,6 @@ legend {
   background: light-dark(var(--surface-2), #28262c);
   border-radius: 6px;
   padding: 18px 8px;
-}
-.people-pills button {
-  padding: 9px 12px;
 }
 .studio-card-copy > button {
   margin-top: 10px;
@@ -521,27 +423,7 @@ legend {
   }
 }
 
-.studio-extra .heading {
-  min-height: 34px;
-  margin: 0 0 12px;
-}
-.studio-extra .heading h1 {
-  margin: 0;
-  letter-spacing: -0.026em;
-  font-size: var(--admin-title);
-}
-.studio-extra .studio-tools {
-  gap: 10px;
-  justify-content: flex-start;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--admin-radius);
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-.studio-card,
-.ops-panel {
+.studio-card {
   background: var(--panel);
   border-color: var(--line);
   border-radius: var(--admin-radius);
@@ -606,9 +488,4 @@ legend {
 .studio-empty p {
   color: var(--muted);
   font-size: 13px;
-}
-.catalog-utility .people-pills button {
-  display: inline-flex;
-  gap: 8px;
-  align-items: baseline;
 }

@@ -1,0 +1,133 @@
+.intake-navigation,
+.intake-progress,
+.intake-resume,
+.batch-toolbar,
+.batch-date,
+.batch-result {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.intake-navigation {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  justify-content: space-between;
+}
+.intake-progress,
+.intake-notice,
+.intake-resume,
+.batch-date,
+.batch-result,
+.batch-sample small {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.intake-progress strong,
+.batch-toolbar strong {
+  color: var(--text);
+  font-size: 13px;
+}
+.queue-empty.intake-start {
+  min-height: clamp(320px, 48vh, 520px);
+}
+.intake-start .queue-empty-icon {
+  width: 56px;
+  border-radius: 16px;
+  margin-bottom: 4px;
+}
+.intake-start .queue-empty-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.intake-resume {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+  justify-content: center;
+  gap: 4px;
+}
+.batch-toolbar strong {
+  margin-inline-end: auto;
+}
+.batch-toolbar .glass-search {
+  flex: 0 1 280px;
+  max-width: 100%;
+}
+.batch-date {
+  gap: 8px;
+}
+.batch-date .glass-picker-frame {
+  width: 150px;
+}
+.intake-batches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.intake-batches li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 16px 4px;
+}
+.intake-batches li + li {
+  border-top: 1px solid var(--line);
+}
+.batch-sample {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.batch-sample strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.batch-done {
+  color: var(--success);
+}
+@media (max-width: 760px) {
+  .intake-batches li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .batch-result {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .batch-toolbar .glass-search {
+    flex: 1 1 220px;
+  }
+  .intake-progress {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+}
+.intake-records li {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+}
+.record-film {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+.intake-records .intake-file-locations {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .intake-records li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .intake-records .intake-file-locations {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}

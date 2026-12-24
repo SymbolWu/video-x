@@ -1,0 +1,87 @@
+.glass-playback-queue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.glass-playback-queue li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-2) 78%, transparent);
+}
+.glass-queue-play {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 64%, transparent);
+  color: var(--text);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+.glass-queue-play:enabled:hover {
+  background: var(--line);
+  border-color: var(--glass-line);
+}
+.glass-queue-play:focus-visible {
+  outline: var(--focus-outline-width) solid var(--accent);
+  outline-offset: 1px;
+}
+.glass-queue-play[aria-current] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.glass-queue-play[aria-current]:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.glass-playback-queue .glass-queue-remove {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+}
+.glass-queue-play strong,
+.glass-queue-play small {
+  display: block;
+  padding: 0;
+  font-size: var(--glass-ui-font-body);
+  line-height: 18px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glass-queue-play small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--glass-ui-font-control);
+  line-height: 16px;
+  font-weight: 400;
+}
+.glass-queue-art {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 36px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line);
+}
+.glass-queue-art > * {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}

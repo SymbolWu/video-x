@@ -17,7 +17,7 @@ function locationKind(): Kind {
 function profileId() {
   return (
     location.hash.match(
-      /^#(?:actors|series|collections)\/([0-9a-f-]{36})$/i,
+      /^#(?:actors|series|specials|collections)\/([0-9a-f-]{36})$/i,
     )?.[1] ?? ""
   );
 }
@@ -45,18 +45,29 @@ export function openEpisode(id: string) {
   navigate("#media/" + id, { returnToFilmList: true, returnToEpisode: true });
 }
 
-export function openIntakeForEdition() {
-  history.replaceState({ ...history.state, restoreVersions: true }, "");
-  navigate("#ingest", { returnToEdition: true });
-}
-
 export function openDraft(id: string) {
-  navigate("#draft/" + id, { returnToQueue: location.hash === "#ingest" });
+  const queueHash = location.hash.startsWith("#ingest")
+    ? location.hash
+    : "#ingest";
+  history.replaceState(
+    { ...history.state, queueScroll: window.scrollY, queueFocus: id },
+    "",
+  );
+  navigate("#draft/" + id, {
+    returnToQueue: true,
+    queueHash,
+    intakeFilters: history.state?.intakeFilters,
+  });
 }
 
-export function returnFromDraft() {
+export function goToIntake(path: string, state: object = {}) {
+  const hash = path ? "#ingest/" + path : "#ingest";
+  navigate(hash, state);
+}
+
+export function returnFromDraft(batchId?: string) {
   if (history.state?.returnToQueue) history.back();
-  else location.hash = "ingest";
+  else location.hash = batchId ? "ingest/batch/" + batchId : "ingest/drafts";
 }
 
 export function returnFromFilm() {
@@ -69,7 +80,15 @@ export function useAdminRoute() {
       kind: locationKind(),
       recordId: profileId(),
       filmId: filmId(),
-      draft: location.hash.startsWith("#draft/"),
+      draftId: location.hash.match(/^#draft\/([0-9a-f-]{36})$/i)?.[1] ?? "",
+      intakePath: String(
+        location.hash.startsWith("#draft/")
+          ? (history.state?.queueHash ?? "#ingest")
+          : location.hash,
+      )
+        .split("/")
+        .slice(1)
+        .join("/"),
     };
   }
   const [route, setRoute] = useState(current);
@@ -82,7 +101,12 @@ export function useAdminRoute() {
         history.replaceState(history.state, "", "#media" + (mediaV2[1] ?? ""));
       const next = current();
       setRoute(next);
-      if (next.recordId || next.filmId || next.draft || !history.state?.catalog)
+      if (
+        next.recordId ||
+        next.filmId ||
+        next.draftId ||
+        !history.state?.catalog
+      )
         window.scrollTo(0, 0);
     }
     navigate();

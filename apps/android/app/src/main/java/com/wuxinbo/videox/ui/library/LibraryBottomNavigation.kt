@@ -22,8 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.LibraryDestination
+import com.wuxinbo.videox.ui.components.GlassLine
 import com.wuxinbo.videox.ui.components.Glyph
+import com.wuxinbo.videox.ui.components.LightAppearance
+import com.wuxinbo.videox.ui.components.Panel
 import com.wuxinbo.videox.ui.components.Pink
+import com.wuxinbo.videox.ui.components.SecondaryText
 import com.wuxinbo.videox.ui.components.TextColor
 import com.wuxinbo.videox.ui.components.backdropGlass
 
@@ -31,9 +35,6 @@ private val NavigationInset = 16.dp
 internal val LibraryNavigationHeight = 60.dp
 internal val LibraryNavigationBottomSpacing = 30.dp
 private val NavigationShape = RoundedCornerShape(22.dp)
-private val NavigationBackground = Color(0xFF101218)
-private val NavigationBorder = Color.White.copy(alpha = .12f)
-private val NavigationInactive = Color(0xFFBCC2CE)
 
 private val destinations = listOf(
     LibraryDestination.DISCOVER to R.drawable.vx_nav_discover,
@@ -50,17 +51,19 @@ internal fun LibraryBottomNavigation(
     bottomMargin: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val light = LightAppearance
+    val background = if (light) Panel else Color(0xFF101218)
     Row(
         modifier.padding(start = NavigationInset, end = NavigationInset, bottom = bottomMargin)
             .fillMaxWidth().height(LibraryNavigationHeight).clip(NavigationShape)
             .backdropGlass(
                 source = contentLayer,
                 alignment = Alignment.BottomCenter,
-                tint = NavigationBackground.copy(alpha = .46f),
-                fallbackTint = NavigationBackground.copy(alpha = .64f),
+                tint = background.copy(alpha = if (light) .88f else .46f),
+                fallbackTint = if (light) background else background.copy(alpha = .64f),
                 offsetY = -bottomMargin,
             )
-            .border(1.dp, NavigationBorder, NavigationShape)
+            .border(1.dp, GlassLine, NavigationShape)
             .padding(horizontal = 9.dp)
             .selectableGroup(),
     ) {
@@ -95,10 +98,10 @@ internal fun LibraryBottomNavigation(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(Modifier.offset(y = if (active) (-1).dp else 0.dp)) {
-                        Glyph(icon, size = 18, color = if (active) accent else NavigationInactive)
+                        Glyph(icon, size = 18, color = if (active) accent else SecondaryText)
                     }
                     Text(
-                        destination.label, color = if (active) TextColor else NavigationInactive,
+                        destination.label, color = if (active) TextColor else SecondaryText,
                         fontSize = 9.5.sp, lineHeight = 15.2.sp, letterSpacing = .095.sp,
                     )
                 }

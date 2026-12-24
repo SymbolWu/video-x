@@ -1,13 +1,5 @@
-@import "../shared/shell.css";
-
-html {
+html:has(.vx-admin) {
   scrollbar-gutter: stable;
-}
-/* Keep the reserved gutter while standalone selects hand off the scroll lock. */
-body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
-  overflow: visible !important;
-  margin-right: 0 !important;
-  padding-right: 0 !important;
 }
 .vx-admin {
   --admin-content-max: 1536px;
@@ -65,9 +57,7 @@ body[data-scroll-locked]:has(.vx-admin):not(:has(.dialog-backdrop)) {
   );
   min-width: 0;
 }
-.intake-layout,
-.dialog-backdrop:has(.storage-picker),
-body:has(.intake-layout) .dialog-backdrop {
+.intake-layout {
   --studio-rose: var(--accent);
   --primary: var(--accent);
   --paper: var(--panel);
@@ -85,49 +75,5 @@ body:has(.intake-layout) .dialog-backdrop {
   .vx-admin .glass-breadcrumb li:first-child,
   .vx-admin .glass-breadcrumb span[aria-hidden] {
     display: none;
-  }
-}
-
-.admin-user-trigger {
-  border-radius: 50%;
-}
-.admin-user-trigger .glass-avatar {
-  background: linear-gradient(145deg, var(--accent-hi), var(--accent));
-  color: var(--accent-ink);
-  font-size: 13px;
-}
-.admin-user-menu {
-  display: grid;
-  gap: 12px;
-  width: min(204px, calc(100vw - 56px));
-  max-height: calc(100dvh - 96px);
-  overflow: auto;
-}
-.admin-user-actions {
-  display: grid;
-  gap: 2px;
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
-}
-.admin-user-actions .glass-button {
-  justify-content: start;
-  gap: 8px;
-  padding-inline: 6px;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
-}
-.admin-user-actions a svg:last-child {
-  margin-inline-start: auto;
-  color: var(--muted);
-}
-.admin-user-actions [role="alert"] {
-  margin: 4px;
-  color: var(--danger);
-  overflow-wrap: anywhere;
-}
-@media (pointer: coarse) {
-  .admin-user-actions .glass-button {
-    min-height: 44px;
   }
 }

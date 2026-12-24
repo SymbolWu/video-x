@@ -7,6 +7,8 @@ import okhttp3.RequestBody
 import com.squareup.moshi.Json
 
 import com.wuxinbo.videox.api.models.ArchiveEntry
+import com.wuxinbo.videox.api.models.ArtworkFrame
+import com.wuxinbo.videox.api.models.ArtworkFrameRequest
 import com.wuxinbo.videox.api.models.BrowseFacts
 import com.wuxinbo.videox.api.models.Category
 import com.wuxinbo.videox.api.models.CategoryCreate
@@ -36,6 +38,10 @@ import com.wuxinbo.videox.api.models.PersonPatch
 import com.wuxinbo.videox.api.models.PersonProfile
 import com.wuxinbo.videox.api.models.RevisionInput
 import com.wuxinbo.videox.api.models.ScanResult
+import com.wuxinbo.videox.api.models.SpecialDetail
+import com.wuxinbo.videox.api.models.SpecialEdit
+import com.wuxinbo.videox.api.models.SpecialManagement
+import com.wuxinbo.videox.api.models.SpecialPage
 import com.wuxinbo.videox.api.models.TagTopic
 import com.wuxinbo.videox.api.models.TagTopicCreate
 import com.wuxinbo.videox.api.models.TagTopicEdit
@@ -199,6 +205,29 @@ interface CatalogApi {
     suspend fun editDictionaryEntry(@Path("id") id: java.util.UUID, @Body dictionaryEdit: DictionaryEdit? = null): Response<ScanResult>
 
     /**
+     * PATCH api/manage/specials/{id}
+     * 更新特辑资料与作品顺序
+     * 校验版本后更新特辑本身。封面传空值恢复自动选图。提交排序时须包含全部作品。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 特辑 ID
+     * @param specialEdit  (optional)
+     * @return [SpecialManagement]
+     */
+    @PATCH("api/manage/specials/{id}")
+    suspend fun editSpecial(@Path("id") id: java.util.UUID, @Body specialEdit: SpecialEdit? = null): Response<SpecialManagement>
+
+    /**
      * PATCH api/tag-topics/{id}
      * 编辑标签主题
      * 修改名称或启用状态，保留标签及影片关联。
@@ -220,6 +249,29 @@ interface CatalogApi {
      */
     @PATCH("api/tag-topics/{id}")
     suspend fun editTagTopic(@Path("id") id: java.util.UUID, @Body tagTopicEdit: TagTopicEdit? = null): Response<TagTopic>
+
+    /**
+     * POST api/art/frame
+     * 从已绑定的草稿或版本提取单帧，不写入素材或播放记录
+     * 缩略图按文件段相对位置取样，高清图按微秒时间点定位。逐帧操作使用上次返回的实际帧时间。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *  - 503: Default Response
+     *
+     * @param artworkFrameRequest  (optional)
+     * @return [ArtworkFrame]
+     */
+    @POST("api/art/frame")
+    suspend fun extractArtworkFrame(@Body artworkFrameRequest: ArtworkFrameRequest? = null): Response<ArtworkFrame>
 
     /**
      * GET api/browse/facts
@@ -307,6 +359,29 @@ interface CatalogApi {
      */
     @GET("api/people/{id}")
     suspend fun getPersonProfile(@Path("id") id: java.util.UUID): Response<PersonProfile>
+
+    /**
+     * GET api/specials/{id}
+     * 特辑目录
+     * 按展示顺序返回已发布短片、人物、观看状态和首选播放项。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 特辑 ID
+     * @param grouped 按作品展示容器与分集，默认平铺可播放视频 (optional)
+     * @return [SpecialDetail]
+     */
+    @GET("api/specials/{id}")
+    suspend fun getSpecial(@Path("id") id: java.util.UUID, @Query("grouped") grouped: kotlin.Boolean? = null): Response<SpecialDetail>
 
     /**
      * GET api/catalog/archive
@@ -535,6 +610,7 @@ interface CatalogApi {
      * @param ratingMin  (optional)
      * @param unrated  (optional)
      * @param resumable  (optional)
+     * @param personal  (optional)
      * @param episodesOnly  (optional)
      * @param includeEpisodes  (optional)
      * @param sort  (optional)
@@ -546,7 +622,54 @@ interface CatalogApi {
      * @return [ManagementMediaPage]
      */
     @GET("api/manage/media")
-    suspend fun listManagementMedia(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListManagementMedia? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("favorite") favorite: kotlin.Boolean? = null, @Query("watched") watched: kotlin.Boolean? = null, @Query("year") year: kotlin.Int? = null, @Query("ratingMin") ratingMin: kotlin.Int? = null, @Query("unrated") unrated: kotlin.Boolean? = null, @Query("resumable") resumable: kotlin.Boolean? = null, @Query("episodesOnly") episodesOnly: kotlin.Boolean? = null, @Query("includeEpisodes") includeEpisodes: kotlin.Boolean? = null, @Query("sort") sort: SortListManagementMedia? = null, @Query("actorId") actorId: java.util.UUID? = null, @Query("franchiseId") franchiseId: java.util.UUID? = null, @Query("collectionId") collectionId: java.util.UUID? = null, @Query("resolution") resolution: ResolutionListManagementMedia? = null, @Query("chineseSubtitles") chineseSubtitles: ChineseSubtitlesListManagementMedia? = null): Response<ManagementMediaPage>
+    suspend fun listManagementMedia(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListManagementMedia? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("favorite") favorite: kotlin.Boolean? = null, @Query("watched") watched: kotlin.Boolean? = null, @Query("year") year: kotlin.Int? = null, @Query("ratingMin") ratingMin: kotlin.Int? = null, @Query("unrated") unrated: kotlin.Boolean? = null, @Query("resumable") resumable: kotlin.Boolean? = null, @Query("personal") personal: kotlin.Boolean? = null, @Query("episodesOnly") episodesOnly: kotlin.Boolean? = null, @Query("includeEpisodes") includeEpisodes: kotlin.Boolean? = null, @Query("sort") sort: SortListManagementMedia? = null, @Query("actorId") actorId: java.util.UUID? = null, @Query("franchiseId") franchiseId: java.util.UUID? = null, @Query("collectionId") collectionId: java.util.UUID? = null, @Query("resolution") resolution: ResolutionListManagementMedia? = null, @Query("chineseSubtitles") chineseSubtitles: ChineseSubtitlesListManagementMedia? = null): Response<ManagementMediaPage>
+
+
+    /**
+    * enum for parameter direction
+    */
+    enum class DirectionListManagementSpecials(val value: kotlin.String) {
+        @Json(name = "asc") ASC("asc"),
+        @Json(name = "desc") DESC("desc")
+    }
+
+
+    /**
+    * enum for parameter sort
+    */
+    enum class SortListManagementSpecials(val value: kotlin.String) {
+        @Json(name = "createdAt") CREATED_AT("createdAt"),
+        @Json(name = "name") NAME("name"),
+        @Json(name = "count") COUNT("count")
+    }
+
+    /**
+     * GET api/manage/specials
+     * 录入可选特辑
+     * 包含尚无已发布短片的特辑，供录入时追加成员。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param q  (optional)
+     * @param categoryId  (optional)
+     * @param direction  (optional)
+     * @param page  (optional, default to 1)
+     * @param pageSize  (optional, default to 24)
+     * @param sort  (optional)
+     * @param grouped 按作品展示容器与分集，默认平铺可播放视频 (optional)
+     * @return [SpecialPage]
+     */
+    @GET("api/manage/specials")
+    suspend fun listManagementSpecials(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListManagementSpecials? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListManagementSpecials? = null, @Query("grouped") grouped: kotlin.Boolean? = null): Response<SpecialPage>
 
 
     /**
@@ -641,6 +764,7 @@ interface CatalogApi {
      * @param ratingMin  (optional)
      * @param unrated  (optional)
      * @param resumable  (optional)
+     * @param personal  (optional)
      * @param episodesOnly  (optional)
      * @param includeEpisodes  (optional)
      * @param sort  (optional)
@@ -650,7 +774,7 @@ interface CatalogApi {
      * @return [MediaPage]
      */
     @GET("api/media")
-    suspend fun listMedia(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListMedia? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("favorite") favorite: kotlin.Boolean? = null, @Query("watched") watched: kotlin.Boolean? = null, @Query("year") year: kotlin.Int? = null, @Query("ratingMin") ratingMin: kotlin.Int? = null, @Query("unrated") unrated: kotlin.Boolean? = null, @Query("resumable") resumable: kotlin.Boolean? = null, @Query("episodesOnly") episodesOnly: kotlin.Boolean? = null, @Query("includeEpisodes") includeEpisodes: kotlin.Boolean? = null, @Query("sort") sort: SortListMedia? = null, @Query("actorId") actorId: java.util.UUID? = null, @Query("franchiseId") franchiseId: java.util.UUID? = null, @Query("collectionId") collectionId: java.util.UUID? = null): Response<MediaPage>
+    suspend fun listMedia(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListMedia? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("favorite") favorite: kotlin.Boolean? = null, @Query("watched") watched: kotlin.Boolean? = null, @Query("year") year: kotlin.Int? = null, @Query("ratingMin") ratingMin: kotlin.Int? = null, @Query("unrated") unrated: kotlin.Boolean? = null, @Query("resumable") resumable: kotlin.Boolean? = null, @Query("personal") personal: kotlin.Boolean? = null, @Query("episodesOnly") episodesOnly: kotlin.Boolean? = null, @Query("includeEpisodes") includeEpisodes: kotlin.Boolean? = null, @Query("sort") sort: SortListMedia? = null, @Query("actorId") actorId: java.util.UUID? = null, @Query("franchiseId") franchiseId: java.util.UUID? = null, @Query("collectionId") collectionId: java.util.UUID? = null): Response<MediaPage>
 
 
     /**
@@ -712,6 +836,53 @@ interface CatalogApi {
     @GET("api/people")
     suspend fun listPeople(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListPeople? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListPeople? = null, @Query("favorite") favorite: kotlin.Boolean? = null, @Query("gender") gender: GenderListPeople? = null): Response<PersonPage>
 
+
+    /**
+    * enum for parameter direction
+    */
+    enum class DirectionListSpecials(val value: kotlin.String) {
+        @Json(name = "asc") ASC("asc"),
+        @Json(name = "desc") DESC("desc")
+    }
+
+
+    /**
+    * enum for parameter sort
+    */
+    enum class SortListSpecials(val value: kotlin.String) {
+        @Json(name = "createdAt") CREATED_AT("createdAt"),
+        @Json(name = "name") NAME("name"),
+        @Json(name = "count") COUNT("count")
+    }
+
+    /**
+     * GET api/specials
+     * 观看端特辑列表
+     * 按分类和关键词分页，仅显示已有公开成员的特辑。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param q  (optional)
+     * @param categoryId  (optional)
+     * @param direction  (optional)
+     * @param page  (optional, default to 1)
+     * @param pageSize  (optional, default to 24)
+     * @param sort  (optional)
+     * @param grouped 按作品展示容器与分集，默认平铺可播放视频 (optional)
+     * @return [SpecialPage]
+     */
+    @GET("api/specials")
+    suspend fun listSpecials(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListSpecials? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListSpecials? = null, @Query("grouped") grouped: kotlin.Boolean? = null): Response<SpecialPage>
+
     /**
      * GET api/tag-topics
      * 列出各分类下的标签主题
@@ -732,6 +903,28 @@ interface CatalogApi {
      */
     @GET("api/tag-topics")
     suspend fun listTagTopics(): Response<kotlin.collections.List<TagTopic>>
+
+    /**
+     * GET api/manage/specials/{id}
+     * 特辑管理详情
+     * 按作品返回已发布内容、待发布草稿和可选封面，分集容器占一个位置。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param id 特辑 ID
+     * @return [SpecialManagement]
+     */
+    @GET("api/manage/specials/{id}")
+    suspend fun manageSpecial(@Path("id") id: java.util.UUID): Response<SpecialManagement>
 
     /**
      * PATCH api/categories/{id}

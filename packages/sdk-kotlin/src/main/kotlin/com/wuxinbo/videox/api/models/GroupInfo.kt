@@ -31,6 +31,8 @@ import com.squareup.moshi.JsonClass
  * @param id
  * @param title
  * @param position
+ * @param format
+ * @param total
  * @param sourceId
  */
 
@@ -46,11 +48,26 @@ data class GroupInfo (
     @Json(name = "position")
     val position: kotlin.Int,
 
+    @Json(name = "format")
+    val format: GroupInfo.Format? = null,
+
+    @Json(name = "total")
+    val total: kotlin.Int? = null,
+
     @Json(name = "sourceId")
     val sourceId: java.util.UUID? = null
 
 ) {
 
+    /**
+     * Values: NUMBER,HALVES,THIRDS
+     */
+    @JsonClass(generateAdapter = false)
+    enum class Format(val value: kotlin.String) {
+        @Json(name = "number") NUMBER("number"),
+        @Json(name = "halves") HALVES("halves"),
+        @Json(name = "thirds") THIRDS("thirds");
+    }
 
 }
 

@@ -6,9 +6,14 @@ export type CheckProps = Omit<
   "type" | "onChange"
 > & { label: ReactNode; onCheckedChange?: (checked: boolean) => void };
 
-export function Checkbox({ label, onCheckedChange, ...props }: CheckProps) {
+export function Checkbox({
+  label,
+  onCheckedChange,
+  variant,
+  ...props
+}: CheckProps & { variant?: "default" | "card" }) {
   return (
-    <label className="glass-choice">
+    <label className="glass-choice" data-variant={variant}>
       <RcCheckbox
         {...props}
         prefixCls="glass-check"

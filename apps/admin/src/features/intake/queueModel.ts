@@ -4,6 +4,31 @@ import { moveActive } from "../storage/StoragePicker";
 import { fetching } from "./SourceReview";
 import fallbackPoster from "./placeholder.svg";
 export type Row = Schemas["ImportRow"];
+export function episodeLabel({
+  format,
+  position,
+}: Pick<Schemas["GroupInfo"], "format" | "position">) {
+  if (format === "halves") return position === 1 ? "上部" : "下部";
+  if (format === "thirds") return ["上部", "中部", "下部"][position - 1];
+  return "第 " + position + " 集";
+}
+export type BatchResult = {
+  state: "saved" | "skipped" | "failed";
+  detail: string;
+};
+export function deleteBlocker(rows: Row[], partialGroup: boolean) {
+  if (rows.length > 200) return "一次最多删除 200 条草稿。";
+  if (partialGroup) return "请在容器行选择整组，或先解除分组再单独删除。";
+  if (rows.some((r) => r.move && r.move.state !== "planned"))
+    return "请先处理已提交的整理任务。";
+  if (rows.some((r) => fetching(r.lookup))) return "请等待抓取完成。";
+}
+export function batchBlocker(row: Row) {
+  if (row.publishedMediaId) return "已发布";
+  if (row.editionTarget) return "追加版本";
+  if (moveActive(row)) return "正在整理";
+  if (fetching(row.lookup)) return "正在抓取资料";
+}
 export type Perform = (
   command: () => Promise<unknown>,
   notice: string,

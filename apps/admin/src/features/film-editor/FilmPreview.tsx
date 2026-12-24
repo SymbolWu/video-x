@@ -1,5 +1,4 @@
-import { Typography } from "@video-x/glass-ui";
-import { MediaCard } from "@video-x/glass-ui/v2";
+import { Typography, MediaCard } from "@video-x/glass-ui";
 import type { Fields } from "./FilmWorkspace";
 
 export function FilmPreview({

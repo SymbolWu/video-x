@@ -1,13 +1,13 @@
+import { SpecialCatalog } from "../features/catalog/SpecialCatalog";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { ErrorNotice } from "@video-x/ui";
+import { RequestError } from "../shared/RequestError";
 import { PublishedWorkspace } from "../features/film-editor/PublishedWorkspace";
 import { AdminShell } from "./AdminShell";
 import {
   openEpisode,
   openFilm,
-  openIntakeForEdition,
   returnFromFilm,
   useAdminRoute,
 } from "./AdminRoute";
@@ -22,6 +22,7 @@ import {
 } from "../features/catalog/CatalogTools";
 import { SystemStatus } from "../features/operations/SystemStatus";
 import { JobsPage } from "../features/operations/JobsPage";
+import { useImportSummary } from "../features/intake/useIntakeQueue";
 import { Intake } from "../features/intake/Intake";
 
 export function Admin({
@@ -31,36 +32,24 @@ export function Admin({
   userName: string;
   logout: () => Promise<void>;
 }) {
-  const { kind, recordId, filmId, draft } = useAdminRoute();
+  const { kind, recordId, filmId, draftId, intakePath } = useAdminRoute();
   const [person, setPerson] = useState<Schemas["Person"] | null>(null);
   const categories = useQuery({
     queryKey: ["categories"],
     queryFn: () => unwrap(api.GET("/api/categories")),
   });
-  const pending = useQuery({
-    queryKey: ["intake", "pending-count"],
-    queryFn: async () =>
-      (
-        await unwrap(
-          api.GET("/api/imports", {
-            params: { query: { status: "pending", pageSize: 1 } },
-          }),
-        )
-      ).total,
-  });
+  const pending = useImportSummary();
   const options = categories.data ?? [];
   function page() {
     switch (kind) {
       case "intake":
         return (
           <Intake
+            editorId={draftId}
+            path={intakePath}
+            overview={pending}
             categories={options}
             toMedia={openFilm}
-            returnToEdition={
-              !draft && history.state?.returnToEdition
-                ? () => history.back()
-                : undefined
-            }
           />
         );
       case "media":
@@ -72,10 +61,8 @@ export function Admin({
             back={returnFromFilm}
             navigation={{
               restoredEpisode: history.state?.episodeOrigin,
-              restoreVersions: !!history.state?.restoreVersions,
               inEpisode: !!history.state?.returnToEpisode,
               openEpisode,
-              openIntake: openIntakeForEdition,
             }}
           />
         ) : (
@@ -85,6 +72,10 @@ export function Admin({
             detailId=""
             categories={options}
           />
+        );
+      case "specials":
+        return (
+          <SpecialCatalog key={recordId} id={recordId} categories={options} />
         );
       case "people":
       case "franchises":
@@ -116,14 +107,14 @@ export function Admin({
   return (
     <AdminShell
       kind={kind}
-      draftEditing={draft}
+      draftEditing={!!draftId}
       filmEditing={!!filmId}
-      pending={pending.data}
+      pending={pending.data?.remaining}
       userName={userName}
       logout={logout}
     >
       {kind !== "categories" && kind !== "tags" && (
-        <ErrorNotice error={categories.error} />
+        <RequestError error={categories.error} />
       )}
       {page()}
       {kind === "enrich" && person && (

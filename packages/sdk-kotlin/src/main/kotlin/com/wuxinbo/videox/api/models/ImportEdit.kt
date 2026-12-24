@@ -31,6 +31,7 @@ import com.squareup.moshi.JsonClass
 /**
  * @param expectedRevision
  * @param fields
+ * @param generatedIdentifier
  */
 
 
@@ -40,7 +41,10 @@ data class ImportEdit (
     val expectedRevision: kotlin.Int,
 
     @Json(name = "fields")
-    val fields: ImportFields
+    val fields: ImportFields,
+
+    @Json(name = "generatedIdentifier")
+    val generatedIdentifier: kotlin.String? = null
 
 ) {
 

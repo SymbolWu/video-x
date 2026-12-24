@@ -1,7 +1,6 @@
 import type { Schemas } from "@video-x/sdk-ts";
-import { IconButton } from "@video-x/ui";
+import { PlaybackQueue } from "@video-x/glass-ui";
 import { Art } from "../../shared/Art";
-import { Icon } from "../../shared/Icon";
 
 export type QueueActions = {
   items: Schemas["Media"][];
@@ -11,42 +10,20 @@ export type QueueActions = {
 };
 
 export function QueueList({ items, currentId, play, remove }: QueueActions) {
-  if (!items.length)
-    return (
-      <p className="queue-empty">
-        播放列表为空。可以在影片详情加入想看的影片。
-      </p>
-    );
   return (
-    <ol className="viewing-queue">
-      {items.map((film) => {
-        const current = film.id === currentId;
-        return (
-          <li key={film.id}>
-            <button
-              type="button"
-              onClick={() => play(film)}
-              disabled={current}
-              aria-current={current ? "true" : undefined}
-            >
-              <span className="queue-cover">
-                <Art id={film.backdropId ?? film.posterId} alt="" />
-              </span>
-              <span>
-                <strong>{film.title}</strong>
-                {current && <small>正在播放</small>}
-              </span>
-              <Icon name="play" size={15} />
-            </button>
-            <IconButton
-              label={`移除 ${film.title}`}
-              className="vx-icon"
-              icon={<Icon name="close" size={16} />}
-              onClick={() => remove(film.id)}
-            />
-          </li>
-        );
-      })}
-    </ol>
+    <PlaybackQueue
+      currentId={currentId}
+      items={items.map((film) => ({
+        id: film.id,
+        title: film.title,
+        artwork: <Art id={film.backdropId ?? film.posterId} alt="" />,
+        meta:
+          film.id === currentId
+            ? "正在播放"
+            : [film.releaseYear, film.categoryName].filter(Boolean).join(" · "),
+        onPlay: film.id === currentId ? undefined : () => play(film),
+        onRemove: () => remove(film.id),
+      }))}
+    />
   );
 }

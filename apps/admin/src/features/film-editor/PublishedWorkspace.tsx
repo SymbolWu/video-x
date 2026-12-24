@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Alert, Button, Icon, Tag, Modal } from "@video-x/glass-ui";
@@ -10,7 +10,6 @@ import { EpisodeList, type EpisodeOrigin } from "./EpisodeList";
 import {
   checkFields,
   Frame,
-  sectionId,
   useLeaveGuard,
   type FieldIssue,
   type Fields,
@@ -26,10 +25,8 @@ import { viewerFilmHref } from "../../app/viewer-link";
 type Media = Schemas["MediaDetail"];
 type EditorNavigation = {
   restoredEpisode?: EpisodeOrigin;
-  restoreVersions: boolean;
   inEpisode: boolean;
   openEpisode: (id: string) => void;
-  openIntake: () => void;
 };
 
 function fields(m: Media): Fields {
@@ -143,16 +140,6 @@ function Editor({
           ? { id: m.pendingReplacementId, replacement: true }
           : null),
     );
-
-  useLayoutEffect(() => {
-    if (!navigation.restoreVersions || group) return;
-    document
-      .getElementById(sectionId("editions"))
-      ?.scrollIntoView({ block: "start" });
-    document
-      .querySelector<HTMLButtonElement>("#append-version:enabled")
-      ?.focus({ preventScroll: true });
-  }, [navigation.restoreVersions, group]);
 
   function adopt(next: Media) {
     setBase(next);
@@ -283,6 +270,7 @@ function Editor({
   ];
   const kindLabel = group ? "分集容器" : m.kind === "episode" ? "单集" : null;
   const metaDetail = [
+    m.special && "特辑 · " + m.special.title,
     kindLabel,
     d.releaseDate ?? d.releaseYear,
     group ? episodeCount + " 集" : editionCount + " 个版本",
@@ -297,6 +285,23 @@ function Editor({
     legacyYear: base.releaseDate ? null : base.releaseYear,
     issue,
     onUploading: setUploading,
+    sources: (base.editions ?? []).flatMap((edition) => {
+      const revision = edition.revision;
+      if (!revision) return [];
+      const count = edition.partCount ?? 1;
+      return Array.from({ length: count }, (_, i) => ({
+        label:
+          edition.name +
+          (edition.isDefault ? " · 默认" : "") +
+          (count > 1 ? " · 第 " + (i + 1) + " 段" : ""),
+        source: {
+          kind: "edition" as const,
+          id: edition.id,
+          revision,
+          part: i + 1,
+        },
+      }));
+    }),
   });
   return (
     <Frame
@@ -436,7 +441,6 @@ function Editor({
               <AppendEdition
                 media={m}
                 close={() => setFilePicker(undefined)}
-                openIntake={navigation.openIntake}
                 done={(row) => {
                   setFilePicker(undefined);
                   track(row);

@@ -15,61 +15,8 @@
 .ig-actions .ig-secondary {
   color: var(--muted);
 }
-.dialog-backdrop:has(.intake-form) .dialog {
-  width: min(900px, calc(100vw - 40px));
-  max-width: 900px;
-  border-radius: 13px;
-  border: 1px solid light-dark(var(--line-2), #4c434b);
-  padding: 30px;
-  max-height: 90dvh;
-  overflow: auto;
-  display: block;
-}
-.dialog-backdrop:has(.intake-form) .dialog header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.dialog-backdrop:has(.intake-form) .dialog h2 {
-  margin: 0;
-  font-size: 23px;
-}
-.dialog-backdrop:has(.intake-form) .dialog header button {
-  padding: 4px 9px;
-}
-.dialog-backdrop:has(.intake-form) .dialog form:not(:where(.lookup-form)) {
-  display: block;
-}
-.dialog-backdrop:has(.intake-form) .dialog .actions {
-  position: sticky;
-  bottom: -30px;
-  background: var(--raised);
-  padding: 10px 20px;
-  margin-top: 18px;
-  border-top: 1px solid light-dark(var(--line-2), #3c3d49);
-  z-index: 1;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.dialog-backdrop:has(.intake-form) .actions .primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-}
 .ig-dialog-note {
   font-weight: 400;
-}
-.dialog-backdrop:has(.intake-form)
-  .select-trigger:not(:where(.lookup-form .select-trigger)),
-.wb-panel .select-trigger:not(:where(.lookup-form .select-trigger)) {
-  text-align: left;
-  background: light-dark(var(--panel), #19181d);
-  border: 1px solid light-dark(var(--line-2), #514850);
-  border-radius: 7px;
-  padding: 9px;
-  color: var(--text);
-  width: 100%;
 }
 .wb-top a,
 .wb-top button.wb-back {
@@ -77,11 +24,7 @@
   color: light-dark(var(--muted), #a8aebd);
   padding: 0;
 }
-.wb-page
-  .wb-layout
-  button:not(.btn):not(.select-trigger):not(.active):not(
-    :where(.lookup-form .vx-btn)
-  ):hover {
+.wb-page .wb-layout button:not(.btn):not(.active):hover {
   background: light-dark(var(--surface-2), #27242b);
 }
 .wb-page fieldset {
@@ -100,26 +43,12 @@
   max-height: 180px;
 }
 @media (max-width: 760px) {
-  .dialog-backdrop:has(.intake-form) .dialog {
-    padding: 20px;
-  }
-  .dialog-backdrop:has(.intake-form) .dialog .actions {
-    bottom: -20px;
-  }
   .wb-page .wb-footer {
     flex-wrap: wrap;
   }
 }
 
-/* Keep portal controls above the fixed navigation, including Radix option lists. */
-.dialog-backdrop:has(.intake-form) {
-  z-index: 100;
-}
-body:has(.intake-layout) .select-content {
-  z-index: 120;
-}
-.intake-layout .small,
-.dialog-backdrop .btn.small {
+.intake-layout .small {
   line-height: 1.5;
 }
 .intake-layout .wb-panel .check-list label {
@@ -130,20 +59,6 @@ body:has(.intake-layout) .select-content {
   opacity: 0.7;
 }
 
-.dialog-backdrop:has(.intake-scan) .dialog {
-  width: min(480px, calc(100vw - 40px));
-  padding: 26px;
-}
-.intake-scan label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 18px 0;
-}
-.dialog-backdrop:has(.intake-scan) .actions {
-  border: 0;
-  padding-bottom: 0;
-}
 .source-form {
   display: grid;
   gap: 12px;
@@ -250,15 +165,6 @@ body:has(.intake-layout) .select-content {
   gap: 12px;
   width: 100%;
 }
-.ig-page .glass-button,
-.intake-dialog .glass-button {
-  border-radius: var(--glass-ui-control-radius);
-  padding-block: 4px;
-}
-.ig-page .glass-search button,
-.intake-dialog .glass-dialog-close {
-  padding: 0;
-}
 .ig-identity-copy .glass-button[data-variant="link"] {
   max-width: 100%;
   padding: 0;
@@ -339,6 +245,7 @@ body:has(.intake-layout) .select-content {
 }
 .queue-batch > div {
   min-height: 20px;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .queue-batch > div + div {
@@ -407,7 +314,7 @@ body:has(.intake-layout) .select-content {
   border-radius: 99px;
 }
 .queue-skeleton-actions .glass-skeleton {
-  grid-template-columns: repeat(3, 16px);
+  grid-template-columns: repeat(4, 16px);
   justify-content: center;
   gap: 14px;
 }
@@ -465,20 +372,35 @@ body:has(.intake-layout) .select-content {
 .ig-identity {
   gap: 12px;
 }
-/* Leave room for the fixed checkbox (40), actions (120) and cell padding. */
-@container (max-width: 414px) {
+/* Leave room for the fixed checkbox (40), actions (154) and cell padding. */
+@container (max-width: 448px) {
   .ig-identity,
   .ig-group-line {
-    max-inline-size: calc(100cqi - 180px);
+    max-inline-size: calc(100cqi - 214px);
     gap: 8px;
   }
 }
-@container (max-width: 340px) {
+@container (max-width: 380px) {
   .ig-identity,
   .queue-skeleton-title {
     --cover-width: 36px;
     --cover-height: 54px;
     gap: 6px;
+  }
+}
+@container (max-width: 340px) {
+  .ig-identity {
+    flex-direction: column;
+    align-items: flex-start;
+    position: relative;
+  }
+  .ig-identity-copy {
+    width: 100%;
+  }
+  .ig-title .ig-title-edit {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 4px;
   }
 }
 .ig-identity-copy {
@@ -628,6 +550,22 @@ body:has(.intake-layout) .select-content {
 .queue-review .field-coverage {
   gap: 2px;
 }
+.queue-javdb-url {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: stretch;
+  min-width: 0;
+}
+.queue-javdb-url .glass-input {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+}
+.queue-javdb-url .glass-button {
+  flex-shrink: 0;
+  padding-inline: 5px;
+}
 .queue-field-list {
   display: inline-flex;
   align-items: center;
@@ -762,17 +700,6 @@ body:has(.intake-layout) .select-content {
   object-fit: contain;
   background: light-dark(var(--panel), #141517);
 }
-.dialog-backdrop:has(.intake-form, .storage-picker, .cover-compare) .dialog {
-  max-width: 720px;
-  width: min(720px, calc(100vw - 28px));
-  max-height: 86dvh;
-  padding: 18px 20px;
-  border-radius: 7px;
-  border: 1px solid light-dark(var(--line-2), #47464c);
-}
-.dialog:has(.intake-form, .storage-picker, .cover-compare) > header h2 {
-  font-size: 17px;
-}
 @media (max-width: 850px) {
   .queue-batch {
     gap: 4px;
@@ -831,6 +758,16 @@ body:has(.intake-layout) .select-content {
 .episode-group-summary,
 .episode-group-file small,
 .episode-group-footer small {
+  color: var(--muted);
+}
+.episode-group-style {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.episode-group-order > small {
   color: var(--muted);
 }
 .episode-group-order {
@@ -904,8 +841,7 @@ body:has(.intake-layout) .select-content {
     width: 100%;
     gap: 0;
   }
-  [data-glass-version="2"]
-    .queue-status-filters
+  .queue-status-filters
     .glass-segmented[data-variant="segmented"]
     .glass-segmented-item {
     flex: 1;
@@ -990,9 +926,6 @@ body:has(.intake-layout) .select-content {
 .intake-dialog .glass-card {
   overflow: hidden;
 }
-.intake-dialog .glass-field > label {
-  display: block;
-}
 .intake-dialog .glass-tree-frame {
   border: 0;
 }
@@ -1016,7 +949,7 @@ body:has(.intake-layout) .select-content {
   color: var(--muted);
   white-space: nowrap;
 }
-.intake-dialog :is(.vx-device, .vx-tree-foot, .vx-tree-search) {
+.intake-dialog :is(.vx-device, .vx-tree-foot) {
   background: var(--surface-2);
   border-color: var(--line);
   color: var(--muted);
@@ -1028,27 +961,103 @@ body:has(.intake-layout) .select-content {
   background: var(--panel);
   border-color: var(--line);
 }
-.intake-dialog .vx-tree-search .glass-input {
-  padding-block: 4px;
-  box-shadow: none;
-}
-.intake-dialog .vx-tree-search:focus-within {
-  border-color: var(--accent);
-}
-.intake-dialog .vx-picker-actions > .glass-button {
-  border-color: transparent;
-  padding-inline: 12px;
-}
-.intake-dialog .vx-picker-actions > .glass-button[data-variant="primary"] {
-  color: var(--accent-ink);
-  background-color: var(--accent);
-}
-:root[data-vx-appearance="light"]
-  .glass-ui-controls
-  .glass-button[data-variant="primary"]:disabled {
-  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
-}
 .ig-page .ig-identity-copy .glass-button[data-variant="link"]:hover {
   text-decoration: none;
   color: var(--accent-hi);
+}
+
+.delete-draft-list {
+  max-height: min(38dvh, 340px);
+  overflow: auto;
+  padding: 0;
+  margin: 14px 0 0;
+  list-style: none;
+}
+.delete-draft-list li {
+  display: grid;
+  gap: 3px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.delete-draft-list span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.glass-popover:has(> .queue-more) {
+  padding: 6px;
+}
+.queue-more {
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  max-height: calc(100dvh - 52px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.queue-more .glass-button,
+.queue-more .glass-disabled-trigger {
+  width: 100%;
+  justify-content: flex-start;
+}
+.queue-more > :is(:nth-child(3), :nth-child(7)) {
+  margin-top: 9px;
+  position: relative;
+}
+.queue-more > :is(:nth-child(3), :nth-child(7))::before {
+  position: absolute;
+  content: "";
+  inset: -6px 6px auto;
+  border-top: 1px solid var(--line);
+}
+
+.ig-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: 100%;
+}
+.ig-title .glass-button[data-variant="link"] {
+  min-width: 0;
+  white-space: normal;
+}
+.ig-title .ig-title-edit {
+  flex: none;
+  color: var(--muted);
+  margin-top: -2px;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 769px) {
+  .glass-table-row:not(:hover, :focus-within)
+    .ig-title-edit:not([aria-expanded="true"]) {
+    opacity: 0;
+  }
+}
+.glass-popover:has(> .ig-title-editor) {
+  width: min(420px, calc(100vw - 48px));
+  max-width: none;
+  padding: 16px;
+}
+@media (max-width: 480px) {
+  .glass-popover:has(> .ig-title-editor) {
+    margin-inline: 16px 32px;
+  }
+}
+.ig-title-editor .glass-field > small {
+  max-height: 6em;
+  overflow-y: auto;
+}
+.ig-title-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.ig-title-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ig-title-actions .glass-button[data-variant="ghost"] {
+  margin-inline-start: auto;
 }

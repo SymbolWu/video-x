@@ -1,3 +1,4 @@
+import { Specials } from "./modules/catalog/specials.js";
 import Fastify from "fastify";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
@@ -8,20 +9,34 @@ import type { Static } from "@sinclair/typebox";
 import * as C from "@video-x/contracts";
 import { Database, AppError, sql } from "./platform/db.js";
 import { config } from "./platform/config.js";
-import { login, authenticate } from "./modules/identity/service.js";
+import {
+  login,
+  authenticate,
+  getViewerPreferences,
+  patchViewerPreferences,
+} from "./modules/identity/service.js";
 import { Dictionary } from "./modules/catalog/dictionary.js";
 import { EditionFiles } from "./modules/catalog/edition-files.js";
 import { PlaybackMedia } from "./modules/playback/media-source.js";
 import { MediaReader } from "./modules/imports/media-reader.js";
+import { Discovery } from "./modules/catalog/discovery.js";
 import { Catalog } from "./modules/catalog/service.js";
 import { Replacements } from "./modules/imports/replacements.js";
+import { importSummary, listImportBatches } from "./modules/imports/batches.js";
+import { deleteDrafts } from "./modules/imports/draft-selection.js";
 import { Imports } from "./modules/imports/service.js";
 import { providers } from "./modules/sources/providers.js";
 import { JavdbSession } from "./modules/sources/javdb-session.js";
 import { acceptLookup, enqueueLookup } from "./modules/sources/service.js";
 import { startScan, manualFile } from "./modules/imports/scan.js";
-import { selectInbox, browse, setTargets } from "./modules/imports/layout.js";
+import {
+  selectInbox,
+  browse,
+  createTargetDirectory,
+  setTargets,
+} from "./modules/imports/layout.js";
 import { readStatus } from "./modules/operations/status.js";
+import { frameSource, extractArtworkFrame } from "./modules/catalog/frames.js";
 import { registerArt } from "./modules/catalog/art.js";
 import { registerPlayback } from "./modules/playback/routes.js";
 import { Personal } from "./modules/personal/service.js";
@@ -104,6 +119,7 @@ export async function createApp(
     ...errors,
   });
   const catalog = new Catalog(db),
+    specials = new Specials(db),
     personal = new Personal(db);
   app.decorateRequest("viewer");
   app.addHook("onRequest", async (request, reply) => {
@@ -252,7 +268,23 @@ export async function createApp(
       id: req.viewer.id,
       username: req.viewer.username,
       displayName: req.viewer.displayName,
+      viewerPreferences: await getViewerPreferences(db, req.viewer.id),
     }),
+  );
+  app.patch<{ Body: Static<typeof C.ViewerPreferences> }>(
+    "/api/auth/me/viewer-preferences",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "patchViewerPreferences",
+        summary: "更新当前用户的 Web 观看偏好",
+        description: "只写入提交的设置，保留其余偏好并返回合并后的结果。",
+        tags: ["Identity"],
+        body: C.T.Ref(C.ViewerPreferences),
+        response: response(C.ViewerPreferences),
+      },
+    },
+    async (req) => patchViewerPreferences(db, req.viewer.id, req.body),
   );
   app.post(
     "/api/auth/logout",
@@ -358,7 +390,7 @@ export async function createApp(
         operationId: "manualFile",
         tags: ["Imports"],
         body: C.T.Ref(C.ManualFile),
-        response: response(C.ScanResult),
+        response: response(C.SelectedImport),
       },
     },
     (req) =>
@@ -371,6 +403,7 @@ export async function createApp(
         req.body.expectedInbox,
         req.body.inboxVolumeId,
         reader,
+        req.body.batchId,
       ),
   );
   app.post<{ Body: Static<typeof C.CategoryCreate> }>(
@@ -385,6 +418,84 @@ export async function createApp(
       },
     },
     (req) => catalog.createCategory(req.body.name),
+  );
+  for (const manage of [false, true]) {
+    app.get<{ Querystring: Static<typeof C.SpecialListQuery> }>(
+      manage ? "/api/manage/specials" : "/api/specials",
+      {
+        schema: {
+          ...authSchema,
+          operationId: manage ? "listManagementSpecials" : "listSpecials",
+          summary: manage ? "录入可选特辑" : "观看端特辑列表",
+          description: manage
+            ? "包含尚无已发布短片的特辑，供录入时追加成员。"
+            : "按分类和关键词分页，仅显示已有公开成员的特辑。",
+          tags: ["Catalog"],
+          querystring: C.SpecialListQuery,
+          response: response(C.SpecialPage),
+        },
+      },
+      (req) => specials.list(req.viewer.id, req.query, manage),
+    );
+  }
+  const specialParams = C.T.Object(
+    { id: C.T.String({ format: "uuid", description: "特辑 ID" }) },
+    { additionalProperties: false },
+  );
+  app.get<{ Params: { id: string } }>(
+    "/api/manage/specials/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "manageSpecial",
+        summary: "特辑管理详情",
+        description:
+          "按作品返回已发布内容、待发布草稿和可选封面，分集容器占一个位置。",
+        tags: ["Catalog"],
+        params: specialParams,
+        response: response(C.SpecialManagement),
+      },
+    },
+    (req) => specials.manage(req.viewer.id, req.params.id),
+  );
+  app.patch<{ Params: { id: string }; Body: Static<typeof C.SpecialEdit> }>(
+    "/api/manage/specials/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "editSpecial",
+        summary: "更新特辑资料与作品顺序",
+        description:
+          "校验版本后更新特辑本身。封面传空值恢复自动选图。提交排序时须包含全部作品。",
+        tags: ["Catalog"],
+        params: specialParams,
+        body: C.T.Ref(C.SpecialEdit),
+        response: response(C.SpecialManagement),
+      },
+    },
+    (req) => specials.edit(req.viewer.id, req.params.id, req.body),
+  );
+  app.get<{
+    Params: { id: string };
+    Querystring: Static<typeof C.SpecialViewQuery>;
+  }>(
+    "/api/specials/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getSpecial",
+        summary: "特辑目录",
+        description: "按展示顺序返回已发布短片、人物、观看状态和首选播放项。",
+        tags: ["Catalog"],
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "特辑 ID" }) },
+          { additionalProperties: false },
+        ),
+        querystring: C.SpecialViewQuery,
+        response: response(C.SpecialDetail),
+      },
+    },
+    (req) => specials.detail(req.viewer.id, req.params.id, req.query.grouped),
   );
   app.get<{ Querystring: C.Query }>(
     "/api/media",
@@ -489,6 +600,91 @@ export async function createApp(
       );
       return catalog.person(req.viewer.id, req.params.id);
     },
+  );
+  const discovery = new Discovery(db);
+  app.get(
+    "/api/discover/daily",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getDailyPicks",
+        summary: "每日推荐",
+        description: "返回当前用户本期有序片单和下次换期时间。",
+        tags: ["Personal"],
+        response: response(C.DailyPicks),
+      },
+    },
+    (req) => discovery.daily(req.viewer.id),
+  );
+  app.get<{ Querystring: Static<typeof C.HistoryQuery> }>(
+    "/api/discover/history",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getWatchHistory",
+        summary: "最近观看",
+        description: "按作品去重，最近播放的作品排在前面。",
+        tags: ["Personal"],
+        querystring: C.HistoryQuery,
+        response: response(C.HistoryPage),
+      },
+    },
+    (req) => discovery.history(req.viewer.id, req.query),
+  );
+  app.get<{
+    Params: { id: string };
+    Querystring: Static<typeof C.HistoryQuery>;
+  }>(
+    "/api/discover/history/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getFilmVisits",
+        summary: "单片播放记录",
+        description: "按时间倒序分页读取实际起播的版本和位置。",
+        tags: ["Personal"],
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "作品 ID" }) },
+          { additionalProperties: false },
+        ),
+        querystring: C.HistoryQuery,
+        response: response(C.PlaybackVisitPage),
+      },
+    },
+    (req) => discovery.visits(req.viewer.id, req.params.id, req.query),
+  );
+  app.post<{ Body: Static<typeof C.DrawInput> }>(
+    "/api/discover/draw",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "drawFilms",
+        summary: "随机选片",
+        description: "首次提交数量和筛选条件，换批时同时传入会话和当前批次。",
+        tags: ["Personal"],
+        body: C.T.Ref(C.DrawInput),
+        response: { ...response(C.DrawResult), 410: C.T.Ref(C.ErrorResponse) },
+      },
+    },
+    (req) => discovery.draw(req.viewer.id, req.body),
+  );
+  app.get<{ Params: { id: string } }>(
+    "/api/discover/draw/:id",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "getFilmDraw",
+        summary: "查看本轮选片",
+        description: "返回最近一次选片结果，不推进批次。",
+        tags: ["Personal"],
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "选片会话 ID" }) },
+          { additionalProperties: false },
+        ),
+        response: { ...response(C.DrawResult), 410: C.T.Ref(C.ErrorResponse) },
+      },
+    },
+    (req) => discovery.current(req.viewer.id, req.params.id),
   );
   app.get(
     "/api/discover/recent-franchise",
@@ -790,6 +986,20 @@ export async function createApp(
     },
     (r) => selectInbox(db, mediaRoot, r.body, reader),
   );
+  app.post<{ Body: Static<typeof C.CreateTargetDirectory> }>(
+    "/api/storage/target-directories",
+    {
+      schema: {
+        ...operation("createTargetDirectory"),
+        summary: "在已登记的整理位置立即创建或选用一个子目录",
+        description:
+          "只创建一层目录。已存在时返回实际名称，不修改草稿或移动文件。",
+        body: C.T.Ref(C.CreateTargetDirectory),
+        response: response(C.TargetDirectoryResult),
+      },
+    },
+    (r) => createTargetDirectory(db, mediaRoot, r.body, reader),
+  );
   app.post<{ Body: Static<typeof C.TargetPlan> }>(
     "/api/imports/targets",
     {
@@ -891,6 +1101,24 @@ export async function createApp(
       return imports.get(r.params.id);
     },
   );
+  app.put<{ Params: { id: string }; Body: Static<typeof C.DraftJavdbUrl> }>(
+    "/api/imports/:id/javdb-url",
+    {
+      schema: {
+        ...operation("saveDraftJavdbUrl"),
+        summary: "保存或清除草稿的 JavDB 详情页链接",
+        description:
+          "仅供后续查询预填，传入 null 清除链接。保存不会触发抓取或修改已确认的资料。",
+        params: C.T.Object(
+          { id: C.T.String({ format: "uuid", description: "未发布草稿 ID" }) },
+          { additionalProperties: false },
+        ),
+        body: C.T.Ref(C.DraftJavdbUrl),
+        response: response(C.ImportRow),
+      },
+    },
+    (r) => imports.saveJavdbUrl(r.params.id, r.body),
+  );
   app.post<{ Params: { id: string }; Body: Static<typeof C.RunLookup> }>(
     "/api/imports/:id/lookup",
     {
@@ -917,6 +1145,46 @@ export async function createApp(
       await acceptLookup(db, r.params.id, r.body);
       return imports.get(r.params.id);
     },
+  );
+  app.post<{ Body: Static<typeof C.DeleteDrafts> }>(
+    "/api/imports/delete",
+    {
+      schema: {
+        ...operation("deleteDrafts"),
+        summary: "删除未发布草稿",
+        description:
+          "按版本整批删除所选草稿及其录入关联，保留特辑和原文件。分集容器必须整组选中。",
+        body: C.T.Ref(C.DeleteDrafts),
+        response: response(C.PlanCount),
+      },
+    },
+    (req) => deleteDrafts(db, req.body),
+  );
+  app.post<{ Body: Static<typeof C.RemoveSpecialDrafts> }>(
+    "/api/imports/specials/remove",
+    {
+      schema: {
+        ...operation("removeSpecialDrafts"),
+        summary: "从特辑移出草稿",
+        description: "校验整个选择范围并解除草稿归属，保留文件和编号。",
+        body: C.T.Ref(C.RemoveSpecialDrafts),
+        response: response(C.PlanCount),
+      },
+    },
+    (req) => specials.removeDrafts(req.body),
+  );
+  app.post<{ Body: Static<typeof C.SpecialInput> }>(
+    "/api/imports/specials",
+    {
+      schema: {
+        ...operation("assignSpecial"),
+        summary: "批量加入特辑",
+        description: "新建或选择已有特辑，按提交顺序追加短片，可补齐缺失编号。",
+        body: C.T.Ref(C.SpecialInput),
+        response: response(C.SpecialRef),
+      },
+    },
+    (req) => specials.assign(req.body),
   );
   app.post<{ Body: Static<typeof C.GroupInput> }>(
     "/api/imports/groups",
@@ -952,6 +1220,34 @@ export async function createApp(
     },
     (r) => imports.ungroup(r.params.id),
   );
+  app.get<{ Querystring: Static<typeof C.ImportSummaryQuery> }>(
+    "/api/imports/summary",
+    {
+      schema: {
+        ...operation("importSummary"),
+        summary: "读取录入进度",
+        description:
+          "提供批次标识时统计整个批次，省略时仅统计未完成记录，包含仍需整理的已发布文件。",
+        querystring: C.ImportSummaryQuery,
+        response: response(C.ImportSummary),
+      },
+    },
+    (req) => importSummary(db, req.query.batchId),
+  );
+  app.get<{ Querystring: Static<typeof C.ImportBatchQuery> }>(
+    "/api/imports/batches",
+    {
+      schema: {
+        ...operation("listImportBatches"),
+        summary: "分页查询录入批次",
+        description:
+          "默认查询未完成的批次。历史只包含已全部发布并结束整理的批次。起始时间包含在内，结束时间不包含在内。",
+        querystring: C.ImportBatchQuery,
+        response: response(C.ImportBatches),
+      },
+    },
+    (req) => listImportBatches(db, req.query),
+  );
   app.get<{ Querystring: Static<typeof C.ImportQuery> }>(
     "/api/imports",
     {
@@ -983,6 +1279,91 @@ export async function createApp(
       },
     },
     (req) => imports.get(req.params.id),
+  );
+  const draftParams = C.T.Object(
+    { id: C.T.String({ format: "uuid", description: "录入草稿 ID" }) },
+    { additionalProperties: false },
+  );
+  app.post<{ Params: { id: string }; Body: Static<typeof C.RevisionInput> }>(
+    "/api/imports/:id/local-identifier/preview",
+    {
+      schema: {
+        ...operation("previewDraftIdentifier"),
+        summary: "生成草稿编号候选",
+        description: "返回一个可填入编辑器的 VX 编号。保存草稿时再次查重。",
+        params: draftParams,
+        body: C.T.Ref(C.RevisionInput),
+        response: response(C.LocalIdentifierPreview),
+      },
+    },
+    (req) =>
+      imports.previewIdentifier(req.params.id, req.body.expectedRevision),
+  );
+  app.post<{ Params: { id: string }; Body: Static<typeof C.RevisionInput> }>(
+    "/api/imports/:id/local-identifier",
+    {
+      schema: {
+        ...operation("generateSpecialIdentifier"),
+        summary: "为草稿补本地编号",
+        description:
+          "只为没有编号的普通或特辑草稿生成并保存编号，不触发抓取或发布。",
+        params: draftParams,
+        body: C.T.Ref(C.RevisionInput),
+        response: response(C.ImportRow),
+      },
+    },
+    (req) => imports.fillIdentifier(req.params.id, req.body.expectedRevision),
+  );
+  app.post<{
+    Params: { id: string };
+    Body: Static<typeof C.FillDraftMetadata>;
+  }>(
+    "/api/imports/:id/fill-metadata",
+    {
+      schema: {
+        ...operation("fillDraftMetadata"),
+        summary: "更新草稿的单项资料",
+        description:
+          "每次选择修改标题、补空白日期、追加不重复的演员、设置中文支持或保存视频封面中的一项。仅在明确覆盖时替换已有封面。",
+        params: draftParams,
+        body: C.T.Ref(C.FillDraftMetadata),
+        response: response(C.ImportRow),
+      },
+    },
+    (req) => imports.fillMetadata(req.params.id, req.body),
+  );
+  app.get<{
+    Params: { id: string };
+    Querystring: Static<typeof C.ImportFileDateQuery>;
+  }>(
+    "/api/imports/:id/file-date",
+    {
+      schema: {
+        ...operation("getImportFileDate"),
+        summary: "读取草稿的视频文件添加时间",
+        description:
+          "优先返回文件加入当前文件夹的时间，无法读取时返回平台首次扫描时间。",
+        params: draftParams,
+        querystring: C.ImportFileDateQuery,
+        response: response(C.ImportFileDate),
+      },
+    },
+    (req) => imports.fileDate(req.params.id, req.query.expectedRevision),
+  );
+  app.put<{ Params: { id: string }; Body: Static<typeof C.GeneratedStills> }>(
+    "/api/imports/:id/generated-stills",
+    {
+      schema: {
+        ...operation("saveGeneratedStills"),
+        summary: "为无剧照草稿保存自动选帧结果",
+        description:
+          "校验修订号和空剧照列表，一次保存该视频的全部剧照并重置核对状态。",
+        params: draftParams,
+        body: C.T.Ref(C.GeneratedStills),
+        response: response(C.ImportRow),
+      },
+    },
+    (req) => imports.saveGeneratedStills(req.params.id, req.body),
   );
   app.put<{ Params: { id: string }; Body: Static<typeof C.ImportEdit> }>(
     "/api/imports/:id",
@@ -1267,6 +1648,36 @@ export async function createApp(
     },
   });
   registerArt(app, db);
+  app.post<{ Body: Static<typeof C.ArtworkFrameRequest> }>(
+    "/api/art/frame",
+    {
+      schema: {
+        ...authSchema,
+        operationId: "extractArtworkFrame",
+        tags: ["Catalog"],
+        summary: "从已绑定的草稿或版本提取单帧，不写入素材或播放记录",
+        description:
+          "缩略图按文件段相对位置取样，高清图按微秒时间点定位。逐帧操作使用上次返回的实际帧时间。",
+        body: C.T.Ref(C.ArtworkFrameRequest),
+        response: {
+          ...response(C.ArtworkFrame),
+          503: C.T.Ref(C.ErrorResponse),
+        },
+      },
+    },
+    (req) => extractArtworkFrame(db, reader, mediaRoot, req.body),
+  );
+  app.route<{ Querystring: Static<typeof C.FrameVideoQuery> }>({
+    method: ["GET", "HEAD"],
+    url: "/api/art/video",
+    schema: { hide: true, querystring: C.FrameVideoQuery },
+    handler: async (req, reply) =>
+      playback.send(
+        req,
+        reply,
+        await frameSource(db, reader, mediaRoot, req.query),
+      ),
+  });
   registerPlayback(app, db, mediaRoot, authSchema, playback);
   app.get(
     "/api/catalog/archive",

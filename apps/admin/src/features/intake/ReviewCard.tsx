@@ -1,3 +1,5 @@
+import { FormDialog } from "../../shared/FormDialog";
+import { RequestError } from "../../shared/RequestError";
 import { useState, type MouseEvent } from "react";
 import {
   Alert,
@@ -7,13 +9,12 @@ import {
   Icon,
   SectionHeader,
   Tag,
+  MediaArtwork,
 } from "@video-x/glass-ui";
-import { MediaArtwork } from "@video-x/glass-ui/v2";
 import { FileLocations } from "./FileLocations";
-import { QueueDialog, QueueError } from "./QueueControls";
 import { moveDestination, moveStateLabel } from "../storage/StoragePicker";
 import { DraftCoverage, draftNames } from "./SourceReview";
-import { issue, issueLabels, type Row } from "./queueModel";
+import { episodeLabel, issue, issueLabels, type Row } from "./queueModel";
 import "./draft-review.css";
 
 export function IntakeCover({
@@ -25,7 +26,7 @@ export function IntakeCover({
 }) {
   const [open, setOpen] = useState(false);
   const draft = row.fields.posterId,
-    source = row.lookup?.candidate?.posterId;
+    source = row.publishedMediaId ? undefined : row.lookup?.candidate?.posterId;
   const ids = [...new Set([draft, source].filter((id): id is string => !!id))];
   if (!ids.length)
     return (
@@ -50,12 +51,12 @@ export function IntakeCover({
             ) : (
               <img src={"/api/art/" + ids[0]} alt="" />
             )}
-            <small>{draft ? "草稿" : "候选"}</small>
+            {!row.publishedMediaId && <small>{draft ? "草稿" : "候选"}</small>}
           </span>
         }
       />
       {open && (
-        <QueueDialog
+        <FormDialog
           title={"封面预览 · " + row.fields.title}
           close={() => setOpen(false)}
         >
@@ -63,17 +64,19 @@ export function IntakeCover({
             {ids.map((id) => (
               <figure key={id}>
                 <figcaption>
-                  {id === draft
-                    ? id === source
-                      ? "草稿与来源封面"
-                      : "当前草稿"
-                    : "来源候选"}
+                  {row.publishedMediaId
+                    ? "录入时的封面"
+                    : id === draft
+                      ? id === source
+                        ? "草稿与来源封面"
+                        : "当前草稿"
+                      : "来源候选"}
                 </figcaption>
                 <img src={"/api/art/" + id} alt={row.fields.title + "封面"} />
               </figure>
             ))}
           </div>
-        </QueueDialog>
+        </FormDialog>
       )}
     </>
   );
@@ -155,6 +158,7 @@ export function ReviewCard({
           />
           <div className="draft-review-meta">
             <Tag>{row.categoryName || "未分类"}</Tag>
+            {row.special && <Tag>特辑 · {row.special.title}</Tag>}
             {fields.identifier !== fields.title && (
               <span>{fields.identifier || "编号未填写"}</span>
             )}
@@ -238,7 +242,7 @@ export function DraftReviewDialog({
   edit?: () => void;
 }) {
   return (
-    <QueueDialog
+    <FormDialog
       title="核对当前草稿"
       close={close}
       footer={
@@ -262,10 +266,10 @@ export function DraftReviewDialog({
       <p className="draft-review-note">
         {dirty && "确认时会先保存当前修改。"}
         {row.group
-          ? `${row.group.title} · 第 ${row.group.position} 集。发布将提交整个已核对容器。`
+          ? `${row.group.title} · ${episodeLabel(row.group)}。发布将提交整个已核对容器。`
           : "确认后仍需在录入队列中单独发布。"}
       </p>
-      <QueueError error={error} />
-    </QueueDialog>
+      <RequestError error={error} />
+    </FormDialog>
   );
 }

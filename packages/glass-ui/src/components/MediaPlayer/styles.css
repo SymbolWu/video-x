@@ -12,7 +12,7 @@
   min-height: 302px;
   aspect-ratio: 3.1;
 }
-.g2-player[data-expanded] {
+.g2-player:is([data-expanded], [data-fill]) {
   height: 100%;
   width: 100%;
   aspect-ratio: auto;
@@ -50,7 +50,7 @@
 .g2-captions {
   pointer-events: none;
 }
-.g2-player-top > div,
+.g2-player-top > *,
 .g2-player-title :is(a, button) {
   pointer-events: auto;
 }
@@ -76,6 +76,7 @@
   margin: calc(var(--g2-inset) * 0.8) var(--g2-inset) auto;
 }
 .g2-player-top > div {
+  min-width: 0;
   margin-left: auto;
 }
 .g2-player-label {
@@ -226,6 +227,8 @@
   --g2-progress: var(--accent-on-dark, var(--accent));
   display: block;
   appearance: none;
+  border: 0;
+  padding: 0;
   cursor: pointer;
   width: 100%;
   height: 28px;
@@ -357,7 +360,26 @@
   }
 }
 @media (max-height: 380px) {
-  .g2-player[data-expanded] .g2-player-title {
+  .g2-player:is([data-expanded], [data-fill]) .g2-player-title {
     display: none;
+  }
+}
+
+.g2-player[data-controls="hidden"] {
+  cursor: none;
+}
+.g2-player[data-controls="hidden"]::before,
+.g2-player[data-controls="hidden"]
+  :is(.g2-player-top, .g2-player-title, .g2-dock),
+.g2-player[data-controls="hidden"] .g2-player-top > * {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .g2-player::before,
+  .g2-player-top,
+  .g2-player-title,
+  .g2-dock {
+    transition: opacity var(--duration-fast) ease;
   }
 }

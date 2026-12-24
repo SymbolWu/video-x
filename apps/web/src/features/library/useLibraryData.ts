@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import type { Filters } from "./filterModel";
+import { appliedFilters, type Filters } from "./filterModel";
 import type { LibraryEntity, LibraryScope } from "./libraryModel";
 import type { ViewerNav } from "../../app/routes";
 export function useLibraryData({
@@ -10,10 +10,9 @@ export function useLibraryData({
   query,
   scope,
   filters,
-  draft,
-  panel,
   folderPage,
   detail,
+  discoveryOpen,
 }: {
   nav: ViewerNav;
   entity: LibraryEntity;
@@ -21,9 +20,8 @@ export function useLibraryData({
   query: string;
   scope: LibraryScope | null;
   filters: Filters;
-  draft: Filters;
-  panel: string | null;
   folderPage?: number;
+  discoveryOpen: boolean;
   detail: Schemas["Media"] | null;
 }) {
   const facts = useQuery({
@@ -42,6 +40,7 @@ export function useLibraryData({
   function params(f: Filters) {
     return {
       q: query || undefined,
+      personal: nav === "collections" || undefined,
       categoryId: f.category === "all" ? undefined : f.category,
       episodesOnly: f.shape === "episodes" || undefined,
       year: f.year === "all" ? undefined : Number(f.year),
@@ -62,23 +61,19 @@ export function useLibraryData({
     };
   }
   const mediaQuery = params(filters);
+  const pageSize = nav === "discover" ? 5 : 48;
   const movies = useQuery({
-    queryKey: ["browse-media", mediaQuery, page],
-    enabled: entity === "film" && !folderPage,
+    queryKey: ["browse-media", mediaQuery, page, pageSize],
+    enabled:
+      !discoveryOpen &&
+      scope?.kind !== "special" &&
+      nav !== "me" &&
+      entity === "film" &&
+      !folderPage,
     queryFn: () =>
       unwrap(
         api.GET("/api/media", {
-          params: { query: { ...mediaQuery, page, pageSize: 48 } },
-        }),
-      ),
-  });
-  const preview = useQuery({
-    queryKey: ["draft-count", params(draft)],
-    enabled: entity === "film" && panel === "filters",
-    queryFn: () =>
-      unwrap(
-        api.GET("/api/media", {
-          params: { query: { ...params(draft), pageSize: 1 } },
+          params: { query: { ...mediaQuery, page, pageSize } },
         }),
       ),
   });
@@ -104,6 +99,12 @@ export function useLibraryData({
     enabled: entity === "actor",
     queryFn: () =>
       unwrap(api.GET("/api/people", { params: { query: peopleParams } })),
+  });
+  const specialList = useQuery({
+    queryKey: ["specials", "list", rel],
+    enabled: entity === "special" && !scope,
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/specials", { params: { query: rel }, signal })),
   });
   const seriesList = useQuery({
     queryKey: ["series", rel],
@@ -142,26 +143,14 @@ export function useLibraryData({
         api.GET("/api/media/{id}", { params: { path: { id: detail!.id } } }),
       ),
   });
-  const continuing = useQuery({
-    queryKey: ["continuing"],
-    enabled: nav === "discover",
-    queryFn: () =>
-      unwrap(
-        api.GET("/api/media", {
-          params: {
-            query: { resumable: true, sort: "lastPlayed", pageSize: 6 },
-          },
-        }),
-      ),
-  });
   const recentFranchise = useQuery({
     queryKey: ["recent-franchise"],
-    enabled: nav === "discover",
+    enabled: nav === "discover" && !discoveryOpen,
     queryFn: () => unwrap(api.GET("/api/discover/recent-franchise")),
   });
   const favoriteActors = useQuery({
     queryKey: ["favorite-actors"],
-    enabled: nav === "discover",
+    enabled: nav === "discover" && !discoveryOpen,
     queryFn: () =>
       unwrap(
         api.GET("/api/people", {
@@ -182,17 +171,12 @@ export function useLibraryData({
         ? movies.data?.total
         : entity === "actor"
           ? actorList.data?.total
-          : seriesList.data?.total;
+          : entity === "special"
+            ? specialList.data?.total
+            : seriesList.data?.total;
   const visiblePeople = actorList.data?.items ?? [],
     visibleSeries = seriesList.data?.items ?? [],
     info = detailReq.data;
-  const active = [
-    filters.year,
-    filters.seen,
-    filters.favorite,
-    filters.shape,
-    filters.rating,
-  ].filter((v) => v !== "all").length;
   return {
     facts,
     cats,
@@ -200,12 +184,13 @@ export function useLibraryData({
     catName,
     releaseYears,
     movies,
-    preview,
+    mediaParams: params,
     actorList,
     seriesList,
+    specialList,
     collectionList,
     detailReq,
-    continuing,
+    mediaQuery,
     recentFranchise,
     favoriteActors,
     films,
@@ -214,6 +199,6 @@ export function useLibraryData({
     visibleSeries,
     collectionDetail,
     info,
-    active,
+    active: appliedFilters(entity, filters),
   };
 }

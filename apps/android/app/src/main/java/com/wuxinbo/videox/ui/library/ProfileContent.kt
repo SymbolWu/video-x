@@ -28,9 +28,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wuxinbo.videox.DiscoveryPage
 import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
+import com.wuxinbo.videox.ui.components.CardFill
 import com.wuxinbo.videox.ui.components.CinemaPalette
 import com.wuxinbo.videox.ui.components.CinemaSheet
 import com.wuxinbo.videox.ui.components.ControlShape
@@ -58,7 +60,9 @@ internal fun LazyListScope.profileContent(vm: LibraryViewModel, openServer: () -
     item(key = "profile-watching") {
         ProfileSection("观看与收藏") {
             Column(Modifier.fillMaxWidth().cinemaPanel(Color.Transparent)) {
-                ProfileLine(R.drawable.vx_play, "继续观看", "${vm.resumableCount} 部") { vm.navigate(LibraryDestination.DISCOVER) }
+                ProfileLine(R.drawable.vx_play, "观看历史", vm.discovery.recent.data?.let { "${it.total} 部" }.orEmpty()) {
+                    vm.enterDiscovery(DiscoveryPage.HISTORY)
+                }
                 HorizontalDivider(color = GlassLine)
                 ProfileLine(R.drawable.vx_folder, "收藏夹", "${vm.facts?.collections ?: 0} 个") { vm.navigate(LibraryDestination.COLLECTIONS) }
             }
@@ -66,20 +70,21 @@ internal fun LazyListScope.profileContent(vm: LibraryViewModel, openServer: () -
     }
     item(key = "profile-appearance") {
         ProfileSection("外观") {
+            AppearanceSelector(vm.lightMode, vm::chooseLightMode)
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 CinemaPalette.entries.chunked(3).forEach { row ->
                     GridRow(row, 3) { palette, modifier ->
                         val selected = vm.palette == palette
                         Row(
                             modifier.heightIn(min = 48.dp).clip(ControlShape)
-                                .background(if (selected) CoralTint else Color.White.copy(alpha = .035f))
+                                .background(if (selected) CoralTint else CardFill)
                                 .border(1.dp, if (selected) Pink.copy(alpha = .4f) else GlassLine, ControlShape)
                                 .selectable(selected, role = Role.RadioButton) { vm.choosePalette(palette) }
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
                         ) {
-                            Box(Modifier.size(13.dp).background(palette.accent, CircleShape)
+                            Box(Modifier.size(13.dp).background(palette.accent(vm.lightMode), CircleShape)
                                 .border(1.dp, GlassLine, CircleShape))
                             Text(palette.label, color = if (selected) TextColor else Dim, fontSize = 12.sp)
                         }
@@ -103,9 +108,36 @@ internal fun LazyListScope.profileContent(vm: LibraryViewModel, openServer: () -
 }
 
 @Composable
-private fun ProfileStat(label: String, number: Int?, modifier: Modifier, action: () -> Unit) {
+private fun AppearanceSelector(lightMode: Boolean, select: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        for (light in listOf(false, true)) {
+            val selected = light == lightMode
+            val color = if (selected) Pink else TextColor
+            Row(
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(ControlShape)
+                    .background(if (selected) CoralTint else CardFill)
+                    .border(1.dp, if (selected) Pink else GlassLine, ControlShape)
+                    .selectable(selected, role = Role.RadioButton) { select(light) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Glyph(if (light) R.drawable.vx_sun else R.drawable.vx_moon, size = 18, color = color)
+                Text(if (light) "浅色" else "深色", Modifier.weight(1f), color = color,
+                    fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                if (selected) Glyph(R.drawable.vx_check, size = 16, color = color)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ProfileStat(label: String, number: Int?, modifier: Modifier, action: () -> Unit) {
     Column(
-        modifier.cinemaPanel(Color.White.copy(alpha = .035f))
+        modifier.cinemaPanel(CardFill)
             .clickable(role = Role.Button, onClick = action)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -126,7 +158,7 @@ private fun ProfileSection(title: String, content: @Composable ColumnScope.() ->
 @Composable
 private fun ProfileLine(icon: Int, label: String, value: String = "", action: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(role = Role.Button, onClick = action)
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).browseLink(icon, open = action)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,

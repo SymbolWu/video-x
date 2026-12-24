@@ -4,12 +4,16 @@ export function Card({
   title,
   actions,
   ariaLabel,
+  variant,
+  compactHeader = false,
   solid = false,
   children,
 }: {
   title?: ReactNode;
   actions?: ReactNode;
   ariaLabel?: string;
+  variant?: "default" | "subtle";
+  compactHeader?: boolean;
   solid?: boolean;
   children: ReactNode;
 }) {
@@ -17,7 +21,9 @@ export function Card({
     <section
       className="glass-card"
       aria-label={ariaLabel}
+      data-variant={solid ? undefined : variant}
       data-solid={solid || undefined}
+      data-compact-header={(compactHeader && !!(title || actions)) || undefined}
     >
       {(title || actions) && (
         <header>

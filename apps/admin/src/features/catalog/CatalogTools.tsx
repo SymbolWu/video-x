@@ -1,7 +1,18 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
-import { ErrorNotice, Pager } from "@video-x/ui";
+import {
+  Button,
+  Card,
+  Empty,
+  PageHeader,
+  PageLayout,
+  Pagination,
+  SearchField,
+  Spinner,
+} from "@video-x/glass-ui";
+import { RequestError } from "../../shared/RequestError";
+import "./catalog-tools.css";
 
 export function ActorEnrichment({
   editPerson,
@@ -28,40 +39,58 @@ export function ActorEnrichment({
       ),
   });
   return (
-    <section className="studio-extra catalog-utility">
-      <div className="heading">
-        <h1>演员资料补全</h1>
-      </div>
-      <form
-        className="studio-tools"
-        onSubmit={(event) => {
-          event.preventDefault();
-          search(String(new FormData(event.currentTarget).get("q") ?? ""));
-          setPage(1);
-        }}
+    <section className="catalog-utility glass-ui-controls">
+      <PageLayout
+        header={
+          <PageHeader
+            title="演员资料补全"
+            description={people.data && people.data.total + " 位"}
+          />
+        }
+        filters={
+          <SearchField
+            label="查找演员"
+            placeholder="搜索演员名称"
+            submitLabel="搜索"
+            onSearch={(value) => {
+              search(value);
+              setPage(1);
+            }}
+          />
+        }
       >
-        <input name="q" aria-label="查找演员" placeholder="搜索演员名称" />
-        <button>搜索</button>
-      </form>
-      <ErrorNotice error={people.error} />
-      <div className="ops-panel">
-        <p>选择演员，补充头像和详细名称。</p>
-        <div className="people-pills">
-          {people.data?.items.map((p) => (
-            <button key={p.id} onClick={() => editPerson(p)}>
-              {p.fullName}{" "}
-              <small>
-                {!p.portraitId
-                  ? "缺头像"
-                  : !p.detailedName
-                    ? "缺详细名称"
-                    : "资料齐全"}
-              </small>
-            </button>
+        <RequestError error={people.error} />
+        {people.isPending && <Spinner label="正在读取演员…" />}
+        {people.data &&
+          (people.data.items.length ? (
+            <Card title="选择演员，补充头像和详细名称">
+              <div className="people-pills">
+                {people.data.items.map((p) => (
+                  <Button key={p.id} onClick={() => editPerson(p)}>
+                    {p.fullName}
+                    <small>
+                      {!p.portraitId
+                        ? "缺头像"
+                        : !p.detailedName
+                          ? "缺详细名称"
+                          : "资料齐全"}
+                    </small>
+                  </Button>
+                ))}
+              </div>
+            </Card>
+          ) : (
+            <Empty title={q ? "没有匹配的演员" : "暂无演员资料"} />
           ))}
-        </div>
-      </div>
-      {people.data && <Pager {...people.data} onChange={setPage} />}
+        {people.data && (
+          <Pagination
+            page={people.data.page}
+            pageSize={people.data.pageSize}
+            total={people.data.total}
+            onPageChange={setPage}
+          />
+        )}
+      </PageLayout>
     </section>
   );
 }
@@ -72,23 +101,24 @@ export function ArchivedRecords() {
     queryFn: () => unwrap(api.GET("/api/catalog/archive")),
   });
   return (
-    <section className="studio-extra catalog-utility">
-      <div className="heading">
-        <h1>已归档资料</h1>
-      </div>
-      <ErrorNotice error={archive.error} />
-      <div className="ops-panel">
-        {archive.isPending && <p>正在读取归档资料…</p>}
-        {archive.data?.map((x) => (
-          <p key={x.id}>
-            <strong>{x.name}</strong> · {x.kind} ·{" "}
-            {new Date(x.archivedAt).toLocaleDateString("zh-CN")}
-          </p>
-        ))}
-        {archive.data?.length === 0 && (
-          <div className="empty">暂无已归档资料</div>
-        )}
-      </div>
+    <section className="catalog-utility glass-ui-controls">
+      <PageLayout header={<PageHeader title="已归档资料" />}>
+        <RequestError error={archive.error} />
+        {archive.isPending && <Spinner label="正在读取归档资料…" />}
+        {archive.data &&
+          (archive.data.length ? (
+            <Card>
+              {archive.data.map((x) => (
+                <p key={x.id}>
+                  <strong>{x.name}</strong> · {x.kind} ·{" "}
+                  {new Date(x.archivedAt).toLocaleDateString("zh-CN")}
+                </p>
+              ))}
+            </Card>
+          ) : (
+            <Empty title="暂无已归档资料" />
+          ))}
+      </PageLayout>
     </section>
   );
 }

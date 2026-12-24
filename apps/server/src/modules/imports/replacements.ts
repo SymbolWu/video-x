@@ -27,6 +27,9 @@ import {
   layout,
   problem,
   relative,
+  registerTarget,
+  targetFor,
+  type Target,
 } from "./layout.js";
 import { queueMove } from "./moves.js";
 import { storeProbe } from "./scan.js";
@@ -43,6 +46,7 @@ type AppendInput = Static<typeof SubmitAppendEdition>;
 const fileStem = (title: string) =>
   title
     .normalize("NFC")
+    // oxlint-disable-next-line no-control-regex -- 从片名生成文件名时替换控制字符。
     .replace(/[<>:"/\\|?*\u0000-\u001F\u007F]/gu, " ")
     .replace(/\s+/gu, " ")
     .trim()
@@ -59,6 +63,7 @@ function nameProblem(stem: string, extension: string) {
   if (
     stem.trim() !== stem ||
     /^[.]|[.]$/u.test(stem) ||
+    // oxlint-disable-next-line no-control-regex -- 手动输入的文件名禁止包含控制字符。
     /[<>:"/\\|?*\u0000-\u001F\u007F]/u.test(stem) ||
     reservedName.test(stem)
   )
@@ -89,6 +94,17 @@ async function existingFileTarget(
   );
   if (old.root_archived || !target)
     throw problem("原文件所在目录未配置为可写入库位置。");
+  return verifyDirectory(reader, db, root, target, dir, old.expected_marker);
+}
+
+async function verifyDirectory(
+  reader: MediaReader,
+  db: Reader,
+  root: string,
+  target: Target,
+  dir: string,
+  expectedMarker?: string,
+) {
   const inbox = await activeInbox(db, root);
   if (
     (inbox?.mount === target.root &&
@@ -100,17 +116,15 @@ async function existingFileTarget(
     ) !== dir
   )
     throw problem("下载目录不能作为整理目标。");
-  if (
-    (await reader.read("marker", old.mount_path).catch(diskMarkerError)) !==
-    old.expected_marker
-  )
-    throw problem("原文件所在媒体盘离线或盘标识不符。");
-  await reader
-    .read("directory", old.mount_path, dir, old.expected_marker)
-    .catch(() => {
-      throw problem("原文件所在目录无法读取。");
-    });
-  return { target, dir, marker: old.expected_marker };
+  const marker = await reader
+    .read("marker", target.root)
+    .catch(diskMarkerError);
+  if (!marker || (expectedMarker && marker !== expectedMarker))
+    throw problem("目标媒体盘离线或盘标识不符。");
+  await reader.read("directory", target.root, dir, marker).catch(() => {
+    throw problem("目标目录无法读取，请检查目录或重新选择。");
+  });
+  return { target, dir, marker };
 }
 
 function diskMarkerError(error: unknown) {
@@ -197,7 +211,7 @@ async function availableSource(db: Reader, source: Source) {
 async function checkName(
   reader: MediaReader,
   db: Reader,
-  rootId: string,
+  rootId: string | null,
   dest: Awaited<ReturnType<typeof existingFileTarget>>,
   stem: string,
   extension: string,
@@ -218,7 +232,7 @@ async function checkName(
   )
     return {
       path: null,
-      error: "原目录已存在或已预留这个文件名，请改用其他名称。",
+      error: "目标目录已存在或已预留这个文件名，请改用其他名称。",
     };
   return { path: target, error: null };
 }
@@ -400,7 +414,8 @@ export class Replacements {
         tx,
         profile,
         input,
-        old,
+        mediaId,
+        old.root_id,
         dest.target.key,
         result.path,
         file,
@@ -412,42 +427,75 @@ export class Replacements {
     });
   }
 
+  private async appendDirectory(
+    db: Reader,
+    mediaId: string,
+    input: Static<typeof InspectAppendEdition>,
+  ) {
+    const [current] = await db.query(sql`
+      SELECT m.revision::int,m.library_id,e.id,e.revision::int AS edition_revision,
+        (SELECT count(*)::int FROM video_x.edition_parts WHERE edition_id=e.id) AS parts
+      FROM video_x.media_items m LEFT JOIN video_x.editions e ON e.media_id=m.id
+        AND e.is_default AND e.archived_at IS NULL
+      WHERE m.id=${mediaId} AND m.kind IN ('movie','episode','video')
+        AND m.published_at IS NOT NULL AND m.archived_at IS NULL`);
+    if (!current || current.revision !== input.expectedRevision)
+      throw conflict();
+    if (current.parts === 1) {
+      if (input.destination) throw problem("请沿用当前默认版本的入库目录。");
+      const old = await activeBinding(
+        db,
+        mediaId,
+        current.id,
+        current.edition_revision,
+      );
+      const dest = await existingFileTarget(this.reader, db, this.root, old);
+      return { dest, rootId: old.root_id, volume: old.volume };
+    }
+    if (!input.destination) throw problem("请选择入库目录。");
+    const target = targetFor(this.root, input.destination.target);
+    const dir = checkTarget(this.root, target, input.destination.dir);
+    const [disk] = await db.query(sql`
+      SELECT id,name,expected_marker,archived_at FROM video_x.storage_roots
+      WHERE library_id=${current.library_id} AND mount_path=${target.root}`);
+    if (disk?.archived_at) throw problem("目标媒体盘已归档，请重新选择。");
+    const dest = await verifyDirectory(
+      this.reader,
+      db,
+      this.root,
+      target,
+      dir,
+      disk?.expected_marker,
+    );
+    return {
+      dest,
+      rootId: disk?.id ?? null,
+      volume: disk?.name ?? target.label,
+    };
+  }
+
   private async appendDestination(
     db: Reader,
     mediaId: string,
-    revision: number,
-    relativePath: string,
+    input: Static<typeof InspectAppendEdition>,
   ) {
-    const [current] = await db.query(sql`
-      SELECT m.revision::int,e.id,e.revision::int AS edition_revision
-      FROM video_x.media_items m JOIN video_x.editions e ON e.media_id=m.id
-      WHERE m.id=${mediaId} AND m.published_at IS NOT NULL AND m.archived_at IS NULL
-        AND e.is_default AND e.archived_at IS NULL`);
-    if (!current)
-      throw problem("没有可沿用的默认版本目录，请在录入工作台设置整理目标。");
-    if (current.revision !== revision) throw conflict();
-    const old = await activeBinding(
+    const { dest, rootId, volume } = await this.appendDirectory(
       db,
       mediaId,
-      current.id,
-      current.edition_revision,
+      input,
     );
-    const dest = await existingFileTarget(this.reader, db, this.root, old);
-    const filename = path.posix.basename(relativePath);
+    const filename = path.posix.basename(input.relativePath);
     const extension = path.posix.extname(filename);
     const result = await checkName(
       this.reader,
       db,
-      old.root_id,
+      rootId,
       dest,
       filename.slice(0, -extension.length),
       extension,
     );
-    if (!result.path)
-      throw problem(
-        "不能使用所选文件的名称入库。请更换文件，或在下载目录改名后重新选择。",
-      );
-    return { old, dest, path: result.path };
+    if (!result.path) throw problem(result.error ?? "无法确认入库文件名。");
+    return { volume, dest, rootId, path: result.path };
   }
 
   async inspectAppend(
@@ -456,17 +504,16 @@ export class Replacements {
   ) {
     const source = await openDownload(this.reader, this.db, this.root, input);
     await availableSource(this.db, input);
-    const { old, path } = await this.appendDestination(
+    const { volume, path } = await this.appendDestination(
       this.db,
       mediaId,
-      input.expectedRevision,
-      input.relativePath,
+      input,
     );
     await inspectVideo(this.reader, source, input.relativePath);
     return {
       requestId: randomUUID(),
       fileVersion: source.fileVersion,
-      targetPath: old.volume + " / " + path,
+      targetPath: volume + " / " + path,
     };
   }
 
@@ -477,11 +524,13 @@ export class Replacements {
       volumeId: input.volumeId,
       relativePath: input.relativePath,
       fileVersion: input.fileVersion,
+      destination: input.destination,
     };
     const prior = async (db: Reader) => {
       const [row] = await db.query(sql`
-        SELECT (draft->'editionTarget') @>
-          ${JSON.stringify({ mediaId, name, makeDefault: input.makeDefault, download })}::jsonb AS same
+        SELECT (draft->'editionTarget'->'download') = ${JSON.stringify(download)}::jsonb
+          AND (draft->'editionTarget') @>
+          ${JSON.stringify({ mediaId, name, makeDefault: input.makeDefault })}::jsonb AS same
         FROM video_x.import_items WHERE id=${input.requestId}`);
       if (row && !row.same) throw conflict();
       return !!row;
@@ -503,11 +552,10 @@ export class Replacements {
       );
       await requireIdleEditionMoves(tx, mediaId);
       await availableSource(tx, input);
-      const { old, dest, path } = await this.appendDestination(
+      const { dest, path, rootId } = await this.appendDestination(
         tx,
         mediaId,
-        input.expectedRevision,
-        input.relativePath,
+        input,
       );
       const file = await openDownload(
         this.reader,
@@ -520,7 +568,8 @@ export class Replacements {
         tx,
         profile,
         input,
-        old,
+        mediaId,
+        rootId ?? (await registerTarget(tx, dest.target, dest.marker)),
         dest.target.key,
         path,
         file,
@@ -538,7 +587,8 @@ export class Replacements {
     tx: Transaction,
     profile: string,
     input: Source & { requestId: string },
-    old: Location,
+    mediaId: string,
+    targetRoot: string,
     targetKey: string,
     targetPath: string,
     file: Awaited<ReturnType<typeof openDownload>>,
@@ -559,8 +609,10 @@ export class Replacements {
     if (!batch) throw conflict();
     const [media] = await tx.query(sql`
       SELECT m.id,m.title,m.primary_category_id,m.release_date::text,m.release_year,m.supports_chinese,e.name edition_name
-      FROM video_x.media_items m JOIN video_x.editions e ON e.media_id=m.id
-      WHERE e.id=${old.id} AND m.library_id=${batch.library_id}`);
+      FROM video_x.media_items m LEFT JOIN video_x.editions e ON e.media_id=m.id
+        AND e.id=${"replacement" in edition ? edition.replacement.editionId : null}
+      JOIN video_x.storage_roots r ON r.id=${targetRoot} AND r.library_id=m.library_id
+      WHERE m.id=${mediaId} AND m.library_id=${batch.library_id}`);
     if (!media) throw problem("文件与影片必须属于同一资料库。");
     const draft = {
       title: media.title,
@@ -593,7 +645,7 @@ export class Replacements {
     await tx.query(sql`INSERT INTO video_x.import_item_files(item_id,file_id,part_no,requires_move)
       VALUES(${item!.id},${stored.id},1,true)`);
     await tx.query(sql`INSERT INTO video_x.import_move_plans(item_id,file_id,source_root,source_path,target_root,target_path,target_key)
-      VALUES(${item!.id},${stored.id},${input.volumeId},${input.relativePath},${old.root_id},${targetPath},${targetKey})`);
+      VALUES(${item!.id},${stored.id},${input.volumeId},${input.relativePath},${targetRoot},${targetPath},${targetKey})`);
     await queueMove(
       tx,
       this.root,

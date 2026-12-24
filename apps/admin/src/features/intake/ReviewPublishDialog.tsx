@@ -1,6 +1,7 @@
+import { FormDialog } from "../../shared/FormDialog";
+import { RequestError } from "../../shared/RequestError";
 import type { Dispatch, SetStateAction } from "react";
 import { Button, Icon, Skeleton } from "@video-x/glass-ui";
-import { QueueError, QueueDialog } from "./QueueControls";
 import { api, unwrap } from "@video-x/sdk-ts";
 import { PublishPreview, publishBlock } from "./PublishPreview";
 import { ReviewCard } from "./ReviewCard";
@@ -72,7 +73,7 @@ export function ReviewPublishDialog({
     close();
   }
   return (
-    <QueueDialog
+    <FormDialog
       title={
         batch === "review"
           ? "核对所选 " + batchRows.length + " 条草稿"
@@ -80,7 +81,7 @@ export function ReviewPublishDialog({
       }
       footer={
         <>
-          <QueueError error={error} />
+          <RequestError error={error} />
           <div className="glass-actions">
             <Button variant="ghost" onClick={close} disabled={busy}>
               取消
@@ -155,6 +156,6 @@ export function ReviewPublishDialog({
           blockedCount={blockedCount}
         />
       )}
-    </QueueDialog>
+    </FormDialog>
   );
 }

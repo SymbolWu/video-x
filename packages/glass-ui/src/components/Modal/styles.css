@@ -2,6 +2,8 @@
   position: fixed;
   inset: 0;
   display: grid;
+  /* Constrain the track even for large images and rc's inline dialog width. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 14px;
   overflow: auto;
@@ -17,20 +19,30 @@
 .glass-dialog:focus {
   outline: none;
 }
-.glass-dialog-container {
+.glass-dialog-container.glass-ui-surface {
   position: relative;
   border-radius: var(--radius-xl);
 }
 .glass-dialog-header {
-  padding: 8px 42px 8px 16px;
+  padding: 14px 42px 14px 16px;
+}
+/* Custom toolbars replace the visible heading. Keep aria-labelledby intact. */
+:is(.glass-dialog-search, .glass-dialog-stills) .glass-dialog-header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+  border: 0;
 }
 .glass-dialog-close {
   position: absolute;
   z-index: 1;
-  inset-block-start: 6px;
+  inset-block-start: 9px;
   inset-inline-end: 8px;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
 }
 .glass-dialog-close:disabled {
   cursor: not-allowed;
@@ -42,4 +54,17 @@
 }
 .glass-dialog-body {
   max-height: min(68dvh, calc(100dvh - 108px));
+}
+.glass-dialog-title {
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .glass-dialog-close {
+    width: 44px;
+    height: 44px;
+    inset: 3px 4px auto auto;
+  }
+  .glass-dialog-header {
+    padding-inline-end: 50px;
+  }
 }

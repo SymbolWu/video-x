@@ -21,12 +21,12 @@ const binary =
   ["/opt/homebrew/bin/ffprobe", "/usr/local/bin/ffprobe"].find((candidate) =>
     existsSync(candidate),
   );
-const app = createHostPlaybackReader(roots, token, binary);
 const jobs =
   mediaJobs === undefined
     ? undefined
     : configureHostMediaJobs(mediaJobs, roots, binary);
 if (jobs) process.env.VIDEO_X_STORAGE_LAYOUT = jobs.layoutJson;
+const app = createHostPlaybackReader(roots, token, binary, jobs);
 const db = jobs && new Database(jobs.databaseUrl, true);
 try {
   await app.listen({ host: "127.0.0.1", port });

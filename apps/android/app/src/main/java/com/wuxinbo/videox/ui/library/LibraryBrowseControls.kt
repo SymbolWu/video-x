@@ -2,7 +2,6 @@ package com.wuxinbo.videox.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,16 +14,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wuxinbo.videox.DiscoveryPage
 import com.wuxinbo.videox.LibraryDestination
 import com.wuxinbo.videox.LibraryViewModel
 import com.wuxinbo.videox.R
 import com.wuxinbo.videox.Section
+import com.wuxinbo.videox.ui.components.CardFill
 import com.wuxinbo.videox.ui.components.Glyph
 import com.wuxinbo.videox.ui.components.MutedText
 import com.wuxinbo.videox.ui.components.Pink
@@ -67,9 +67,12 @@ internal fun LibraryBrowseControls(
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
 
+        if (vm.nav == LibraryDestination.LIBRARY && vm.scope == null && vm.section == Section.MEDIA) {
+            BrowseAction(R.drawable.vx_discover, "随便看看") { vm.enterDiscovery(DiscoveryPage.RANDOM) }
+        }
         val sortLabel = librarySortOptions(vm.section).firstOrNull { it.first == vm.sort }?.second.orEmpty()
         BrowseAction(R.drawable.vx_sort, "$sortLabel ${if (vm.ascending) "↑" else "↓"}") { openSheet("sort") }
-        if (vm.section != Section.SERIES) {
+        if (vm.section != Section.SERIES && vm.section != Section.SPECIALS) {
             val filterCount = vm.extra.count
             BrowseAction(R.drawable.vx_filter, if (filterCount > 0) "筛选 $filterCount" else "筛选") { openSheet("filters") }
         }
@@ -77,7 +80,7 @@ internal fun LibraryBrowseControls(
 }
 
 @Composable
-private fun CategoryPill(label: String, selected: Boolean, onSelect: () -> Unit) {
+internal fun CategoryPill(label: String, selected: Boolean, onSelect: () -> Unit) {
     val accent = Pink
     Box(
         Modifier.heightIn(min = 30.dp).clip(CircleShape)
@@ -90,7 +93,7 @@ private fun CategoryPill(label: String, selected: Boolean, onSelect: () -> Unit)
                     if (selected) Modifier.background(
                         Brush.verticalGradient(listOf(accent.copy(alpha = .24f), accent.copy(alpha = .14f))),
                         CircleShape,
-                    ) else Modifier.background(Color.White.copy(alpha = .03f), CircleShape),
+                    ) else Modifier.background(CardFill, CircleShape),
                 )
                 .border(1.dp, if (selected) accent.copy(alpha = .45f) else SubtleLine, CircleShape)
                 .padding(horizontal = 10.dp, vertical = 2.dp),
@@ -107,7 +110,7 @@ private fun CategoryPill(label: String, selected: Boolean, onSelect: () -> Unit)
 @Composable
 private fun BrowseAction(icon: Int, label: String, onClick: () -> Unit) {
     Row(
-        Modifier.heightIn(min = 38.dp).clickable(role = Role.Button, onClick = onClick),
+        Modifier.heightIn(min = 38.dp).browseLink(icon, open = onClick),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

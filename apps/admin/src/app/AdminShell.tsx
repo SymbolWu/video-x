@@ -1,16 +1,37 @@
 import type { ReactNode } from "react";
-import { Breadcrumb } from "@video-x/glass-ui/breadcrumb";
-import { AppShell, type SideMenuProps } from "@video-x/glass-ui/v2";
-import { LibrarySource, ShellBrand } from "../shared/ShellBrand";
-import { studioNavIcons } from "../shared/StudioIcon";
+import {
+  Breadcrumb,
+  AppShell,
+  LibrarySource,
+  ShellBrand,
+  type SideMenuProps,
+  type IconName,
+} from "@video-x/glass-ui";
 import { AdminUserMenu } from "./AdminUserMenu";
 import "./admin-shell.css";
+const studioNavIcons = {
+  intake: "inbox",
+  media: "grid",
+  people: "users",
+  franchises: "layers",
+  specials: "filmGrid",
+  categories: "folderRounded",
+  collections: "bookmark",
+  tags: "tag",
+  organizations: "film",
+  enrich: "refresh",
+  jobs: "activity",
+  archive: "folder",
+  settings: "cpu",
+} as const satisfies Record<string, IconName>;
+
 export type Kind = keyof typeof studioNavIcons;
 export const routes: Record<Kind, string> = {
   intake: "ingest",
   media: "media",
   people: "actors",
   franchises: "series",
+  specials: "specials",
   categories: "categories",
   collections: "collections",
   jobs: "jobs",
@@ -25,6 +46,7 @@ export const labels = {
   media: "影片资料库",
   people: "演员",
   franchises: "系列",
+  specials: "特辑管理",
   categories: "分类",
   collections: "收藏夹",
   jobs: "后台任务",
@@ -42,6 +64,7 @@ const sections: { name: string; keys: Kind[] }[] = [
     keys: [
       "people",
       "franchises",
+      "specials",
       "collections",
       "categories",
       "tags",

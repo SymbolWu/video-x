@@ -4,90 +4,106 @@ import { Modal, Button, Checkbox, Field, Input } from "@video-x/glass-ui";
 import { EditorError } from "./EditorParts";
 import { useStorage } from "../storage/StoragePicker";
 import { EditionDownloadPicker } from "./EditionDownloadPicker";
-import { ReviewedEdition } from "./ReviewedEdition";
+import { TargetDirectoryTree } from "../storage/TargetDirectoryTree";
 
-type Media = Schemas["MediaDetail"];
-type Props = {
-  media: Media;
-  close: () => void;
-  openIntake: () => void;
-  done: (row: Schemas["ImportRow"]) => void;
-};
+type Inspect = Schemas["InspectAppendEdition"];
+type Destination = NonNullable<Inspect["destination"]>;
+type Source = Pick<Inspect, "volumeId" | "relativePath">;
+type Picker = "file" | "directory";
 
-export function AppendEdition(props: Props) {
-  const [reviewed, showReviewed] = useState(false);
-  const current = props.media.editions?.find((edition) => edition.isDefault);
-  if (reviewed || !current?.filename || (current.partCount ?? 1) > 1)
-    return <ReviewedEdition {...props} />;
-  return <AppendDownload {...props} showReviewed={() => showReviewed(true)} />;
-}
-
-function AppendDownload({
+export function AppendEdition({
   media,
   close,
   done,
-  showReviewed,
-}: Props & { showReviewed: () => void }) {
+}: {
+  media: Schemas["MediaDetail"];
+  close: () => void;
+  done: (row: Schemas["ImportRow"]) => void;
+}) {
   const storage = useStorage();
-  const inbox = storage.data?.inbox;
-  const volumeId = storage.data?.inboxVolumeId;
-  const [expectedRevision] = useState(media.revision);
-  const [picking, pick] = useState(false);
+  const { inbox, inboxVolumeId: volumeId, targets = [] } = storage.data ?? {};
+  const [original] = useState(media);
+  const current = original.editions?.find((edition) => edition.isDefault);
+  const needsDirectory = !current?.filename || (current.partCount ?? 1) > 1;
+  const [picking, pick] = useState<Picker>();
   const [dir, navigate] = useState("");
   const [selected, select] = useState("");
-  const [candidate, setCandidate] = useState<
-    Schemas["AppendEditionFile"] & { volumeId: string; relativePath: string }
-  >();
-  const [name, rename] = useState("");
-  const [makeDefault, setMakeDefault] = useState(false);
+  const [folder, choose] = useState<Destination>();
+  const [source, setSource] = useState<Source>();
+  const [destination, setDestination] = useState<Destination>();
+  const [candidate, setCandidate] = useState<Schemas["AppendEditionFile"]>();
+  const [customName, rename] = useState<string>();
+  const filename = source?.relativePath.split("/").at(-1) ?? "";
+  const name = customName ?? filename.replace(/\.[^.]+$/, "").slice(0, 160);
+  const [makeDefault, setMakeDefault] = useState(!current);
   const [busy, working] = useState(false);
   const [error, fail] = useState("");
-  const sourceField = useRef<HTMLDivElement>(null);
-  const restoreFocus = useRef(false);
+  const restoreFocus = useRef<Picker | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!picking && restoreFocus.current) {
-      sourceField.current?.querySelector("button")?.focus();
-      restoreFocus.current = false;
+    if (!busy && !picking && restoreFocus.current) {
+      document.getElementById("append-" + restoreFocus.current)?.focus();
+      restoreFocus.current = undefined;
     }
-  }, [picking]);
+  }, [picking, busy]);
 
   function back() {
-    restoreFocus.current = true;
-    pick(false);
-    fail("");
+    restoreFocus.current = picking;
+    pick(undefined);
   }
 
-  async function inspect() {
-    if (!inbox || !volumeId || !selected || busy) return;
-    working(true);
+  function directoryLabel(value?: Destination) {
+    return [targets.find((t) => t.key === value?.target)?.label, value?.dir]
+      .filter(Boolean)
+      .join(" / ");
+  }
+
+  async function inspect(file: Source | undefined, target?: Destination) {
+    if (busy) return;
+    setSource(file);
+    setDestination(target);
+    setCandidate(undefined);
     fail("");
-    const relativePath = inbox + "/" + selected;
+    back();
+    if (!file || (needsDirectory && !target)) return;
+    working(true);
     try {
-      const file = await unwrap(
-        api.POST("/api/media/{id}/editions/inspect", {
-          params: { path: { id: media.id } },
-          body: { volumeId, relativePath, expectedRevision },
-        }),
+      setCandidate(
+        await unwrap(
+          api.POST("/api/media/{id}/editions/inspect", {
+            params: { path: { id: original.id } },
+            body: {
+              ...file,
+              destination: target,
+              expectedRevision: original.revision,
+            },
+          }),
+        ),
       );
-      setCandidate({ ...file, volumeId, relativePath });
-      back();
     } catch (e) {
       fail((e as Error).message);
     } finally {
       working(false);
     }
   }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || !candidate || !name.trim()) return;
+    if (busy || !source || !candidate || !name.trim()) return;
     working(true);
     fail("");
     try {
-      const { targetPath: _targetPath, ...file } = candidate;
       const row = await unwrap(
         api.POST("/api/media/{id}/editions", {
-          params: { path: { id: media.id } },
-          body: { ...file, expectedRevision, name: name.trim(), makeDefault },
+          params: { path: { id: original.id } },
+          body: {
+            ...source,
+            destination,
+            requestId: candidate.requestId,
+            fileVersion: candidate.fileVersion,
+            expectedRevision: original.revision,
+            name: name.trim(),
+            makeDefault,
+          },
         }),
       );
       done(row);
@@ -101,11 +117,11 @@ function AppendDownload({
   return (
     <Modal
       open
-      width={picking ? 860 : 640}
+      width={picking === "file" ? 860 : 640}
       title="追加播放版本"
       onClose={() => !busy && (picking ? back() : close())}
     >
-      {picking && inbox && volumeId ? (
+      {picking === "file" && inbox && volumeId ? (
         <EditionDownloadPicker
           inbox={inbox}
           volumeId={volumeId}
@@ -115,20 +131,52 @@ function AppendDownload({
           selected={selected}
           onFile={select}
           busy={busy}
-          error={error}
+          error=""
           back={back}
-          confirm={() => void inspect()}
+          confirm={() =>
+            void inspect(
+              { volumeId, relativePath: inbox + "/" + selected },
+              destination,
+            )
+          }
         />
+      ) : picking === "directory" ? (
+        <div className="relation-picker organize-target-directory">
+          <strong>选择入库目录</strong>
+          <TargetDirectoryTree
+            targets={targets}
+            target={folder?.target}
+            dir={folder?.dir ?? ""}
+            disabled={busy}
+            allowCreate={false}
+            choose={(target, dir) => choose({ target, dir })}
+          />
+          {folder && (
+            <p className="organize-target-path">{directoryLabel(folder)}</p>
+          )}
+          <footer className="glass-actions">
+            <Button variant="ghost" onClick={back}>
+              返回
+            </Button>
+            <Button
+              variant="primary"
+              disabled={!folder}
+              onClick={() => folder && void inspect(source, folder)}
+            >
+              选用目录
+            </Button>
+          </footer>
+        </div>
       ) : (
         <form
           className="relation-picker edition-append-form"
           onSubmit={(event) => void submit(event)}
         >
-          <div className="edition-source-field" ref={sourceField}>
+          <div className="edition-source-field">
             <div>
               <strong id="append-source">下载文件</strong>
               <span>
-                {candidate?.relativePath ??
+                {source?.relativePath ??
                   (storage.isPending
                     ? "正在读取下载目录…"
                     : inbox
@@ -139,18 +187,58 @@ function AppendDownload({
               </span>
             </div>
             <Button
+              id="append-file"
               variant="secondary"
               size="sm"
               disabled={busy || !inbox || !volumeId}
               aria-describedby="append-source"
               onClick={() => {
-                fail("");
-                pick(true);
+                select(
+                  inbox &&
+                    source?.volumeId === volumeId &&
+                    source?.relativePath.startsWith(inbox + "/")
+                    ? source.relativePath.slice(inbox.length + 1)
+                    : "",
+                );
+                pick("file");
               }}
             >
-              {candidate ? "重新选择" : "选择文件"}
+              {source ? "重新选择" : "选择文件"}
             </Button>
           </div>
+          {(needsDirectory || candidate) && (
+            <div className="edition-source-field">
+              <div className="edition-target-path">
+                <strong id="append-target">
+                  {candidate ? "入库位置" : "入库目录"}
+                </strong>
+                <span>
+                  {candidate?.targetPath ??
+                    (destination
+                      ? directoryLabel(destination)
+                      : storage.data && !targets.length
+                        ? "尚未配置入库目录"
+                        : "请选择文件的存放目录")}
+                </span>
+                {candidate && <small>保留下载目录中的源文件。</small>}
+              </div>
+              {needsDirectory && (
+                <Button
+                  id="append-directory"
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy || !targets.length}
+                  aria-describedby="append-target"
+                  onClick={() => {
+                    choose(destination);
+                    pick("directory");
+                  }}
+                >
+                  {destination ? "更换目录" : "选择目录"}
+                </Button>
+              )}
+            </div>
+          )}
           <Field label="版本名称" htmlFor="append-edition-name">
             <Input
               id="append-edition-name"
@@ -161,28 +249,25 @@ function AppendDownload({
               onChange={(event) => rename(event.target.value)}
             />
           </Field>
-          <Checkbox
-            label="设为默认播放版本"
-            checked={makeDefault}
-            disabled={busy}
-            onCheckedChange={setMakeDefault}
-          />
-          {candidate && (
-            <div className="edition-target-path">
-              <strong>入库位置</strong>
-              <span>{candidate.targetPath}</span>
-              <small>保留下载目录中的源文件。</small>
-            </div>
+          {current ? (
+            <Checkbox
+              label="设为默认播放版本"
+              checked={makeDefault}
+              disabled={busy}
+              onCheckedChange={setMakeDefault}
+            />
+          ) : (
+            <small>首个版本将自动设为默认播放版本。</small>
           )}
-          {!inbox && !storage.isPending && (
+          {!inbox && storage.data && (
             <Button href="#settings">前往系统状态设置下载目录</Button>
           )}
           <EditorError error={storage.error || error} />
+          {storage.isError && (
+            <Button onClick={() => void storage.refetch()}>重新读取</Button>
+          )}
           <footer className="glass-actions">
-            <Button variant="ghost" onClick={showReviewed} disabled={busy}>
-              使用已核对文件
-            </Button>
-            <Button variant="ghost" onClick={close} disabled={busy}>
+            <Button variant="ghost" disabled={busy} onClick={close}>
               取消
             </Button>
             <Button
@@ -190,7 +275,7 @@ function AppendDownload({
               variant="primary"
               disabled={busy || !candidate || !name.trim()}
             >
-              {busy ? "正在提交…" : "确认追加"}
+              {busy ? (candidate ? "正在提交…" : "正在检测…") : "确认追加"}
             </Button>
           </footer>
         </form>

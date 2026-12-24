@@ -73,6 +73,8 @@ function ChoiceRows({
 
 export function RelationPicker({
   kind,
+  title,
+  requireSelection = false,
   categories,
   categoryId,
   ids,
@@ -82,6 +84,8 @@ export function RelationPicker({
   confirm,
 }: {
   kind: RelationKind;
+  title?: string;
+  requireSelection?: boolean;
   categories: Schemas["Category"][];
   categoryId: string;
   ids: string[];
@@ -168,9 +172,11 @@ export function RelationPicker({
   ];
   const canConfirm =
     (!single || selected.size <= 1) &&
-    ((single && selection && original.size === 0 && sources.length > 1) ||
-      selected.size !== original.size ||
-      selectedItems.some((item) => !original.has(item.id)));
+    (requireSelection
+      ? selected.size > 0
+      : (single && selection && original.size === 0 && sources.length > 1) ||
+        selected.size !== original.size ||
+        selectedItems.some((item) => !original.has(item.id)));
   function apply() {
     const sourceIds = new Set(sources.map((item) => item.id));
     const library = selectedItems.filter((item) => !sourceIds.has(item.id));
@@ -214,7 +220,7 @@ export function RelationPicker({
   return (
     <Modal
       open
-      title={"添加" + label}
+      title={title ?? "添加" + label}
       onClose={dismiss}
       width={720}
       footer={

@@ -11,6 +11,7 @@ import com.wuxinbo.videox.api.models.Health
 import com.wuxinbo.videox.api.models.Login
 import com.wuxinbo.videox.api.models.LoginResult
 import com.wuxinbo.videox.api.models.Profile
+import com.wuxinbo.videox.api.models.ViewerPreferences
 
 interface IdentityApi {
     /**
@@ -76,5 +77,27 @@ interface IdentityApi {
      */
     @POST("api/auth/logout")
     suspend fun logout(): Response<Health>
+
+    /**
+     * PATCH api/auth/me/viewer-preferences
+     * 更新当前用户的 Web 观看偏好
+     * 只写入提交的设置，保留其余偏好并返回合并后的结果。
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 403: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *  - 415: Default Response
+     *  - 429: Default Response
+     *  - 500: Default Response
+     *
+     * @param viewerPreferences  (optional)
+     * @return [ViewerPreferences]
+     */
+    @PATCH("api/auth/me/viewer-preferences")
+    suspend fun patchViewerPreferences(@Body viewerPreferences: ViewerPreferences? = null): Response<ViewerPreferences>
 
 }

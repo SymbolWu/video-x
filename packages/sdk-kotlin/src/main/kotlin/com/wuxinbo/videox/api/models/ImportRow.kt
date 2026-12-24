@@ -28,11 +28,13 @@ import com.wuxinbo.videox.api.models.GroupInfo
 import com.wuxinbo.videox.api.models.ImportFields
 import com.wuxinbo.videox.api.models.MoveInfo
 import com.wuxinbo.videox.api.models.SourceLookup
+import com.wuxinbo.videox.api.models.SpecialRef
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 
 /**
+ * @param batchId
  * @param id
  * @param revision
  * @param fields
@@ -48,6 +50,9 @@ import com.squareup.moshi.JsonClass
  * @param actors
  * @param series
  * @param videoCodec
+ * @param special
+ * @param localIdentifier
+ * @param javdbUrl
  * @param width
  * @param height
  * @param editionTarget
@@ -60,6 +65,9 @@ import com.squareup.moshi.JsonClass
 
 
 data class ImportRow (
+
+    @Json(name = "batchId")
+    val batchId: java.util.UUID,
 
     @Json(name = "id")
     val id: java.util.UUID,
@@ -105,6 +113,15 @@ data class ImportRow (
 
     @Json(name = "videoCodec")
     val videoCodec: kotlin.String?,
+
+    @Json(name = "special")
+    val special: SpecialRef? = null,
+
+    @Json(name = "localIdentifier")
+    val localIdentifier: kotlin.Boolean? = null,
+
+    @Json(name = "javdbUrl")
+    val javdbUrl: kotlin.String? = null,
 
     @Json(name = "width")
     val width: kotlin.Int? = null,

@@ -37,6 +37,7 @@ internal fun Modifier.backdropGlass(
     offsetY: Dp = 0.dp,
 ): Modifier {
     if (source == null || Build.VERSION.SDK_INT < 31) return background(fallbackTint)
+    val background = Bg
     val blurred = rememberGraphicsLayer()
     return drawWithCache {
         val radius = 21.dp.toPx()
@@ -54,7 +55,7 @@ internal fun Modifier.backdropGlass(
                 val position = alignment.align(panelSize, source.size, layoutDirection)
                 // Include neighboring pixels so the blur stays even at the panel edges.
                 blurred.record(size = IntSize(panelSize.width + extra * 2, panelSize.height + extra * 2)) {
-                    drawRect(Bg)
+                    drawRect(background)
                     translate((extra - position.x).toFloat(), extra - position.y - verticalOffset) {
                         drawLayer(source)
                     }

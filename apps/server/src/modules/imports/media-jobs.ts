@@ -12,9 +12,13 @@ export async function startMediaJobs(
     for (const job of jobs)
       await runScan(db, job.data.batchId, root, filesystem);
   });
-  await db.boss.work<{ id: string }>("media.move", async (jobs) => {
-    for (const job of jobs)
-      await runMove(db, root, job.data.id, undefined, filesystem);
-  });
+  await db.boss.work<{ id: string }, void, { includeMetadata: true }>(
+    "media.move",
+    { includeMetadata: true },
+    async (jobs) => {
+      for (const job of jobs)
+        await runMove(db, root, job.data.id, undefined, filesystem, job);
+    },
+  );
   await recoverMoves(db);
 }

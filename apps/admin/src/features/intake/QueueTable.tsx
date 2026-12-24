@@ -14,7 +14,9 @@ import {
   Icon,
   Select,
   Skeleton,
+  Input,
 } from "@video-x/glass-ui";
+import { DraftTitle } from "./DraftTitle";
 import { IntakeCover } from "./ReviewCard";
 import { MoveStatus, moveActive } from "../storage/StoragePicker";
 import {
@@ -22,8 +24,11 @@ import {
   FieldPreview,
   lookupLabel,
   fetching,
+  saveJavdbUrl,
 } from "./SourceReview";
 import {
+  deleteBlocker,
+  episodeLabel,
   issue,
   issueHint,
   issueLabels,
@@ -42,7 +47,7 @@ const columns = [
   {
     key: "actions",
     title: "草稿操作",
-    width: 120,
+    width: 154,
     fixed: "right",
     align: "center",
   },
@@ -77,7 +82,7 @@ const skeletonCells = {
   target: <Skeleton rows={2} />,
   actions: (
     <div className="queue-skeleton-actions">
-      <Skeleton rows={3} />
+      <Skeleton rows={4} />
     </div>
   ),
 };
@@ -107,6 +112,8 @@ export function QueueSkeleton({ rows }: { rows?: number }) {
 }
 
 type TableProps = {
+  linkEdits: Record<string, string>;
+  setLinkEdits: Dispatch<SetStateAction<Record<string, string>>>;
   hasInbox: boolean;
   data: Schemas["ImportQueue"];
   count: number;
@@ -118,14 +125,18 @@ type TableProps = {
   adjust: (id: string) => Promise<void>;
   ungroup: (id: string) => void;
   toMedia: (id: string) => void;
+  askDelete: (rows: Row[]) => void;
   open: (r: Row, k: "edit" | "review" | "publish") => void;
   perform: Perform;
   bindRow: (r: Row) => void;
   showLookup: (id: string) => void;
   setPicker: (r: Row[]) => void;
+  updateTitle: (next: Row) => void;
   updateCategory: (r: Row, id: string) => Promise<void>;
 };
 export function QueueTable({
+  linkEdits,
+  setLinkEdits,
   hasInbox,
   data,
   count,
@@ -138,10 +149,12 @@ export function QueueTable({
   ungroup,
   toMedia,
   open,
+  askDelete,
   perform,
   bindRow,
   showLookup,
   setPicker,
+  updateTitle,
   updateCategory,
 }: TableProps) {
   const selectable = data.items.filter((r) => !r.publishedMediaId);
@@ -150,6 +163,31 @@ export function QueueTable({
     [previewAll, setPreviewAll] = useState(false);
   const ordered: { r: Row; groupHeader: boolean }[] = [];
   const busyReason = busy ? "正在处理，请稍候。" : undefined;
+  function editLink(row: Row, value?: string) {
+    setLinkEdits((previous) => {
+      const next = { ...previous };
+      if (value === undefined || value === (row.javdbUrl ?? ""))
+        delete next[row.id];
+      else next[row.id] = value;
+      return next;
+    });
+  }
+  function saveLink(row: Row) {
+    const value = linkEdits[row.id];
+    if (value === undefined || busy) return;
+    void perform(
+      async () => {
+        const saved = await saveJavdbUrl(row, value);
+        select((current) =>
+          current.map((item) => (item.id === row.id ? saved : item)),
+        );
+        editLink(row);
+      },
+      value.trim()
+        ? "JavDB 链接已保存，抓取时会优先使用。"
+        : "已清除 JavDB 链接。",
+    );
+  }
   const grouped = new Set<string>();
   for (const r of data.items) {
     if (!r.group) {
@@ -301,19 +339,17 @@ export function QueueTable({
           <div className="ig-identity">
             <IntakeCover row={r} />
             <div className="ig-identity-copy">
-              <Button
-                variant="link"
-                size="sm"
-                onClick={edit}
-                tooltip={
-                  (published ? "打开作品 · " : "编辑草稿 · ") + r.fields.title
-                }
-              >
-                <strong>{r.fields.title}</strong>
-              </Button>
-              {(g || identifier) && (
+              <DraftTitle
+                row={r}
+                edit={edit}
+                busy={busy}
+                update={updateTitle}
+              />
+              {(g || identifier || r.special) && (
                 <div className="ig-sub">
-                  {g && <Tag>第 {g.position} 集</Tag>}
+                  {g && <Tag>{episodeLabel(g)}</Tag>}
+                  {r.special && <Tag>特辑 · {r.special.title}</Tag>}
+                  {r.localIdentifier && "本地编号 "}
                   {identifier}
                 </div>
               )}
@@ -371,6 +407,7 @@ export function QueueTable({
                   variant="link"
                   size="sm"
                   onClick={() => showLookup(r.id)}
+                  disabled={busy || linkEdits[r.id] !== undefined}
                 >
                   {r.lookup?.candidate
                     ? "核对字段"
@@ -384,6 +421,45 @@ export function QueueTable({
                 </Button>
               )}
             </div>
+            {!published && !moveActive(r) && !fetching(r.lookup) && (
+              <div className="queue-javdb-url">
+                <Input
+                  aria-label={r.fields.title + " 的 JavDB 链接"}
+                  placeholder="粘贴 JavDB 详情页链接"
+                  value={linkEdits[r.id] ?? r.javdbUrl ?? ""}
+                  maxLength={420}
+                  disabled={busy}
+                  onChange={(event) => editLink(r, event.target.value)}
+                  onPressEnter={(e) => {
+                    e.preventDefault();
+                    saveLink(r);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") editLink(r);
+                  }}
+                />
+                {linkEdits[r.id] !== undefined && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="link"
+                      disabled={busy}
+                      onClick={() => saveLink(r)}
+                    >
+                      {linkEdits[r.id]?.trim() ? "保存" : "清除"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label="取消修改链接"
+                      disabled={busy}
+                      icon={<Icon name="close" size={14} />}
+                      onClick={() => editLink(r)}
+                    />
+                  </>
+                )}
+              </div>
+            )}
             <DraftCoverage row={r} compact />
           </div>
         ),
@@ -514,12 +590,21 @@ export function QueueTable({
                   onClick={() => open(r, r.reviewed ? "publish" : "review")}
                 />
                 <Button
+                  data-draft-edit={r.id}
                   aria-label="完整编辑"
                   icon={<Icon name="edit" size={16} />}
                   size="sm"
                   disabledReason={busyReason}
                   tooltipSide="left"
                   onClick={() => open(r, "edit")}
+                />
+                <Button
+                  aria-label="删除草稿"
+                  icon={<Icon name="trash" size={16} />}
+                  size="sm"
+                  disabledReason={busyReason ?? deleteBlocker([r], !!g)}
+                  tooltipSide="left"
+                  onClick={() => askDelete([r])}
                 />
               </>
             )}
@@ -566,6 +651,9 @@ export function QueueTable({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+                {r.move?.source && r.move.source !== r.relativePath && (
+                  <p className="ig-muted">原文件路径 · {r.move.source}</p>
+                )}
                 {r.fields.notes && <p>{r.fields.notes}</p>}
                 {problem && <p className="ig-error">{issueLabels[problem]}</p>}
               </div>
@@ -603,7 +691,7 @@ export function QueueTable({
       />
       <div className="ig-bottom">
         <span>
-          {data.total} 条符合条件 · {count} 条草稿
+          {data.total} 条符合条件 · 共 {count} 条记录
         </span>
         <Button
           variant="ghost"

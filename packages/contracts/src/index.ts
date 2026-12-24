@@ -56,7 +56,31 @@ export const RuntimeStatus = obj("RuntimeStatus", {
   origins: T.Array(T.String()),
   sources: T.Array(T.String()),
 });
+const coverView = T.Optional(
+  T.Union([T.Literal("backdrop"), T.Literal("poster")]),
+);
+export const ViewerPreferences = obj("ViewerPreferences", {
+  appearance: T.Optional(T.Union([T.Literal("light"), T.Literal("dark")])),
+  theme: T.Optional(
+    T.Union([
+      T.Literal("rose"),
+      T.Literal("amber"),
+      T.Literal("coral"),
+      T.Literal("jade"),
+      T.Literal("azure"),
+      T.Literal("violet"),
+    ]),
+  ),
+  detailCover: coverView,
+  libraryCover: coverView,
+  favoritesCover: coverView,
+  actorWorksCover: coverView,
+  seriesWorksCover: coverView,
+  collectionWorksCover: coverView,
+  seriesListCover: coverView,
+});
 export const Profile = obj("Profile", {
+  viewerPreferences: T.Optional(T.Ref(ViewerPreferences)),
   id: id(),
   displayName: T.String(),
   username: T.String(),
@@ -174,8 +198,12 @@ export const FranchisePatch = obj("FranchisePatch", {
   description: FranchiseCreate.properties.description,
   categoryId: T.Optional(id()),
 });
+export const SpecialRef = obj("SpecialRef", { id: id(), title: T.String() });
 export const Media = obj("Media", {
+  special: T.Optional(nullable(T.Ref(SpecialRef))),
   episodeNumber: T.Optional(nullable(T.Integer())),
+  episodeLabel: T.Optional(nullable(T.String())),
+  specialSeen: T.Optional(T.Boolean()),
   posterId: T.Optional(nullable(id())),
   backdropId: T.Optional(nullable(id())),
   durationMs: T.Optional(nullable(T.Integer({ format: "int64" }))),
@@ -257,6 +285,7 @@ export const CollectionRef = obj("CollectionRef", {
   name: T.String(),
 });
 export const MediaDetail = obj("MediaDetail", {
+  playEpisodeId: T.Optional(id()),
   collections: T.Optional(T.Array(T.Ref(CollectionRef))),
   ...dictLinks,
   stillIds,
@@ -418,6 +447,7 @@ export const MediaListQuery = T.Object(
     ratingMin: T.Optional(T.Integer({ minimum: 1, maximum: 5 })),
     unrated: T.Optional(T.Boolean()),
     resumable: T.Optional(T.Boolean()),
+    personal: T.Optional(T.Boolean()),
     episodesOnly: T.Optional(T.Boolean()),
     includeEpisodes: T.Optional(T.Boolean()),
     sort: T.Optional(
@@ -501,6 +531,21 @@ export const RelatedListQuery = T.Object(
   },
   { additionalProperties: false },
 );
+export const SpecialViewQuery = T.Object(
+  {
+    grouped: T.Optional(
+      T.Boolean({ description: "按作品展示容器与分集，默认平铺可播放视频" }),
+    ),
+  },
+  { additionalProperties: false },
+);
+export const SpecialListQuery = T.Object(
+  {
+    ...RelatedListQuery.properties,
+    ...SpecialViewQuery.properties,
+  },
+  { additionalProperties: false },
+);
 export const PersonListQuery = T.Object(
   {
     ...RelatedListQuery.properties,
@@ -528,6 +573,53 @@ const page = <S extends TSchema>(name: string, item: S) =>
     page: T.Integer(),
     pageSize: T.Integer(),
   });
+export const DailyPicks = obj("DailyPicks", {
+  period: T.String(),
+  nextUpdate: T.String(),
+  items: T.Array(T.Ref(Media)),
+});
+export const PickFilters = obj("PickFilters", {
+  ...T.Pick(MediaListQuery, [
+    "q",
+    "categoryId",
+    "episodesOnly",
+    "year",
+    "watched",
+    "favorite",
+    "ratingMin",
+    "unrated",
+  ]).properties,
+});
+export const DrawInput = obj("DrawInput", {
+  amount: T.Integer({ enum: [1, 10, 20] }),
+  filters: T.Ref(PickFilters),
+  sessionId: T.Optional(id()),
+  batch: T.Optional(T.Integer({ minimum: 1 })),
+});
+export const DrawResult = obj("DrawResult", {
+  sessionId: id(),
+  batch: T.Integer(),
+  total: T.Integer(),
+  items: T.Array(T.Ref(Media)),
+});
+export const HistoryItem = obj("HistoryItem", {
+  ...Media.properties,
+  playedAt: T.String(),
+  completed: T.Boolean(),
+});
+export const PlaybackVisit = obj("PlaybackVisit", {
+  id: id(),
+  edition: T.String(),
+  playedAt: T.String(),
+  positionMs: T.Number(),
+  completed: T.Boolean(),
+});
+export const PlaybackVisitPage = page("PlaybackVisitPage", PlaybackVisit);
+export const HistoryPage = page("HistoryPage", HistoryItem);
+export const HistoryQuery = T.Object(
+  { page: commonQuery.page, pageSize: commonQuery.pageSize },
+  { additionalProperties: false },
+);
 export const ManagementStudio = obj("ManagementStudio", {
   id: id(),
   name: T.String(),
@@ -560,6 +652,56 @@ export const DictionaryChoiceQuery = T.Object(
 export const PublishEdition = obj("PublishEdition", {
   ...EditionTarget.properties,
   expectedRevision: T.Integer({ minimum: 1 }),
+});
+export const Special = obj("Special", {
+  customCoverId: T.Optional(nullable(id())),
+  draftCount: T.Optional(T.Integer()),
+  ...SpecialRef.properties,
+  categoryId: id(),
+  categoryName: T.String(),
+  description: nullable(T.String()),
+  coverId: nullable(id()),
+  workCount: T.Integer(),
+  watchedCount: T.Integer(),
+  durationMs: nullable(T.Integer({ format: "int64" })),
+});
+export const SpecialWork = obj("SpecialWork", {
+  id: id(),
+  title: T.String(),
+  draft: T.Boolean(),
+  editorId: id(),
+  episodeCount: T.Integer(),
+  covers: T.Array(id()),
+});
+export const SpecialManagement = obj("SpecialManagement", {
+  record: T.Ref(Special),
+  revision: T.Integer(),
+  automaticCoverId: nullable(id()),
+  works: T.Array(T.Ref(SpecialWork)),
+});
+export const SpecialEdit = obj("SpecialEdit", {
+  expectedRevision: T.Integer({ minimum: 1 }),
+  title: T.String({ minLength: 1, maxLength: 300 }),
+  categoryId: id(),
+  description: nullable(T.String({ maxLength: 2000 })),
+  coverId: nullable(id()),
+  workIds: T.Optional(T.Array(id(), { uniqueItems: true })),
+});
+export const SpecialPage = page("SpecialPage", Special);
+export const SpecialEpisode = obj("SpecialEpisode", {
+  media: T.Ref(Media),
+  people: T.Array(T.String()),
+  seen: T.Boolean(),
+});
+export const SpecialClip = obj("SpecialClip", {
+  ...SpecialEpisode.properties,
+  episodes: T.Optional(T.Array(T.Ref(SpecialEpisode))),
+  playId: T.Optional(id()),
+});
+export const SpecialDetail = obj("SpecialDetail", {
+  record: T.Ref(Special),
+  clips: T.Array(T.Ref(SpecialClip)),
+  startId: id(),
 });
 export const MediaPage = page("MediaPage", Media),
   ManagementCollectionPage = page(
@@ -663,6 +805,10 @@ export const NewDraft = obj("NewDraft", {
   title: T.String({ minLength: 1, maxLength: 1000 }),
   identifier: T.String({ minLength: 1, maxLength: 160 }),
 });
+export const DraftJavdbUrl = obj("DraftJavdbUrl", {
+  url: nullable(T.String({ minLength: 1, maxLength: 420 })),
+  expectedRevision: T.Integer({ minimum: 1 }),
+});
 export const RunLookup = obj("RunLookup", {
   provider: T.String({ minLength: 1, maxLength: 64 }),
   query: T.String({ minLength: 1, maxLength: 420 }),
@@ -709,17 +855,70 @@ export const ImportFields = obj("ImportFields", {
 export const RevisionInput = obj("RevisionInput", {
   expectedRevision: T.Integer({ minimum: 1 }),
 });
+export const ImportFileDateQuery = T.Object(
+  {
+    expectedRevision: T.Integer({ minimum: 1, description: "当前草稿修订号" }),
+  },
+  { additionalProperties: false },
+);
+export const ImportFileDate = obj("ImportFileDate", {
+  addedAt: T.String({ format: "date-time" }),
+  source: T.Union([T.Literal("folder"), T.Literal("scan")]),
+});
+export const GeneratedStills = obj("GeneratedStills", {
+  ...RevisionInput.properties,
+  stillIds: T.Array(id(), { minItems: 1, maxItems: 12, uniqueItems: true }),
+});
+export const GeneratedCovers = obj("GeneratedCovers", {
+  overwrite: T.Boolean(),
+  backdropId: T.Optional(id()),
+  posterId: T.Optional(id()),
+});
+export const FillDraftMetadata = obj("FillDraftMetadata", {
+  title: T.Optional(ImportFields.properties.title),
+  supportsChinese: T.Optional(nullable(T.Boolean())),
+  covers: T.Optional(T.Ref(GeneratedCovers)),
+  ...RevisionInput.properties,
+  releaseDate: T.Optional(
+    T.String({
+      format: "date",
+      description: "按本地日历换算的文件添加日期",
+    }),
+  ),
+  actorIds: T.Optional(
+    T.Array(id(), {
+      minItems: 1,
+      maxItems: 200,
+      uniqueItems: true,
+      description: "依次追加的演员",
+    }),
+  ),
+});
+const localIdentifierCode = T.String({ pattern: "^VX-[A-HJ-NP-Z2-9]{8}$" });
+export const LocalIdentifierPreview = obj("LocalIdentifierPreview", {
+  identifier: localIdentifierCode,
+});
 export const ImportEdit = obj("ImportEdit", {
+  generatedIdentifier: T.Optional(localIdentifierCode),
   ...RevisionInput.properties,
   fields: T.Ref(ImportFields),
 });
-export const ManualFile = obj("ManualFile", {
+const fileSelection = {
   inboxVolumeId: T.Optional(id()),
   expectedInbox: T.Optional(T.String({ maxLength: 2048 })),
   relativePath: T.String({ minLength: 1, maxLength: 2048 }),
+};
+export const ManualFile = obj("ManualFile", {
+  ...fileSelection,
+  batchId: T.Optional(id()),
+});
+export const SelectedImport = obj("SelectedImport", {
+  id: id(),
+  batchId: id(),
+  existing: T.Boolean(),
 });
 export const BindFile = obj("BindFile", {
-  ...ManualFile.properties,
+  ...fileSelection,
   ...RevisionInput.properties,
 });
 export const ScanResult = obj("ScanResult", { id: id() });
@@ -727,13 +926,37 @@ export const GroupMember = obj("GroupMember", {
   id: id(),
   revision: T.Integer({ minimum: 1 }),
 });
+export const SpecialMember = obj("SpecialMember", {
+  ...GroupMember.properties,
+  title: T.String({ minLength: 1, maxLength: 1000 }),
+});
+export const DeleteDrafts = obj("DeleteDrafts", {
+  members: T.Array(T.Ref(GroupMember), { minItems: 1, maxItems: 200 }),
+});
+export const RemoveSpecialDrafts = obj("RemoveSpecialDrafts", {
+  members: T.Array(T.Ref(GroupMember), { minItems: 1, maxItems: 200 }),
+});
+export const SpecialInput = obj("SpecialInput", {
+  specialId: T.Optional(id()),
+  title: T.Optional(T.String({ minLength: 1, maxLength: 300 })),
+  categoryId: T.Optional(id()),
+  description: T.Optional(T.String({ maxLength: 2000 })),
+  generateMissing: T.Boolean(),
+  members: T.Array(T.Ref(SpecialMember), { minItems: 1, maxItems: 200 }),
+});
+const episodeFormat = T.Optional(
+  T.Union([T.Literal("number"), T.Literal("halves"), T.Literal("thirds")]),
+);
 export const GroupInput = obj("GroupInput", {
+  format: episodeFormat,
   title: T.String({ minLength: 1, maxLength: 300 }),
   sourceId: T.Optional(id()),
   startNumber: T.Optional(T.Integer({ minimum: 1, maximum: 9000 })),
   members: T.Array(T.Ref(GroupMember), { minItems: 2, maxItems: 100 }),
 });
 export const GroupInfo = obj("GroupInfo", {
+  format: episodeFormat,
+  total: T.Optional(T.Integer({ minimum: 2, maximum: 100 })),
   sourceId: T.Optional(id()),
   id: id(),
   title: T.String(),
@@ -782,8 +1005,15 @@ export const BrowseDirectory = T.Object(
 const targetLocation = {
   target: T.String(),
   dir: T.String({ maxLength: 2048 }),
-  newFolder: T.Optional(T.String({ minLength: 1, maxLength: 255 })),
 };
+export const CreateTargetDirectory = obj("CreateTargetDirectory", {
+  ...targetLocation,
+  name: T.String({ minLength: 1, maxLength: 255 }),
+});
+export const TargetDirectoryResult = obj("TargetDirectoryResult", {
+  dir: T.String(),
+  created: T.Boolean(),
+});
 export const TargetPlan = obj("TargetPlan", {
   members: T.Array(
     T.Object({ id: id(), revision: T.Integer({ minimum: 1 }) }),
@@ -793,7 +1023,13 @@ export const TargetPlan = obj("TargetPlan", {
 });
 export const PlanCount = obj("PlanCount", { count: T.Integer() });
 export const MoveInfo = obj("MoveInfo", {
-  selection: T.Optional(T.Object(targetLocation)),
+  selection: T.Optional(
+    T.Object({
+      ...targetLocation,
+      // Historic plans may still contain an uncreated last component.
+      newFolder: T.Optional(T.String({ minLength: 1, maxLength: 255 })),
+    }),
+  ),
   target: T.String(),
   directory: T.String(),
   source: T.String(),
@@ -801,6 +1037,10 @@ export const MoveInfo = obj("MoveInfo", {
   error: nullable(T.String()),
 });
 export const ImportRow = obj("ImportRow", {
+  special: T.Optional(nullable(T.Ref(SpecialRef))),
+  localIdentifier: T.Optional(T.Boolean()),
+  batchId: id(),
+  javdbUrl: T.Optional(nullable(T.String())),
   width: T.Optional(nullable(T.Integer())),
   height: T.Optional(nullable(T.Integer())),
   editionTarget: T.Optional(nullable(T.Ref(EditionTarget))),
@@ -835,8 +1075,53 @@ export const ImportQueue = obj("ImportQueue", {
   lookingUp: T.Boolean(),
   rootStatus: T.String(),
 });
+const batchCounts = {
+  all: T.Integer(),
+  pending: T.Integer(),
+  reviewed: T.Integer(),
+  published: T.Integer(),
+  remaining: T.Integer(),
+  failedMoves: T.Integer(),
+  active: T.Boolean(),
+};
+export const ImportSummary = obj("ImportSummary", {
+  ...batchCounts,
+  latestBatchId: nullable(id()),
+  latestRemaining: T.Integer(),
+  canAppend: T.Boolean(),
+});
+export const ImportSummaryQuery = T.Object(
+  { batchId: T.Optional(id()) },
+  { additionalProperties: false },
+);
+export const ImportBatch = obj("ImportBatch", {
+  ...batchCounts,
+  id: id(),
+  createdAt: T.String(),
+  mode: T.String(),
+  sample: T.String(),
+});
+export const ImportBatches = obj("ImportBatches", {
+  items: T.Array(T.Ref(ImportBatch)),
+  total: T.Integer(),
+  page: T.Integer(),
+  pageSize: T.Integer(),
+});
+export const ImportBatchQuery = T.Object(
+  {
+    history: T.Optional(T.Boolean()),
+    q: commonQuery.q,
+    from: T.Optional(T.String({ format: "date-time" })),
+    until: T.Optional(T.String({ format: "date-time" })),
+    page: commonQuery.page,
+    pageSize: commonQuery.pageSize,
+  },
+  { additionalProperties: false },
+);
 export const ImportQuery = T.Object(
   {
+    batchId: T.Optional(id()),
+    unfinished: T.Optional(T.Boolean()),
     groupId: T.Optional(id()),
     stage: T.Optional(
       T.Union([
@@ -928,6 +1213,9 @@ const replacementFile = {
   stem: T.String({ maxLength: 300 }),
 };
 export const InspectAppendEdition = obj("InspectAppendEdition", {
+  destination: T.Optional(
+    T.Object(targetLocation, { additionalProperties: false }),
+  ),
   ...downloadSource,
   ...RevisionInput.properties,
 });
@@ -978,7 +1266,59 @@ export const ReplacementNameCheck = obj("ReplacementNameCheck", {
   error: nullable(T.String()),
 });
 
+const frameSource = {
+  kind: T.Union([T.Literal("draft"), T.Literal("edition")]),
+  id: id(),
+  revision: T.Integer({ minimum: 1 }),
+  part: T.Integer({ minimum: 1 }),
+};
+export const FrameVideoQuery = T.Object(frameSource, {
+  additionalProperties: false,
+});
+export const ArtworkFrameRequest = obj("ArtworkFrameRequest", {
+  ...frameSource,
+  mode: T.Union([
+    T.Literal("thumbnail"),
+    T.Literal("frame"),
+    T.Literal("previous"),
+    T.Literal("next"),
+  ]),
+  timeUs: T.Integer({
+    format: "int64",
+    minimum: 0,
+    maximum: Number.MAX_SAFE_INTEGER,
+    description: "微秒时间点。取样时由 fraction 指定，传 0。",
+  }),
+  fraction: T.Optional(
+    T.Number({
+      minimum: 0,
+      maximum: 1,
+      description: "缩略图在当前文件段中的相对位置",
+    }),
+  ),
+});
+export const ArtworkFrame = obj("ArtworkFrame", {
+  timeUs: T.Integer({ format: "int64" }),
+  durationMs: T.Integer({ format: "int64" }),
+  jpeg: T.String({ description: "Base64 编码的 JPEG，不含 data URL 前缀" }),
+});
+
 export const schemas = [
+  ArtworkFrameRequest,
+  ArtworkFrame,
+  SpecialRef,
+  Special,
+  SpecialWork,
+  SpecialManagement,
+  SpecialEdit,
+  SpecialPage,
+  SpecialEpisode,
+  SpecialClip,
+  SpecialDetail,
+  SpecialMember,
+  DeleteDrafts,
+  RemoveSpecialDrafts,
+  SpecialInput,
   GroupMember,
   GroupInput,
   GroupInfo,
@@ -1023,17 +1363,29 @@ export const schemas = [
   JavdbSessionStatus,
   JavdbCookie,
   NewDraft,
+  DraftJavdbUrl,
   RunLookup,
   ApplyLookup,
   BindFile,
   ImportFields,
   RevisionInput,
+  ImportFileDate,
+  GeneratedStills,
+  GeneratedCovers,
+  FillDraftMetadata,
+  LocalIdentifierPreview,
   ImportEdit,
   ManualFile,
+  SelectedImport,
+  ImportSummary,
+  ImportBatch,
+  ImportBatches,
   ScanResult,
   MoveInfo,
   DirectoryView,
   DownloadDirectory,
+  CreateTargetDirectory,
+  TargetDirectoryResult,
   TargetPlan,
   PlanCount,
   ImportRow,
@@ -1041,6 +1393,7 @@ export const schemas = [
   ErrorResponse,
   Health,
   RuntimeStatus,
+  ViewerPreferences,
   Profile,
   Login,
   LoginResult,
@@ -1058,6 +1411,14 @@ export const schemas = [
   FranchiseCreate,
   FranchisePatch,
   Media,
+  DailyPicks,
+  PickFilters,
+  DrawInput,
+  DrawResult,
+  HistoryItem,
+  HistoryPage,
+  PlaybackVisit,
+  PlaybackVisitPage,
   MediaDetail,
   MediaPatch,
   MediaStatePatch,

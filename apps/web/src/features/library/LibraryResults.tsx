@@ -1,92 +1,41 @@
 import "./library.css";
+import { SpecialCards } from "./Specials";
 import type { ReactNode } from "react";
 import type { Schemas } from "@video-x/sdk-ts";
 
-import { Icon } from "../../shared/Icon";
+import { Button, Empty, Icon, Pagination, Spinner } from "@video-x/glass-ui";
 import { Art } from "../../shared/Art";
 import {
   libraryEntityLabels,
   type LibraryEntity,
   type OpenLibraryScope,
 } from "./libraryModel";
-function pageWindow(page: number, pages: number): (number | "…")[] {
-  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
-  const values = new Set(
-    [1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages),
-  );
-  const sorted = [...values].sort((a, b) => a - b);
-  const out: (number | "…")[] = [];
-  sorted.forEach((value, index) => {
-    if (index > 0 && value - sorted[index - 1]! > 1) out.push("…");
-    out.push(value);
-  });
-  return out;
-}
 
-export function Pagination({
-  entity,
+export function LibraryPagination({
   page,
+  pageSize,
   total,
   setPage,
 }: {
-  entity: LibraryEntity | "collection";
   page: number;
+  pageSize: number;
   total: number;
   setPage: (n: number) => void;
 }) {
-  const pages = Math.max(1, Math.ceil(total / 48));
-  const unit =
-    entity === "film"
-      ? "部影片"
-      : entity === "actor"
-        ? "位演员"
-        : entity === "collection"
-          ? "个收藏夹"
-          : "个系列";
-  const go = (n: number) => {
-    if (n < 1 || n > pages || n === page) return;
-    setPage(n);
-    document.querySelector(".vx-main")?.scrollTo({ top: 0 });
-  };
+  if (total <= pageSize) return null;
   return (
-    <nav className="vx-pagination" aria-label="分页">
-      <span className="vx-page-summary">
-        第 {page} / {pages} 页 · 共 {total} {unit}
-      </span>
-      <div className="vx-page-controls">
-        <button
-          className="vx-page-arrow"
-          disabled={page <= 1}
-          onClick={() => go(page - 1)}
-          aria-label="上一页"
-        >
-          ‹
-        </button>
-        {pageWindow(page, pages).map((item, index) =>
-          item === "…" ? (
-            <span className="vx-page-gap" key={"gap" + index}>
-              …
-            </span>
-          ) : (
-            <button
-              key={item}
-              aria-current={item === page ? "page" : undefined}
-              onClick={() => go(item)}
-            >
-              {item}
-            </button>
-          ),
-        )}
-        <button
-          className="vx-page-arrow"
-          disabled={page >= pages}
-          onClick={() => go(page + 1)}
-          aria-label="下一页"
-        >
-          ›
-        </button>
-      </div>
-    </nav>
+    <div className="vx-pagination">
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={(next) => {
+          if (next === page) return;
+          setPage(next);
+          document.querySelector(".vx-main")?.scrollTo({ top: 0 });
+        }}
+      />
+    </div>
   );
 }
 
@@ -95,6 +44,7 @@ export function LibraryResults({
   films,
   visiblePeople,
   visibleSeries,
+  specials,
   renderFilm,
   explore,
   resetFilters,
@@ -111,6 +61,7 @@ export function LibraryResults({
   films: Schemas["Media"][];
   visiblePeople: Schemas["Person"][];
   visibleSeries: Schemas["Franchise"][];
+  specials: Schemas["Special"][];
   renderFilm: (film: Schemas["Media"]) => ReactNode;
   explore: OpenLibraryScope;
   resetFilters: () => void;
@@ -126,33 +77,43 @@ export function LibraryResults({
   const label = libraryEntityLabels[entity];
   if (pending)
     return (
-      <div className="vx-empty" role="status">
-        正在读取{label}…
-      </div>
+      <Empty
+        variant="page"
+        icon={null}
+        title={<Spinner label={`正在读取${label}…`} />}
+      />
     );
   if (error)
     return (
-      <div className="vx-empty" role="alert">
-        <h3>{label}加载失败</h3>
-        <p>{error.message}</p>
-        <button onClick={retry}>重新加载</button>
-      </div>
+      <Empty
+        variant="page"
+        icon={null}
+        role="alert"
+        title={label + "加载失败"}
+        description={error.message}
+        action={<Button onClick={retry}>重新加载</Button>}
+      />
     );
   const empty =
     entity === "film"
       ? !films.length
       : entity === "actor"
         ? !visiblePeople.length
-        : !visibleSeries.length;
+        : entity === "special"
+          ? !specials.length
+          : !visibleSeries.length;
   if (empty)
     return (
-      <div className="vx-empty">
-        <Icon name={filtered ? "search" : "grid"} size={28} />
-        <h3>
-          {filtered ? "没有符合条件的" + label : (emptyTitle ?? "暂无" + label)}
-        </h3>
-        {filtered && <button onClick={resetFilters}>清除搜索与筛选</button>}
-      </div>
+      <Empty
+        variant="page"
+        icon={<Icon name={filtered ? "search" : "grid"} size={28} />}
+        title={
+          filtered ? "没有符合条件的" + label : (emptyTitle ?? "暂无" + label)
+        }
+        action={
+          filtered && <Button onClick={resetFilters}>清除搜索与筛选</Button>
+        }
+      />
     );
   return (
     <>
@@ -162,7 +123,7 @@ export function LibraryResults({
         <div className="vx-people-grid">
           {visiblePeople.map((p) => (
             <button
-              className="vx-person"
+              className="vx-plain-button vx-person"
               key={p.id}
               data-library-origin={`actor:${p.id}`}
               onClick={(event) =>
@@ -177,6 +138,8 @@ export function LibraryResults({
             </button>
           ))}
         </div>
+      ) : entity === "special" ? (
+        <SpecialCards items={specials} explore={explore} />
       ) : (
         <div className="vx-series-grid">
           {visibleSeries.map((s) => {
@@ -185,7 +148,7 @@ export function LibraryResults({
             ).slice(0, 3);
             return (
               <button
-                className="vx-series"
+                className="vx-plain-button vx-series"
                 key={s.id}
                 title={s.name}
                 data-library-origin={`series:${s.id}`}
@@ -207,14 +170,12 @@ export function LibraryResults({
           })}
         </div>
       )}
-      {(total ?? 0) > 48 && (
-        <Pagination
-          entity={entity}
-          page={page}
-          total={total ?? 0}
-          setPage={setPage}
-        />
-      )}
+      <LibraryPagination
+        pageSize={48}
+        page={page}
+        total={total ?? 0}
+        setPage={setPage}
+      />
     </>
   );
 }

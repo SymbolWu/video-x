@@ -22,17 +22,20 @@ import com.wuxinbo.videox.ui.components.Glyph
 import com.wuxinbo.videox.ui.components.Pink
 import com.wuxinbo.videox.ui.components.SecondaryText
 import com.wuxinbo.videox.ui.playback.playbackClock
+import com.wuxinbo.videox.ui.library.partLabel
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FilmActions(vm: LibraryViewModel, film: MediaDetail, collections: () -> Unit) {
-    val episode = film.episodes?.firstOrNull()
+    val episode = film.episodes?.firstOrNull { it.id == film.playEpisodeId } ?: film.episodes?.firstOrNull()
     val bound = (film.linkedFileCount ?: 0) > 0
     val plan = vm.playPlan
     val resume = plan?.takeIf { it.mode == "resume" }
     val canPlay = (episode != null || bound) && !vm.busy && !vm.saving
     val label = when {
-        episode != null -> "播放第 ${episode.episodeNumber} 集"
+        episode != null && film.special != null && episode.resumeMs != null ->
+            "继续" + episode.partLabel() + " · " + playbackClock(episode.resumeMs)
+        episode != null -> "播放" + episode.partLabel()
         !bound -> "尚未关联视频"
         resume != null -> "继续播放 · ${playbackClock(resume.positionMs)}"
         plan?.completed == true -> "重新播放"
@@ -41,7 +44,7 @@ internal fun FilmActions(vm: LibraryViewModel, film: MediaDetail, collections: (
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(
-                onClick = { if (episode != null) vm.open(episode.id) else vm.startPlayer() },
+                onClick = { if (episode != null) vm.open(episode.id, play = film.special != null) else vm.startPlayer() },
                 enabled = canPlay,
                 modifier = Modifier.minimumInteractiveComponentSize(),
                 shape = RoundedCornerShape(10.dp),
@@ -63,7 +66,7 @@ internal fun FilmActions(vm: LibraryViewModel, film: MediaDetail, collections: (
                 enabled = !vm.saving,
             ) { vm.state(favorite = !film.isFavorite) }
             FilmActionText("加入收藏夹", R.drawable.vx_bookmark, onClick = collections)
-            FilmActionText(
+            if (film.special == null || episode == null) FilmActionText(
                 if (film.watchedAt == null) "标记已看" else "已看过",
                 R.drawable.vx_check,
                 active = film.watchedAt != null,

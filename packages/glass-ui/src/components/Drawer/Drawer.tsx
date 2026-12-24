@@ -11,22 +11,33 @@ export function Drawer({
   onClose,
   children,
   footer,
+  container,
   placement = "right",
-}: OverlayProps & { placement?: "right" | "left" | "bottom" }) {
+  variant = "default",
+}: OverlayProps & {
+  container?: HTMLElement;
+  placement?: "right" | "left" | "bottom";
+  variant?: "default" | "queue";
+}) {
   const titleId = useId();
   const reducedMotion = useReducedMotion();
+  const queue = variant === "queue";
+  const width = queue ? 400 : 420;
   return (
     <RcDrawer
+      getContainer={container}
       open={open}
       onClose={onClose}
       prefixCls="glass-drawer"
       placement={placement}
       motion={reducedMotion ? undefined : overlayMotion}
       maskMotion={reducedMotion ? undefined : overlayMotion}
-      size={placement === "bottom" ? "auto" : "min(420px, 100vw)"}
+      size={placement === "bottom" ? "auto" : `min(${width}px, 100vw)`}
       zIndex={60}
       aria-labelledby={titleId}
-      className="glass-ui-surface"
+      className={
+        queue ? "glass-ui-surface glass-queue-surface" : "glass-ui-surface"
+      }
       focusTrap
       focusTriggerAfterClose
       destroyOnHidden
@@ -34,7 +45,7 @@ export function Drawer({
       <header className="glass-drawer-heading">
         <h2 id={titleId}>{title}</h2>
         <Button
-          size="xs"
+          size={queue ? "lg" : "xs"}
           aria-label="关闭"
           tooltip=""
           icon={<Icon name="close" size={17} />}

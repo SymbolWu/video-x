@@ -10,7 +10,7 @@ import { formatBytes } from "../../shared/formatBytes";
 import { moveDestination } from "../storage/StoragePicker";
 import { FileLocations } from "./FileLocations";
 import { IntakeCover } from "./ReviewCard";
-import { issue, issueLabels, type Row } from "./queueModel";
+import { episodeLabel, issue, issueLabels, type Row } from "./queueModel";
 import "./publish-preview.css";
 
 export function publishBlock(row: Row) {
@@ -23,7 +23,8 @@ function PublishItem({ row, showSize }: { row: Row; showSize: boolean }) {
   const { fields, group, move } = row;
   const blocked = publishBlock(row);
   const details = [
-    group && `${group.title} · 第 ${group.position} 集`,
+    row.special && "特辑 · " + row.special.title,
+    group && `${group.title} · ${episodeLabel(group)}`,
     fields.identifier !== fields.title && fields.identifier,
     row.categoryName,
     row.format?.toUpperCase(),

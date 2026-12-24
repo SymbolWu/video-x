@@ -1,13 +1,20 @@
 import "./playback.css";
-import { QueueList, type QueueActions } from "./QueueList";
-import { Icon } from "../../shared/Icon";
+import {
+  Drawer,
+  MediaAction,
+  MediaPlayer,
+  useViewerDesktop,
+} from "@video-x/glass-ui";
 import {
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
   type RefObject,
 } from "react";
+import { QueueList, type QueueActions } from "./QueueList";
+
 export function ScreeningRoom({
   title,
   selector,
@@ -19,7 +26,7 @@ export function ScreeningRoom({
   ready,
 }: {
   title: string;
-  selector: (container: HTMLElement) => ReactNode;
+  selector: ReactNode;
   viewingQueue: QueueActions;
   onClose: () => void;
   children: ReactNode;
@@ -27,20 +34,33 @@ export function ScreeningRoom({
   videoRef: RefObject<HTMLVideoElement | null>;
   ready: boolean;
 }) {
+  const desktop = useViewerDesktop();
   const [queueOpen, setQueueOpen] = useState(false);
-  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
-  useLayoutEffect(() => {
-    if (!dialog) return;
-    dialog.showModal();
-    return () => dialog.close();
-  }, [dialog]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [stage, setStage] = useState<HTMLDivElement | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const [visible, show] = useState(true);
   const [clock, setClock] = useState({
     current: 0,
     duration: 0,
     paused: true,
-    muted: false,
+    volume: 100,
+    rate: 1,
   });
+
+  useLayoutEffect(() => {
+    if (!stage) return;
+    const room = dialog.current!;
+    room.showModal();
+    stage.focus({ preventScroll: true });
+    const update = () => setExpanded(document.fullscreenElement === stage);
+    document.addEventListener("fullscreenchange", update);
+    return () => {
+      document.removeEventListener("fullscreenchange", update);
+      room.close();
+    };
+  }, [stage]);
+
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -49,170 +69,202 @@ export function ScreeningRoom({
         current: video.currentTime,
         duration: Number.isFinite(video.duration) ? video.duration : 0,
         paused: video.paused,
-        muted: video.muted,
+        volume: video.muted ? 0 : Math.round(video.volume * 100),
+        rate: video.playbackRate,
       });
     const events = [
       "timeupdate",
-      "loadedmetadata",
+      "seeking",
+      "seeked",
+      "durationchange",
       "play",
       "pause",
       "volumechange",
+      "ratechange",
     ];
     events.forEach((name) => video.addEventListener(name, update));
     update();
     return () =>
       events.forEach((name) => video.removeEventListener(name, update));
-  }, [dialog, videoRef]);
+  }, [videoRef]);
+
   useEffect(() => {
-    if (!dialog || clock.paused || queueOpen) return;
+    const room = dialog.current;
+    if (!room || clock.paused || queueOpen) return;
     let timer: ReturnType<typeof setTimeout>;
-    const reveal = () => {
-      show(true);
+    const scheduleHide = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (
-          !dialog.contains(document.activeElement) ||
-          document.activeElement === dialog
+          !room.querySelector(
+            'button:focus-visible, input:focus-visible, [aria-expanded="true"], :active:is(input)',
+          )
         )
           show(false);
       }, 3500);
     };
-    reveal();
-    dialog.addEventListener("pointermove", reveal);
-    dialog.addEventListener("focusin", reveal);
+    const reveal = (event: Event) => {
+      if (event.type === "pointerup" && event.target === videoRef.current)
+        return;
+      show(true);
+      scheduleHide();
+    };
+    if (visible) scheduleHide();
+    const events = ["pointermove", "pointerup", "focusin", "keydown"];
+    events.forEach((name) => room.addEventListener(name, reveal));
     return () => {
       clearTimeout(timer);
-      dialog.removeEventListener("pointermove", reveal);
-      dialog.removeEventListener("focusin", reveal);
+      events.forEach((name) => room.removeEventListener(name, reveal));
     };
-  }, [dialog, clock.paused, queueOpen]);
-  const changeTime = (seconds: number) => {
+  }, [clock.paused, queueOpen, videoRef, visible]);
+
+  function seek(seconds: number) {
     const video = videoRef.current;
     if (video && ready && clock.duration)
       video.currentTime = Math.min(clock.duration, Math.max(0, seconds));
-  };
-  const switchPlayback = () => {
+  }
+  function play(playing: boolean) {
     const video = videoRef.current;
-    if (video && ready) {
-      if (video.paused) void video.play().catch(() => {});
-      else video.pause();
-    }
-  };
-  const fullscreen = () => {
-    if (document.fullscreenElement)
+    if (!video || !ready) return;
+    if (playing) void video.play().catch(() => {});
+    else video.pause();
+  }
+  function toggleMute() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!video.volume) {
+      video.volume = 1;
+      video.muted = false;
+    } else video.muted = !video.muted;
+  }
+  function fullscreen() {
+    if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => {});
-    else if (dialog?.requestFullscreen)
-      void dialog.requestFullscreen().catch(() => {});
-  };
-  const format = (seconds: number) => {
-    const min = Math.floor(seconds / 60);
-    return min + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
-  };
+    } else if (expanded || !stage?.requestFullscreen) {
+      setExpanded(!expanded);
+    } else {
+      // A dialog cannot itself enter fullscreen. Fill the viewport if the host denies it.
+      void stage.requestFullscreen().catch(() => setExpanded(true));
+    }
+  }
   return (
     <dialog
-      ref={setDialog}
+      ref={dialog}
+      data-expanded={expanded || undefined}
       className="screening-room"
       aria-label={title + " · 正在播放"}
-      data-controls={visible || clock.paused || queueOpen || Boolean(message)}
+      onKeyDownCapture={(event) => {
+        if (
+          event.key === "Escape" &&
+          (queueOpen ||
+            (event.target instanceof HTMLElement &&
+              event.target.matches('[role="combobox"][aria-expanded="true"]')))
+        )
+          event.preventDefault();
+      }}
       onKeyDown={(event) => {
         if (
-          event.target !== dialog &&
-          event.target instanceof HTMLElement &&
-          event.target.closest("button, input, select, [role=combobox]")
+          queueOpen ||
+          event.defaultPrevented ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          event.nativeEvent.isComposing
         )
           return;
+        const target = event.target;
+        if (
+          !(target instanceof HTMLElement) ||
+          target.closest("input, select, [role=combobox]")
+        )
+          return;
+        const video = videoRef.current;
+        if (!video) return;
         const key = event.key.toLowerCase();
-        if (key === " " || key === "k") switchPlayback();
-        else if (key === "arrowleft") changeTime(clock.current - 10);
-        else if (key === "arrowright") changeTime(clock.current + 10);
-        else if (key === "f") fullscreen();
-        else if (key === "m" && videoRef.current)
-          videoRef.current.muted = !videoRef.current.muted;
+        if (key === " " && target.closest("button")) return;
+        if (key === " " || key === "k") {
+          if (!event.repeat) play(video.paused);
+        } else if (key === "arrowleft") seek(video.currentTime - 10);
+        else if (key === "arrowright") seek(video.currentTime + 10);
+        else if (key === "f" && !event.repeat) fullscreen();
+        else if (key === "m" && !event.repeat) toggleMute();
         else return;
         event.preventDefault();
-        show(true);
       }}
-      onCancel={(e) => {
-        e.preventDefault();
+      onCancel={(event) => {
+        event.preventDefault();
         if (queueOpen) setQueueOpen(false);
+        else if (expanded) fullscreen();
         else onClose();
       }}
     >
-      <header className="screening-controls">
-        <button type="button" onClick={onClose}>
-          ← 退出播放
-        </button>
-        <strong>{title}</strong>
-        {dialog && selector(dialog)}
-        <button
-          type="button"
-          aria-label="播放列表"
-          aria-expanded={queueOpen}
-          onClick={() => setQueueOpen(!queueOpen)}
-        >
-          <Icon name="queue" size={18} />
-        </button>
-      </header>
       <div
         className="screening-stage"
-        onClick={() => show((current) => !current)}
+        ref={setStage}
+        tabIndex={-1}
+        aria-keyshortcuts="Space K ArrowLeft ArrowRight M F"
+        onClick={(event) => {
+          if (event.target === videoRef.current) {
+            stage?.focus({ preventScroll: true });
+            show((current) => !current);
+          }
+        }}
       >
-        {children}
+        <MediaPlayer
+          fill
+          expanded={expanded}
+          controlsVisible={visible || clock.paused || queueOpen || !!message}
+          title={title}
+          leading={
+            <MediaAction icon="arrow" label="退出播放" onClick={onClose} />
+          }
+          actions={
+            <>
+              {selector}
+              <MediaAction
+                icon="queue"
+                label="播放列表"
+                onClick={() => setQueueOpen(true)}
+              />
+            </>
+          }
+          playing={!clock.paused}
+          position={clock.current}
+          duration={ready ? clock.duration : 0}
+          onPlayingChange={play}
+          onSeek={seek}
+          volume={clock.volume}
+          onVolumeChange={(value) => {
+            const video = videoRef.current;
+            if (video) {
+              video.muted = false;
+              video.volume = value / 100;
+            }
+          }}
+          onToggleMute={toggleMute}
+          rate={clock.rate}
+          onRateChange={(rate) => {
+            if (videoRef.current) videoRef.current.playbackRate = rate;
+          }}
+          onExpand={fullscreen}
+        >
+          {children}
+        </MediaPlayer>
+        {message && <small role="status">{message}</small>}
+        {stage && (
+          <Drawer
+            container={stage}
+            open={queueOpen}
+            title="播放列表"
+            variant="queue"
+            placement={desktop ? "right" : "bottom"}
+            onClose={() => setQueueOpen(false)}
+          >
+            <QueueList {...viewingQueue} />
+          </Drawer>
+        )}
       </div>
-      <div className="screening-transport">
-        <input
-          aria-label="播放进度"
-          type="range"
-          min={0}
-          max={clock.duration || 1}
-          step={0.1}
-          value={Math.min(clock.current, clock.duration)}
-          disabled={!ready}
-          onChange={(event) => changeTime(Number(event.target.value))}
-        />
-        <div>
-          <button
-            className="screening-toggle"
-            disabled={!ready}
-            onClick={switchPlayback}
-            aria-label={clock.paused ? "播放" : "暂停"}
-          >
-            <Icon name={clock.paused ? "play" : "pause"} size={16} />
-          </button>
-          <button
-            disabled={!ready}
-            onClick={() => changeTime(clock.current - 10)}
-            aria-label="后退十秒"
-          >
-            −10
-          </button>
-          <button
-            disabled={!ready}
-            onClick={() => changeTime(clock.current + 10)}
-            aria-label="前进十秒"
-          >
-            +10
-          </button>
-          <span>
-            {format(clock.current)} / {format(clock.duration)}
-          </span>
-          <button
-            onClick={() => {
-              if (videoRef.current) videoRef.current.muted = !clock.muted;
-            }}
-          >
-            {clock.muted ? "取消静音" : "静音"}
-          </button>
-          <button onClick={fullscreen}>全屏</button>
-        </div>
-      </div>
-      {queueOpen && (
-        <aside className="screening-queue" aria-label="播放列表">
-          <h2>播放列表</h2>
-          <QueueList {...viewingQueue} />
-        </aside>
-      )}
-      {message && <small role="status">{message}</small>}
     </dialog>
   );
 }

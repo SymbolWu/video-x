@@ -25,44 +25,39 @@ export const stageTabs = {
   published: "已发布",
 } as const;
 
+export function useImportSummary(batchId?: string) {
+  return useQuery({
+    queryKey: ["intake", "counts", batchId],
+    staleTime: 2000,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/imports/summary", { params: { query: { batchId } } }),
+      ),
+    refetchInterval: (query) => (query.state.data?.active ? 1500 : false),
+  });
+}
+
 export function useIntakeQueue(
+  scope: string | undefined,
+  batchActive: boolean,
   page: number,
   stage: keyof typeof stageTabs,
   status: keyof typeof tabs,
   q: string,
 ) {
   const cache = useQueryClient();
-  const counts = useQuery({
-    queryKey: ["intake", "counts"],
-    queryFn: async () =>
-      Object.fromEntries(
-        await Promise.all(
-          (
-            [...Object.keys(tabs), "pending"] as (
-              | keyof typeof tabs
-              | "pending"
-            )[]
-          ).map(async (status) => [
-            status,
-            (
-              await unwrap(
-                api.GET("/api/imports", {
-                  params: { query: { status, pageSize: 1 } },
-                }),
-              )
-            ).total,
-          ]),
-        ),
-      ),
-  });
+  const batchId = scope === "drafts" ? undefined : scope;
   const queue = useQuery({
-    queryKey: ["intake", page, stage, status, q],
+    enabled: !!scope,
+    queryKey: ["intake", "queue", scope, page, stage, status, q],
     placeholderData: keepPreviousData,
     queryFn: () =>
       unwrap(
         api.GET("/api/imports", {
           params: {
             query: {
+              batchId,
+              unfinished: scope === "drafts" || undefined,
               page,
               pageSize: 20,
               status,
@@ -73,6 +68,7 @@ export function useIntakeQueue(
         }),
       ),
     refetchInterval: (q) =>
+      batchActive ||
       q.state.data?.scanning ||
       q.state.data?.lookingUp ||
       q.state.data?.items.some(moveActive)
@@ -87,10 +83,11 @@ export function useIntakeQueue(
   const previousActive = useRef(false);
   useEffect(() => {
     if (!data) return;
-    const active = data.lookingUp || data.items.some(moveActive);
+    const active =
+      data.scanning || data.lookingUp || data.items.some(moveActive);
     if (previousActive.current && !active)
       void cache.invalidateQueries({ queryKey: ["intake", "counts"] });
     previousActive.current = active;
   }, [data, cache]);
-  return { queue, counts, data, placeholderRows };
+  return { queue, data, placeholderRows };
 }

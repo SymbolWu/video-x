@@ -135,6 +135,7 @@
   :root {
     --glass-opacity: 100%;
     --glass-blur: none;
+    --glass-scrim-blur: none;
   }
 }
 
@@ -142,5 +143,6 @@
   :root {
     --glass-opacity: 100%;
     --glass-blur: none;
+    --glass-scrim-blur: none;
   }
 }

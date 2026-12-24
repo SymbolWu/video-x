@@ -2,3 +2,23 @@
   display: inline-flex;
   align-items: center;
 }
+.glass-choice[data-variant="card"] {
+  padding: 8px 12px 8px 8px;
+  gap: 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.glass-choice[data-variant="card"]:has(:enabled:not(:checked)):hover {
+  background: var(--surface-3);
+}
+.glass-choice[data-variant="card"]:has(:checked) {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+.glass-choice[data-variant="card"]:has(:focus-visible) {
+  outline: var(--focus-outline-width) solid var(--accent);
+}
+.glass-choice[data-variant="card"] > .glass-check {
+  order: 1;
+  margin-inline-start: auto;
+}

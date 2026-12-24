@@ -1,9 +1,3 @@
-.detail-content h3 small {
-  margin-inline-start: 6px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--vx-muted);
-}
 .film-stills {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 195px), 1fr));
@@ -25,47 +19,6 @@
 }
 .film-stills button:hover {
   border-color: var(--accent-border);
-}
-.still-preview {
-  position: fixed;
-  inset: 0;
-  box-sizing: border-box;
-  margin: auto;
-  width: min(920px, calc(100% - 28px));
-  max-height: calc(100dvh - 28px);
-  padding: 12px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 18px;
-  box-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.85);
-  color: var(--vx-text);
-}
-.still-preview-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 0;
-}
-.still-preview-toolbar strong {
-  margin-right: auto;
-  font-size: 14px;
-}
-.still-preview-toolbar button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-}
-.still-preview-toolbar button:hover {
-  background: var(--raised);
-}
-.still-preview-image {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: min(70dvh, 620px, 100dvh - 108px);
-}
-.still-preview img.still-preview-image {
-  object-fit: contain;
 }
 @media (max-width: 520px) {
   .film-stills {

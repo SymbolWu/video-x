@@ -18,6 +18,7 @@
 @import "./components/Popover/styles.css";
 @import "./components/DropdownMenu/styles.css";
 @import "./components/Modal/styles.css";
+@import "./components/Modal/search.css";
 @import "./components/Drawer/styles.css";
 @import "./components/Select/styles.css";
 @import "./components/DatePicker/styles.css";
@@ -43,6 +44,20 @@
 @import "./shared/motion.css";
 @import "./shared/preferences.css";
 
+@import "./shared/media.css";
+@import "./components/GlassSurface/styles.css";
+@import "./components/SideMenu/styles.css";
+@import "./components/TopBar/styles.css";
+@import "./components/AppShell/styles.css";
+@import "./components/AppShell/shell.css";
+@import "./components/AppShell/viewer.css";
+@import "./components/MediaArtwork/styles.css";
+@import "./components/MediaCard/styles.css";
+@import "./components/MediaCard/viewer.css";
+@import "./components/ActorCard/styles.css";
+@import "./components/MediaPlayer/styles.css";
+@import "./components/MediaPlayer/queue.css";
+
 :root {
   --glass-ui-font-caption: 10px;
   --glass-ui-font-label: 11px;
@@ -61,12 +76,19 @@
   --glass-ui-control-height: var(--glass-ui-control-height-compact);
 }
 
+/* Scope the palette to Glass UI while an application also uses legacy controls.
+   The preview applies this class to the document so portals inherit it too. */
+:root.glass-ui-controls,
+.glass-ui-controls {
+  --glass-ui-control-radius: 11px;
+  --glass-ui-control-border: 1px solid var(--line-2);
+  --panel: light-dark(#fff, #191a26);
+  --surface-2: light-dark(#edf0f7, #242637);
+  --surface-4: light-dark(#dfe1eb, #38394b);
+}
+
 .glass-ui-surface {
+  box-sizing: border-box;
   color: var(--text);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-line);
   border-radius: var(--radius-lg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
 }

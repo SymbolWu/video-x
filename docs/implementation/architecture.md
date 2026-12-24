@@ -51,7 +51,7 @@ flowchart LR
   prodApi -->|"浏览、探测、播放"| prodMedia
   testMedia -->|"取任务、回写进度"| testRelay
   prodMedia -->|"取任务、回写进度"| prodRelay
-  testMedia -->|"读取样片"| devDownload
+  testMedia -->|"读取样片，同卷移动发布成功后移除原路径"| devDownload
   testMedia -->|"写入整理结果"| devTarget
   testMedia -->|"已登记影片只读播放"| prod12
   testMedia -->|"已登记影片只读播放"| disk8
@@ -60,7 +60,7 @@ flowchart LR
   lan -->|"观看端接口"| prodGateway
 ```
 
-测试从 `/Volumes/WD_12T_DISK/DevDownload` 读取样片，仅向同一盘的 `DevTarget` 写入媒体文件。生产可浏览两块登记盘，通过已登记的整理目标写盘。外置下载源在整理后保留。部署与回退步骤见 [运维手册](deployment-runbook.md)。
+测试从 `/Volumes/WD_12T_DISK/DevDownload` 读取样片，仅向同一盘的 `DevTarget` 写入媒体文件。生产可浏览两块登记盘，通过已登记的整理目标写盘。新提交的普通下载草稿同卷移动时先独占建立目标硬链接，入库成功后核验并移除下载路径。跨盘整理保留外置下载源，历史任务和追加、替换版本沿用原规则。部署与回退步骤见 [运维手册](deployment-runbook.md)。
 
 ## 目录和职责
 
@@ -113,6 +113,6 @@ AGP 9 内置 Kotlin，外部生成源注册到 `android.sourceSets.main.kotlin`�
 
 ## Web 与 Android 的选择交互
 
-Web 复用 `packages/ui` 的 Radix Select / Dialog，主题保留在 design-tokens；平台原语负责键盘、选中、弹层及焦点，避免各页面自行实现。表单保留标准 name / FormData 提交语义。参考 [Radix Select](https://www.radix-ui.com/primitives/docs/components/select) 与 [Dialog](https://www.radix-ui.com/primitives/docs/components/dialog)。
+两个 Web 端通过 [Glass UI](../../packages/glass-ui/src/) 共用 Select、Modal 和 Drawer。组件封装 `@rc-component/*` 的选择、键盘、弹层及焦点交互。主题、主色及蒙层变量由 `@video-x/design-tokens` 提供。表单保留标准 name / FormData 提交语义。组件预览通过[管理端 Vite 插件](../../packages/ui-preview/vite.ts)独立加载，只使用内置数据。
 
 Android 使用 Compose Material 3 原生底部面板，分类和排序在本地草稿中调整，应用时只发起一次列表刷新；不复用 Web 下拉菜单。项目约定触摸选项至少 48dp，固定底部操作区、可滚动内容、系统返回取消和键盘收起都属于交互验收。参考 [Compose Bottom sheets](https://developer.android.com/develop/ui/compose/components/bottom-sheets)。未来的多选筛选与关系选择继续采用手机专用流程，不能直接把管理表单缩小搬进 Android。

@@ -2,9 +2,15 @@ import type { ReactNode } from "react";
 import { Icon } from "../Icon/Icon";
 import { MediaAction } from "../MediaAction/MediaAction";
 import { MediaArtwork } from "../MediaArtwork/MediaArtwork";
+import { ViewerCard } from "./ViewerCard";
 
 export type MediaCardProps = {
   variant?: "landscape" | "poster" | "admin";
+  captionPlacement?: "overlay" | "below";
+  duration?: string;
+  progress?: number;
+  onPlay?: () => void;
+  onCollect?: () => void;
   title: string;
   cover?: string;
   poster?: string;
@@ -12,24 +18,28 @@ export type MediaCardProps = {
   quality?: string;
   rating?: number;
   status?: ReactNode;
+  openId?: string;
   onOpen?: () => void;
   favorite?: boolean;
   onFavoriteChange?: (next: boolean) => void;
 };
 
-export function MediaCard({
-  variant = "landscape",
-  title,
-  cover,
-  poster,
-  quality,
-  rating,
-  meta,
-  status,
-  onOpen,
-  favorite = false,
-  onFavoriteChange,
-}: MediaCardProps) {
+export function MediaCard(props: MediaCardProps) {
+  if (props.variant !== "admin" && props.captionPlacement === "below")
+    return <ViewerCard {...props} />;
+  const {
+    variant = "landscape",
+    title,
+    cover,
+    poster,
+    quality,
+    rating,
+    meta,
+    status,
+    onOpen,
+    favorite = false,
+    onFavoriteChange,
+  } = props;
   const admin = variant === "admin";
   const portrait = variant === "poster";
   return (
@@ -67,6 +77,7 @@ export function MediaCard({
       {onOpen && (
         <button
           type="button"
+          id={props.openId}
           className="g2-open"
           aria-label={(admin ? "编辑" : "查看") + title}
           onClick={onOpen}

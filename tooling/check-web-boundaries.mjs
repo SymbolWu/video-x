@@ -8,25 +8,16 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const roots = [
   "apps/admin/src",
   "apps/web/src",
-  "packages/ui/src",
+  "packages/web-auth/src",
+  "packages/ui-preview/src",
   "packages/glass-ui/src",
   "packages/design-tokens",
 ];
 const publicEntrypoints = new Set([
-  "@video-x/ui",
+  "@video-x/web-auth",
+  "@video-x/contracts/release-date",
   "@video-x/glass-ui",
-  "@video-x/glass-ui/appearance",
-  "@video-x/glass-ui/appearance-controls",
-  "@video-x/glass-ui/avatar",
-  "@video-x/glass-ui/breadcrumb",
-  "@video-x/glass-ui/button",
-  "@video-x/glass-ui/icon",
-  "@video-x/glass-ui/input",
-  "@video-x/glass-ui/popover",
-  "@video-x/glass-ui/segmented",
   "@video-x/glass-ui/styles.css",
-  "@video-x/glass-ui/v2",
-  "@video-x/glass-ui/v2.css",
   "@video-x/design-tokens",
   "@video-x/design-tokens/appearance",
   "@video-x/design-tokens/foundation.css",
@@ -43,6 +34,24 @@ const errors = new Set();
 const local = (path) => relative(root, path).split(sep).join("/");
 const inside = (path, dir) => path === dir || path.startsWith(dir + "/");
 const owner = (path) => roots.find((dir) => inside(path, dir));
+
+const legacyPackage = "@video-x/ui";
+for (const path of [
+  "package.json",
+  ...globSync("{apps,packages}/*/package.json", { cwd: root }),
+]) {
+  const manifest = JSON.parse(readFileSync(resolve(root, path), "utf8"));
+  if (manifest.name === legacyPackage) errors.add(path + " 请勿恢复旧组件库");
+  for (const group of [
+    "dependencies",
+    "devDependencies",
+    "peerDependencies",
+    "optionalDependencies",
+  ]) {
+    if (Object.hasOwn(manifest[group] ?? {}, legacyPackage))
+      errors.add(path + " 请使用 Glass UI，请勿重新依赖 @video-x/ui");
+  }
+}
 
 function inspect(from, spec, kind) {
   const dir = owner(from);
@@ -72,7 +81,7 @@ for (const path of sources) {
   }
   if (!path.endsWith(".css")) {
     const source = readFileSync(resolve(root, path), "utf8");
-    if (/^packages\/(ui|glass-ui)\/src\/(index|v2)\.tsx?$/.test(path)) {
+    if (/^packages\/glass-ui\/src\/index\.tsx?$/.test(path)) {
       const entry = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
       if (
         path.endsWith(".tsx") ||

@@ -12,6 +12,9 @@ export type MediaPlayerProps = {
   meta?: ReactNode;
   actions?: ReactNode;
   label?: string;
+  leading?: ReactNode;
+  fill?: boolean;
+  controlsVisible?: boolean;
   playing: boolean;
   position: number;
   duration: number;
@@ -38,6 +41,9 @@ export function MediaPlayer({
   meta,
   actions,
   label,
+  leading,
+  fill,
+  controlsVisible = true,
   playing,
   position,
   duration,
@@ -71,6 +77,8 @@ export function MediaPlayer({
     <section
       className="g2-player"
       data-expanded={expanded || undefined}
+      data-fill={fill || undefined}
+      data-controls={controlsVisible ? undefined : "hidden"}
       aria-label={"播放器 · " + title}
     >
       {children ?? (
@@ -120,6 +128,7 @@ export function MediaPlayer({
         </>
       )}
       <div className="g2-player-top">
+        {leading}
         {label && (
           <span
             data-glass-material="cinema"
@@ -157,6 +166,7 @@ export function MediaPlayer({
           <button
             type="button"
             className="g2-action"
+            disabled={!length}
             aria-label="后退 10 秒"
             onClick={() => onSeek(Math.max(current - 10, 0))}
           >
@@ -165,6 +175,7 @@ export function MediaPlayer({
           <button
             type="button"
             className="g2-action"
+            disabled={!length}
             aria-label="前进 10 秒"
             onClick={() => onSeek(Math.min(current + 10, length))}
           >

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import { draftFileDate, type DraftFileDate } from "./draftFileDate";
 import { Alert, Modal, Button, Icon, Tag } from "@video-x/glass-ui";
+import { batchBlocker } from "../intake/queueModel";
 import { DraftReviewDialog } from "../intake/ReviewCard";
 import { moveActive } from "../storage/StoragePicker";
 import { DraftFile } from "./DraftFile";
@@ -43,6 +45,10 @@ export function DraftWorkspace({
 }) {
   const cache = useQueryClient();
   const [baseline, setBaseline] = useState(row),
+    [generating, setGenerating] = useState(false),
+    [generated, setGenerated] = useState<string>(),
+    [readingDate, setReadingDate] = useState(false),
+    [fileDate, setFileDate] = useState<DraftFileDate>(),
     [d, set] = useState<Fields>(row.fields),
     [busy, working] = useState(false),
     [uploading, setUploading] = useState(false),
@@ -51,19 +57,94 @@ export function DraftWorkspace({
     [error, fail] = useState(""),
     [review, askReview] = useState(false);
   const dirty = JSON.stringify(d) !== JSON.stringify(baseline.fields);
-  const locked = busy || uploading;
+  const locked = busy || uploading || readingDate || generating;
   const canLeave = useLeaveGuard(dirty || locked, locked);
   function adopt(r: Row) {
+    setGenerated(undefined);
+    setFileDate(undefined);
     setBaseline(r);
     set(r.fields);
     cache.setQueryData(["intake", "draft", r.id], r);
   }
+  async function generateIdentifier() {
+    if (locked || batchBlocker(baseline)) return;
+    setGenerating(true);
+    fail("");
+    try {
+      const { identifier } = await unwrap(
+        api.POST("/api/imports/{id}/local-identifier/preview", {
+          params: { path: { id: baseline.id } },
+          body: { expectedRevision: baseline.revision },
+        }),
+      );
+      setGenerated(identifier);
+      set((old) => ({ ...old, identifier }));
+      setIssue((prev) => (prev?.field === "identifier" ? null : prev));
+      didSave(false);
+    } catch (err) {
+      fail((err as Error).message);
+    } finally {
+      setGenerating(false);
+    }
+  }
+  function requestNumber() {
+    const current = d.identifier?.trim();
+    if (!current) return void generateIdentifier();
+    Modal.confirm({
+      title: "替换当前编号？",
+      content: "将用新的 VX 本地编号替换「" + current + "」。保存草稿后生效。",
+      cancelText: "保留原编号",
+      okText: "生成新编号",
+      onOk: () => void generateIdentifier(),
+    });
+  }
+  async function applyFileDate(apply: (date: string) => void) {
+    if (locked || d.releaseDate) return;
+    setReadingDate(true);
+    fail("");
+    try {
+      const { date, source } = await draftFileDate(baseline);
+      apply(date);
+      setFileDate({ date, source });
+    } catch (err) {
+      fail((err as Error).message);
+    } finally {
+      setReadingDate(false);
+    }
+  }
   useEffect(() => {
-    if (!dirty && !locked && row.revision > baseline.revision) {
+    if (locked || row.revision <= baseline.revision) return;
+    if (!dirty) {
       setBaseline(row);
       set(row.fields);
+      return;
     }
-  }, [row, baseline.revision, dirty, locked]);
+    // A lookup can finish while the user edits. Merge only a pure append
+    // to this lookup's original list, leaving other edits to conflict checks.
+    if (
+      !fetching(baseline.lookup) ||
+      baseline.lookup?.id !== row.lookup?.id ||
+      row.lookup?.state !== "succeeded"
+    )
+      return;
+    const { stillIds: before = [], ...original } = baseline.fields;
+    const { stillIds: after = [], ...incoming } = row.fields;
+    if (
+      after.length <= before.length ||
+      !before.every((id, i) => after[i] === id) ||
+      JSON.stringify(original) !== JSON.stringify(incoming)
+    )
+      return;
+    const stillIds = [
+      ...new Set([...(d.stillIds ?? []), ...after.slice(before.length)]),
+    ];
+    if (stillIds.length > 100) {
+      fail("合并后剧照超过 100 张，请移除部分剧照再保存。");
+      return;
+    }
+    setBaseline(row);
+    set({ ...d, stillIds });
+  }, [row, baseline, dirty, locked, d]);
   const items = Object.fromEntries(
     [
       [baseline.fields.actorIds, baseline.actors],
@@ -114,7 +195,12 @@ export function DraftWorkspace({
         current = await unwrap(
           api.PUT("/api/imports/{id}", {
             params,
-            body: { fields: d, expectedRevision: baseline.revision },
+            body: {
+              fields: d,
+              expectedRevision: baseline.revision,
+              generatedIdentifier:
+                generated === d.identifier?.trim() ? generated : undefined,
+            },
           }),
         );
         adopt(current);
@@ -165,20 +251,24 @@ export function DraftWorkspace({
   );
   const reviewed = !dirty && baseline.reviewed;
   const blocked = reviewBlock(row, reviewed);
-  const status: SaveStatus = busy
-    ? { text: review ? "正在确认…" : "正在保存草稿…" }
-    : uploading
-      ? { text: "正在上传图片…" }
-      : issue
-        ? { text: issue.message, tone: "attention" }
-        : dirty
-          ? { text: "修改未保存", tone: "attention" }
-          : baseline.reviewed
-            ? { text: "已人工确认", tone: "positive" }
-            : {
-                text: saved ? "已保存草稿" : "尚无修改",
-                tone: saved ? "positive" : undefined,
-              };
+  const status: SaveStatus = generating
+    ? { text: "正在生成编号…" }
+    : readingDate
+      ? { text: "正在读取文件添加日期…" }
+      : busy
+        ? { text: review ? "正在确认…" : "正在保存草稿…" }
+        : uploading
+          ? { text: "正在上传图片…" }
+          : issue
+            ? { text: issue.message, tone: "attention" }
+            : dirty
+              ? { text: "修改未保存", tone: "attention" }
+              : baseline.reviewed
+                ? { text: "已人工确认", tone: "positive" }
+                : {
+                    text: saved ? "已保存草稿" : "尚无修改",
+                    tone: saved ? "positive" : undefined,
+                  };
   const categoryName =
     categories.find((category) => category.id === d.categoryId)?.name ??
     "未分类";
@@ -204,6 +294,7 @@ export function DraftWorkspace({
     { label: "核对", value: reviewed ? "已人工确认" : "待核对" },
   ];
   const metaDetail = [
+    baseline.special && "特辑 · " + baseline.special.title,
     baseline.relativePath?.split("/").at(-1),
     reviewed ? "已人工确认" : "待核对",
   ]
@@ -213,6 +304,52 @@ export function DraftWorkspace({
     d,
     categories,
     draft: true,
+    fileDateHint: (apply) => {
+      if (baseline.publishedMediaId || baseline.availability === "unbound")
+        return null;
+      if (d.releaseDate)
+        return d.releaseDate === fileDate?.date
+          ? fileDate.source === "folder"
+            ? "已填入文件加入当前文件夹的日期。"
+            : "未读到文件夹添加日期，已填入平台首次扫描日期。"
+          : null;
+      return (
+        <Button
+          size="sm"
+          variant="link"
+          loading={readingDate}
+          onClick={() => void applyFileDate(apply)}
+        >
+          使用文件添加日期
+        </Button>
+      );
+    },
+    identifierHint:
+      !baseline.publishedMediaId && !baseline.editionTarget ? (
+        <Button
+          size="sm"
+          variant="link"
+          onClick={requestNumber}
+          loading={generating}
+          disabled={locked || !!batchBlocker(baseline)}
+        >
+          生成编号
+        </Button>
+      ) : undefined,
+    sources:
+      baseline.availability === "unbound" || baseline.publishedMediaId
+        ? []
+        : [
+            {
+              label: baseline.relativePath,
+              source: {
+                kind: "draft",
+                id: baseline.id,
+                revision: baseline.revision,
+                part: 1,
+              },
+            },
+          ],
     initialItems: items,
     issue,
     onUploading: setUploading,
@@ -220,6 +357,8 @@ export function DraftWorkspace({
       ? baseline.fields.releaseYear
       : null,
     patch: (p) => {
+      if ("releaseDate" in p) setFileDate(undefined);
+      if ("identifier" in p) setGenerated(undefined);
       fail("");
       didSave(false);
       setIssue((previous) =>
@@ -305,7 +444,7 @@ export function DraftWorkspace({
             ),
           source: (
             <SourceReview
-              row={baseline}
+              row={row.revision === baseline.revision ? row : baseline}
               changed={adopt}
               locked={dirty || busy}
             />

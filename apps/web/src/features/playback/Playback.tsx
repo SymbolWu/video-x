@@ -1,8 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { playTimeLong } from "../../shared/mediaText";
-import { Icon } from "../../shared/Icon";
+import { Button, Icon, Toast } from "@video-x/glass-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import {
+  ApiError,
+  api,
+  newClientId,
+  unwrap,
+  type Schemas,
+} from "@video-x/sdk-ts";
 
 import { flush, queue } from "./playbackQueue";
 import type { QueueActions } from "./QueueList";
@@ -23,7 +29,7 @@ export function Playback({
   mediaId: string;
   editionId?: string;
   title: string;
-  selector: (container: HTMLElement) => React.ReactNode;
+  selector: React.ReactNode;
   startOnChange: boolean;
   profileId: string;
   viewingQueue: QueueActions;
@@ -78,7 +84,7 @@ export function Playback({
       return;
     const key = prefix + s.sessionId;
     queue(key, {
-      eventId: crypto.randomUUID(),
+      eventId: newClientId(),
       seq: ++seq.current,
       partId: s.partId,
       positionMs: Math.min(s.durationMs, Math.round(seconds * 1000)),
@@ -86,19 +92,24 @@ export function Playback({
     });
     void flush(key)
       .then((status) => {
-        if (kind === "ended" || kind === "pause")
-          void cache.invalidateQueries({ queryKey: ["continuing"] });
+        if (kind === "start" || kind === "ended" || kind === "pause") {
+          void cache.invalidateQueries({ queryKey: ["specials"] });
+          void cache.invalidateQueries({ queryKey: ["watch-history"] });
+          void cache.invalidateQueries({ queryKey: ["daily-picks"] });
+          void cache.invalidateQueries({ queryKey: ["film-draw"] });
+        }
         if (active.current?.sessionId !== s.sessionId) return;
         if (["taken_over", "closed", "invalid"].includes(status)) {
           active.current = undefined;
           v?.pause();
           setSession(undefined);
           setReady(false);
-          setMessage(
+          const reason =
             status === "taken_over"
               ? "已在另一设备继续播放。"
-              : "请重新打开播放器。",
-          );
+              : "请重新打开播放器。";
+          setMessage(reason);
+          onError?.(reason);
           void refresh().catch(() => {});
         } else if (mounted.current) setMessage("");
       })
@@ -128,12 +139,14 @@ export function Playback({
   useEffect(() => {
     mounted.current = true;
     void refresh().catch((error: unknown) => {
-      if (mounted.current)
-        setNotice({
-          message:
-            error instanceof Error ? error.message : "播放信息读取失败。",
-          code: error instanceof ApiError ? error.code : undefined,
-        });
+      if (!mounted.current) return;
+      const message =
+        error instanceof Error ? error.message : "播放信息读取失败。";
+      setNotice({
+        message,
+        code: error instanceof ApiError ? error.code : undefined,
+      });
+      onError?.(message);
     });
     const background = () => {
       if (document.hidden && active.current) ref.current?.pause();
@@ -167,11 +180,12 @@ export function Playback({
           body: { mediaId, editionId, intent },
         }),
       );
+      if (!mounted.current) return;
       if (!document.createElement("video").canPlayType(p.mime))
         throw Error("当前浏览器不支持这个视频容器。");
       const s = await unwrap(
         api.POST("/api/playback/sessions", {
-          body: { mediaId, editionId, intent, requestId: crypto.randomUUID() },
+          body: { mediaId, editionId, intent, requestId: newClientId() },
         }),
       );
       if (!mounted.current) {
@@ -189,12 +203,13 @@ export function Playback({
       setSession(s);
     } catch (error) {
       const message = error instanceof Error ? error.message : "播放失败。";
-      if (mounted.current)
+      if (mounted.current) {
         setNotice({
           message,
           code: error instanceof ApiError ? error.code : undefined,
         });
-      onError?.(message);
+        onError?.(message);
+      }
     } finally {
       opening.current = false;
       if (mounted.current) setBusy(false);
@@ -206,6 +221,13 @@ export function Playback({
     autoStarted.current = true;
     void open(plan.mode === "resume" ? "resume" : "play");
   }, [startOnChange, plan]);
+  const playButton = useRef<HTMLButtonElement>(null);
+  const hadSession = useRef(false);
+  useEffect(() => {
+    if (!session && hadSession.current && !onExit)
+      playButton.current?.focus({ preventScroll: true });
+    hadSession.current = !!session;
+  }, [session, onExit]);
   function exit() {
     closePlayer();
     setSession(undefined);
@@ -224,7 +246,9 @@ export function Playback({
     }
     positioned.current = true;
     setReady(true);
-    void v.play().catch(() => setMessage("点击播放继续。"));
+    void v.play().catch(() => {
+      if (active.current === s && v.paused) setMessage("点击播放继续。");
+    });
   }
   async function streamFailed(s: Session) {
     positioned.current = false;
@@ -241,11 +265,12 @@ export function Playback({
     ) {
       closePlayer();
       setSession(undefined);
-      setMessage(
+      const reason =
         code === "MEDIA_ROOT_OFFLINE"
           ? "媒体盘离线，重新挂载后可继续播放。"
-          : "媒体读取服务暂不可用，请重试。",
-      );
+          : "媒体读取服务暂不可用，请重试。";
+      setMessage(reason);
+      onError?.(reason);
       return;
     }
     setMessage(
@@ -323,14 +348,15 @@ export function Playback({
         </ScreeningRoom>
       ) : (
         <div className="actions">
-          <button
-            className="primary"
-            disabled={busy}
+          <Button
+            ref={playButton}
+            variant="primary"
+            icon={<Icon name="play" size={16} />}
+            loading={busy}
             onClick={() =>
               void open(plan?.mode === "resume" ? "resume" : "play")
             }
           >
-            <Icon name="play" size={12} />
             {busy
               ? "准备中…"
               : plan?.mode === "resume"
@@ -338,34 +364,40 @@ export function Playback({
                 : plan?.completed
                   ? "重新播放"
                   : "播放"}
-          </button>
+          </Button>
           {plan?.mode === "resume" && (
-            <button disabled={busy} onClick={() => void open("restart")}>
+            <Button disabled={busy} onClick={() => void open("restart")}>
               从头播放
-            </button>
+            </Button>
           )}
         </div>
       )}
       {message && !session && (
-        <div className="vx-toast playback-notice">
-          <span role="status">{message}</span>
-          {plan?.mode !== "resume" && code === "PLAYBACK_RESTART_REQUIRED" && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void open("restart")}
-            >
-              从头播放
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="关闭播放提示"
-            onClick={() => setMessage("")}
-          >
-            <Icon name="close" size={16} />
-          </button>
-        </div>
+        <Toast
+          placement="bottomRight"
+          action={
+            <>
+              {plan?.mode !== "resume" &&
+                code === "PLAYBACK_RESTART_REQUIRED" && (
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void open("restart")}
+                  >
+                    从头播放
+                  </Button>
+                )}
+              <Button
+                size="sm"
+                icon={<Icon name="close" size={16} />}
+                aria-label="关闭播放提示"
+                onClick={() => setMessage("")}
+              />
+            </>
+          }
+        >
+          {message}
+        </Toast>
       )}
     </section>
   );

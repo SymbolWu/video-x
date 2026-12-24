@@ -35,6 +35,8 @@ import com.wuxinbo.videox.Scope
 import com.wuxinbo.videox.api.models.EditionInfo
 import com.wuxinbo.videox.api.models.MediaDetail
 import com.wuxinbo.videox.ui.components.Art
+import com.wuxinbo.videox.ui.components.CardFill
+import com.wuxinbo.videox.ui.components.ControlFill
 import com.wuxinbo.videox.ui.components.ControlShape
 import com.wuxinbo.videox.ui.components.Dim
 import com.wuxinbo.videox.ui.components.GlassLine
@@ -43,6 +45,7 @@ import com.wuxinbo.videox.ui.components.Gold
 import com.wuxinbo.videox.ui.components.Panel
 import com.wuxinbo.videox.ui.components.Pink
 import com.wuxinbo.videox.ui.components.SecondaryText
+import com.wuxinbo.videox.ui.components.SubtitleText
 import com.wuxinbo.videox.ui.components.SubtleLine
 
 @Composable
@@ -83,12 +86,12 @@ internal fun FilmBadges(film: MediaDetail, edition: EditionInfo?) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         val shape = RoundedCornerShape(6.dp)
-        val subtitleColor = Color(0xFFBAC9FF)
+        val subtitleColor = SubtitleText
         tags.forEach { tag ->
             val subtitle = tag == chinese
             Text(
                 tag,
-                Modifier.background(if (subtitle) subtitleColor.copy(alpha = .12f) else Color.White.copy(alpha = .055f), shape)
+                Modifier.background(if (subtitle) subtitleColor.copy(alpha = .12f) else ControlFill, shape)
                     .border(1.dp, if (subtitle) subtitleColor.copy(alpha = .28f) else GlassLine, shape)
                     .padding(horizontal = 6.dp, vertical = 3.dp),
                 color = if (subtitle) subtitleColor else SecondaryText,
@@ -120,7 +123,7 @@ internal fun FilmVersions(vm: LibraryViewModel, editions: List<EditionInfo>, edi
                 val selected = version.id == edition.id
                 Row(
                     Modifier.fillMaxWidth().clip(ControlShape)
-                        .background(if (selected) accent.copy(alpha = .11f) else Color.White.copy(alpha = .04f))
+                        .background(if (selected) accent.copy(alpha = .11f) else CardFill)
                         .border(1.dp, if (selected) accent.copy(alpha = .37f) else SubtleLine, ControlShape)
                         .selectable(selected, enabled = !vm.busy, role = Role.RadioButton) { vm.chooseEdition(version.id) }
                         .heightIn(min = 48.dp).padding(horizontal = 9.dp, vertical = 7.dp),
@@ -214,7 +217,7 @@ internal fun FilmSeries(vm: LibraryViewModel, film: MediaDetail) {
         film.franchises.forEach { series ->
             Row(
                 Modifier.fillMaxWidth().clip(ControlShape)
-                    .background(Color.White.copy(alpha = .035f))
+                    .background(CardFill)
                     .border(1.dp, SubtleLine, ControlShape)
                     .clickable { vm.explore(Scope(series.name, series = series.id)) }.padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,

@@ -1,5 +1,4 @@
-import { Icon, Skeleton } from "@video-x/glass-ui";
-import { ActorCard } from "@video-x/glass-ui/v2";
+import { Icon, Skeleton, ActorCard } from "@video-x/glass-ui";
 import type { Schemas } from "@video-x/sdk-ts";
 import "./actor-catalog.css";
 

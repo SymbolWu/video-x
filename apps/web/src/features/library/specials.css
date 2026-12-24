@@ -1,0 +1,211 @@
+.special-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 254px), 1fr));
+  gap: 22px 16px;
+}
+.special-cards button,
+.special-open {
+  text-align: left;
+  min-width: 0;
+  color: inherit;
+}
+.special-cards strong,
+.special-open strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+.special-cards small,
+.special-open small,
+.special-start > span {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.special-cover,
+.special-thumb {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.special-cover {
+  margin-bottom: 10px;
+}
+.special-cover > span:last-child {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  color: white;
+  background: #111a;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+.special-cover > :first-child,
+.special-thumb > :first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.special-cards button:hover strong,
+.special-open:hover strong {
+  color: var(--accent);
+}
+.special-directory .work-identity p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.special-start,
+.special-tools,
+.special-clips li,
+.special-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.special-tools {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.special-tools {
+  justify-content: space-between;
+}
+.special-tools > :first-child,
+.special-search {
+  width: min(100%, 310px);
+}
+.special-search {
+  flex: 0 1 310px;
+}
+.special-clips {
+  padding: 0;
+  display: grid;
+  list-style: none;
+  gap: 0 32px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  margin: 12px 0;
+}
+.special-clips li {
+  border-bottom: 1px solid var(--vx-line);
+  min-width: 0;
+}
+.special-open {
+  flex: 1;
+  padding: 12px 0;
+}
+.special-thumb {
+  flex: none;
+  width: clamp(96px, 13vw, 144px);
+  border-radius: 7px;
+}
+.special-thumb i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+}
+@media (max-width: 739px) {
+  .special-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 10px;
+  }
+  .special-cards small,
+  .special-open small {
+    font-size: 11px;
+  }
+  .special-tools > :first-child {
+    width: 100%;
+  }
+  .special-clips li {
+    gap: 4px;
+  }
+}
+.special-clips li > .glass-button {
+  border-radius: 50%;
+  min-height: 44px;
+  background: var(--surface-2);
+}
+.special-clips li > .glass-button:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+@media (max-width: 739px) {
+  .special-directory {
+    --glass-ui-control-height: 44px;
+  }
+  .special-tools .glass-segmented,
+  .special-tools .glass-segmented-group {
+    width: 100%;
+  }
+  .special-tools .glass-segmented-item {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding-inline: 4px;
+  }
+}
+
+.special-directory .work-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.special-start {
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  max-width: min(24vw, 270px);
+  gap: 4px;
+}
+.special-start > span {
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 739px) {
+  .special-directory .work-identity {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .special-start {
+    grid-column: 1/-1;
+    max-width: 100%;
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+  }
+  .special-start > span {
+    min-width: 0;
+    margin: 0;
+  }
+  .special-start .glass-button {
+    flex: none;
+    min-height: 44px;
+  }
+}
+
+.special-directory .series-profile-band > img {
+  object-fit: cover;
+  mask-image: linear-gradient(105deg, #0001 20%, #0004 68%, #0002);
+}
+.special-start > span {
+  color: var(--vx-text);
+}
+@media (min-width: 740px) {
+  .special-start {
+    margin-inline-end: clamp(16px, 2vw, 30px);
+  }
+}

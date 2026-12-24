@@ -1,3 +1,4 @@
+import { PublishTiming, timed } from "./publish-timing.js";
 import path from "node:path";
 import { constants } from "node:fs";
 import {
@@ -17,13 +18,25 @@ import {
   directory,
   maybeStat,
   problem,
+  relative,
   targetFor,
 } from "./layout.js";
 import { Database, sql, type Transaction } from "../../platform/db.js";
 import type { MediaFilesystem } from "./media-reader.js";
 type BigStat = NonNullable<Awaited<ReturnType<typeof maybeStat>>>;
 type Identity = { ino: string; birth: string };
-type Scratch = { partial?: Identity; final?: Identity };
+type Scratch = {
+  partial?: Identity;
+  final?: Identity;
+  moveFrom?: string;
+  linkSource?: Identity;
+};
+type Verified = {
+  identity: Identity;
+  mtime: string;
+  source: Identity;
+  sourceMtime: string;
+} & ({ linked: true; digest?: never } | { linked?: false; digest: string });
 export interface MoveFile {
   item_id: string;
   file_id: string;
@@ -38,15 +51,17 @@ export interface MoveFile {
   mtime_ns: string;
   create_dir: boolean;
   retain_source: boolean;
+  published: boolean;
   run_id: string;
   scratch: Scratch | null;
-  verified: { identity: Identity; mtime: string; digest: string } | null;
+  verified: Verified | null;
   cleaned: boolean;
 }
 export async function filePlans(db: Pick<Transaction, "query">, run: string) {
   return db.query<MoveFile>(
     sql`SELECT p.*,f.size_bytes::text,f.mtime_ns::text,s.mount_path source_mount,s.expected_marker source_marker,t.mount_path target_mount,t.expected_marker target_marker,
-      coalesce(i.draft->'editionTarget' ? 'download',false) retain_source
+      coalesce(i.draft->'editionTarget' ? 'download',false) retain_source,
+      i.published_media_id IS NOT NULL AS published
       FROM video_x.import_move_plans p JOIN video_x.media_files f ON f.id=p.file_id JOIN video_x.storage_roots s ON s.id=p.source_root JOIN video_x.storage_roots t ON t.id=p.target_root
       JOIN video_x.import_items i ON i.id=p.item_id WHERE p.run_id=${run} ORDER BY p.item_id`,
   );
@@ -64,19 +79,21 @@ const matches = (s: BigStat | null, i: Identity | undefined) =>
 async function syncDir(dir: string) {
   const f = await open(dir, "r");
   try {
-    await f.sync();
+    await timed("sync", () => f.sync());
   } finally {
     await f.close();
   }
 }
-async function digest(file: FileHandle) {
-  const hash = createHash("sha256");
-  for await (const chunk of file.createReadStream({
-    autoClose: false,
-    start: 0,
-  }))
-    hash.update(chunk);
-  return hash.digest("hex");
+function digest(file: FileHandle) {
+  return timed("digest", async () => {
+    const hash = createHash("sha256");
+    for await (const chunk of file.createReadStream({
+      autoClose: false,
+      start: 0,
+    }))
+      hash.update(chunk);
+    return hash.digest("hex");
+  });
 }
 async function targetDirectory(
   primary: string,
@@ -130,31 +147,40 @@ async function copyFrom(
 ) {
   let offset = Number((await dest.stat({ bigint: true })).size);
   if (offset > size) throw problem("暂存文件长度异常。");
-  const buffer = Buffer.alloc(1024 * 1024);
-  while (offset < size) {
-    const { bytesRead } = await source.read(
-      buffer,
-      0,
-      Math.min(buffer.length, size - offset),
-      offset,
-    );
-    if (!bytesRead) throw problem("复制时源文件发生变化。");
-    let done = 0;
-    while (done < bytesRead) {
-      const n = await dest.write(buffer, done, bytesRead - done, offset + done);
-      if (!n.bytesWritten) throw problem("目标磁盘写入失败。");
-      done += n.bytesWritten;
+  const timing = PublishTiming.current();
+  await timed("copy", async () => {
+    const buffer = Buffer.alloc(1024 * 1024);
+    while (offset < size) {
+      const { bytesRead } = await source.read(
+        buffer,
+        0,
+        Math.min(buffer.length, size - offset),
+        offset,
+      );
+      if (!bytesRead) throw problem("复制时源文件发生变化。");
+      let done = 0;
+      while (done < bytesRead) {
+        const n = await dest.write(
+          buffer,
+          done,
+          bytesRead - done,
+          offset + done,
+        );
+        if (!n.bytesWritten) throw problem("目标磁盘写入失败。");
+        done += n.bytesWritten;
+        if (timing) timing.copiedBytes += n.bytesWritten;
+      }
+      offset += bytesRead;
+      if (step) await step(offset);
     }
-    offset += bytesRead;
-    if (step) await step(offset);
-  }
-  await dest.sync();
+  });
+  await timed("sync", () => dest.sync());
 }
 async function ownedOutput(
   db: Database,
   p: MoveFile,
   file: string,
-  key: keyof Scratch,
+  key: "partial" | "final",
 ) {
   const saved = p.scratch?.[key],
     prior = await maybeStat(file);
@@ -183,6 +209,23 @@ async function ownedOutput(
     throw e;
   }
 }
+function downloadMove(
+  p: MoveFile,
+): p is MoveFile & { scratch: Scratch & { moveFrom: string } } {
+  const inbox = p.scratch?.moveFrom;
+  if (!inbox) return false;
+  const prefix = relative(inbox) + "/";
+  if (
+    p.retain_source ||
+    p.source_mount !== p.target_mount ||
+    p.source_marker !== p.target_marker ||
+    !relative(p.source_path).startsWith(prefix) ||
+    relative(p.target_path).startsWith(prefix)
+  )
+    throw problem("下载目录或整理位置不符，保留源文件。");
+  return true;
+}
+
 export async function stageFile(
   db: Database,
   primary: string,
@@ -211,6 +254,17 @@ export async function stageFile(
     const srcPath = path.join(await realpath(sourceMount), p.source_path);
     await distinctLocation(srcPath, dir);
     const existing = await maybeStat(dest);
+    const move =
+      downloadMove(p) &&
+      here?.dev === original.dev &&
+      !p.scratch?.partial &&
+      !p.scratch?.final &&
+      !p.verified?.digest;
+    if (
+      p.scratch?.linkSource &&
+      (!move || !matches(original, p.scratch.linkSource))
+    )
+      throw problem("待移动文件或所在卷已改变，保留源文件。");
     const sameSource =
       !p.retain_source &&
       !!existing &&
@@ -220,15 +274,38 @@ export async function stageFile(
       matches(existing, p.scratch?.partial) ||
       matches(existing, p.scratch?.final) ||
       matches(existing, p.verified?.identity);
-    if (existing && !sameSource && !owned)
+    if (
+      existing &&
+      (move ? !sameSource || !p.scratch?.linkSource : !sameSource && !owned)
+    )
       throw problem("目标已有同名文件：" + path.basename(dest));
+    const timing = PublishTiming.current();
+    if (existing && timing) timing.reusedTargets++;
+    if (move) {
+      if (
+        filesystem.root(p.source_mount, "remove-download", p.source_path) !==
+        sourceMount
+      )
+        throw problem("下载卷位置已变更，已停止移动。");
+      if (!p.scratch?.linkSource) {
+        // This identity lets a retry distinguish our link from an unrelated
+        // file even if the process stopped before recording verification.
+        const [saved] = await db.query(sql`UPDATE video_x.import_move_plans
+          SET scratch=jsonb_set(scratch,'{linkSource}',${JSON.stringify(identity(original))}::jsonb)
+          WHERE item_id=${p.item_id} AND run_id=${p.run_id}
+            AND scratch->>'moveFrom'=${p.scratch.moveFrom}
+          RETURNING item_id`);
+        if (!saved) throw problem("整理任务已变更，保留源文件。");
+      }
+    }
     let linked = sameSource;
-    if (!existing && !keepSource && here?.dev === original.dev) {
+    if (!existing && (move || !keepSource) && here?.dev === original.dev) {
       try {
-        await link(srcPath, dest);
+        await timed("link", () => link(srcPath, dest));
         linked = true;
       } catch (e) {
         if (!unsupported(e)) throw e;
+        if (move) throw problem("该目录不支持同卷硬链接，源文件已保留。");
       }
     }
     const tmp = path.join(
@@ -248,11 +325,11 @@ export async function stageFile(
         await copyFrom(src.file, part, Number(original.size), step);
         if ((await digest(src.file)) !== (await digest(part))) {
           await part.truncate(0);
-          await part.sync();
+          await timed("sync", () => part.sync());
           throw problem("暂存内容校验失败，重试将重新复制。");
         }
         try {
-          if (!existing) await link(tmp, dest);
+          if (!existing) await timed("link", () => link(tmp, dest));
           else if (!p.scratch?.final) throw problem("目标文件发生变化。");
         } catch (e) {
           if (!unsupported(e)) throw e;
@@ -278,9 +355,16 @@ export async function stageFile(
     const checked = await openVideo(mount, p.target_path);
     try {
       const target = await checked.file.stat({ bigint: true });
-      const hash = await digest(src.file);
+      // A hard link names the exact same file. No byte stream has been copied.
+      const hash = move ? null : await digest(src.file);
       if (
         target.size !== original.size ||
+        (move &&
+          (!linked ||
+            target.nlink < 2n ||
+            target.mtimeNs !== original.mtimeNs ||
+            !matches(await maybeStat(srcPath), identity(original)) ||
+            !matches(await maybeStat(dest), identity(original)))) ||
         (linked &&
           (target.dev !== original.dev ||
             !matches(target, identity(original)))) ||
@@ -290,8 +374,16 @@ export async function stageFile(
       )
         throw problem("源和目标文件校验不一致。");
       await syncDir(dir);
+      if (move && timing) timing.fastMoves++;
+      const verified: Verified = {
+        identity: identity(target),
+        source: identity(original),
+        sourceMtime: String(original.mtimeNs),
+        mtime: String(target.mtimeNs),
+        ...(hash === null ? { linked: true } : { digest: hash }),
+      };
       await db.query(
-        sql`UPDATE video_x.import_move_plans SET verified=${JSON.stringify({ identity: identity(target), source: identity(original), sourceMtime: String(original.mtimeNs), mtime: String(target.mtimeNs), digest: hash })}::jsonb WHERE item_id=${p.item_id}`,
+        sql`UPDATE video_x.import_move_plans SET verified=${JSON.stringify(verified)}::jsonb WHERE item_id=${p.item_id}`,
       );
     } finally {
       await checked.file.close();
@@ -307,25 +399,29 @@ export async function cleanSource(
   filesystem: MediaFilesystem,
 ) {
   if (p.cleaned) return;
+  if (p.verified?.linked && !p.published)
+    throw problem("尚未发布，保留下载文件。");
   const { mount, dir } = await targetDirectory(primary, p, filesystem);
-  const sourceMount =
-    p.source_mount === primary && !p.retain_source
+  const v = p.verified;
+  if (!v || (v.linked && (!downloadMove(p) || !p.scratch?.linkSource)))
+    throw problem("缺少文件移动校验记录，保留源文件。");
+  const sourceMount = v.linked
+    ? filesystem.root(p.source_mount, "remove-download", p.source_path)
+    : p.source_mount === primary && !p.retain_source
       ? filesystem.root(primary, "write", p.source_path)
       : null;
-  if (
-    !p.verified ||
-    (sourceMount && (await rootMarker(sourceMount)) !== p.source_marker)
-  )
+  if (sourceMount && (await rootMarker(sourceMount)) !== p.source_marker)
     throw problem("源文件清理等待对应磁盘。");
-  const v = p.verified as NonNullable<typeof p.verified> & {
-    source: Identity;
-    sourceMtime: string;
-  };
   const dst = await openVideo(mount, p.target_path);
   try {
+    const target = await dst.file.stat({ bigint: true });
     if (
-      !matches(await dst.file.stat({ bigint: true }), v.identity) ||
-      (await digest(dst.file)) !== v.digest
+      !matches(target, v.identity) ||
+      (v.linked
+        ? !matches(target, p.scratch?.linkSource) ||
+          dst.size !== p.size_bytes ||
+          dst.mtime !== v.mtime
+        : (await digest(dst.file)) !== v.digest)
     )
       throw problem("目标身份或内容改变，保留源文件。");
     if (sourceMount) {
@@ -334,10 +430,16 @@ export async function cleanSource(
         await distinctLocation(srcPath, dir);
         const src = await openVideo(sourceMount, p.source_path);
         try {
+          const original = await src.file.stat({ bigint: true });
           if (
-            !matches(await src.file.stat({ bigint: true }), v.source) ||
+            !matches(original, v.source) ||
             src.mtime !== v.sourceMtime ||
-            (await digest(src.file)) !== v.digest ||
+            (v.linked
+              ? original.dev !== target.dev ||
+                original.ino !== target.ino ||
+                original.nlink < 2n ||
+                src.size !== dst.size
+              : (await digest(src.file)) !== v.digest) ||
             !matches(await maybeStat(srcPath), v.source) ||
             !matches(
               await maybeStat(path.join(dir, path.basename(p.target_path))),

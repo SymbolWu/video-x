@@ -40,7 +40,7 @@
 .category-actions .glass-button {
   white-space: nowrap;
 }
-.category-actions .glass-button:last-child {
+.category-actions .category-visibility {
   color: var(--muted);
 }
 .category-actions .glass-button:is(:hover, :focus-visible) {

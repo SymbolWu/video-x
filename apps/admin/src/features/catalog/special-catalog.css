@@ -1,0 +1,203 @@
+.special-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(140px, 190px);
+  gap: 10px;
+}
+.special-grid .record-art,
+.special-art {
+  position: relative;
+}
+.special-grid .record-art img {
+  width: 100%;
+}
+.special-management {
+  max-width: 1120px;
+  margin: auto;
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.special-management > :is(header, ol, .special-work-header, .glass-empty) {
+  width: 100%;
+}
+.special-overview,
+.special-photo,
+.special-works li,
+.special-sort li {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.special-overview {
+  grid-template-columns: clamp(120px, 17vw, 210px) minmax(0, 1fr) auto;
+  gap: 22px;
+}
+.special-art {
+  display: block;
+  aspect-ratio: 16/10;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+}
+.special-art .g2-art,
+.special-grid .g2-art {
+  width: 100%;
+  height: 100%;
+}
+.special-overview h1 {
+  font-size: clamp(19px, 2vw, 26px);
+  margin: 0;
+}
+.special-overview p,
+.special-photo p {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.special-work-header,
+.special-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.special-work-header {
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.special-work-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.special-management small,
+.special-sort small,
+.special-works li > span:first-child,
+.special-sort li > span:first-child {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.special-work-header small {
+  margin-left: 8px;
+}
+.special-works,
+.special-sort {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.special-works li,
+.special-sort li {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  grid-template-columns: 28px 82px minmax(0, 1fr) auto auto;
+  font-size: 13px;
+}
+.special-works small,
+.special-sort small {
+  display: block;
+  margin-top: 4px;
+}
+.special-editor {
+  display: grid;
+  gap: 15px;
+}
+.special-editor details summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+}
+.special-photo {
+  grid-template-columns: 146px minmax(0, 1fr);
+  font-size: 13px;
+}
+.special-photo p {
+  font-size: 12px;
+}
+.special-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  max-height: 250px;
+  overflow: auto;
+  padding: 4px;
+}
+.special-choices button {
+  min-width: 0;
+  padding: 3px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.special-choices button > span:last-child {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 4px;
+}
+.special-choices button:is(:hover, [aria-pressed="true"]) {
+  outline: 2px solid var(--accent);
+  color: var(--accent);
+}
+.special-sort li {
+  grid-template-columns: 26px minmax(0, 1fr) auto auto;
+  gap: 6px;
+  cursor: grab;
+}
+.special-sort li[data-over="true"] {
+  background: var(--accent-soft);
+}
+@media (max-width: 680px) {
+  .special-filters {
+    grid-template-columns: 1fr;
+  }
+  .special-overview {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .special-overview > .glass-button {
+    grid-column: 1/-1;
+  }
+  .special-photo {
+    grid-template-columns: 94px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .special-works li {
+    grid-template-columns: 18px 56px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .special-works .glass-tag {
+    grid-column: 3;
+    justify-self: start;
+  }
+  .special-works .glass-button {
+    grid-column: 4;
+    grid-row: 1/3;
+  }
+  .special-works li > :nth-child(-n + 2) {
+    grid-row: 1/3;
+  }
+  .special-grid .record-caption p {
+    flex-wrap: wrap;
+    gap: 0 5px;
+  }
+  .special-grid .record-caption {
+    height: auto;
+  }
+}
+
+.special-works .special-art {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}

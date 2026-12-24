@@ -19,3 +19,27 @@
 .glass-card-body {
   padding: 14px;
 }
+.glass-card[data-variant="subtle"] {
+  padding: 13px;
+}
+.glass-card[data-variant="subtle"] > header {
+  padding: 0;
+  margin-bottom: 10px;
+  border-bottom: 0;
+}
+.glass-card[data-variant="subtle"] > header h3 {
+  color: var(--muted);
+  font-size: var(--glass-ui-font-control);
+  font-weight: 600;
+}
+.glass-card[data-variant="subtle"] > .glass-card-body {
+  padding: 0;
+}
+.glass-card[data-compact-header] > header {
+  padding-bottom: 0;
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.glass-card[data-compact-header] > .glass-card-body {
+  padding-top: 0;
+}

@@ -7,6 +7,8 @@ import com.squareup.moshi.FromJson
 import com.squareup.moshi.ToJson
 import java.time.LocalDate
 import com.squareup.moshi.Json
+import com.squareup.moshi.JsonAdapter
+import com.squareup.moshi.JsonWriter
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.wuxinbo.videox.api.apis.CatalogApi
@@ -14,6 +16,8 @@ import com.wuxinbo.videox.api.apis.HealthApi
 import com.wuxinbo.videox.api.apis.IdentityApi
 import com.wuxinbo.videox.api.apis.PersonalApi
 import com.wuxinbo.videox.api.infrastructure.UUIDAdapter
+import com.wuxinbo.videox.api.models.DrawInput
+import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -51,6 +55,23 @@ fun <T> Response<T>.value(): T {
 internal class LocalDateAdapter {
     @FromJson fun fromJson(value: String): LocalDate = LocalDate.parse(value)
     @ToJson fun toJson(value: LocalDate): String = value.toString()
+}
+
+internal class DiscoveryAdapter {
+    // Optional draw fields must be omitted. Other writes still need explicit nulls (e.g. clearing a rating).
+    @ToJson fun writeDraw(writer: JsonWriter, input: DrawInput, delegate: JsonAdapter<DrawInput>) {
+        val serializeNulls = writer.serializeNulls
+        try {
+            writer.serializeNulls = false
+            delegate.toJson(writer, input)
+        } finally {
+            writer.serializeNulls = serializeNulls
+        }
+    }
+
+    @ToJson fun amount(value: DrawInput.Amount): Int = value.value
+    @FromJson fun position(value: com.squareup.moshi.JsonReader): BigDecimal = value.nextString().toBigDecimal()
+    @ToJson fun writePosition(writer: JsonWriter, value: BigDecimal) { writer.value(value) }
 }
 
 internal enum class ArtworkSize(val maxEdge: Int) {
@@ -101,7 +122,7 @@ class VideoXClient(private val baseUrl: String, token: () -> String?) {
             }
         }
     }
-    private val moshi = Moshi.Builder().add(UUIDAdapter()).add(LocalDateAdapter()).addLast(KotlinJsonAdapterFactory()).build()
+    private val moshi = Moshi.Builder().add(UUIDAdapter()).add(LocalDateAdapter()).add(DiscoveryAdapter()).addLast(KotlinJsonAdapterFactory()).build()
     private val retrofit = Retrofit.Builder().baseUrl(baseUrl).client(http)
         .addConverterFactory(EnumQueryConverter())
         // Personal-state writes send a complete versioned snapshot. Explicit rating=null clears it.

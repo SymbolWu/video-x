@@ -52,3 +52,34 @@
   flex: 1;
   min-height: 0;
 }
+
+.glass-drawer-right .glass-queue-surface {
+  border-radius: 16px 0 0 16px;
+}
+.glass-drawer-bottom .glass-queue-surface {
+  border-radius: 20px 20px 0 0;
+  max-height: 92dvh;
+}
+.glass-drawer-bottom .glass-queue-surface::before {
+  content: "";
+  flex: none;
+  width: 30px;
+  height: 3px;
+  margin: 10px auto 1px;
+  background: var(--text-4);
+  border-radius: 3px;
+}
+.glass-queue-surface .glass-drawer-heading {
+  flex: none;
+  padding: 5px 16px 7px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.glass-queue-surface .glass-drawer-heading h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.glass-queue-surface .glass-drawer-body {
+  padding: 10px 18px max(18px, env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}

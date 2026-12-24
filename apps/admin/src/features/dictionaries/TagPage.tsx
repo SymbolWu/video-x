@@ -172,6 +172,7 @@ export function TagPage({
                       <Button
                         size="sm"
                         variant="ghost"
+                        className="topic-edit"
                         aria-label={"编辑主题 " + topic.name}
                         icon={<Icon name="edit" size={14} />}
                         onClick={() =>
@@ -188,6 +189,7 @@ export function TagPage({
                         <Button
                           size="sm"
                           variant="ghost"
+                          className="topic-add"
                           aria-label={"在" + topic.name + "下新增标签"}
                           icon={<Icon name="plus" size={15} />}
                           onClick={() => open({ kind: "tag", topic })}

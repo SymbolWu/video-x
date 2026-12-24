@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   DatePicker,
   Field,
@@ -7,9 +7,13 @@ import {
   Select,
   Textarea,
 } from "@video-x/glass-ui";
-import { normalizeReleaseDate, validReleaseDate } from "@video-x/ui";
+import {
+  normalizeReleaseDate,
+  validReleaseDate,
+} from "@video-x/contracts/release-date";
 import type { Schemas } from "@video-x/sdk-ts";
 import type { FieldIssue, Fields } from "./FilmWorkspace";
+import type { FrameOption } from "./FramePicker";
 import { FilmArtwork } from "./FilmArtwork";
 import {
   RelationList,
@@ -32,17 +36,23 @@ export function useCommonSections({
   initialItems,
   legacyYear,
   draft = false,
+  identifierHint,
+  fileDateHint,
   issue,
   onUploading,
+  sources,
 }: {
   d: Fields;
   patch: (p: Partial<Fields>) => void;
   categories: Schemas["Category"][];
   initialItems: Record<string, RelationItem>;
   draft?: boolean;
+  identifierHint?: ReactNode;
+  fileDateHint?: (apply: (date: string) => void) => ReactNode;
   legacyYear?: number | null;
   issue?: FieldIssue | null;
   onUploading: (uploading: boolean) => void;
+  sources: FrameOption[];
 }) {
   const [added, remember] = useState<Record<string, RelationItem>>({});
   const items = { ...initialItems, ...added };
@@ -101,6 +111,7 @@ export function useCommonSections({
         : (legacyYear ?? null),
     });
   }
+  const dateHint = fileDateHint?.(changeDate);
   const sections = {
     basic: (
       <div className="editor-form-grid">
@@ -126,6 +137,7 @@ export function useCommonSections({
           htmlFor="film-identifier"
           required
           error={identifierError}
+          hint={identifierHint}
         >
           <Input
             id="film-identifier"
@@ -145,9 +157,13 @@ export function useCommonSections({
           htmlFor="film-release-date"
           error={dateError}
           hint={
-            legacyYear && !d.releaseDate
-              ? "原记录仅有 " + legacyYear + " 年，留空将保留年份。"
-              : undefined
+            legacyYear && !d.releaseDate ? (
+              <>
+                原记录仅有 {legacyYear} 年，留空将保留年份。{dateHint}
+              </>
+            ) : (
+              dateHint
+            )
           }
         >
           <DatePicker
@@ -206,11 +222,18 @@ export function useCommonSections({
       </div>
     ),
     cover: (
-      <FilmArtwork mode="cover" d={d} patch={patch} onUploading={onUploading} />
+      <FilmArtwork
+        sources={sources}
+        mode="cover"
+        d={d}
+        patch={patch}
+        onUploading={onUploading}
+      />
     ),
     stills: (
       <FilmArtwork
         mode="stills"
+        sources={sources}
         d={d}
         patch={patch}
         onUploading={onUploading}

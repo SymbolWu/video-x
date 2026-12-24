@@ -14,11 +14,11 @@
   /* Keep the image visible above the caption across narrow grids. */
   height: calc(max(97px, 48cqw) + 2 * var(--g2-card-padding, 9px) + 36px);
 }
-.g2-media[data-variant="landscape"] .g2-art img {
+.g2-media[data-variant="landscape"] .g2-cover .g2-art img {
   height: calc(100% - 38px);
   object-position: center 62%;
 }
-.g2-media[data-variant="landscape"] .g2-art:has(img) {
+.g2-media[data-variant="landscape"] .g2-cover .g2-art:has(img) {
   background: var(--g2-art-fill) center bottom / cover;
 }
 .g2-media[data-variant="poster"] .g2-cover {

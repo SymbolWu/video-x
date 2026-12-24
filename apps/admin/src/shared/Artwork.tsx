@@ -1,10 +1,14 @@
 import { useState } from "react";
 
-export async function uploadArtwork(file: File): Promise<string> {
+export async function uploadArtwork(
+  file: File,
+  signal?: AbortSignal,
+): Promise<string> {
   if (file.size > 6 * 1024 * 1024) throw Error("图片最多 6 MiB");
   const r = await fetch("/api/art", {
     method: "POST",
     body: file,
+    signal,
     headers: { "Content-Type": file.type },
     credentials: "same-origin",
   });
