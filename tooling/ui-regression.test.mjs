@@ -15428,6 +15428,38 @@ test("Glass UI 轻透卡片只保留细外框，默认卡片沿用磨砂背景�
   );
 });
 
+test("发现页按需加载片库、详情和播放器，片库脚本失效后可刷新恢复", async (t) => {
+  const p = await openPage(t, "/#/discover");
+  await p
+    .getByRole("region", { name: "最近添加" })
+    .locator(".g2-film-cover")
+    .first()
+    .waitFor();
+  const scripts = await p.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .filter((entry) => entry.name.endsWith(".js"))
+      .map((entry) => new URL(entry.name).pathname),
+  );
+  assert.ok(scripts.length > 0);
+  assert.ok(
+    !scripts.some((url) =>
+      /\/(LibraryView|FilmDetail|EditionPlayback)-/.test(url),
+    ),
+  );
+  await p.route("**/assets/LibraryView-*.js", (route) => route.abort(), {
+    times: 1,
+  });
+  await p
+    .getByRole("navigation", { name: "观看端导航" })
+    .getByRole("button", { name: "片库" })
+    .click();
+  const error = p.getByRole("alert").filter({ hasText: "片库加载失败" });
+  await error.getByRole("button", { name: "刷新页面" }).click();
+  await p.getByRole("tab", { name: "影片", exact: true }).waitFor();
+  assert.equal(new URL(p.url()).hash, "#/library");
+});
+
 test("发现页个人片库显示系列进度和五位收藏演员，打开资料后回到原入口", async (t) => {
   const fixtures = new Map(responses);
   const series = { id: "series", name: "示例系列", workCount: 4 };

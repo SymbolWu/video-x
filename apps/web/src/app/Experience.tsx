@@ -1,8 +1,6 @@
 import type { CoverView } from "../shared/Art";
 import { useViewerPreferences } from "../features/account/useViewerPreferences";
 import { SpecialDirectory } from "../features/library/Specials";
-import { LibraryToolbar } from "../features/library/LibraryToolbar";
-import { LibraryTabs } from "../features/library/LibraryTabs";
 import { CollectionShelf } from "../features/collections/CollectionShelf";
 import { CollectionDialogs } from "../features/collections/CollectionDialogs";
 import { WorkProfile } from "../features/library/WorkProfile";
@@ -25,7 +23,6 @@ import "./experience.css";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { QueueList, type QueueActions } from "../features/playback/QueueList";
-import { EditionPlayback } from "../features/playback/EditionPlayback";
 import {
   Drawer,
   Toast,
@@ -34,6 +31,7 @@ import {
   useViewerDesktop,
 } from "@video-x/glass-ui";
 import { ViewerSearch } from "../features/search/ViewerSearch";
+import { lazyFeature } from "./lazyFeature";
 import { WatchDock, WatchHeader } from "./WatchHeader";
 import {
   hashForRoute,
@@ -44,13 +42,28 @@ import {
 } from "./routes";
 import { LibraryResults } from "../features/library/LibraryResults";
 import { FilmCard } from "../features/library/FilmCard";
-import { FilmDetail } from "../features/film/FilmDetail";
 import {
   defaultFilters,
   defaults,
   type Filters,
 } from "../features/library/filterModel";
 import { useLibraryData } from "../features/library/useLibraryData";
+
+const LibraryView = lazyFeature(
+  "片库",
+  async () => (await import("../features/library/LibraryView")).LibraryView,
+  "inline",
+);
+const FilmDetail = lazyFeature(
+  "影片详情",
+  async () => (await import("../features/film/FilmDetail")).FilmDetail,
+);
+const EditionPlayback = lazyFeature(
+  "播放器",
+  async () =>
+    (await import("../features/playback/EditionPlayback")).EditionPlayback,
+);
+
 type Film = Schemas["Media"];
 const listCoverKeys = {
   library: "libraryCover",
@@ -797,97 +810,93 @@ export function Experience({
                   favorites={facts.data?.favorites}
                 />
               )}
-              <LibraryTabs
-                enabled={!scope && nav === "library"}
-                desktop={desktop}
-                entity={entity}
-                facts={facts.data}
-                setTab={setTab}
-                actions={
-                  entity === "special" && (
-                    <div className="special-search">
-                      <SearchField
-                        label="搜索特辑"
-                        placeholder="搜索特辑名称或简介"
-                        value={query}
-                        onValueChange={changeSearch}
-                      />
-                    </div>
-                  )
-                }
-              >
-                {!foldersOnly && (
-                  <>
-                    <LibraryToolbar
-                      scope={scope}
-                      entity={entity}
-                      filters={filters}
-                      categories={categories}
-                      catName={catName}
-                      total={total}
-                      coverView={entity === "series" ? seriesView : coverView}
-                      setCoverView={setCoverView}
-                      active={active}
-                      favoritesOnly={nav === "collections" && !scope}
-                      releaseYears={releaseYears}
-                      mediaParams={mediaParams}
-                      browseActors={browseActors}
-                      draw={
-                        nav === "library" && !scope && entity === "film"
-                          ? () => {
-                              draw.fromLibrary(
-                                mediaQuery,
-                                filters,
-                                catName(filters.category),
-                              );
-                              openView("random");
-                            }
+              {!foldersOnly && (
+                <LibraryView
+                  enabled={!scope && nav === "library"}
+                  desktop={desktop}
+                  facts={facts.data}
+                  setTab={setTab}
+                  actions={
+                    entity === "special" && (
+                      <div className="special-search">
+                        <SearchField
+                          label="搜索特辑"
+                          placeholder="搜索特辑名称或简介"
+                          value={query}
+                          onValueChange={changeSearch}
+                        />
+                      </div>
+                    )
+                  }
+                  toolbar={{
+                    scope,
+                    entity,
+                    filters,
+                    categories,
+                    catName,
+                    total,
+                    coverView: entity === "series" ? seriesView : coverView,
+                    setCoverView,
+                    active,
+                    favoritesOnly: nav === "collections" && !scope,
+                    releaseYears,
+                    mediaParams,
+                    browseActors,
+                    draw:
+                      nav === "library" && !scope && entity === "film"
+                        ? () => {
+                            draw.fromLibrary(
+                              mediaQuery,
+                              filters,
+                              catName(filters.category),
+                            );
+                            openView("random");
+                          }
+                        : undefined,
+                    setFilters: (value) => {
+                      setPage(1);
+                      setFilters(value);
+                    },
+                  }}
+                >
+                  <LibraryResults
+                    entity={entity}
+                    films={films}
+                    visiblePeople={visiblePeople}
+                    visibleSeries={visibleSeries}
+                    specials={specialList.data?.items ?? []}
+                    renderFilm={card}
+                    explore={explore}
+                    resetFilters={() => {
+                      setPage(1);
+                      setQuery("");
+                      setFilters({
+                        ...defaults,
+                        sort: filters.sort,
+                        direction: filters.direction,
+                      });
+                    }}
+                    page={page}
+                    setPage={setPage}
+                    total={total}
+                    filtered={Boolean(
+                      query || active.length || filters.category !== "all",
+                    )}
+                    emptyTitle={
+                      scope
+                        ? scope.kind === "collection"
+                          ? "收藏夹里还没有影片"
+                          : "暂无收录作品"
+                        : nav === "collections"
+                          ? "还没有喜欢的影片"
                           : undefined
-                      }
-                      setFilters={(value) => {
-                        setPage(1);
-                        setFilters(value);
-                      }}
-                    />
-                    <LibraryResults
-                      entity={entity}
-                      films={films}
-                      visiblePeople={visiblePeople}
-                      visibleSeries={visibleSeries}
-                      specials={specialList.data?.items ?? []}
-                      renderFilm={card}
-                      explore={explore}
-                      resetFilters={() => {
-                        setPage(1);
-                        setQuery("");
-                        setFilters({
-                          ...defaults,
-                          sort: filters.sort,
-                          direction: filters.direction,
-                        });
-                      }}
-                      page={page}
-                      setPage={setPage}
-                      total={total}
-                      filtered={Boolean(
-                        query || active.length || filters.category !== "all",
-                      )}
-                      emptyTitle={
-                        scope
-                          ? scope.kind === "collection"
-                            ? "收藏夹里还没有影片"
-                            : "暂无收录作品"
-                          : nav === "collections"
-                            ? "还没有喜欢的影片"
-                            : undefined
-                      }
-                      pending={browseQuery.isPending}
-                      error={browseQuery.error}
-                      retry={() => void browseQuery.refetch()}
-                    />
-                  </>
-                )}
-              </LibraryTabs>
+                    }
+                    pending={browseQuery.isPending}
+                    error={browseQuery.error}
+                    retry={() => void browseQuery.refetch()}
+                  />
+                </LibraryView>
+              )}
             </>
           )}
         </main>

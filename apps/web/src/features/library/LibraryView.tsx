@@ -1,13 +1,14 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { PageHeader, Tabs } from "@video-x/glass-ui";
+import { LibraryToolbar } from "./LibraryToolbar";
 import { libraryEntityLabels, type LibraryEntity } from "./libraryModel";
 
 const tabs = ["film", "actor", "series", "special"] as const;
 
-export function LibraryTabs({
+export function LibraryView({
   enabled,
   desktop,
-  entity,
+  toolbar,
   facts,
   setTab,
   actions,
@@ -15,13 +16,20 @@ export function LibraryTabs({
 }: {
   enabled: boolean;
   desktop: boolean;
-  entity: LibraryEntity;
+  toolbar: ComponentProps<typeof LibraryToolbar>;
   facts?: { films: number; actors: number; series: number };
   setTab: (entity: LibraryEntity) => void;
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  if (!enabled) return children;
+  const { entity } = toolbar;
+  const content = (
+    <>
+      <LibraryToolbar {...toolbar} />
+      {children}
+    </>
+  );
+  if (!enabled) return content;
   return (
     <section className="vx-entity-tabs" aria-label="片库视图">
       {desktop && (
@@ -44,7 +52,7 @@ export function LibraryTabs({
         items={tabs.map((key) => ({
           key,
           label: libraryEntityLabels[key],
-          children: key === entity ? children : null,
+          children: key === entity ? content : null,
         }))}
       />
     </section>
