@@ -628,6 +628,69 @@ test("录入文件树保留跨目录的文件选择，过滤和已有草稿不�
   ]);
 });
 
+test("录入范围保留控件并滑动到新选项，键盘、后退和减少动态效果均可用", async (t) => {
+  const p = await openPage(t, "/manage/#ingest");
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  const group = p.getByRole("radiogroup", { name: "录入范围" });
+  const unfinished = group.getByRole("radio", { name: "未完成 0" });
+  await unfinished.waitFor();
+  const movement = await group.evaluateHandle((root) => {
+    const runs = [];
+    root.addEventListener("transitionrun", (event) => {
+      if (
+        event.target.matches(".glass-segmented-thumb") &&
+        event.propertyName === "transform"
+      ) {
+        const style = getComputedStyle(event.target);
+        runs.push({
+          visibility: style.visibility,
+          duration: style.transitionDuration,
+        });
+      }
+    });
+    return { root, runs };
+  });
+  const waitForSlide = async (count) => {
+    await p.waitForFunction(({ runs, count }) => runs.length >= count, {
+      runs: await movement.getProperty("runs"),
+      count,
+    });
+    await group
+      .locator(".glass-segmented-thumb")
+      .waitFor({ state: "detached" });
+    assert.ok(
+      await group.evaluate((node, info) => node === info.root, movement),
+    );
+  };
+  await unfinished.click();
+  await p.getByRole("heading", { name: "没有未完成的录入" }).waitFor();
+  await waitForSlide(1);
+  await unfinished.press("ArrowRight");
+  await p.getByRole("heading", { name: "还没有已完成的录入" }).waitFor();
+  await waitForSlide(2);
+  await p.goBack();
+  await p.getByRole("heading", { name: "没有未完成的录入" }).waitFor();
+  await waitForSlide(3);
+  assert.ok(
+    await movement.evaluate(({ runs }) =>
+      runs.every(
+        ({ visibility, duration }) =>
+          visibility === "visible" && parseFloat(duration) > 0,
+      ),
+    ),
+  );
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await group.getByRole("radio", { name: "本次录入" }).click();
+  await p.getByRole("heading", { name: "开始一次新的录入" }).waitFor();
+  await group.locator(".glass-segmented-thumb").waitFor({ state: "detached" });
+  assert.ok(
+    await movement.evaluate(({ runs }) =>
+      runs.slice(3).every(({ visibility }) => visibility === "hidden"),
+    ),
+  );
+  assert.ok(await group.getByRole("radio", { name: "本次录入" }).isChecked());
+});
+
 test("录入批次首页不请求明细，跨批次与历史查询隔离，刷新和编辑返回保留范围", async (t) => {
   const { draft, fixtures } = draftEditorFixture();
   const old = "ab111111-1111-4111-8111-111111111111";

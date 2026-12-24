@@ -39,6 +39,7 @@ export function useImportSummary(batchId?: string) {
 
 export function useIntakeQueue(
   scope: string | undefined,
+  batchActive: boolean,
   page: number,
   stage: keyof typeof stageTabs,
   status: keyof typeof tabs,
@@ -46,7 +47,6 @@ export function useIntakeQueue(
 ) {
   const cache = useQueryClient();
   const batchId = scope === "drafts" ? undefined : scope;
-  const counts = useImportSummary(batchId);
   const queue = useQuery({
     enabled: !!scope,
     queryKey: ["intake", "queue", scope, page, stage, status, q],
@@ -68,7 +68,7 @@ export function useIntakeQueue(
         }),
       ),
     refetchInterval: (q) =>
-      counts.data?.active ||
+      batchActive ||
       q.state.data?.scanning ||
       q.state.data?.lookingUp ||
       q.state.data?.items.some(moveActive)
@@ -89,5 +89,5 @@ export function useIntakeQueue(
       void cache.invalidateQueries({ queryKey: ["intake", "counts"] });
     previousActive.current = active;
   }, [data, cache]);
-  return { queue, counts, data, placeholderRows };
+  return { queue, data, placeholderRows };
 }

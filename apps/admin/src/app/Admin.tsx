@@ -32,7 +32,7 @@ export function Admin({
   userName: string;
   logout: () => Promise<void>;
 }) {
-  const { kind, recordId, filmId, draft, intakePath } = useAdminRoute();
+  const { kind, recordId, filmId, draftId, intakePath } = useAdminRoute();
   const [person, setPerson] = useState<Schemas["Person"] | null>(null);
   const categories = useQuery({
     queryKey: ["categories"],
@@ -45,7 +45,7 @@ export function Admin({
       case "intake":
         return (
           <Intake
-            key={intakePath}
+            editorId={draftId}
             path={intakePath}
             overview={pending}
             categories={options}
@@ -107,7 +107,7 @@ export function Admin({
   return (
     <AdminShell
       kind={kind}
-      draftEditing={draft}
+      draftEditing={!!draftId}
       filmEditing={!!filmId}
       pending={pending.data?.remaining}
       userName={userName}

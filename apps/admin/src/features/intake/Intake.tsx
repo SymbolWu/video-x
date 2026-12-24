@@ -32,7 +32,14 @@ import {
 } from "./useIntakeQueue";
 import "./intake-theme.css";
 
-import { useEffect, useId, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import {
@@ -53,18 +60,117 @@ import {
 } from "@video-x/glass-ui";
 import { BatchRecords } from "./BatchRecords";
 
-export function Intake({
-  path,
-  overview,
-  categories,
-  toMedia,
-}: {
+type IntakeProps = {
   path: string;
+  editorId: string;
   overview: ReturnType<typeof useImportSummary>;
   categories: Schemas["Category"][];
   toMedia: (id: string) => void;
-}) {
+};
+
+type ScopeActions = { pickFiles: () => void };
+
+export function Intake({ path, editorId, overview, ...props }: IntakeProps) {
   const view = intakeView(path);
+  const storage = useStorage();
+  const counts = useImportSummary(view.batchId);
+  const scope = useRef<ScopeActions>(null);
+  const inbox = storage.data?.inbox;
+  const inboxLocation = [storage.data?.volume, inbox]
+    .filter(Boolean)
+    .join(" / ");
+  const fileAction = view.batchId
+    ? "继续添加文件"
+    : inbox
+      ? `从 ${inbox.split("/").at(-1)} 选择文件`
+      : "";
+  const allowPicker =
+    view.start ||
+    (!!view.batchId && !view.historyView && counts.data?.canAppend);
+  const fileActionVariant = view.start ? "secondary" : "primary";
+  return (
+    <section className={editorId ? undefined : "ig-page glass-ui-controls"}>
+      <PageLayout
+        header={
+          !editorId && (
+            <PageHeader
+              title="录入工作台"
+              description={
+                inbox && (
+                  <span className="inbox-location">
+                    <Icon size={16} name="folder" />
+                    <span>{inboxLocation}</span>
+                  </span>
+                )
+              }
+              actions={
+                !allowPicker ? undefined : storage.isPending ? (
+                  <div className="queue-file-placeholder" aria-hidden="true">
+                    <Skeleton rows={1} />
+                  </div>
+                ) : inbox ? (
+                  <Button
+                    variant={fileActionVariant}
+                    icon={<Icon name="folder" size={16} />}
+                    title={fileAction}
+                    onClick={() => scope.current?.pickFiles()}
+                  >
+                    {fileAction}
+                  </Button>
+                ) : (
+                  <Button variant={fileActionVariant} href="#settings">
+                    设置下载目录
+                  </Button>
+                )
+              }
+            />
+          )
+        }
+        filters={
+          !editorId && (
+            <BatchNavigation
+              view={view}
+              counts={counts.data}
+              remaining={overview.data?.remaining}
+              notice={
+                view.start && history.state?.ended ? "未完成的录入已保留。" : ""
+              }
+            />
+          )
+        }
+      >
+        {/* Keep the range control mounted. Filters, selection and dialogs belong to one route. */}
+        <IntakeScope
+          {...props}
+          key={path}
+          ref={scope}
+          view={view}
+          editorId={editorId}
+          overview={overview}
+          storage={storage}
+          counts={counts}
+        />
+      </PageLayout>
+    </section>
+  );
+}
+
+function IntakeScope({
+  ref,
+  view,
+  editorId,
+  overview,
+  storage,
+  counts,
+  categories,
+  toMedia,
+}: Omit<IntakeProps, "path"> & {
+  ref: Ref<ScopeActions>;
+  view: ReturnType<typeof intakeView>;
+  storage: ReturnType<typeof useStorage>;
+  counts: ReturnType<typeof useImportSummary>;
+}) {
+  const inbox = storage.data?.inbox;
   const saved = history.state?.intakeFilters;
   const cache = useQueryClient(),
     [status, filter] = useState<keyof typeof tabs>(saved?.status ?? "all"),
@@ -76,20 +182,8 @@ export function Intake({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState<string>(
-      history.state?.added
-        ? "所选文件已加入录入队列。"
-        : history.state?.ended
-          ? "未完成的录入已保留。"
-          : "",
+      history.state?.added ? "所选文件已加入录入队列。" : "",
     );
-  const readEditor = () =>
-    location.hash.match(/^#draft\/([0-9a-f-]{36})$/i)?.[1] ?? "";
-  const [editorId, setEditorId] = useState(readEditor);
-  useEffect(() => {
-    const update = () => setEditorId(readEditor());
-    window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
-  }, []);
   const editor = useQuery({
     queryKey: ["intake", "draft", editorId],
     enabled: !!editorId,
@@ -100,9 +194,9 @@ export function Intake({
       ),
   });
 
-  const storage = useStorage();
   const [picker, setPicker] = useState<"inbox" | Row[] | null>(null);
 
+  useImperativeHandle(ref, () => ({ pickFiles: () => setPicker("inbox") }), []);
   const categoryFieldId = useId();
   const [categoryRows, setCategoryRows] = useState<Row[] | null>(null),
     [bulkCategory, setBulkCategory] = useState("");
@@ -148,8 +242,9 @@ export function Intake({
   const [publishLookup, setPublishLookup] = useState<AbortController | null>(
     null,
   );
-  const { counts, queue, data, placeholderRows } = useIntakeQueue(
+  const { queue, data, placeholderRows } = useIntakeQueue(
     view.scope,
+    !!counts.data?.active,
     page,
     stage,
     status,
@@ -379,10 +474,6 @@ export function Intake({
       <EditorSkeleton label="正在读取草稿" previewTitle="草稿概览" />
     );
   }
-  const inbox = storage.data?.inbox;
-  const inboxLocation = [storage.data?.volume, inbox]
-    .filter(Boolean)
-    .join(" / ");
   const busyReason = busy ? "正在处理，请稍候。" : undefined;
   const hasUnbound = selection.some((row) => row.availability === "unbound");
   const organizeReason =
@@ -492,17 +583,8 @@ export function Intake({
     busyReason ??
     blockedReason ??
     (selection.some((row) => !row.reviewed) ? "请先核对所选草稿。" : undefined);
-  const fileAction = view.batchId
-    ? "继续添加文件"
-    : inbox
-      ? `从 ${inbox.split("/").at(-1)} 选择文件`
-      : "";
-  const allowPicker =
-    view.start ||
-    (!!view.batchId && !view.historyView && counts.data?.canAppend);
   const emptyPrompt = !q && status === "all" && stage === "all";
   const waitingForRows = !data || data.scanning;
-  const fileActionVariant = view.start ? "secondary" : "primary";
   function added(id: string) {
     setPicker(null);
     if (id !== view.batchId) {
@@ -518,368 +600,318 @@ export function Intake({
     setPage(1);
   }
   return (
-    <section className="ig-page glass-ui-controls">
-      <PageLayout
-        header={
-          <PageHeader
-            title="录入工作台"
-            description={
-              inbox && (
-                <span className="inbox-location">
-                  <Icon size={16} name="folder" />
-                  <span>{inboxLocation}</span>
-                </span>
-              )
+    <>
+      {view.scope && (
+        <div className="queue-filters" role="group" aria-label="搜索与筛选">
+          <SearchField
+            clearLabel="清除搜索"
+            value={searchInput}
+            onValueChange={setSearchInput}
+            label="搜索录入队列"
+            placeholder="搜索影片、演员或文件"
+            maxLength={200}
+            title="支持片名、主编号、演员、导演和文件路径"
+            submitLabel="执行录入搜索"
+            onSearch={(value) => {
+              setQ(value);
+              setPage(1);
+            }}
+          />
+          {!view.historyView && (
+            <div
+              className="queue-status-filters"
+              role="group"
+              aria-label="状态筛选"
+            >
+              <Divider vertical decorative />
+              <Segmented
+                label="录入队列状态"
+                value={stage}
+                options={(
+                  Object.keys(stageTabs) as (keyof typeof stageTabs)[]
+                ).map((value) => ({
+                  value,
+                  label: (
+                    <>
+                      {stageTabs[value]}{" "}
+                      <small>{counts.data?.[value] ?? "—"}</small>
+                    </>
+                  ),
+                }))}
+                onValueChange={(value) => {
+                  setStage(value);
+                  setPage(1);
+                }}
+              />
+              <Select
+                label="更多状态"
+                variant="simple"
+                value={status}
+                onValueChange={(v) => {
+                  filter(v as keyof typeof tabs);
+                  setPage(1);
+                }}
+                options={[
+                  { value: "all", label: "更多状态" },
+                  ...Object.entries(tabs)
+                    .filter(([k]) => !(k in stageTabs))
+                    .map(([value, label]) => ({ value, label })),
+                ]}
+              />
+            </div>
+          )}
+        </div>
+      )}
+      {(counts.error || overview.error) && (
+        <div>
+          <RequestError error={counts.error || overview.error} />
+          <Button
+            onClick={() =>
+              void cache.invalidateQueries({
+                queryKey: ["intake", "counts"],
+              })
             }
-            actions={
-              !allowPicker ? undefined : storage.isPending ? (
-                <div className="queue-file-placeholder" aria-hidden="true">
-                  <Skeleton rows={1} />
-                </div>
-              ) : inbox ? (
+          >
+            重试统计
+          </Button>
+        </div>
+      )}
+      {view.start ? (
+        <>
+          <RequestError error={storage.error} />
+          <IntakeStart
+            summary={overview.data}
+            pick={() => setPicker("inbox")}
+            inbox={inbox}
+            loading={storage.isPending}
+          />
+        </>
+      ) : !view.scope ? (
+        <BatchDirectory view={view} />
+      ) : (
+        <div className="queue-content">
+          {selection.length > 0 && (
+            <div className="queue-batch" role="group" aria-label="批量操作">
+              <div>
+                <strong>已选 {selection.length} 项</strong>
+                {selection.some(
+                  (r) => !selectable.some((x) => x.id === r.id),
+                ) && <small>含其他页草稿</small>}
                 <Button
-                  variant={fileActionVariant}
-                  icon={<Icon name="folder" size={16} />}
-                  title={fileAction}
-                  onClick={() => setPicker("inbox")}
+                  variant="ghost"
+                  size="sm"
+                  disabledReason={busyReason}
+                  onClick={() => select([])}
                 >
-                  {fileAction}
+                  取消选择
                 </Button>
-              ) : (
-                <Button variant={fileActionVariant} href="#settings">
-                  设置下载目录
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Icon name="trash" size={16} />}
+                  disabledReason={
+                    busyReason ?? deleteBlocker(selection, partialGroup)
+                  }
+                  onClick={() => askDelete([...selection])}
+                >
+                  删除所选
                 </Button>
-              )
+              </div>
+              <div role="group" aria-label="文件整理">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Icon size={16} name="folder" />}
+                  disabledReason={organizeReason}
+                  onClick={() => setPicker([...selection])}
+                >
+                  设置整理目标
+                </Button>
+              </div>
+              <div role="group" aria-label="资料补充">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabledReason={busyReason}
+                  onClick={() => {
+                    setBulkCategory(selection[0]!.fields.categoryId);
+                    setCategoryRows([...selection]);
+                    setError("");
+                  }}
+                >
+                  设置主分类
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabledReason={lookupReason}
+                  onClick={() => setBatchLookup([...selection])}
+                >
+                  抓取所选
+                </Button>
+                <Popover
+                  label="更多批量操作"
+                  shiftY
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<Icon name="dots" size={16} />}
+                      disabled={busy}
+                    >
+                      更多
+                    </Button>
+                  }
+                >
+                  {(dismiss) => (
+                    <div className="queue-more">
+                      {moreActions.map(({ label, icon, reason, run }) => (
+                        <Button
+                          key={label}
+                          variant="ghost"
+                          icon={<Icon name={icon} size={16} />}
+                          disabledReason={reason}
+                          onClick={() => {
+                            dismiss();
+                            setError("");
+                            run();
+                          }}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                </Popover>
+              </div>
+              <div role="group" aria-label="核对与发布">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabledReason={reviewReason}
+                  onClick={() => {
+                    setBatchRows(selection);
+                    setBatch("review");
+                  }}
+                >
+                  批量核对
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabledReason={publishReason}
+                  onClick={() => void preparePublish(selection)}
+                >
+                  {selection.some((r) => r.move) ? "移动并发布" : "发布所选"}
+                </Button>
+              </div>
+            </div>
+          )}
+          {data &&
+            ["offline", "identity_mismatch"].includes(data.rootStatus) &&
+            !data.scanning && (
+              <Alert tone="warning">
+                {data.rootStatus === "identity_mismatch"
+                  ? "媒体卷身份不匹配"
+                  : "上次检查时媒体卷离线"}
+                ，请到 <a href="#settings">系统状态</a> 核实。
+              </Alert>
+            )}
+          <RequestError
+            error={
+              queue.error ||
+              storage.error ||
+              (!reviewRow && !batch && !deleting && error)
             }
           />
-        }
-        filters={
-          <div className="intake-filters">
-            <BatchNavigation
-              view={view}
-              counts={counts.data}
-              remaining={overview.data?.remaining}
-              notice={!view.scope ? notice : ""}
-            />
-            {view.scope && (
-              <div
-                className="queue-filters"
-                role="group"
-                aria-label="搜索与筛选"
-              >
-                <SearchField
-                  clearLabel="清除搜索"
-                  value={searchInput}
-                  onValueChange={setSearchInput}
-                  label="搜索录入队列"
-                  placeholder="搜索影片、演员或文件"
-                  maxLength={200}
-                  title="支持片名、主编号、演员、导演和文件路径"
-                  submitLabel="执行录入搜索"
-                  onSearch={(value) => {
-                    setQ(value);
-                    setPage(1);
-                  }}
-                />
-                {!view.historyView && (
-                  <div
-                    className="queue-status-filters"
-                    role="group"
-                    aria-label="状态筛选"
+          {queue.isError && (
+            <Button onClick={() => void queue.refetch()}>重新加载</Button>
+          )}
+          {notice && <Alert tone="success">{notice}</Alert>}
+          {data?.items.length ? (
+            view.historyView ? (
+              <BatchRecords rows={data.items} toMedia={toMedia} />
+            ) : (
+              <QueueTable
+                hasInbox={!!inbox}
+                data={data}
+                count={counts.data?.all ?? 0}
+                categories={categories}
+                busy={busy}
+                selection={selection}
+                select={select}
+                selectGroup={selectGroup}
+                adjust={adjust}
+                ungroup={ungroup}
+                toMedia={toMedia}
+                open={open}
+                askDelete={askDelete}
+                perform={perform}
+                bindRow={bindRow}
+                showLookup={showLookup}
+                setPicker={setPicker}
+                updateTitle={updateTitle}
+                updateCategory={updateCategory}
+                linkEdits={linkEdits}
+                setLinkEdits={setLinkEdits}
+              />
+            )
+          ) : queue.isError ? null : waitingForRows ? (
+            view.historyView ? (
+              <Card>
+                <Skeleton rows={5} />
+              </Card>
+            ) : (
+              <QueueSkeleton rows={placeholderRows} />
+            )
+          ) : (
+            <Card>
+              <div className="queue-empty">
+                <div className="queue-empty-icon" aria-hidden="true">
+                  <Icon
+                    size={16}
+                    name={
+                      q || status !== "all" || stage !== "all"
+                        ? "search"
+                        : "folder"
+                    }
+                  />
+                </div>
+                <h2 aria-live="polite">
+                  {emptyPrompt
+                    ? view.drafts
+                      ? "没有未完成的录入"
+                      : "此批次没有可显示的记录"
+                    : "没有符合条件的记录"}
+                </h2>
+                {emptyPrompt ? (
+                  <Button onClick={() => goToIntake("")}>开始新录入</Button>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      setQ("");
+                      filter("all");
+                      setStage("all");
+                      setPage(1);
+                      setSearchInput("");
+                    }}
                   >
-                    <Divider vertical decorative />
-                    <Segmented
-                      label="录入队列状态"
-                      value={stage}
-                      options={(
-                        Object.keys(stageTabs) as (keyof typeof stageTabs)[]
-                      ).map((value) => ({
-                        value,
-                        label: (
-                          <>
-                            {stageTabs[value]}{" "}
-                            <small>{counts.data?.[value] ?? "—"}</small>
-                          </>
-                        ),
-                      }))}
-                      onValueChange={(value) => {
-                        setStage(value);
-                        setPage(1);
-                      }}
-                    />
-                    <Select
-                      label="更多状态"
-                      variant="simple"
-                      value={status}
-                      onValueChange={(v) => {
-                        filter(v as keyof typeof tabs);
-                        setPage(1);
-                      }}
-                      options={[
-                        { value: "all", label: "更多状态" },
-                        ...Object.entries(tabs)
-                          .filter(([k]) => !(k in stageTabs))
-                          .map(([value, label]) => ({ value, label })),
-                      ]}
-                    />
-                  </div>
+                    清除搜索与状态筛选
+                  </Button>
                 )}
               </div>
-            )}
-          </div>
-        }
-      >
-        {(counts.error || overview.error) && (
-          <div>
-            <RequestError error={counts.error || overview.error} />
-            <Button
-              onClick={() =>
-                void cache.invalidateQueries({
-                  queryKey: ["intake", "counts"],
-                })
-              }
-            >
-              重试统计
-            </Button>
-          </div>
-        )}
-        {view.start ? (
-          <>
-            <RequestError error={storage.error} />
-            <IntakeStart
-              summary={overview.data}
-              pick={() => setPicker("inbox")}
-              inbox={inbox}
-              loading={storage.isPending}
+            </Card>
+          )}
+          {data && data.total > 20 && (
+            <Pagination
+              page={data.page}
+              pageSize={data.pageSize}
+              total={data.total}
+              onPageChange={setPage}
             />
-          </>
-        ) : !view.scope ? (
-          <BatchDirectory view={view} />
-        ) : (
-          <div className="queue-content">
-            {selection.length > 0 && (
-              <div className="queue-batch" role="group" aria-label="批量操作">
-                <div>
-                  <strong>已选 {selection.length} 项</strong>
-                  {selection.some(
-                    (r) => !selectable.some((x) => x.id === r.id),
-                  ) && <small>含其他页草稿</small>}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabledReason={busyReason}
-                    onClick={() => select([])}
-                  >
-                    取消选择
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon={<Icon name="trash" size={16} />}
-                    disabledReason={
-                      busyReason ?? deleteBlocker(selection, partialGroup)
-                    }
-                    onClick={() => askDelete([...selection])}
-                  >
-                    删除所选
-                  </Button>
-                </div>
-                <div role="group" aria-label="文件整理">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon={<Icon size={16} name="folder" />}
-                    disabledReason={organizeReason}
-                    onClick={() => setPicker([...selection])}
-                  >
-                    设置整理目标
-                  </Button>
-                </div>
-                <div role="group" aria-label="资料补充">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabledReason={busyReason}
-                    onClick={() => {
-                      setBulkCategory(selection[0]!.fields.categoryId);
-                      setCategoryRows([...selection]);
-                      setError("");
-                    }}
-                  >
-                    设置主分类
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabledReason={lookupReason}
-                    onClick={() => setBatchLookup([...selection])}
-                  >
-                    抓取所选
-                  </Button>
-                  <Popover
-                    label="更多批量操作"
-                    shiftY
-                    trigger={
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={<Icon name="dots" size={16} />}
-                        disabled={busy}
-                      >
-                        更多
-                      </Button>
-                    }
-                  >
-                    {(dismiss) => (
-                      <div className="queue-more">
-                        {moreActions.map(({ label, icon, reason, run }) => (
-                          <Button
-                            key={label}
-                            variant="ghost"
-                            icon={<Icon name={icon} size={16} />}
-                            disabledReason={reason}
-                            onClick={() => {
-                              dismiss();
-                              setError("");
-                              run();
-                            }}
-                          >
-                            {label}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                  </Popover>
-                </div>
-                <div role="group" aria-label="核对与发布">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabledReason={reviewReason}
-                    onClick={() => {
-                      setBatchRows(selection);
-                      setBatch("review");
-                    }}
-                  >
-                    批量核对
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabledReason={publishReason}
-                    onClick={() => void preparePublish(selection)}
-                  >
-                    {selection.some((r) => r.move) ? "移动并发布" : "发布所选"}
-                  </Button>
-                </div>
-              </div>
-            )}
-            {data &&
-              ["offline", "identity_mismatch"].includes(data.rootStatus) &&
-              !data.scanning && (
-                <Alert tone="warning">
-                  {data.rootStatus === "identity_mismatch"
-                    ? "媒体卷身份不匹配"
-                    : "上次检查时媒体卷离线"}
-                  ，请到 <a href="#settings">系统状态</a> 核实。
-                </Alert>
-              )}
-            <RequestError
-              error={
-                queue.error ||
-                storage.error ||
-                (!reviewRow && !batch && !deleting && error)
-              }
-            />
-            {queue.isError && (
-              <Button onClick={() => void queue.refetch()}>重新加载</Button>
-            )}
-            {notice && <Alert tone="success">{notice}</Alert>}
-            {data?.items.length ? (
-              view.historyView ? (
-                <BatchRecords rows={data.items} toMedia={toMedia} />
-              ) : (
-                <QueueTable
-                  hasInbox={!!inbox}
-                  data={data}
-                  count={counts.data?.all ?? 0}
-                  categories={categories}
-                  busy={busy}
-                  selection={selection}
-                  select={select}
-                  selectGroup={selectGroup}
-                  adjust={adjust}
-                  ungroup={ungroup}
-                  toMedia={toMedia}
-                  open={open}
-                  askDelete={askDelete}
-                  perform={perform}
-                  bindRow={bindRow}
-                  showLookup={showLookup}
-                  setPicker={setPicker}
-                  updateTitle={updateTitle}
-                  updateCategory={updateCategory}
-                  linkEdits={linkEdits}
-                  setLinkEdits={setLinkEdits}
-                />
-              )
-            ) : queue.isError ? null : waitingForRows ? (
-              view.historyView ? (
-                <Card>
-                  <Skeleton rows={5} />
-                </Card>
-              ) : (
-                <QueueSkeleton rows={placeholderRows} />
-              )
-            ) : (
-              <Card>
-                <div className="queue-empty">
-                  <div className="queue-empty-icon" aria-hidden="true">
-                    <Icon
-                      size={16}
-                      name={
-                        q || status !== "all" || stage !== "all"
-                          ? "search"
-                          : "folder"
-                      }
-                    />
-                  </div>
-                  <h2 aria-live="polite">
-                    {emptyPrompt
-                      ? view.drafts
-                        ? "没有未完成的录入"
-                        : "此批次没有可显示的记录"
-                      : "没有符合条件的记录"}
-                  </h2>
-                  {emptyPrompt ? (
-                    <Button onClick={() => goToIntake("")}>开始新录入</Button>
-                  ) : (
-                    <Button
-                      onClick={() => {
-                        setQ("");
-                        filter("all");
-                        setStage("all");
-                        setPage(1);
-                        setSearchInput("");
-                      }}
-                    >
-                      清除搜索与状态筛选
-                    </Button>
-                  )}
-                </div>
-              </Card>
-            )}
-            {data && data.total > 20 && (
-              <Pagination
-                page={data.page}
-                pageSize={data.pageSize}
-                total={data.total}
-                onPageChange={setPage}
-              />
-            )}
-          </div>
-        )}
-      </PageLayout>
+          )}
+        </div>
+      )}
       {deleting && (
         <DeleteDraftDialog
           rows={deleting}
@@ -1075,6 +1107,6 @@ export function Intake({
           }}
         />
       )}
-    </section>
+    </>
   );
 }

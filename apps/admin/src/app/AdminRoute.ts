@@ -80,7 +80,7 @@ export function useAdminRoute() {
       kind: locationKind(),
       recordId: profileId(),
       filmId: filmId(),
-      draft: location.hash.startsWith("#draft/"),
+      draftId: location.hash.match(/^#draft\/([0-9a-f-]{36})$/i)?.[1] ?? "",
       intakePath: String(
         location.hash.startsWith("#draft/")
           ? (history.state?.queueHash ?? "#ingest")
@@ -101,7 +101,12 @@ export function useAdminRoute() {
         history.replaceState(history.state, "", "#media" + (mediaV2[1] ?? ""));
       const next = current();
       setRoute(next);
-      if (next.recordId || next.filmId || next.draft || !history.state?.catalog)
+      if (
+        next.recordId ||
+        next.filmId ||
+        next.draftId ||
+        !history.state?.catalog
+      )
         window.scrollTo(0, 0);
     }
     navigate();
