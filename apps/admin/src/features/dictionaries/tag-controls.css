@@ -4,9 +4,9 @@
   max-width: 100%;
 }
 .glass-button.tag-chip {
-  background: var(--surface-2);
+  background: var(--glass-layer-bg, var(--surface-2));
   border-radius: 999px;
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   max-width: 100%;
   gap: 7px;
   padding: 5px 12px;

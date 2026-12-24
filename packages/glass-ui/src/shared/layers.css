@@ -1,0 +1,36 @@
+/* Only the outer surface samples the backdrop. Its children share a light tint. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :where(
+    .glass-ui-surface,
+    [data-glass-material],
+    [data-glass-panel]:not([data-variant="subtle"])
+  ) {
+    --glass-layer-bg: light-dark(rgb(255 255 255 / 41%), rgb(255 255 255 / 6%));
+    --glass-layer-hover: light-dark(#ffffffcc, #ffffff20);
+    --glass-layer-selected: color-mix(in srgb, var(--accent) 14%, transparent);
+    --glass-layer-edge:
+      inset 0 1px light-dark(#ffffffb3, #ffffff16), inset 0 0 0 1px var(--line);
+
+    /* Engines without this media feature still support glass. Opt out only on reduce. */
+    @media (prefers-reduced-transparency: reduce) {
+      --glass-layer-bg: initial;
+      --glass-layer-hover: initial;
+      --glass-layer-selected: initial;
+      --glass-layer-edge: initial;
+    }
+  }
+}
+
+/* A card or a table inside a panel should not add a second blur. */
+:root
+  :where(
+    .glass-ui-surface,
+    [data-glass-material],
+    [data-glass-panel]:not([data-variant="subtle"])
+  )
+  [data-glass-panel]:where(:not([data-variant="subtle"])) {
+  background: var(--glass-layer-bg, var(--panel));
+  box-shadow: var(--glass-layer-edge, inset 0 0 0 1px var(--line));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

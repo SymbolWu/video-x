@@ -59,7 +59,7 @@ export function Table<T extends object>({
       .join(" "),
   }));
   return (
-    <section className="glass-table-region" aria-label={label}>
+    <section className="glass-table-region" data-glass-panel aria-label={label}>
       <RcTable<TableRecord>
         prefixCls="glass-table"
         aria-label={label}

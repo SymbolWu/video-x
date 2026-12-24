@@ -1037,6 +1037,10 @@ test("录入跨页勾选只核对选中的版本，发布仍需另行确认", as
   await p.getByRole("checkbox", { name: "选择当前页可操作草稿" }).check();
   const batch = p.getByRole("group", { name: "批量操作" });
   await batch.getByText("已选 2 项").waitFor();
+  assert.equal(
+    await batch.evaluate((el) => getComputedStyle(el).backdropFilter),
+    "blur(12px) saturate(1.55)",
+  );
   const publish = batch.getByRole("button", { name: "发布所选" });
   assert.ok(await publish.isDisabled());
   await batch.getByRole("button", { name: "批量核对" }).click();
@@ -2288,6 +2292,15 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
       `列 ${index} 在横向滚动前后的位置为 ${before[index]} 与 ${after[index]}`,
     );
   assert.ok(after[5] < before[5] - 16);
+  await region.locator(".glass-table-fix-start-shadow-show").waitFor();
+  // Both plain and selected cells must block text that scrolls under them.
+  const fixedColors = await frame
+    .locator(".glass-table-row td.glass-table-cell-fix-start")
+    .evaluateAll((cells) =>
+      cells.map((el) => getComputedStyle(el).backgroundColor),
+    );
+  assert.ok(new Set(fixedColors).size > 1);
+  for (const color of fixedColors) assert.doesNotMatch(color, /^rgba|\//);
   await captureUi(frame, "admin-intake-fixed-columns-end");
 
   await frame.evaluate((viewport) => {
@@ -4080,6 +4093,66 @@ test("Glass UI 独立的日期、菜单与通知示例可操作", async (t) => {
   });
   await p.getByRole("button", { name: "显示成功提示" }).click();
   await p.getByText("资料已保存", { exact: true }).waitFor();
+  const notice = p.locator(".glass-toast-notice");
+  await assertGlassMaterial(notice);
+  await assertGlassMaterial(
+    notice.locator(".glass-alert"),
+    "rgba(0, 0, 0, 0)",
+    "none",
+  );
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  await assertGlassMaterial(notice, "rgb(10, 13, 19)", "none");
+});
+
+test("Glass UI 表格与嵌套卡片共享外层毛玻璃，减少透明度时恢复实底", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-table", {
+    viewport: { width: 1440, height: 900 },
+    fixtures: new Map(),
+  });
+  const table = p.getByRole("region", { name: "录入列表示例" });
+  const outer = p.getByRole("region", { name: "批次核对" });
+  const inner = ["批次摘要", "待核对影片"].map((name) =>
+    outer.getByRole("region", { name }),
+  );
+  const cell = table.locator(".glass-table-row").first().locator("td").nth(1);
+  const checkbox = table.getByRole("checkbox", { name: "选择 潮汐来信" });
+  for (const mode of ["深色", "浅色"]) {
+    await setGlassPreviewMode(p, mode);
+    for (const panel of [outer, table]) {
+      assert.equal(
+        await panel.evaluate((el) => getComputedStyle(el).backdropFilter),
+        "blur(18px) saturate(1.55)",
+      );
+    }
+    for (const panel of inner) {
+      await assertGlassMaterial(
+        panel,
+        mode === "深色"
+          ? "rgba(255, 255, 255, 0.06)"
+          : "rgba(255, 255, 255, 0.41)",
+        "none",
+      );
+    }
+    await assertGlassMaterial(cell, "rgba(0, 0, 0, 0)", "none");
+    await checkbox.check();
+    const selected = await cell.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    );
+    assert.match(selected, /\/ 0\.14\)$/);
+    await cell.hover();
+    await assertGlassMaterial(cell, selected, "none");
+    await checkbox.uncheck();
+  }
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  for (const panel of [outer, ...inner, table]) {
+    await assertGlassMaterial(panel, "rgb(255, 255, 255)", "none");
+  }
 });
 
 test("Glass UI 提示在双主题下使用玻璃材质并响应悬浮与焦点", async (t) => {
@@ -8373,6 +8446,31 @@ test("观看端影片卡片保留图下标题、进度和独立操作，横图�
   );
   await cover.getByText("2 分钟").waitFor();
   await cover.getByText("4.5").waitFor();
+  const actions = card.locator(".g2-film-actions");
+  const filters = () =>
+    card
+      .locator(".g2-action, .g2-film-duration, .g2-film-rating")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).backdropFilter),
+      );
+  await cover.focus();
+  assert.equal(
+    await actions.evaluate((el) => getComputedStyle(el).backdropFilter),
+    "blur(12px) saturate(1.55)",
+  );
+  assert.ok((await filters()).every((value) => value === "none"));
+  const time = card.locator(".g2-film-duration");
+  const strip = await actions.boundingBox();
+  assert.ok(strip.x + strip.width <= (await time.boundingBox()).x);
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  await cover.hover();
+  await assertGlassMaterial(actions, "rgb(17, 18, 31)", "none");
+  await assertGlassMaterial(time, "rgb(17, 18, 31)", "none");
+  assert.ok((await filters()).every((value) => value === "none"));
+  await cdp.send("Emulation.setEmulatedMedia", { features: [] });
   const progress = card.getByRole("progressbar");
   assert.equal(await progress.getAttribute("aria-valuenow"), "25");
   assert.equal(
@@ -15046,6 +15144,15 @@ test("桌面加入收藏夹的搜索和底栏固定，新建后可回到原选�
   const picker = p.getByRole("dialog", { name: "加入收藏夹" });
   const search = picker.getByRole("searchbox", { name: "搜索收藏夹" });
   await search.and(p.locator(":focus")).waitFor();
+  const option = picker.locator('.glass-choice[data-variant="card"]').first();
+  await assertGlassMaterial(option, "rgba(255, 255, 255, 0.06)", "none");
+  await option.getByRole("checkbox").press("Space");
+  assert.match(
+    await option.evaluate((el) => getComputedStyle(el).backgroundColor),
+    /\/ 0\.14\)$/,
+  );
+  await option.getByRole("checkbox").press("Space");
+  await search.focus();
   const metrics = await picker.evaluate((dialog) => {
     const list = dialog.querySelector(".vx-collector-list");
     const footer = dialog.querySelector(".vx-collector-foot");
@@ -15915,6 +16022,18 @@ test("发现四个模块按顺序展示，推荐和最近观看支持二级页�
   const p = await openPage(t, "/#/discover", { fixtures });
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await p.locator(".discover-feature").waitFor();
+  const tags = p.locator(".discover-feature-tags");
+  assert.equal(
+    await tags.evaluate((el) => getComputedStyle(el).backdropFilter),
+    "blur(12px) saturate(1.55)",
+  );
+  assert.ok(
+    await tags
+      .locator("span")
+      .evaluateAll((nodes) =>
+        nodes.every((el) => getComputedStyle(el).backdropFilter === "none"),
+      ),
+  );
   assert.deepEqual(
     await p
       .locator(".discover-main > section")

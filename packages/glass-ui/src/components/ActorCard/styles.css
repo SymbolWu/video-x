@@ -85,10 +85,6 @@
   min-height: var(--g2-actor-caption-height, 56px);
   padding: 5px 2px;
 }
-.g2-actor[data-variant="admin"] {
-  background: var(--panel);
-  border-radius: var(--radius-lg);
-}
 .g2-portrait {
   width: var(--g2-actor-size, 42px);
   aspect-ratio: 1;

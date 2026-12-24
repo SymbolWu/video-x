@@ -45,7 +45,7 @@ export default {
       "variant",
       '"default" | "card"',
       '"default"',
-      "卡片形式将勾选框放在行末，整行显示选中状态",
+      "卡片将勾选框放在行末，在玻璃面板中使用半透明底，选中时整行着色",
     ],
     ["label", "ReactNode", "必填", "选项文字"],
     ["checked / defaultChecked", "boolean", "false", "受控或初始勾选"],

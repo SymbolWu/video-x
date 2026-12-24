@@ -132,8 +132,11 @@ function Daily({
               <span className="discover-feature-art">
                 <FilmArtwork film={film} />
               </span>
-              <span className="discover-feature-tags">
-                <span>{film.categoryName}</span>
+              <span
+                className="discover-feature-tags glass-media-pill"
+                data-glass-material="cinema"
+              >
+                {film.categoryName && <span>{film.categoryName}</span>}
                 {film.rating != null && (
                   <span>
                     <Icon name="star" size={11} /> {film.rating}

@@ -51,7 +51,7 @@ export default {
       "variant",
       '"default" | "subtle"',
       "default",
-      "默认磨砂，轻透样式仅保留细外框，标题下方无分隔线",
+      "默认磨砂，嵌在玻璃面板内时只叠加半透明底。轻透样式仅保留细外框，标题下方无分隔线",
     ],
     ["solid", "boolean", "false", "开启后优先使用实底和描边"],
     ["children", "ReactNode", "必填", "卡片内容"],

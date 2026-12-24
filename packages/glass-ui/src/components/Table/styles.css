@@ -1,8 +1,6 @@
 .glass-table-region {
-  border: var(--glass-ui-control-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: var(--panel);
 }
 .glass-table table {
   width: 100%;
@@ -10,13 +8,14 @@
   border-spacing: 0;
 }
 .glass-table :is(th, td) {
-  background: var(--panel);
+  --glass-table-base: transparent;
+  background: var(--glass-table-base);
   padding: 9px 12px;
   border-bottom: var(--glass-ui-control-border);
   overflow-wrap: anywhere;
 }
 .glass-table th {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--text) 5%, var(--glass-table-base));
   color: var(--muted);
   font-weight: 600;
   text-align: start;
@@ -24,8 +23,16 @@
 .glass-table tr:last-child > td {
   border-bottom: 0;
 }
-.glass-table tr.glass-table-selected > td {
-  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+.glass-table-row:is(:hover, :focus-within) > td {
+  background: color-mix(in srgb, var(--accent) 5%, var(--glass-table-base));
+}
+.glass-table-row.glass-table-selected > td {
+  background: color-mix(in srgb, var(--accent) 14%, var(--glass-table-base));
+}
+/* Only pin an opaque base when cells actually pass behind the fixed columns. */
+.glass-table-fix-start-shadow-show .glass-table-cell-fix-start,
+.glass-table-fix-end-shadow-show .glass-table-cell-fix-end {
+  --glass-table-base: var(--panel);
 }
 .glass-table .glass-table-cell-fix {
   position: sticky;

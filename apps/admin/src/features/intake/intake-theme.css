@@ -235,13 +235,15 @@
   flex: 0 1 250px;
   max-width: 100%;
 }
-.queue-batch {
+.queue-batch[data-glass-material] {
+  --g2-sheen: color-mix(in srgb, var(--accent) 10%, transparent);
   min-height: 44px;
   flex-wrap: wrap;
-  padding: 7px 10px;
-  border: 1px solid var(--accent-border);
-  border-radius: 8px;
-  background: var(--accent-soft);
+  padding: 8px 11px;
+  border-radius: 12px;
+  box-shadow:
+    var(--glass-layer-edge, inset 0 0 0 1px var(--line)),
+    0 6px 18px -12px #1213282e;
 }
 .queue-batch > div {
   min-height: 20px;
@@ -253,6 +255,7 @@
   border-left: 1px solid var(--line);
 }
 .queue-batch strong {
+  color: var(--accent);
   font-size: 13px;
 }
 .ig-page .glass-table-region {
@@ -329,7 +332,6 @@
 .ig-page .glass-table th {
   height: 40px;
   font-size: 12px;
-  background: color-mix(in srgb, var(--surface-2) 72%, var(--panel));
 }
 .ig-page
   .glass-table
@@ -338,17 +340,14 @@
   height: 108px;
   border-bottom-color: var(--line);
 }
-.ig-page
-  .glass-table
-  tr:not(.glass-table-selected, .ig-group, .ig-detail):hover
-  > td {
-  background: color-mix(in srgb, var(--accent) 4%, var(--panel));
-}
 .ig-page .glass-table .glass-choice {
   vertical-align: middle;
 }
-.ig-page .glass-table :is(.ig-group, .ig-detail) > td {
-  background: var(--surface-2);
+.ig-page
+  .glass-table
+  :is(.ig-group, .ig-detail):not(.glass-table-selected)
+  > td {
+  background: color-mix(in srgb, var(--text) 5%, var(--glass-table-base));
 }
 .ig-page .glass-table .ig-detail > td {
   position: static;
@@ -356,6 +355,7 @@
 }
 @container (max-width: 640px) {
   .ig-page .glass-table .glass-table-cell-fix:nth-child(2) {
+    --glass-table-base: transparent;
     position: static;
     box-shadow: none;
   }
@@ -780,7 +780,7 @@
   margin: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: var(--panel);
+  background: var(--glass-layer-bg, var(--panel));
   overflow: hidden;
 }
 .episode-group-list li {
@@ -948,18 +948,6 @@
   margin-inline-start: auto;
   color: var(--muted);
   white-space: nowrap;
-}
-.intake-dialog :is(.vx-device, .vx-tree-foot) {
-  background: var(--surface-2);
-  border-color: var(--line);
-  color: var(--muted);
-}
-.intake-dialog .vx-device svg {
-  color: var(--accent);
-}
-.intake-dialog .vx-directory {
-  background: var(--panel);
-  border-color: var(--line);
 }
 .ig-page .ig-identity-copy .glass-button[data-variant="link"]:hover {
   text-decoration: none;

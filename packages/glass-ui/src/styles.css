@@ -46,6 +46,7 @@
 
 @import "./shared/media.css";
 @import "./components/GlassSurface/styles.css";
+@import "./shared/layers.css";
 @import "./components/SideMenu/styles.css";
 @import "./components/TopBar/styles.css";
 @import "./components/AppShell/styles.css";

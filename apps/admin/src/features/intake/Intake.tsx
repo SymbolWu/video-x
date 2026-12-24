@@ -48,6 +48,7 @@ import {
   Card,
   Divider,
   Field,
+  GlassSurface,
   Icon,
   PageHeader,
   PageLayout,
@@ -691,7 +692,13 @@ function IntakeScope({
       ) : (
         <div className="queue-content">
           {selection.length > 0 && (
-            <div className="queue-batch" role="group" aria-label="批量操作">
+            <GlassSurface
+              className="queue-batch"
+              material="mist"
+              tintOpacity={42}
+              role="group"
+              aria-label="批量操作"
+            >
               <div>
                 <strong>已选 {selection.length} 项</strong>
                 {selection.some(
@@ -805,7 +812,7 @@ function IntakeScope({
                   {selection.some((r) => r.move) ? "移动并发布" : "发布所选"}
                 </Button>
               </div>
-            </div>
+            </GlassSurface>
           )}
           {data &&
             ["offline", "identity_mismatch"].includes(data.rootStatus) &&

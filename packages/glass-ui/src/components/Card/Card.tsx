@@ -23,6 +23,7 @@ export function Card({
       aria-label={ariaLabel}
       data-variant={solid ? undefined : variant}
       data-solid={solid || undefined}
+      data-glass-panel={!solid || undefined}
       data-compact-header={(compactHeader && !!(title || actions)) || undefined}
     >
       {(title || actions) && (
