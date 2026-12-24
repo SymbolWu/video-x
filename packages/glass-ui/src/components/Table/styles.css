@@ -11,7 +11,6 @@
   --glass-table-base: transparent;
   background: var(--glass-table-base);
   padding: 9px 12px;
-  border-bottom: var(--glass-ui-control-border);
   overflow-wrap: anywhere;
 }
 .glass-table th {
@@ -20,8 +19,8 @@
   font-weight: 600;
   text-align: start;
 }
-.glass-table tr:last-child > td {
-  border-bottom: 0;
+.glass-table tr:not(:last-child) > td {
+  border-bottom: var(--glass-ui-control-border);
 }
 .glass-table-row:is(:hover, :focus-within) > td {
   background: color-mix(in srgb, var(--accent) 5%, var(--glass-table-base));

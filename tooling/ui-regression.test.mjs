@@ -221,6 +221,17 @@ async function assertOverlayGlass(surface, theme = "深色", reduced = false) {
   ]);
 }
 
+async function assertOverlayHeading(dialog, scrolled) {
+  const heading = dialog.locator(".glass-dialog-header, .glass-drawer-heading");
+  const [border, shadow] = await heading.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.borderBottomWidth, style.boxShadow];
+  });
+  assert.equal(border, "0px");
+  if (scrolled) assert.match(shadow, /inset/);
+  else assert.equal(shadow, "none");
+}
+
 async function assertNativeScrim(dialog, reduced = false) {
   const actual = await dialog.evaluate((node) => {
     const mask = getComputedStyle(node, "::backdrop");
@@ -553,6 +564,27 @@ test("空录入队列提供下一步，隐藏无可操作的表格与批量按�
   const configure = header.getByRole("link", { name: "设置下载目录" });
   assert.equal(await configure.getAttribute("href"), "#settings");
   assert.equal(await header.locator(".inbox-location").count(), 0);
+});
+
+test("文件选择弹窗只在正文滚离顶部时显示淡线，回顶后标题与内容位置不变", async (t) => {
+  const p = await openPage(t, "/manage/#ingest", {
+    viewport: { width: 1100, height: 420 },
+  });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.getByRole("button", { name: "选择下载文件" }).click();
+  const dialog = p.getByRole("dialog", { name: "从下载目录导入" });
+  const body = dialog.locator(".glass-dialog-body");
+  await dialog.getByRole("tree", { name: "下载文件树" }).waitFor();
+  await assertOverlayHeading(dialog, false);
+  const initial = await body.boundingBox();
+  await body.evaluate((node) => node.scrollTo(0, 32));
+  await dialog.locator(".glass-dialog-body[data-scrolled]").waitFor();
+  await assertOverlayHeading(dialog, true);
+  assert.deepEqual(await body.boundingBox(), initial);
+  await body.evaluate((node) => node.scrollTo(0, 0));
+  await dialog.locator(".glass-dialog-body:not([data-scrolled])").waitFor();
+  await assertOverlayHeading(dialog, false);
+  assert.deepEqual(await body.boundingBox(), initial);
 });
 
 test("录入文件树保留跨目录的文件选择，过滤和已有草稿不会改变提交内容", async (t) => {
@@ -2996,8 +3028,21 @@ test("播放列表在窄屏从底部打开，长列表单独滚动，移除末�
   const header = await close.boundingBox();
   assert.ok(header.width >= 44 && header.height >= 44);
   const body = queue.locator(".glass-drawer-body");
+  await assertOverlayHeading(queue, false);
+  assert.deepEqual(
+    await queue
+      .locator(".glass-queue-play:not([aria-current])")
+      .first()
+      .evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.borderTopColor];
+      }),
+    ["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"],
+  );
   const remove = queue.getByRole("button", { name: /^移除 / });
   await remove.last().scrollIntoViewIfNeeded();
+  await queue.locator(".glass-drawer-body[data-scrolled]").waitFor();
+  await assertOverlayHeading(queue, true);
   assert.ok(
     await body.evaluate(
       (el) => el.scrollTop > 0 && el.scrollWidth <= el.clientWidth,
@@ -3901,8 +3946,16 @@ test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确
   const confirm = p.getByRole("dialog", { name: "移除封面" });
   const cancel = confirm.getByRole("button", { name: "取消" });
   await cancel.and(p.locator(":focus")).waitFor();
-  assert.ok(
-    (await confirm.locator(".glass-dialog-header").boundingBox()).height === 51,
+  await assertOverlayHeading(confirm, false);
+  assert.equal(
+    (await confirm.locator(".glass-dialog-header").boundingBox()).height,
+    50,
+  );
+  assert.equal(
+    await confirm
+      .locator(".glass-dialog-body")
+      .evaluate((node) => getComputedStyle(node).paddingTop),
+    "4px",
   );
   assert.ok(
     (await confirm.locator(".glass-dialog-footer").boundingBox()).height <= 43,
@@ -4118,6 +4171,16 @@ test("Glass UI 表格与嵌套卡片共享外层毛玻璃，减少透明度时�
     outer.getByRole("region", { name }),
   );
   const cell = table.locator(".glass-table-row").first().locator("td").nth(1);
+  assert.deepEqual(
+    await inner[1].evaluate((el) =>
+      [
+        ...el.querySelectorAll(
+          "thead th:first-child, .glass-table-row td:first-child",
+        ),
+      ].map((node) => getComputedStyle(node).borderBottomWidth),
+    ),
+    ["0px", "1px", "0px"],
+  );
   const checkbox = table.getByRole("checkbox", { name: "选择 潮汐来信" });
   for (const mode of ["深色", "浅色"]) {
     await setGlassPreviewMode(p, mode);
@@ -10031,6 +10094,14 @@ test("系统状态分开显示录入工作区、图片仓库与已登记的影�
   await page.getByText("录入工作区", { exact: true }).waitFor();
   await page.getByText("图片存储", { exact: true }).waitFor();
   await page.locator(".sys-page .glass-page-layout").waitFor();
+  assert.deepEqual(
+    await page
+      .locator(".sys-grid .glass-card > header")
+      .evaluateAll((headers) =>
+        headers.map((el) => getComputedStyle(el).borderBottomWidth),
+      ),
+    ["0px", "0px", "0px", "0px"],
+  );
   const disks = page.getByRole("region", { name: "影片盘" });
   assert.equal(await disks.getByRole("listitem").count(), 3);
   assert.equal(
@@ -11838,6 +11909,14 @@ test("替换直接从下载盘选文件，入库位置固定且文件名出错�
   const filename = dialog.getByLabel(/入库文件名/);
   assert.equal(await filename.inputValue(), film.title);
   await dialog.getByText("媒体盘 B / 资料", { exact: true }).waitFor();
+  assert.deepEqual(
+    await dialog
+      .locator(".edition-comparison-grid .glass-card > header")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).borderBottomWidth),
+      ),
+    ["1px", "1px"],
+  );
   assert.ok(
     await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
   );
@@ -14524,6 +14603,18 @@ test("个人中心在窄屏使用单列，外观选择刷新后保留，桌面�
   const watch = profile.getByRole("heading", { name: "观看与收藏" });
   const appearance = profile.getByRole("heading", { name: "外观" });
   await watch.waitFor();
+  const entryLine = () =>
+    profile
+      .locator(".vx-profile-actions .glass-button")
+      .nth(1)
+      .evaluate((el) => getComputedStyle(el, "::before").borderTopWidth);
+  assert.equal(await entryLine(), "1px");
+  assert.equal(
+    await profile
+      .locator(".vx-profile-stats")
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+    "0px",
+  );
   assert.ok((await watch.boundingBox()).y < (await appearance.boundingBox()).y);
   assert.ok(
     await p.locator("main").evaluate((m) => m.scrollWidth <= m.clientWidth),
@@ -14544,6 +14635,7 @@ test("个人中心在窄屏使用单列，外观选择刷新后保留，桌面�
   assert.ok(await profile.getByRole("radio", { name: "浅色" }).isChecked());
   await p.setViewportSize({ width: 1280, height: 900 });
   await p.locator(".vx-desktop").waitFor();
+  assert.equal(await entryLine(), "0px");
   assert.equal(
     (await watch.boundingBox()).y,
     (await appearance.boundingBox()).y,
@@ -15172,6 +15264,7 @@ test("桌面加入收藏夹的搜索和底栏固定，新建后可回到原选�
   });
   assert.equal(metrics.width, 760);
   await assertOverlayGlass(picker.locator(".glass-dialog-container"));
+  await assertOverlayHeading(picker, false);
   assert.equal(metrics.scrolled, true);
   assert.deepEqual(metrics.before, metrics.after);
   await search.fill("周末片单 47");
@@ -15804,7 +15897,7 @@ test("观看端下悬排序需要确认，播放列表可加入和移除", async
   await search.waitFor({ state: "hidden" });
 });
 
-test("Glass UI 轻透卡片只保留细外框，默认卡片沿用磨砂背景和标题分隔线", async (t) => {
+test("Glass UI 轻透卡片保留细外框，默认磨砂卡片用留白区分标题和正文", async (t) => {
   const p = await openPage(t, "/manage/glass-ui.html#component-card", {
     fixtures: new Map(),
   });
@@ -15833,8 +15926,14 @@ test("Glass UI 轻透卡片只保留细外框，默认卡片沿用磨砂背景�
       tint: "68%",
       blur: "blur(18px) saturate(1.55)",
       line: "0px",
-      divider: "1px",
+      divider: "0px",
     });
+    assert.equal(
+      await standard
+        .locator(".glass-card-body")
+        .evaluate((node) => getComputedStyle(node).paddingTop),
+      "10px",
+    );
     assert.ok(
       await subtle.evaluate((node) => {
         const style = getComputedStyle(node);
@@ -16122,6 +16221,19 @@ test("随便看看继承片库筛选并恢复页码，抽一部仅进入详情�
   await click("取消");
   await click("返回");
   await p.locator('.vx-pagination [aria-current="page"]:text("3")').waitFor();
+  assert.equal(
+    await p
+      .locator(".vx-pagination")
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+    "0px",
+  );
+  assert.equal(
+    await p
+      .locator(".vx-entity-tabs .glass-tabs-nav")
+      .evaluate((el) => getComputedStyle(el).borderBottomWidth),
+    "0px",
+  );
+  await p.locator(".vx-entity-tabs .glass-tabs-ink-bar").waitFor();
   await p.waitForFunction(() =>
     document.activeElement?.classList.contains("vx-draw-trigger"),
   );

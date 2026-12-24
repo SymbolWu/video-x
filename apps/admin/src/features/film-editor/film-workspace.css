@@ -402,10 +402,6 @@
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
-.credit-group-heading .glass-divider {
-  flex: 1;
-  margin-inline-start: 4px;
-}
 .credit-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr));

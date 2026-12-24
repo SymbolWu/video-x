@@ -11,6 +11,7 @@ import { Alert } from "../Alert/Alert";
 import { Button } from "../Button/Button";
 import { Icon } from "../Icon/Icon";
 import { overlayMotion, useReducedMotion } from "../../shared/motion";
+import { handleOverlayScroll } from "../../shared/overlay";
 
 export type OverlayProps = {
   open: boolean;
@@ -76,6 +77,7 @@ function ModalDialog({
       }
       visible={open}
       wrapProps={{ onKeyDown }}
+      bodyProps={{ onScroll: handleOverlayScroll }}
       title={title}
       onClose={onClose}
       afterClose={afterClose}

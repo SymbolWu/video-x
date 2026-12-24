@@ -4,6 +4,7 @@ import { type OverlayProps } from "../Modal/Modal";
 import { Button } from "../Button/Button";
 import { Icon } from "../Icon/Icon";
 import { overlayMotion, useReducedMotion } from "../../shared/motion";
+import { handleOverlayScroll } from "../../shared/overlay";
 
 export function Drawer({
   open,
@@ -52,7 +53,9 @@ export function Drawer({
           onClick={onClose}
         />
       </header>
-      <div className="glass-drawer-body">{children}</div>
+      <div className="glass-drawer-body" onScroll={handleOverlayScroll}>
+        {children}
+      </div>
       {footer && <footer className="glass-drawer-footer">{footer}</footer>}
     </RcDrawer>
   );

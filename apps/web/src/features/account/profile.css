@@ -42,12 +42,9 @@
 .vx-profile-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-top: 16px;
-  border-top: var(--glass-ui-control-border);
 }
 .vx-profile-stats > * {
   display: grid;
-  position: relative;
   place-content: center;
   justify-items: center;
   gap: 5px;
@@ -56,12 +53,6 @@
   min-width: 0;
   font-size: var(--glass-ui-font-body);
   color: var(--muted);
-}
-.vx-profile-stats > * + *::before {
-  content: "";
-  position: absolute;
-  inset: 20% auto 20% 0;
-  border-left: var(--glass-ui-control-border);
 }
 .vx-profile-stats strong {
   color: var(--text);
@@ -105,7 +96,7 @@
   min-height: 50px;
   color: var(--text);
 }
-.vx-profile-actions .glass-button + .glass-button::before {
+.vx-mobile .vx-profile-actions .glass-button + .glass-button::before {
   content: "";
   position: absolute;
   inset: 0 10px auto 42px;
@@ -141,9 +132,6 @@
 .vx-mobile .vx-profile-identity .glass-button {
   min-height: 44px;
   padding-inline: 8px;
-}
-.vx-mobile .vx-profile-stats {
-  padding-top: 8px;
 }
 .vx-mobile .vx-profile-stats strong {
   font-size: clamp(18px, 5.5vw, 23px);

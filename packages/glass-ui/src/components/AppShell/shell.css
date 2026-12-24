@@ -85,13 +85,11 @@
 }
 .g2-account-panel .glass-appearance-labeled {
   padding: 10px 9px 12px;
-  border-top: 1px solid var(--line);
 }
 .g2-account-actions {
   display: grid;
   gap: 5px;
   padding-top: 5px;
-  border-top: 1px solid var(--line);
 }
 .g2-account-actions .glass-button {
   min-height: 36px;

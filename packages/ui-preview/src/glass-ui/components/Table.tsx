@@ -25,7 +25,7 @@ export default {
     {
       title: "卡片内的表格",
       description:
-        "外层卡片负责模糊，摘要和表格只叠加浅色底。切换深浅外观可对照层次。",
+        "外层卡片负责模糊，摘要和表格只叠加浅色底。表头靠底色分组，数据行之间保留细线。",
       preview: (
         <UI.Card title="批次核对" ariaLabel="批次核对">
           <div className="glass-demo-form">

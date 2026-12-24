@@ -122,19 +122,6 @@
   padding-left: 4px;
   color: light-dark(var(--muted), #b4abb8);
 }
-.catalog-work-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.catalog-work-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid light-dark(var(--line-2), #38343d);
-}
 @media (max-width: 730px) {
   .catalog-tools {
     gap: 6px;
@@ -303,7 +290,6 @@
   line-height: 14px;
 }
 .film-footer {
-  border-top: 1px solid var(--line);
   padding-top: 7px;
   color: light-dark(var(--muted), #c8beca);
   font-size: 11px;

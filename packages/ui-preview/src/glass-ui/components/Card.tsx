@@ -44,8 +44,13 @@ export default {
     },
   ],
   props: [
-    ["compactHeader", "boolean", "false", "收起标题与正文之间的间距和分隔线"],
-    ["title", "ReactNode", "—", "显示卡片标题"],
+    [
+      "compactHeader",
+      "boolean",
+      "false",
+      "收起标题与正文之间的间距，隐藏实底卡片的标题分隔线",
+    ],
+    ["title", "ReactNode", "—", "卡片标题，默认与正文相隔 10 px，不加分隔线"],
     ["actions", "ReactNode", "—", "标题栏右侧操作"],
     [
       "variant",
@@ -53,7 +58,7 @@ export default {
       "default",
       "默认磨砂，嵌在玻璃面板内时只叠加半透明底。轻透样式仅保留细外框，标题下方无分隔线",
     ],
-    ["solid", "boolean", "false", "开启后优先使用实底和描边"],
+    ["solid", "boolean", "false", "使用实底和外框，核对文件时保留标题分隔线"],
     ["children", "ReactNode", "必填", "卡片内容"],
   ],
 } satisfies ComponentReference;

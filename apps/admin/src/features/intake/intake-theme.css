@@ -18,45 +18,8 @@
 .ig-dialog-note {
   font-weight: 400;
 }
-.wb-top a,
-.wb-top button.wb-back {
-  font-size: 12px;
-  color: light-dark(var(--muted), #a8aebd);
-  padding: 0;
-}
-.wb-page .wb-layout button:not(.btn):not(.active):hover {
-  background: light-dark(var(--surface-2), #27242b);
-}
-.wb-page fieldset {
-  margin-block: 14px;
-}
-.wb-page .intake-chips button,
-.wb-page .artwork button {
-  border: 1px solid var(--line);
-  padding: 5px 9px;
-}
-.wb-page .wb-grid textarea {
-  min-height: 72px;
-}
-.wb-page .wb-panel .art-field img {
-  object-fit: contain;
-  max-height: 180px;
-}
-@media (max-width: 760px) {
-  .wb-page .wb-footer {
-    flex-wrap: wrap;
-  }
-}
-
 .intake-layout .small {
   line-height: 1.5;
-}
-.intake-layout .wb-panel .check-list label {
-  flex-direction: row;
-  align-items: center;
-}
-.intake-layout .wb-grid input:disabled {
-  opacity: 0.7;
 }
 
 .source-form {
@@ -239,6 +202,7 @@
   --g2-sheen: color-mix(in srgb, var(--accent) 10%, transparent);
   min-height: 44px;
   flex-wrap: wrap;
+  column-gap: 18px;
   padding: 8px 11px;
   border-radius: 12px;
   box-shadow:
@@ -249,10 +213,6 @@
   min-height: 20px;
   flex-wrap: wrap;
   gap: 6px;
-}
-.queue-batch > div + div {
-  padding-left: 10px;
-  border-left: 1px solid var(--line);
 }
 .queue-batch strong {
   color: var(--accent);

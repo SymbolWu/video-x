@@ -9,7 +9,10 @@
   justify-content: space-between;
   gap: 8px;
   align-items: center;
-  padding: 4px 14px;
+  padding: 12px 14px 0;
+}
+.glass-card[data-solid] > header {
+  padding-block: 4px;
   border-bottom: var(--glass-ui-control-border);
 }
 .glass-card > header h3 {
@@ -19,13 +22,15 @@
 .glass-card-body {
   padding: 14px;
 }
+:where(.glass-card:not([data-solid]) > header) + .glass-card-body {
+  padding-top: 10px;
+}
 .glass-card[data-variant="subtle"] {
   padding: 13px;
 }
 .glass-card[data-variant="subtle"] > header {
   padding: 0;
   margin-bottom: 10px;
-  border-bottom: 0;
 }
 .glass-card[data-variant="subtle"] > header h3 {
   color: var(--muted);
@@ -36,7 +41,7 @@
   padding: 0;
 }
 .glass-card[data-compact-header] > header {
-  padding-bottom: 0;
+  padding-block: 4px 0;
   border-bottom: 0;
   margin-bottom: 0;
 }
