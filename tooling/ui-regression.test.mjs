@@ -4776,26 +4776,38 @@ test("Glass UI 浅色标签页与单选卡片切换时保留禁用状态", async
   assert.ok(await p.getByRole("radio", { name: /海报/ }).isDisabled());
 });
 
-test("Glass UI 底部提示支持关闭、切换位置和减少动态效果", async (t) => {
+test("Glass UI 底部提示随主题调整描边和阴影，支持关闭、切换位置和减少动态效果", async (t) => {
   const p = await openPage(t, "/manage/glass-ui.html#component-toast", {
     fixtures: new Map(),
   });
   const toast = p.getByRole("status").filter({ hasText: "已加入播放列表" });
-  for (const [name, motion] of [
-    ["底部居中", "no-preference"],
-    ["右下角", "reduce"],
+  for (const [name, motion, theme] of [
+    ["底部居中", "no-preference", "深色"],
+    ["右下角", "reduce", "浅色"],
   ]) {
+    await setGlassPreviewMode(p, theme);
     await p.emulateMedia({ reducedMotion: motion });
     await p.getByRole("button", { name, exact: true }).click();
     const styles = await toast.evaluate((el) => {
       const css = getComputedStyle(el);
-      return [css.position, css.borderRadius, css.animationName, css.bottom];
+      return [
+        css.position,
+        css.borderRadius,
+        css.animationName,
+        css.bottom,
+        css.borderTopColor,
+        css.boxShadow,
+      ];
     });
     assert.deepEqual(styles, [
       "fixed",
       "13px",
       motion === "reduce" ? "none" : "g2-show",
       name === "底部居中" ? "35px" : "16px",
+      theme === "浅色" ? "rgba(36, 46, 67, 0.16)" : "rgb(69, 71, 83)",
+      theme === "浅色"
+        ? "rgba(36, 46, 67, 0.45) 0px 18px 50px -24px"
+        : "rgba(0, 0, 0, 0.4) 0px 8px 30px 0px",
     ]);
     await toast.getByRole("button", { name: "关闭提示" }).click();
     await toast.waitFor({ state: "hidden" });

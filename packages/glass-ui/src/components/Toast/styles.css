@@ -43,6 +43,10 @@
   overflow-wrap: anywhere;
   pointer-events: auto;
 }
+[data-vx-appearance="light"] .glass-toast-message {
+  border-color: var(--glass-line);
+  box-shadow: var(--glass-shadow);
+}
 .glass-toast-message[data-placement="bottomRight"] {
   inset: auto 16px max(16px, env(safe-area-inset-bottom)) auto;
   transform: none;
