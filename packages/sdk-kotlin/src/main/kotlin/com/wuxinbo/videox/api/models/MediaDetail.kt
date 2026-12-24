@@ -52,6 +52,7 @@ import com.squareup.moshi.JsonClass
  * @param notes
  * @param actors
  * @param franchises
+ * @param episodeStillIds 容器没有自有剧照时按集序精选的分集剧照，仅供观看端展示。
  * @param playEpisodeId
  * @param collections
  * @param tagIds
@@ -130,6 +131,10 @@ data class MediaDetail (
 
     @Json(name = "franchises")
     val franchises: kotlin.collections.List<Franchise>,
+
+    /* 容器没有自有剧照时按集序精选的分集剧照，仅供观看端展示。 */
+    @Json(name = "episodeStillIds")
+    val episodeStillIds: kotlin.collections.List<java.util.UUID>? = null,
 
     @Json(name = "playEpisodeId")
     val playEpisodeId: java.util.UUID? = null,

@@ -2652,6 +2652,8 @@ export interface components {
             pageSize: number;
         };
         MediaDetail: {
+            /** @description 容器没有自有剧照时按集序精选的分集剧照，仅供观看端展示。 */
+            episodeStillIds?: string[];
             /** Format: uuid */
             playEpisodeId?: string;
             collections?: components["schemas"]["CollectionRef"][];

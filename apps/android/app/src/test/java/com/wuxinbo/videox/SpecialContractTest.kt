@@ -2,6 +2,7 @@ package com.wuxinbo.videox
 
 import com.wuxinbo.videox.core.VideoXClient
 import com.wuxinbo.videox.core.value
+import com.wuxinbo.videox.ui.detail.displayStills
 import com.wuxinbo.videox.ui.library.ClipFilter
 import com.wuxinbo.videox.ui.library.matchesClip
 import com.wuxinbo.videox.ui.library.matchingPart
@@ -17,6 +18,25 @@ import org.junit.Test
 import java.util.UUID
 
 class SpecialContractTest {
+    @Test fun groupStillsAreOrderedAndNeverReplaceTheEditableGallery() = runBlocking {
+        MockWebServer().use { server ->
+            val catalog = VideoXClient(server.url("/").toString()) { null }.catalog
+            val work = UUID.randomUUID()
+            val first = UUID.randomUUID()
+            val last = UUID.randomUUID()
+            server.enqueue(MockResponse().setBody("""
+                {"id":"$work","title":"幕后","kind":"group","categoryId":"${UUID.randomUUID()}",
+                "categoryName":"影片","revision":1,"stateRevision":0,"createdAt":"2026-12-24",
+                "isFavorite":false,"actors":[],"franchises":[],"stillIds":[],"episodeStillIds":["$first","$last"]}
+            """.trimIndent()))
+            val group = catalog.getMedia(work).value()
+            assertTrue(group.stillIds.orEmpty().isEmpty())
+            assertEquals(listOf(first, last), group.displayStills())
+            assertEquals(listOf(last), group.copy(stillIds = setOf(last)).displayStills())
+            assertTrue(group.copy(episodeStillIds = null).displayStills().isEmpty())
+        }
+    }
+
     @Test fun directoryPreservesClipIdentityAndResumePosition() = runBlocking {
         MockWebServer().use { server ->
             val catalog = VideoXClient(server.url("/").toString()) { null }.catalog

@@ -285,6 +285,12 @@ export const CollectionRef = obj("CollectionRef", {
   name: T.String(),
 });
 export const MediaDetail = obj("MediaDetail", {
+  episodeStillIds: T.Optional(
+    T.Array(id(), {
+      maxItems: 12,
+      description: "容器没有自有剧照时按集序精选的分集剧照，仅供观看端展示。",
+    }),
+  ),
   playEpisodeId: T.Optional(id()),
   collections: T.Optional(T.Array(T.Ref(CollectionRef))),
   ...dictLinks,

@@ -18,6 +18,7 @@
     "db:local": "node tooling/local-db.mjs start",
     "db:stop": "node tooling/local-db.mjs stop",
     "restore:test": "node tooling/restore-test.mjs",
+    "stills:backfill": "node tooling/backfill-stills.mjs",
     "logs:publish": "node tooling/publish-timings.mjs",
     "deploy:test": "node tooling/restore-test.mjs --deploy",
     "deploy:layout": "node tooling/deployment-layout.mjs",
@@ -38,7 +39,7 @@
     "format:check": "prettier --check \"apps/{admin,web,server}/src/**/*.{ts,tsx,js,jsx,mts,mjs,css}\" \"apps/{admin,web}/vite.config.ts\" \"apps/server/test/**/*.ts\" \"packages/{contracts,glass-ui,ui-preview,web-auth}/src/**/*.{ts,tsx,css}\" \"packages/ui-preview/vite.ts\" \"packages/sdk-ts/src/**/*.ts\" \"packages/design-tokens/**/*.{ts,css}\" \"tooling/**/*.{mjs,ts}\"",
     "check:boundaries": "node tooling/check-web-boundaries.mjs",
     "check:branch": "node tooling/check-branch.mjs",
-    "check:standards": "pnpm lint && pnpm format:check && pnpm check:boundaries && node --test tooling/release-date.test.mjs tooling/android-lan-proxy.test.mjs tooling/frontend-dev-proxy.test.mjs tooling/dev-server.test.mjs tooling/restore-test.test.mjs",
+    "check:standards": "pnpm lint && pnpm format:check && pnpm check:boundaries && node --test tooling/backfill-stills.test.mjs tooling/release-date.test.mjs tooling/android-lan-proxy.test.mjs tooling/frontend-dev-proxy.test.mjs tooling/dev-server.test.mjs tooling/restore-test.test.mjs",
     "check:push": "pnpm check:standards && pnpm typecheck"
   },
   "devDependencies": {

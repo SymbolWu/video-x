@@ -50,6 +50,8 @@ import com.wuxinbo.videox.ui.components.recordBackdrop
 
 private val FilmInset = 16.dp
 
+internal fun MediaDetail.displayStills() = stillIds.orEmpty().toList().ifEmpty { episodeStillIds.orEmpty() }
+
 @Composable
 internal fun FilmDetail(
     vm: LibraryViewModel,
@@ -61,7 +63,7 @@ internal fun FilmDetail(
     val film = vm.detail ?: return
     val editions = film.editions.orEmpty()
     val episodes = film.episodes.orEmpty()
-    val stills = film.stillIds.orEmpty().toList()
+    val stills = film.displayStills()
     val edition = editions.firstOrNull { it.id == vm.chosenEdition }
         ?: editions.firstOrNull { it.isDefault }
         ?: editions.firstOrNull()

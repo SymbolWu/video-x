@@ -4302,6 +4302,15 @@
           "franchises"
         ],
         "properties": {
+          "episodeStillIds": {
+            "maxItems": 12,
+            "description": "容器没有自有剧照时按集序精选的分集剧照，仅供观看端展示。",
+            "type": "array",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
           "playEpisodeId": {
             "format": "uuid",
             "type": "string"

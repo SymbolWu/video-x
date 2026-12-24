@@ -27,6 +27,7 @@ import {
   collectionsForMedia,
   ownCollections,
 } from "../personal/collections.js";
+import { selectEpisodeStills } from "./episode-stills.js";
 import { replaceDictionaryLinks } from "./dictionary.js";
 import {
   chineseSubtitlesFilter,
@@ -312,6 +313,19 @@ export class Catalog {
     const stills = await this.db.query(
       sql`SELECT asset_id FROM video_x.media_images WHERE media_id=${id} AND purpose='still' ORDER BY position`,
     );
+    let episodeStillIds: string[] | undefined;
+    if (m.kind === "group" && !stills.length) {
+      const galleries = await this.db.query<{ ids: string[] }>(sql`
+        SELECT array_agg(i.asset_id ORDER BY i.position) AS ids
+        FROM video_x.media_items m
+        JOIN video_x.media_images i ON i.media_id=m.id AND i.purpose='still'
+        JOIN video_x.assets a ON a.id=i.asset_id AND a.state='ready'
+        WHERE m.parent_id=${id} AND m.kind='episode' AND ${live}
+        GROUP BY m.id ORDER BY m.episode_number,m.id`);
+      episodeStillIds = selectEpisodeStills(
+        galleries.map((gallery) => gallery.ids),
+      );
+    }
     const [state] = await this.db.query(
       sql`SELECT s.resume_edition_id FROM video_x.user_media_state s
         JOIN video_x.editions e ON e.id=s.resume_edition_id AND e.archived_at IS NULL
@@ -332,6 +346,7 @@ export class Catalog {
       directors,
       editions,
       stillIds: stills.map((s) => s.asset_id),
+      episodeStillIds,
       pendingReplacementId: notes?.pendingReplacementId ?? null,
       pendingEdition: notes?.pendingEdition ?? null,
       resumeEditionId: state?.resume_edition_id ?? null,

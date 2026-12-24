@@ -9465,6 +9465,46 @@ test("片库读取失败后可以重试，成功后恢复影片卡片", async (t
     .waitFor();
   assert.equal(await error.count(), 0);
 });
+test("分集容器优先展示自有剧照，空时可按集序预览分集精选", async (t) => {
+  const item = {
+    ...film,
+    kind: "group",
+    editions: [],
+    linkedFileCount: 0,
+    episodes: [],
+    stillIds: [],
+    episodeStillIds: ["first", "last"],
+  };
+  const fixtures = new Map(responses).set("/api/media/" + film.id, item);
+  for (const id of ["first", "last", "manual"])
+    fixtures.set("/api/art/" + id, (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="52"><rect width="80" height="52" fill="tan"/></svg>',
+      }),
+    );
+  const p = await openPage(t, "/#/film/" + film.id, {
+    fixtures,
+    viewport: { width: 390, height: 844 },
+  });
+  const gallery = p.getByRole("region", { name: "剧照", exact: true });
+  const first = gallery.getByRole("button", { name: "查看第 1 张剧照" });
+  await first.click();
+  const preview = p.getByRole("dialog", { name: "剧照预览" }).getByRole("img");
+  assert.equal(await preview.getAttribute("src"), "/api/art/first");
+  await p.keyboard.press("ArrowRight");
+  assert.equal(await preview.getAttribute("src"), "/api/art/last");
+  await p.keyboard.press("Escape");
+  item.stillIds = ["manual"];
+  await p.reload();
+  await first.click();
+  assert.equal(await preview.getAttribute("src"), "/api/art/manual");
+  assert.equal(
+    await gallery.getByRole("button", { name: "查看第 2 张剧照" }).count(),
+    0,
+  );
+});
+
 test("有图与无图续播共用固定缩略图区，桌面详情与来源卡片衔接", async (t) => {
   const fixtures = new Map(responses);
   const plain = {

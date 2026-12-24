@@ -98,6 +98,9 @@ export function FilmDetail({
     };
   }, []);
   const movie = info ?? detail;
+  const stills = info?.stillIds?.length
+    ? info.stillIds
+    : (info?.episodeStillIds ?? []);
   const bannerId = movie.backdropId ?? movie.posterId;
   const related = useQuery({
     queryKey: ["film-related", movie.categoryId, movie.id],
@@ -379,7 +382,7 @@ export function FilmDetail({
                 explore(person.fullName, "actor", person.id, trigger)
               }
             />
-            <FilmStills key={movie.id} ids={info?.stillIds ?? []} />
+            <FilmStills key={movie.id} ids={stills} />
             {relatedItems.length > 0 && (
               <section className="detail-related">
                 <SectionHeader

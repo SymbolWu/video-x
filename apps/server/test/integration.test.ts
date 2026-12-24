@@ -5577,6 +5577,59 @@ test("delete drafts atomically, preserve the special and source bytes, and allow
   }
 });
 
+test("group detail derives stills only for viewing and respects an explicit gallery", async () => {
+  const group = randomUUID();
+  await db.query(sql`INSERT INTO video_x.media_items(id,library_id,kind,title,primary_category_id,published_at)
+    VALUES (${group},${ids.library},'group','幕后',${ids.cinema},now())`);
+  const episodes = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  const images = episodes.map(() => randomUUID());
+  for (const [index, id] of episodes.entries()) {
+    const asset = images[index]!;
+    await db.query(sql`INSERT INTO video_x.media_items(id,library_id,kind,title,parent_id,parent_kind,episode_number,primary_category_id,published_at,archived_at)
+      VALUES (${id},${ids.library},'episode','访谈',${group},'group',${index + 1},${ids.cinema},
+        CASE WHEN ${index === 2} THEN NULL ELSE now() END, CASE WHEN ${index === 3} THEN now() END)`);
+    await db.query(sql`INSERT INTO video_x.assets(id,storage_key,sha256,mime_type,size_bytes,width,height,state)
+      VALUES (${asset},${asset},${randomBytes(32)},'image/png',10,1,1,'ready')`);
+    await db.query(
+      sql`INSERT INTO video_x.media_images(media_id,asset_id,purpose,position) VALUES (${id},${asset},'still',1)`,
+    );
+  }
+  const path = "/api/media/" + group;
+  const read = async () => (await request("GET", path)).json();
+  const save = async (fields: object) => {
+    const response = await request("PATCH", path, {
+      expectedRevision: (await read()).revision,
+      identifier: "QA-GALLERY",
+      ...fields,
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.json();
+  };
+  const initial = await read();
+  assert.deepEqual(initial.stillIds, []);
+  assert.deepEqual(initial.episodeStillIds, images.slice(0, 2));
+  const reordered = await save({ episodeOrder: [episodes[1], episodes[0]] });
+  assert.deepEqual(reordered.stillIds, []);
+  assert.deepEqual(reordered.episodeStillIds, [images[1], images[0]]);
+  const manual = await save({ stillIds: [images[0]] });
+  assert.deepEqual(manual.stillIds, [images[0]]);
+  assert.equal(manual.episodeStillIds, undefined);
+  assert.deepEqual((await save({ stillIds: [] })).episodeStillIds, [
+    images[1],
+    images[0],
+  ]);
+  const single = (await request("GET", "/api/media/" + episodes[1])).json();
+  assert.deepEqual(single.stillIds, [images[1]]);
+  assert.equal(single.episodeStillIds, undefined);
+  const edit = await request("PATCH", "/api/media/" + episodes[1], {
+    expectedRevision: single.revision,
+    identifier: "QA-GALLERY-2",
+    stillIds: [],
+  });
+  assert.equal(edit.statusCode, 200, edit.body);
+  assert.deepEqual((await read()).episodeStillIds, [images[0]]);
+});
+
 test("logout revokes the server session immediately", async () => {
   assert.equal((await request("POST", "/api/auth/logout")).statusCode, 200);
   assert.equal((await request("GET", "/api/media")).statusCode, 401);
