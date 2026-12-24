@@ -125,7 +125,9 @@ fun PlaybackScreen(vm: LibraryViewModel, session: PlaybackSession) {
     }
     BackHandler(enabled = !showEditions, onBack = vm::leavePlayer)
     ImmersivePlaybackWindow()
+    val subtitles = rememberSubtitles(vm, session)
     FullscreenPlayer(
+        subtitles = subtitles,
         player = player,
         aligned = aligned,
         message = error ?: vm.playMessage,

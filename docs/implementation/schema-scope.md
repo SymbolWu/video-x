@@ -11,6 +11,8 @@
 
 迁移 0013 增加 `daily_picks` 和 `pick_sessions`，前者按用户及北京时间 04:00 换期的日期保存有序作品 ID，后者保存临时选片条件、当前批次与本轮去重记录。最近观看直接读取已起播的会话。详见[发现页 Web 实施和验收](discovery-web.md)。
 
+迁移 0018 启用[外挂字幕第一阶段](subtitles.md)。当前共 45 张业务表。原始字幕和规范化的 WebVTT 随数据库备份。候选版的媒体盘旁车文件关联、强制字幕标志仍后置。
+
 以候选 v0.5 的 568 列逐列登记，完整记录见 [机器清单](schema-scope.json)。M1 启用 15 张业务表，后续按依赖迁移；没有取消未启用的业务能力。
 
 M1 SQL 源自候选结构；仅新增单账号唯一索引，版本触发器服务端递增。播放、文件、来源、导入等未迁入本次数据库，pg-boss 自管表在独立 pgboss schema。M1 不提供新作品发布接口；开发样例由显式 CLI 写入。
@@ -32,7 +34,10 @@ M1 SQL 源自候选结构；仅新增单账号唯一索引，版本触发器服�
 | media_identifiers | M3 | 作品发行编号 |
 | editions | M2 | 播放版本 |
 | edition_parts | M2 | 版本内有序文件段 |
-| edition_subtitles | 后置 | 版本外挂字幕 |
+| edition_subtitle_sets | 0018 | 每个版本的字幕列表修订号 |
+| edition_subtitles | 0018 | 版本字幕原文、WebVTT、默认标志和归档时间 |
+| subtitle_choices | 0018 | 用户在具体版本选择的字幕或关闭状态 |
+| subtitle_offsets | 0018 | 用户对具体字幕的时间偏移 |
 | media_images | M3 | 作品图片用途 |
 | people | M1 | 人物资料 |
 | credits | M1 | 作品演职员关系 |

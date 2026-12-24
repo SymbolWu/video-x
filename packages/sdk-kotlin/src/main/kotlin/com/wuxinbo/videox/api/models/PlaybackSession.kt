@@ -23,6 +23,7 @@
 
 package com.wuxinbo.videox.api.models
 
+import com.wuxinbo.videox.api.models.PlaybackSubtitles
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -40,6 +41,7 @@ import com.squareup.moshi.JsonClass
  * @param audioCodec
  * @param sessionId
  * @param streamUrl
+ * @param subtitles
  */
 
 
@@ -79,7 +81,10 @@ data class PlaybackSession (
     val sessionId: java.util.UUID,
 
     @Json(name = "streamUrl")
-    val streamUrl: kotlin.String
+    val streamUrl: kotlin.String,
+
+    @Json(name = "subtitles")
+    val subtitles: PlaybackSubtitles? = null
 
 ) {
 

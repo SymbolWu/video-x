@@ -14,6 +14,12 @@ export const iconPaths = {
   calendar: (
     <path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm-1 5h16M8 3v4m8-4v4" />
   ),
+  captions: (
+    <>
+      <rect x="2" y="4" width="20" height="16" rx="3" />
+      <path d="M10 10a2.5 2.5 0 1 0 0 4m8-4a2.5 2.5 0 1 0 0 4" />
+    </>
+  ),
   check: <path d="m5 12 4 4L19 6" />,
   chevron: <path d="m9 5 7 7-7 7" />,
   chevronLeft: <path d="m14 6-6 6 6 6" />,

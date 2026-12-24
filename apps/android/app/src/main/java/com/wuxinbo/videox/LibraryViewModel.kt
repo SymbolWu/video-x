@@ -571,6 +571,27 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         playback = session
     }
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private val subtitleWrites = Mutex()
+
+    fun saveSubtitle(sessionId: UUID, choice: SubtitleChoice, onResult: (Boolean) -> Unit) {
+        val api = client.playback
+        viewModelScope.launch {
+            subtitleWrites.withLock {
+                try {
+                    api.chooseSubtitle(sessionId, choice).value()
+                    onResult(true)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    onResult(false)
+                }
+            }
+        }
+    }
+
+    suspend fun loadSubtitle(sessionId: UUID, subtitleId: UUID): List<SubtitleCue> =
+        client.playback.playbackSubtitle(sessionId, subtitleId).value().cues
+
     fun mediaSource(session: PlaybackSession): androidx.media3.exoplayer.source.MediaSource {
         val streamPath = "/api/playback/sessions/${session.sessionId}/stream"
         require(session.streamUrl == streamPath)
@@ -591,6 +612,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         outbox.enqueue(scope, s, next, kind, position)
         viewModelScope.launch {
             try {
+                if (kind == null) subtitleWrites.withLock { /* Finish queued choices before closing. */ }
                 val status = outbox.flush(scope, client.playback, s.sessionId)
                 if (playback?.sessionId == s.sessionId && status in listOf("taken_over", "invalid", "closed")) {
                     sequence.remove(s.sessionId)

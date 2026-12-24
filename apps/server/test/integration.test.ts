@@ -399,7 +399,7 @@ test("only enabled business tables are applied and each entity category is a sin
   const [count] = await db.query(
     sql`SELECT count(*)::int n FROM information_schema.tables WHERE table_schema='video_x' AND table_type='BASE TABLE'`,
   );
-  assert.equal(count!.n, 41);
+  assert.equal(count!.n, 45);
   const r = await request("POST", "/api/people", {
     fullName: "演员",
     categoryId: randomUUID(),
@@ -4145,6 +4145,183 @@ test("Download selection, target planning, manual publication and recoverable mo
       },
     );
     await t.test(
+      "external subtitles are scoped to a version and retain independent viewer timing",
+      async () => {
+        const mediaId = (await row(a)).publishedMediaId;
+        const film = await ok("GET", "/api/media/" + mediaId);
+        const editionId = film.editions.find(
+          (e: { isDefault: boolean }) => e.isDefault,
+        ).id;
+        const alternate = film.editions.find(
+          (e: { isDefault: boolean }) => !e.isDefault,
+        ).id;
+        const path = "/api/editions/" + editionId + "/subtitles";
+        const file = {
+          format: "srt",
+          base64: Buffer.from(
+            "1\n00:00:00,010 --> 00:00:00,800\n测试",
+          ).toString("base64"),
+        };
+        const draft = {
+          file,
+          language: "中文",
+          isDefault: true,
+          label: "简体",
+          expectedRevision: 0,
+        };
+        assert.deepEqual(await ok("GET", path), { tracks: [], revision: 0 });
+        const preview = await ok("POST", "/api/subtitles/preview", file);
+        assert.equal(preview.cues[0].text, "测试");
+        assert.equal(
+          (
+            await call("POST", path, {
+              ...draft,
+              file: { ...file, base64: "AAAA" },
+            })
+          ).statusCode,
+          400,
+        );
+        const [first] = (await ok("POST", path, draft)).tracks;
+        assert.deepEqual(await ok("GET", path + "/" + first.id), preview);
+        assert.equal((await call("POST", path, draft)).statusCode, 409);
+        const list = await ok("POST", path, {
+          ...draft,
+          label: "英文",
+          language: "英语",
+          expectedRevision: 1,
+        });
+        assert.deepEqual(
+          list.tracks.map((t: { isDefault: boolean }) => t.isDefault),
+          [false, true],
+        );
+        const second = list.tracks[1].id;
+        const open = async (id = editionId) =>
+          ok("POST", "/api/playback/sessions", {
+            requestId: randomUUID(),
+            mediaId,
+            editionId: id,
+            intent: "play",
+          });
+        const endpoint = (s: { sessionId: string }) =>
+          "/api/playback/sessions/" + s.sessionId + "/subtitles";
+        const other = await open(alternate);
+        assert.equal(other.subtitles, undefined);
+        assert.equal(
+          (await call("GET", endpoint(other) + "/" + first.id)).statusCode,
+          404,
+        );
+        assert.equal(
+          (await call("POST", endpoint(other), { subtitleId: first.id }))
+            .statusCode,
+          404,
+        );
+        const initial = await open();
+        assert.equal(initial.subtitles.selectedId, second);
+        assert.deepEqual(
+          await ok("GET", endpoint(initial) + "/" + first.id),
+          preview,
+        );
+        assert.equal(
+          (
+            await call("POST", endpoint(initial), {
+              subtitleId: first.id,
+              offsetMs: 501,
+            })
+          ).statusCode,
+          400,
+        );
+        await ok("POST", endpoint(initial), {
+          subtitleId: first.id,
+          offsetMs: 500,
+        });
+        const username = "test-owner";
+        const login = await local.inject({
+          method: "POST",
+          url: "/api/auth/login",
+          payload: {
+            username,
+            password,
+            installationId: randomUUID(),
+            clientKind: "android",
+            deviceName: "Subtitle check",
+          },
+        });
+        assert.equal(login.statusCode, 200);
+        const viewerHeaders = { authorization: "Bearer " + login.json().token };
+        const privateCues = await local.inject({
+          method: "GET",
+          url: endpoint(initial) + "/" + first.id,
+          headers: viewerHeaders,
+        });
+        assert.equal(privateCues.statusCode, 404);
+        const secondDevice = await local.inject({
+          method: "POST",
+          url: "/api/playback/sessions",
+          headers: viewerHeaders,
+          payload: {
+            requestId: randomUUID(),
+            mediaId,
+            editionId,
+            intent: "play",
+          },
+        });
+        assert.equal(secondDevice.statusCode, 200);
+        assert.equal(secondDevice.json().subtitles.selectedId, first.id);
+        assert.equal(secondDevice.json().subtitles.tracks[0].offsetMs, 500);
+        const next = await open();
+        assert.equal(next.subtitles.selectedId, first.id);
+        assert.deepEqual(
+          next.subtitles.tracks.map((t: { offsetMs: number }) => t.offsetMs),
+          [500, 0],
+        );
+        assert.equal(
+          (await call("POST", endpoint(initial), { subtitleId: null }))
+            .statusCode,
+          409,
+        );
+        await ok("POST", endpoint(next), { subtitleId: null, offsetMs: null });
+        const off = await open();
+        assert.equal(off.subtitles.selectedId, null);
+        await ok("POST", endpoint(off), { subtitleId: first.id });
+        const edited = await ok("POST", path, {
+          subtitleId: first.id,
+          label: "改名",
+          isDefault: false,
+          language: "中文",
+          expectedRevision: 2,
+        });
+        assert.equal(edited.tracks[0].id, first.id);
+        const replaced = await ok("POST", path, {
+          ...draft,
+          isDefault: false,
+          subtitleId: first.id,
+          expectedRevision: 3,
+        });
+        assert.notEqual(replaced.tracks[1].id, first.id);
+        assert.equal(
+          (await call("GET", path + "/" + first.id)).statusCode,
+          404,
+        );
+        assert.equal((await open()).subtitles.selectedId, second);
+        await ok("POST", path + "/remove", {
+          subtitleId: replaced.tracks[1].id,
+          expectedRevision: 4,
+        });
+        const archived = await db.query(
+          sql`SELECT original, webvtt FROM video_x.edition_subtitles WHERE edition_id=${editionId} AND archived_at IS NOT NULL`,
+        );
+        assert.equal(archived.length, 2);
+        for (const row of archived) {
+          assert.equal(row.original.toString("base64"), file.base64);
+          assert.match(row.webvtt, /^WEBVTT/);
+        }
+        assert.equal(
+          (await ok("GET", "/api/media/" + mediaId)).supportsChinese,
+          film.supportsChinese,
+        );
+      },
+    );
+    await t.test(
       "replace after a failed move, keep the old source and restore it",
       async () => {
         const mediaId = (await row(a)).publishedMediaId;
@@ -4271,6 +4448,16 @@ test("Download selection, target planning, manual publication and recoverable mo
             edition.id !== old.id &&
             edition.replacedEdition.filename === old.filename,
         );
+        assert.equal(
+          (await ok("GET", "/api/editions/" + edition.id + "/subtitles")).tracks
+            .length,
+          0,
+        );
+        assert.equal(
+          (await call("GET", "/api/editions/" + old.id + "/subtitles"))
+            .statusCode,
+          404,
+        );
         const fresh = await play("play");
         assert.equal(fresh.mode, "fresh");
         assert.equal(after.resumeEditionId, null);
@@ -4302,6 +4489,11 @@ test("Download selection, target planning, manual publication and recoverable mo
           (await ok("POST", restore, { expectedRevision: edition.revision }))
             .id,
           old.id,
+        );
+        assert.equal(
+          (await ok("GET", "/api/editions/" + old.id + "/subtitles")).tracks[0]
+            .label,
+          "英文",
         );
         assert.equal((await play("resume", old.id)).positionMs, 800);
         assert.deepEqual(await readFile(targetFile), replacementBytes);

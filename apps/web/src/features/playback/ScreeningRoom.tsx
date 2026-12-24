@@ -1,3 +1,5 @@
+import type { Schemas } from "@video-x/sdk-ts";
+import { SubtitlePanel } from "./SubtitlePanel";
 import "./playback.css";
 import {
   Drawer,
@@ -16,6 +18,7 @@ import {
 import { QueueList, type QueueActions } from "./QueueList";
 
 export function ScreeningRoom({
+  session,
   title,
   selector,
   viewingQueue,
@@ -25,6 +28,7 @@ export function ScreeningRoom({
   videoRef,
   ready,
 }: {
+  session: Schemas["PlaybackSession"];
   title: string;
   selector: ReactNode;
   viewingQueue: QueueActions;
@@ -36,6 +40,8 @@ export function ScreeningRoom({
 }) {
   const desktop = useViewerDesktop();
   const [queueOpen, setQueueOpen] = useState(false);
+  const [subtitlesOpen, setSubtitlesOpen] = useState(false);
+  const drawerOpen = queueOpen || subtitlesOpen;
   const dialog = useRef<HTMLDialogElement>(null);
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -90,7 +96,7 @@ export function ScreeningRoom({
 
   useEffect(() => {
     const room = dialog.current;
-    if (!room || clock.paused || queueOpen) return;
+    if (!room || clock.paused || drawerOpen) return;
     let timer: ReturnType<typeof setTimeout>;
     const scheduleHide = () => {
       clearTimeout(timer);
@@ -116,7 +122,7 @@ export function ScreeningRoom({
       clearTimeout(timer);
       events.forEach((name) => room.removeEventListener(name, reveal));
     };
-  }, [clock.paused, queueOpen, videoRef, visible]);
+  }, [clock.paused, drawerOpen, videoRef, visible]);
 
   function seek(seconds: number) {
     const video = videoRef.current;
@@ -154,9 +160,15 @@ export function ScreeningRoom({
       className="screening-room"
       aria-label={title + " · 正在播放"}
       onKeyDownCapture={(event) => {
+        if (event.key === "Escape" && subtitlesOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          setSubtitlesOpen(false);
+          return;
+        }
         if (
           event.key === "Escape" &&
-          (queueOpen ||
+          (drawerOpen ||
             (event.target instanceof HTMLElement &&
               event.target.matches('[role="combobox"][aria-expanded="true"]')))
         )
@@ -164,7 +176,7 @@ export function ScreeningRoom({
       }}
       onKeyDown={(event) => {
         if (
-          queueOpen ||
+          drawerOpen ||
           event.defaultPrevented ||
           event.ctrlKey ||
           event.altKey ||
@@ -194,7 +206,8 @@ export function ScreeningRoom({
       }}
       onCancel={(event) => {
         event.preventDefault();
-        if (queueOpen) setQueueOpen(false);
+        if (subtitlesOpen) setSubtitlesOpen(false);
+        else if (queueOpen) setQueueOpen(false);
         else if (expanded) fullscreen();
         else onClose();
       }}
@@ -214,7 +227,7 @@ export function ScreeningRoom({
         <MediaPlayer
           fill
           expanded={expanded}
-          controlsVisible={visible || clock.paused || queueOpen || !!message}
+          controlsVisible={visible || clock.paused || drawerOpen || !!message}
           title={title}
           leading={
             <MediaAction icon="arrow" label="退出播放" onClick={onClose} />
@@ -222,6 +235,13 @@ export function ScreeningRoom({
           actions={
             <>
               {selector}
+              {!!session.subtitles?.tracks.length && (
+                <MediaAction
+                  icon="captions"
+                  label="外挂字幕"
+                  onClick={() => setSubtitlesOpen(true)}
+                />
+              )}
               <MediaAction
                 icon="queue"
                 label="播放列表"
@@ -251,6 +271,16 @@ export function ScreeningRoom({
         >
           {children}
         </MediaPlayer>
+        {stage && !!session.subtitles?.tracks.length && (
+          <SubtitlePanel
+            sessionId={session.sessionId}
+            subtitles={session.subtitles}
+            stage={stage}
+            videoRef={videoRef}
+            open={subtitlesOpen}
+            close={() => setSubtitlesOpen(false)}
+          />
+        )}
         {message && <small role="status">{message}</small>}
         {stage && (
           <Drawer

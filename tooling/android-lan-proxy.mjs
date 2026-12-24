@@ -8,6 +8,7 @@ const mediaCollections =
   /^\/api\/media\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\/collections$/i;
 const routes = {
   GET: [
+    /^\/api\/playback\/sessions\/[a-f0-9-]{36}\/subtitles\/[a-f0-9-]{36}$/i,
     /^\/api\/(?:health\/(?:ready|live)|auth\/me|browse\/facts|categories|collections|(?:media|people|franchises|specials)(?:\/[a-f0-9-]{36})?|art\/[a-f0-9-]{36}|playback\/sessions\/[a-f0-9-]{36}\/stream)$/i,
     /^\/api\/discover\/(?:recent-franchise|daily|history|(?:history|draw)\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i,
     // All clients page through the signed-in viewer's own folders here.
@@ -15,7 +16,7 @@ const routes = {
     mediaCollections,
   ],
   POST: [
-    /^\/api\/(?:auth\/(?:login|logout)|collections|playback\/(?:plans|sessions(?:\/[a-f0-9-]{36}\/(?:events|close))?))$/i,
+    /^\/api\/(?:auth\/(?:login|logout)|collections|playback\/(?:plans|sessions(?:\/[a-f0-9-]{36}\/(?:events|close|subtitles))?))$/i,
     /^\/api\/discover\/draw$/i,
   ],
   PUT: [
@@ -34,7 +35,7 @@ export function allowsAndroidRequest(method, url) {
 
 // Only known path segments may reach the log. Unknown segments can be private.
 const logSegments = new Set(
-  "api manage auth me login logout health ready live browse facts categories collections items media state people favorite franchises specials art discover recent-franchise daily history draw playback sessions stream events close plans".split(
+  "api manage auth me login logout health ready live browse facts categories collections items media state people favorite franchises specials art discover recent-franchise daily history draw playback sessions stream subtitles events close plans".split(
     " ",
   ),
 );

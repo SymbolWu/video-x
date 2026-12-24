@@ -3914,7 +3914,8 @@ test("Glass UI 图标页展示项目全部图标，可搜索并查看用法", as
   await setGlassPreviewMode(p, "浅色");
   const icons = p.getByRole("list", { name: "图标清单" });
   await icons.waitFor();
-  assert.equal(await icons.getByRole("listitem").count(), 47);
+  assert.equal(await icons.getByRole("listitem").count(), 48);
+  await icons.getByRole("button", { name: "captions", exact: true }).waitFor();
   await icons.getByRole("button", { name: "trash", exact: true }).waitFor();
   await icons.getByRole("button", { name: "logOut", exact: true }).waitFor();
   await captureUi(p, "glass-ui-component-icon-light");
@@ -3926,7 +3927,7 @@ test("Glass UI 图标页展示项目全部图标，可搜索并查看用法", as
   await search.fill("未收录的图标");
   await p.getByText("没有匹配的图标", { exact: true }).waitFor();
   await search.clear();
-  assert.equal(await icons.getByRole("listitem").count(), 47);
+  assert.equal(await icons.getByRole("listitem").count(), 48);
 });
 
 test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确认和异步重试", async (t) => {
@@ -8620,7 +8621,7 @@ test("卡片快捷播放后可点击播放器控件并返回当前片库", async
   assert.equal(new URL(p.url()).hash, "#/library");
 });
 
-async function samplePlayback(t) {
+async function samplePlayback(t, subtitles) {
   const dir = await mkdtemp(join(tmpdir(), "vx-player-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const fixtures = new Map(responses).set("/api/franchises", pageOf([]));
@@ -8693,10 +8694,18 @@ async function samplePlayback(t) {
       saved.set(mediaId + "/" + editionId, positionMs);
       return r.fulfill({ json: { status: "ack" } });
     });
+    if (subtitles) {
+      fixtures.set(endpoint + "/subtitles", { status: "saved" });
+      fixtures.set(endpoint + "/subtitles/sample", {
+        encoding: "utf-8",
+        cues: [{ startMs: 1000, endMs: 10000, text: "测试字幕" }],
+      });
+    }
     fixtures.set(endpoint + "/close", { status: "closed" });
     return route.fulfill({
       json: {
         sessionId,
+        subtitles,
         partId: editionId,
         streamUrl: "/api/stream/" + editionId,
         positionMs: position(body),
@@ -8707,6 +8716,57 @@ async function samplePlayback(t) {
   return { fixtures, starts };
 }
 
+test("外挂字幕按视频时间显示，切换、偏移和关闭不会重启播放", async (t) => {
+  const { fixtures, starts } = await samplePlayback(t, {
+    tracks: [
+      {
+        id: "sample",
+        language: "简体中文",
+        label: "中文",
+        isDefault: true,
+        offsetMs: 0,
+      },
+    ],
+    selectedId: "sample",
+  });
+  const p = await openPage(t, "/#/library", {
+    fixtures,
+    origin: "https://video-x.test",
+  });
+  await p
+    .getByRole("button", { name: "查看" + film.title, exact: true })
+    .click({ position: { x: 8, y: 8 } });
+  await p
+    .getByRole("dialog", { name: film.title, exact: true })
+    .getByRole("button", { name: "播放", exact: true })
+    .click();
+  const player = p.getByRole("dialog", { name: /正在播放/ });
+  const video = player.locator("video");
+  await p.waitForFunction(
+    () =>
+      document.querySelector("video")?.textTracks[0]?.activeCues?.length === 1,
+  );
+  await video.evaluate((v) => {
+    v.pause();
+    v.currentTime = 1.25;
+  });
+  await player.getByRole("button", { name: "外挂字幕" }).click();
+  const panel = player.getByRole("dialog", { name: "外挂字幕" });
+  await panel.getByText("延后 0.5 秒", { exact: true }).click();
+  await p.waitForFunction(
+    () =>
+      document.querySelector("video").textTracks[0].cues[0]?.startTime === 1.5,
+  );
+  await panel.getByText("关闭字幕", { exact: true }).click();
+  await p.waitForFunction(
+    () => document.querySelector("video").textTracks[0].mode === "disabled",
+  );
+  await p.keyboard.press("Escape");
+  await panel.waitFor({ state: "hidden" });
+  assert.equal(await video.evaluate((v) => v.currentTime), 1.25);
+  assert.equal(starts.length, 1);
+  await player.getByRole("button", { name: "退出播放" }).click();
+});
 test("双版本样片实播、全屏、快捷键与独立断点续播", async (t) => {
   const { fixtures, starts } = await samplePlayback(t);
   const p = await openPage(t, "/#/library", {
@@ -8740,6 +8800,7 @@ test("双版本样片实播、全屏、快捷键与独立断点续播", async (t
     );
   }
   await playing(160, 0, 1);
+  assert.equal(await button("外挂字幕").count(), 0);
   await player.locator('.g2-player[data-controls="hidden"]').waitFor();
   await p.mouse.move(200, 200);
   await player.locator('.g2-player:not([data-controls="hidden"])').waitFor();

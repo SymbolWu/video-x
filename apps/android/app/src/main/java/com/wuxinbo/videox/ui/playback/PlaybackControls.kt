@@ -25,6 +25,7 @@ internal fun PlaybackControls(
     elapsed: Long,
     duration: Long,
     version: String?,
+    onSubtitles: (() -> Unit)?,
     onVersion: () -> Unit,
     onExit: () -> Unit,
     onTogglePlay: () -> Unit,
@@ -43,6 +44,11 @@ internal fun PlaybackControls(
                 Glyph(R.drawable.vx_player_back, "退出播放", size = 24, color = Color.White)
             }
             Spacer(Modifier.weight(1f))
+            if (onSubtitles != null) {
+                IconButton(onClick = onSubtitles, modifier = Modifier.semantics { contentDescription = "外挂字幕" }) {
+                    Text("CC", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                }
+            }
             if (version != null) {
                 IconButton(onClick = onVersion) {
                     Glyph(R.drawable.vx_layers, label = "播放版本 · $version", size = 22, color = Color.White)

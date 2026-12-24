@@ -1,5 +1,11 @@
+import {
+  saveSubtitleChoice,
+  subtitleContent,
+  playbackSubtitles,
+} from "./subtitles.js";
 import type { Static } from "@sinclair/typebox";
 import type {
+  SubtitleChoice,
   PlaybackRequest,
   PlaybackOpen,
   PlaybackEvent,
@@ -159,6 +165,7 @@ export class Playback {
       }
       return {
         ...plan,
+        subtitles: await playbackSubtitles(tx, plan.editionId, viewer.id),
         sessionId: input.requestId,
         streamUrl: "/api/playback/sessions/" + input.requestId + "/stream",
       };
@@ -170,6 +177,22 @@ export class Playback {
     );
     if (!s) throw new AppError(404, "NO_SESSION", "找不到当前设备的播放会话。");
     return s;
+  }
+  async subtitle(viewer: Viewer, id: string, subtitleId: string) {
+    const s = await this.session(this.db, viewer, id);
+    if (s.ended_at) throw invalid("播放会话已结束。");
+    return subtitleContent(this.db, s.edition_id, subtitleId);
+  }
+  async chooseSubtitle(
+    viewer: Viewer,
+    id: string,
+    input: Static<typeof SubtitleChoice>,
+  ) {
+    return this.db.transaction(async (tx) => {
+      const s = await this.session(tx, viewer, id, true);
+      if (s.ended_at) throw invalid("播放会话已结束。");
+      return saveSubtitleChoice(tx, s.edition_id, viewer.id, input);
+    });
   }
   async streamSource(viewer: Viewer, id: string) {
     const s = await this.session(this.db, viewer, id);

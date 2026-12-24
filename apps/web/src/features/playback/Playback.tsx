@@ -281,6 +281,8 @@ export function Playback({
     <section className="work-player" aria-label="影片播放">
       {session ? (
         <ScreeningRoom
+          key={session.sessionId}
+          session={session}
           title={title}
           selector={selector}
           viewingQueue={{ ...viewingQueue, currentId: mediaId }}
