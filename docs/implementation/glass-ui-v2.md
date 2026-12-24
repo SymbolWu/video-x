@@ -24,6 +24,21 @@
 
 2026-12-16 在[按钮示例](http://localhost:5181/glass-ui.html#component-button)用琥珀色核对[浅色](evidence/glass-ui-v2/buttons/primary-light.png)与[深色](evidence/glass-ui-v2/buttons/primary-dark.png)。主按钮在静止、悬停、按下和键盘聚焦时均为纯色，无渐变、高光或阴影。影片编辑页的「保存资料」回归覆盖启用、悬停和禁用状态。
 
+2026-12-24 在[按钮示例](http://localhost:5181/glass-ui.html#component-button)增加[柔和高光对照](evidence/glass-ui-v2/buttons/highlight-flush.png)。[初版](evidence/glass-ui-v2/buttons/soft-highlight.png)的内阴影从 1 px 边框内侧开始，主按钮顶部露出一条底色。右侧示例去掉可用按钮的边框，沿用分段选中项的 `inset 0 1px 1px #ffffff30`。[六倍放大对照](evidence/glass-ui-v2/buttons/highlight-edge.png)可见高光从顶沿向内渐隐。两端正式按钮保持原样。
+
+深浅外观、六种主色和两类按钮共 24 组对照中，文字色和底色一致。禁用时两侧均使用原有禁用样式。琥珀色另核对了悬停、按下和键盘焦点。紧凑和标准密度下各检查了 320 至 1440 px 的八种视口宽度，切换禁用状态时按钮尺寸和文字位置保持不变。
+
+### 按钮与分段选择的高光
+
+2026-12-24 将上述柔和高光移入 Glass UI。[按钮](http://localhost:5181/glass-ui.html#component-button)和[分段选择](http://localhost:5181/glass-ui.html#component-segmented)的第二个示例都可切换「显示高光」，见[开关对照](evidence/glass-ui-v2/buttons/highlight-toggle.png)。两者共用顶沿内阴影。按钮保留边框占位，高光覆盖至外沿。普通分段切换时高光随滑块移动，胶囊直接跟随选中项。
+
+| 组件 | 省略 `highlight` | `highlight={true}` | `highlight={false}` |
+| --- | --- | --- | --- |
+| `Button` | 主按钮纯色，次要按钮保留细亮边 | 显示贴顶高光 | 隐藏高光及细亮边 |
+| `Segmented` | 普通分段开启，胶囊关闭 | 高光标识选中项 | 保留选中底色和原有动效 |
+
+禁用或加载中的按钮沿用禁用样式，禁用的分段选项不显示高光。用本地开发版组件在紧凑与标准密度下核对了四种尺寸，覆盖文字、纯图标、链接、加载及禁用按钮，切换前后尺寸及内容位置一致。320 px 和 390 px 视口下两个示例的开关都能操作，页面无横向溢出。
+
 ## 弹窗与抽屉的默认材质
 
 2026-12-23 更新。管理端、Web 观看端和组件预览统一使用「加入收藏夹」的面板与蒙层。[共享材质](../../packages/glass-ui/src/components/GlassSurface/styles.css)直接读取[主题变量](../../packages/design-tokens/foundation.css)。编辑、确认、搜索、图片预览、导航和播放列表均沿用默认材质。业务样式负责内容布局、尺寸和滚动。

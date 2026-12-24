@@ -26,9 +26,7 @@
 }
 .glass-segmented-item-selected,
 .glass-segmented-thumb {
-  box-shadow:
-    inset 0 1px 1px #ffffff30,
-    0 2px 6px #0001;
+  box-shadow: 0 2px 6px #0001;
   background: var(--glass-segmented-selection-bg);
 }
 .glass-segmented-item input {

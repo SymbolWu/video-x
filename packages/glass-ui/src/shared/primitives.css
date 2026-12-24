@@ -29,6 +29,28 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* Pills have no moving thumb, so follow the checked input throughout a switch. */
+.glass-button[data-highlight="true"]::after,
+.glass-segmented[data-highlight][data-variant="pills"]
+  .glass-segmented-item:has(:checked:enabled)::after,
+.glass-segmented[data-highlight][data-variant="segmented"]
+  :is(
+    .glass-segmented-item-selected:not(.glass-segmented-item-disabled),
+    .glass-segmented-thumb
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 1px #ffffff30;
+}
+/* Cover the 1px border without changing the control's size. */
+.glass-button[data-highlight="true"]::after,
+.glass-segmented[data-variant="pills"][data-highlight]:not([data-borderless])
+  .glass-segmented-item:has(:checked:enabled)::after {
+  inset: -1px;
+}
 :where(
   .glass-button,
   .glass-disabled-trigger,

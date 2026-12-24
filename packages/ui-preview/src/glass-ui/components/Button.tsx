@@ -44,6 +44,47 @@ function IconActions() {
   );
 }
 
+function HighlightComparison() {
+  const [disabled, setDisabled] = useState(false);
+  const [highlight, setHighlight] = useState(true);
+  return (
+    <div className="glass-demo-form">
+      <div className="glass-demo-highlights">
+        {[undefined, highlight].map((enabled) => {
+          const label = enabled === undefined ? "默认样式" : "自定义高光";
+          return (
+            <div key={label} role="group" aria-label={label}>
+              <span>{label}</span>
+              <UI.Button
+                variant="primary"
+                highlight={enabled}
+                disabled={disabled}
+              >
+                主按钮
+              </UI.Button>
+              <UI.Button highlight={enabled} disabled={disabled}>
+                次要按钮
+              </UI.Button>
+            </div>
+          );
+        })}
+      </div>
+      <div className="glass-demo-actions">
+        <UI.Switch
+          label="显示高光"
+          checked={highlight}
+          onCheckedChange={setHighlight}
+        />
+        <UI.Checkbox
+          label="模拟禁用"
+          checked={disabled}
+          onCheckedChange={setDisabled}
+        />
+      </div>
+    </div>
+  );
+}
+
 function OptionExample() {
   const [selected, setSelected] = useState(true);
   return (
@@ -71,6 +112,12 @@ export default {
         </div>
       ),
       code: '<>\n  <Button variant="primary">保存资料</Button>\n  <Button>取消</Button>\n  <Button variant="ghost">更多操作</Button>\n  <Button variant="link">抓取资料</Button>\n  <Button variant="danger">移除</Button>\n</>',
+    },
+    {
+      title: "柔和高光对照",
+      description: "切换自定义按钮的顶部高光，观察它在不同主色和外观下的变化。",
+      preview: <HighlightComparison />,
+      code: '<Button variant="primary" highlight>主按钮</Button>\n<Button highlight={false}>次要按钮</Button>',
     },
     {
       title: "尺寸",
@@ -156,6 +203,12 @@ export default {
       "普通按钮默认有边框，纯图标按钮默认透明，带 href 默认使用链接外观",
     ],
     ["size", '"xs" | "sm" | "md" | "lg"', '"md"', "默认尺寸跟随预览密度"],
+    [
+      "highlight",
+      "boolean",
+      "随按钮类型",
+      "开启时显示贴顶高光，关闭时隐藏高光和次要按钮的细亮边。禁用或加载时沿用禁用样式",
+    ],
     ["icon", "ReactNode", "—", "文字前的图标。只有图标时自动使用正方形尺寸"],
     ["aria-label", "string", "—", "为纯图标按钮提供可访问名称和默认提示"],
     ["href", "string", "—", "导航目标。提供后渲染原生链接"],

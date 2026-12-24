@@ -3337,6 +3337,60 @@ test("Glass UI 触屏目录和卡片在窄屏可操作，长片名与缺图不�
   await fits();
 });
 
+const controlHighlight = "rgba(255, 255, 255, 0.19) 0px 1px 1px 0px inset";
+
+test("Glass UI 按钮可切换贴顶高光，尺寸不变，禁用时恢复默认样式", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-button", {
+    fixtures: new Map(),
+  });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const current = p.getByRole("group", { name: "默认样式" });
+  const custom = p.getByRole("group", { name: "自定义高光" });
+  const toggle = p.getByRole("switch", { name: "显示高光" });
+  const disabled = p.getByRole("checkbox", { name: "模拟禁用" });
+  const paint = (group, name) =>
+    group.getByRole("button", { name, exact: true }).evaluate((el) => {
+      const style = getComputedStyle(el);
+      const edge = getComputedStyle(el, "::after");
+      const { width, height } = el.getBoundingClientRect();
+      return {
+        width,
+        height,
+        background: style.backgroundColor,
+        color: style.color,
+        border: style.borderColor,
+        shadow: style.boxShadow,
+        highlight: edge.boxShadow,
+        offset: edge.top,
+      };
+    });
+  for (const mode of ["深色", "浅色"]) {
+    await setGlassPreviewMode(p, mode);
+    for (const name of ["主按钮", "次要按钮"]) {
+      const baseline = await paint(current, name);
+      assert.equal(baseline.highlight, "none");
+      assert.deepEqual(await paint(custom, name), {
+        ...baseline,
+        border: "rgba(0, 0, 0, 0)",
+        shadow: "none",
+        highlight: controlHighlight,
+        offset: "-1px",
+      });
+      await toggle.click();
+      assert.deepEqual(await paint(custom, name), {
+        ...baseline,
+        shadow: "none",
+      });
+      await toggle.click();
+    }
+    await disabled.check();
+    for (const name of ["主按钮", "次要按钮"]) {
+      assert.deepEqual(await paint(custom, name), await paint(current, name));
+    }
+    await disabled.uncheck();
+  }
+});
+
 test("Glass UI 顶栏以胶囊和色点切换外观及密度，并保存外观", async (t) => {
   const p = await openPage(t, "/manage/glass-ui.html#component-button", {
     viewport: { width: 1440, height: 900 },
@@ -4406,6 +4460,63 @@ test("Glass UI 分段选择点击时无单项焦点描边，键盘焦点固定�
     ),
     "none",
   );
+});
+
+test("Glass UI 分段高光跟随选中项与滑块，关闭时保留底色和动效", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#component-segmented", {
+    fixtures: new Map(),
+  });
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  const group = (name) => p.getByRole("radiogroup", { name, exact: true });
+  const track = group("分段高光示例");
+  const pills = group("胶囊高光示例");
+  const toggle = p.getByRole("switch", { name: "显示高光" });
+  const edge = (root) =>
+    root
+      .locator("label:has(:checked)")
+      .evaluate((el) => getComputedStyle(el, "::after").boxShadow);
+  assert.equal(await edge(group("视图")), controlHighlight);
+  assert.equal(await edge(group("无边框分类")), "none");
+  assert.equal(await edge(group("不可切换的视图")), "none");
+  const slides = await track.evaluateHandle((root) => {
+    const shadows = [];
+    root.addEventListener("transitionrun", (event) => {
+      if (
+        event.propertyName === "transform" &&
+        event.target.matches(".glass-segmented-thumb")
+      ) {
+        shadows.push(getComputedStyle(event.target, "::after").boxShadow);
+      }
+    });
+    return shadows;
+  });
+  const selection = () =>
+    track.locator("label:has(:checked)").evaluate((el) => {
+      const { backgroundColor, boxShadow } = getComputedStyle(el);
+      return [backgroundColor, boxShadow];
+    });
+  const original = await selection();
+  for (const [index, name] of ["横图", "海报"].entries()) {
+    const expected = index === 0 ? controlHighlight : "none";
+    assert.equal(await edge(track), expected);
+    assert.equal(await edge(pills), expected);
+    await track.getByRole("radio", { name, exact: true }).check();
+    await p.waitForFunction(({ slides, index }) => slides.length > index, {
+      slides,
+      index,
+    });
+    await track
+      .locator(".glass-segmented-thumb")
+      .waitFor({ state: "detached" });
+    assert.equal((await slides.jsonValue())[index], expected);
+    assert.equal(await edge(track), expected);
+    assert.equal(await edge(pills), expected);
+    assert.deepEqual(await selection(), original);
+    await toggle.click();
+    assert.ok(
+      await track.getByRole("radio", { name, exact: true }).isChecked(),
+    );
+  }
 });
 
 test("Glass UI 无边框分类保留选中底色与键盘焦点，外观设置仍有描边", async (t) => {

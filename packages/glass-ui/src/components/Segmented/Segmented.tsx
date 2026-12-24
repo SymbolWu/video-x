@@ -13,6 +13,7 @@ export function Segmented<T extends string>({
   value,
   onValueChange,
   variant = "segmented",
+  highlight = variant === "segmented",
   borderless = false,
   block = false,
   wrap = false,
@@ -22,6 +23,7 @@ export function Segmented<T extends string>({
   value: T;
   onValueChange: (value: T) => void;
   variant?: "segmented" | "pills";
+  highlight?: boolean;
   borderless?: boolean;
   block?: boolean;
   wrap?: boolean;
@@ -48,6 +50,7 @@ export function Segmented<T extends string>({
       aria-label={label}
       name={name}
       data-variant={variant}
+      data-highlight={highlight || undefined}
       data-borderless={(variant === "pills" && borderless) || undefined}
       data-block={block || undefined}
       data-wrap={wrap || undefined}

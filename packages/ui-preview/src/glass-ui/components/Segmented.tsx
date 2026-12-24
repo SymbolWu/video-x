@@ -23,6 +23,33 @@ function SegmentedExample({ unavailable }: { unavailable?: boolean }) {
   );
 }
 
+function HighlightExample() {
+  const [highlight, setHighlight] = useState(true);
+  const [value, setValue] = useState("list");
+  return (
+    <div className="glass-demo-form">
+      <div className="glass-demo-actions">
+        {(["segmented", "pills"] as const).map((variant) => (
+          <UI.Segmented
+            key={variant}
+            label={variant === "segmented" ? "分段高光示例" : "胶囊高光示例"}
+            variant={variant}
+            highlight={highlight}
+            value={value}
+            onValueChange={setValue}
+            options={views}
+          />
+        ))}
+      </div>
+      <UI.Switch
+        label="显示高光"
+        checked={highlight}
+        onCheckedChange={setHighlight}
+      />
+    </div>
+  );
+}
+
 function AmountExample() {
   const [amount, setAmount] = useState("10");
   return (
@@ -64,6 +91,12 @@ export default {
       code: '<Segmented\n  label="视图"\n  options={options}\n  value={view}\n  onValueChange={setView}\n/>',
     },
     {
+      title: "选中项高光",
+      description: "两组共用选项和高光开关。切换视图时，高光会跟随选中项移动。",
+      preview: <HighlightExample />,
+      code: '<Segmented label="视图" highlight={false} options={options} value={view} onValueChange={setView} />\n<Segmented label="胶囊视图" variant="pills" highlight options={options} value={view} onValueChange={setView} />',
+    },
+    {
       title: "随便看看 · 等宽选项",
       preview: <AmountExample />,
       code: '<Segmented\n  block\n  label="选片数量"\n  value={amount}\n  onValueChange={setAmount}\n  options={["1", "10", "20"].map((value) => ({ value, label: value + " 部" }))}\n/>',
@@ -92,6 +125,12 @@ export default {
     },
   ],
   props: [
+    [
+      "highlight",
+      "boolean",
+      "分段开启，胶囊关闭",
+      "控制选中项和滑块的顶部高光，保留选中底色和切换动效",
+    ],
     [
       "borderless",
       "boolean",
