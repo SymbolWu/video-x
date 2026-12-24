@@ -21,6 +21,7 @@ import {
   problem,
   targetFor,
   listDirectory,
+  directoryOccupancy,
 } from "./layout.js";
 import { filePlans, stageFile, cleanSource } from "./move-files.js";
 export const inDownload = (root: string, relative: string) => {
@@ -63,6 +64,10 @@ export async function queueMove(
         JOIN video_x.import_move_runs r ON i.id=ANY(r.members)
         WHERE r.id=${prior.id} ORDER BY i.id FOR UPDATE OF i`);
       for (const member of members) await checkBeforeMove(tx, member);
+      // A retry from an older client or the intake queue must not submit the
+      // same full directory again. The existing plan already reserves one slot.
+      if (members.some((member) => member.draft.editionTarget))
+        await checkCapacity(tx, root, prior.id, { retry: reader });
     }
     if (prior.state === "failed" || prior.state === "cleanup") {
       await tx.query(
@@ -143,34 +148,44 @@ export async function queueMove(
   return true;
 }
 async function checkCapacity(
-  db: Database,
+  db: Pick<Transaction, "query">,
   root: string,
   run: string,
-  filesystem: MediaFilesystem,
+  source: { retry: MediaReader } | { worker: MediaFilesystem },
 ) {
   const files = await filePlans(db, run),
     dirs = new Set<string>();
   for (const p of files) {
+    if ("retry" in source && (!p.retain_source || p.scratch || p.verified))
+      continue;
     const t = targetFor(root, p.target_key);
     const folder =
       path.dirname(p.target_path) === "." ? "" : path.dirname(p.target_path);
     const key = p.target_mount + "/" + folder;
     if (dirs.has(key) || !t.limit) continue;
     dirs.add(key);
-    const mount = filesystem.root(p.target_mount, "read");
-    const disk = (await maybeStat(path.join(mount, folder)))
-      ? (await listDirectory(mount, folder))
-          .filter((e) => !e.folder)
-          .map((e) => e.name)
-      : [];
-    const reserved = await db.query(
-      sql`SELECT target_path FROM video_x.import_move_plans p JOIN video_x.storage_roots r ON r.id=p.target_root WHERE r.mount_path=${p.target_mount} AND NOT p.cleaned AND regexp_replace(target_path,'[^/]+$','')=${folder ? folder + "/" : ""}`,
+    let disk;
+    if ("retry" in source) {
+      disk = await source.retry.read(
+        "entries",
+        p.target_mount,
+        folder,
+        p.target_marker,
+      );
+    } else {
+      const mount = source.worker.root(p.target_mount, "read");
+      disk = (await maybeStat(path.join(mount, folder)))
+        ? await listDirectory(mount, folder)
+        : [];
+    }
+    const { total } = await directoryOccupancy(
+      db,
+      p.target_mount,
+      folder,
+      disk,
     );
-    if (
-      new Set([...disk, ...reserved.map((x) => path.basename(x.target_path))])
-        .size > t.limit
-    )
-      throw problem("目标目录视频数量超过 " + t.limit + " 个。");
+    if (total > t.limit)
+      throw problem(`目标目录视频数量超过 ${t.limit} 个，请重新选择目录。`);
   }
 }
 export async function runMove(
@@ -215,7 +230,8 @@ async function executeMove(
         await db.query(
           sql`UPDATE video_x.import_move_runs SET state='running',error=null WHERE id=${id}`,
         );
-        if (!run.replacement_id) await checkCapacity(db, root, id, filesystem);
+        if (!run.replacement_id)
+          await checkCapacity(db, root, id, { worker: filesystem });
         else {
           const [valid] = await db.query(sql`
             SELECT 1 FROM video_x.editions old

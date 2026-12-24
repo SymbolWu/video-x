@@ -4309,7 +4309,7 @@ test("Download selection, target planning, manual publication and recoverable mo
     );
     await t.test(
       "select a media disk and replace directly from its Download directory",
-      async () => {
+      async (t) => {
         const sourceDisk = await mkdtemp(
           join(other || tmpdir(), "vx-replacement-source-"),
         );
@@ -4695,6 +4695,167 @@ test("Download selection, target planning, manual publication and recoverable mo
             nextFile,
           );
           assert.match(nextPreview.targetPath, /Library\/archive\/second.mp4$/);
+          await t.test(
+            "full default directory: reselect, cancel or resume a direct append without touching the download",
+            async () => {
+              const folder = join(root, "Library", "archive");
+              const destination = { target: "local", dir: "alternate" };
+              await mkdir(join(root, "Library", "alternate"));
+              // Two videos are already here. Nested directories and .txt do not count.
+              for (let n = 0; n < 48; n++)
+                await writeFile(join(folder, n + ".mp4"), original);
+              const preview = firstEndpoint + "/inspect";
+              const submit = {
+                ...nextFile,
+                requestId: nextPreview.requestId,
+                fileVersion: nextPreview.fileVersion,
+                name: "新版本",
+                makeDefault: false,
+              };
+              for (const [url, body] of [
+                [preview, nextFile],
+                [firstEndpoint, submit],
+              ] as const) {
+                const result = await call("POST", url, body);
+                assert.equal(result.statusCode, 409);
+                assert.equal(result.json().code, "TARGET_FULL");
+                assert.match(result.json().message, /50 个/);
+              }
+              const alternate = await ok("POST", preview, {
+                ...nextFile,
+                destination,
+              });
+              assert.match(alternate.targetPath, /alternate\/second.mp4$/);
+              const failAtCapacity = async () => {
+                await rm(join(folder, "47.mp4"));
+                const { requestId } = await ok("POST", preview, nextFile);
+                const queued = await ok("POST", firstEndpoint, {
+                  ...submit,
+                  requestId,
+                });
+                const members = [{ id: queued.id, revision: queued.revision }];
+                assert.equal(
+                  (await call("POST", "/api/imports/delete", { members }))
+                    .statusCode,
+                  409,
+                );
+                // The last slot is reserved, then an outside write fills it before the worker starts.
+                await writeFile(join(root, "Download", "third.mp4"), original);
+                assert.equal(
+                  (
+                    await call("POST", preview, {
+                      ...nextFile,
+                      relativePath: "Download/third.mp4",
+                    })
+                  ).json().code,
+                  "TARGET_FULL",
+                );
+                await writeFile(join(folder, "47.mp4"), original);
+                const run = await runId(queued.id);
+                await runMove(db, root, run);
+                const failed = await row(queued.id);
+                assert.equal(failed.move.canCancelAppend, true);
+                assert.match(failed.move.error, /50 个/);
+                return { failed, run, members };
+              };
+              const remove = "/api/imports/delete";
+              for (const changeFirst of [false, true]) {
+                const { failed, run, members } = await failAtCapacity();
+                if (changeFirst) {
+                  await ok("POST", "/api/imports/targets", {
+                    members,
+                    ...destination,
+                  });
+                  assert.equal(
+                    (await call("POST", remove, { members })).statusCode,
+                    409,
+                  );
+                  members[0]!.revision = (await row(failed.id)).revision;
+                } else {
+                  await db.query(
+                    sql`UPDATE video_x.import_move_plans SET scratch='{"partial":{}}' WHERE item_id=${failed.id}`,
+                  );
+                  assert.equal(
+                    (await row(failed.id)).move.canCancelAppend,
+                    false,
+                  );
+                  assert.equal(
+                    (await call("POST", remove, { members })).statusCode,
+                    409,
+                  );
+                  await db.query(
+                    sql`UPDATE video_x.import_move_plans SET scratch=NULL WHERE item_id=${failed.id}`,
+                  );
+                }
+                assert.equal((await ok("POST", remove, { members })).count, 1);
+                await runMove(db, root, run);
+                assert.equal(
+                  (await call("GET", "/api/imports/" + failed.id)).statusCode,
+                  404,
+                );
+                const detail = await ok("GET", firstURL);
+                assert.equal(detail.pendingEdition, null);
+                assert.deepEqual(detail.editions, published.editions);
+                assert.deepEqual(
+                  await readFile(join(root, nextFile.relativePath)),
+                  original,
+                );
+              }
+              const { failed, run } = await failAtCapacity();
+              const endpoint = "/api/imports/" + failed.id + "/publish-edition";
+              const unchanged = await call("POST", endpoint, {
+                ...failed.editionTarget,
+                expectedRevision: failed.revision,
+              });
+              assert.equal(unchanged.statusCode, 409);
+              assert.match(unchanged.json().message, /重新选择目录/);
+              assert.equal((await row(failed.id)).move.state, "failed");
+              const payload = {
+                ...failed.editionTarget,
+                expectedRevision: failed.revision,
+                destination,
+              };
+              assert.equal(
+                (
+                  await call("POST", endpoint, {
+                    ...payload,
+                    destination: { target: "local", dir: "archive" },
+                  })
+                ).statusCode,
+                409,
+              );
+              assert.equal(await runId(failed.id), run);
+              const resumed = await ok("POST", endpoint, payload);
+              assert.equal(resumed.move.state, "queued");
+              const replay = await ok("POST", firstEndpoint, {
+                ...submit,
+                requestId: failed.id,
+              });
+              assert.equal(
+                replay.move.directory,
+                "Library/alternate/second.mp4",
+              );
+              assert.equal(
+                (await call("POST", endpoint, payload)).statusCode,
+                409,
+              );
+              await runMove(db, root, run);
+              assert.equal((await row(failed.id)).move.state, "queued");
+              await runMove(db, root, await runId(failed.id));
+              assert.equal((await row(failed.id)).move.state, "done");
+              assert.deepEqual(
+                await readFile(join(root, nextFile.relativePath)),
+                original,
+              );
+              assert.deepEqual(
+                await readFile(
+                  join(root, "Library", "alternate", "second.mp4"),
+                ),
+                original,
+              );
+              assert.equal((await ok("GET", firstURL)).editions.length, 2);
+            },
+          );
         } finally {
           process.env.VIDEO_X_STORAGE_LAYOUT = cfg;
           await rm(sourceDisk, { recursive: true, force: true });

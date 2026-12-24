@@ -4,6 +4,7 @@ import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Alert, Button, Icon, Tag, Modal } from "@video-x/glass-ui";
 import { EditorError } from "./EditorParts";
 import { ReplaceEdition } from "./ReplaceEdition";
+import { FailedAppend } from "./FailedAppend";
 import { AppendEdition } from "./AppendEdition";
 import { useCommonSections } from "./CommonFields";
 import { EpisodeList, type EpisodeOrigin } from "./EpisodeList";
@@ -132,14 +133,21 @@ function Editor({
     JSON.stringify(d) !== JSON.stringify(original) || episodeChanges;
   const locked = saving || uploading;
   const canLeave = useLeaveGuard(dirty || locked, locked);
-  const { publication, progress, track, retry, retrying, retryError } =
-    useEditionPublication(
-      m.id,
-      m.pendingEdition ??
-        (m.pendingReplacementId
-          ? { id: m.pendingReplacementId, replacement: true }
-          : null),
-    );
+  const {
+    publication,
+    progress,
+    track,
+    cancelled,
+    retry,
+    retrying,
+    retryError,
+  } = useEditionPublication(
+    m.id,
+    m.pendingEdition ??
+      (m.pendingReplacementId
+        ? { id: m.pendingReplacementId, replacement: true }
+        : null),
+  );
 
   function adopt(next: Media) {
     setBase(next);
@@ -410,7 +418,15 @@ function Editor({
                 {publication.replacement ? "播放文件已替换" : "新版本已发布"}
               </Alert>
             )}
-            {publication?.state === "failed" && (
+            {publication?.state === "failed" && publication.append && (
+              <FailedAppend
+                row={publication.append}
+                dirty={dirty}
+                track={track}
+                cancelled={cancelled}
+              />
+            )}
+            {publication?.state === "failed" && !publication.append && (
               <Alert tone="danger">
                 <span>
                   {publication.replacement && "替换未完成，原绑定已保留。"}

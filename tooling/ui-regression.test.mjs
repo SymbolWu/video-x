@@ -11704,6 +11704,187 @@ test("影片关联弹窗在深浅主题使用共享控件，版本卡使用实�
   }
 });
 
+function failedAppendFixture() {
+  const { draft, fixtures } = draftEditorFixture();
+  const row = {
+    ...draft,
+    reviewed: true,
+    editionTarget: { mediaId: film.id, name: "修复版", makeDefault: true },
+    move: {
+      state: "failed",
+      canCancelAppend: true,
+      error: "目标目录视频数量超过 50 个。",
+      source: draft.relativePath,
+      target: "电影",
+      directory: "电影/已满/VX-237.mp4",
+      selection: { target: "movies", dir: "已满" },
+    },
+  };
+  const media = {
+    ...film,
+    revision: 4,
+    editions: [
+      {
+        ...film.editions[0],
+        filename: "电影/已满/原版.mp4",
+        partCount: 1,
+        availability: "present",
+      },
+    ],
+  };
+  const path = "/api/media/" + film.id;
+  fixtures.set(path, (route) => route.fulfill({ json: media }));
+  fixtures.set("/api/imports/" + row.id, row);
+  fixtures.set("/api/storage/browse", (route) => {
+    const q = new URL(route.request().url()).searchParams;
+    const inbox = q.get("area") === "inbox";
+    const dir = q.get("dir");
+    return route.fulfill({
+      json: {
+        volume: "测试盘",
+        inbox: "Download",
+        inboxVolumeId: "disk",
+        targets: [{ key: "movies", label: "电影" }],
+        entries: inbox
+          ? [{ name: "VX-237.mp4", folder: false }]
+          : dir
+            ? []
+            : [
+                { name: "已满", folder: true, videoCount: 49 },
+                { name: "新目录", folder: true, videoCount: 0 },
+              ],
+        used: dir === "已满" ? 49 : 0,
+        pending: dir === "已满" ? 2 : 0,
+        limit: 50,
+      },
+    });
+  });
+  return { row, media, fixtures, path };
+}
+
+test("追加版本目录已满时保留输入，禁用满目录，后台失败后可重新选目录并发布", async (t) => {
+  const { row, media, fixtures, path } = failedAppendFixture();
+  const api = path + "/editions";
+  const destination = { target: "movies", dir: "新目录" };
+  fixtures.set(api + "/inspect", (route) => {
+    if (!route.request().postDataJSON().destination)
+      return route.fulfill({
+        status: 409,
+        json: {
+          code: "TARGET_FULL",
+          message:
+            "「电影 / 已满」已达 50 个视频的上限（含待移入文件），请更换目录。",
+        },
+      });
+    return route.fulfill({
+      json: {
+        requestId: row.id,
+        fileVersion: "123:456",
+        targetPath: "电影 / 新目录/VX-237.mp4",
+      },
+    });
+  });
+  const writes = [];
+  fixtures.set(api, (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ...row, move: { state: "queued" } } });
+  });
+  fixtures.set("/api/imports/" + row.id + "/publish-edition", (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ...row, publishedMediaId: media.id } });
+  });
+  const p = await openPage(t, "/manage/#media/" + media.id, {
+    fixtures,
+    viewport: { width: 1440, height: 900 },
+  });
+  await jumpToEditorSection(p, "播放版本");
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  await button("追加版本").click();
+  const dialog = p.getByRole("dialog");
+  await dialog.getByLabel("版本名称").fill("修复版");
+  await dialog.getByRole("checkbox").check();
+  await button("选择文件").click();
+  await dialog.getByText("VX-237.mp4", { exact: true }).click();
+  await button("选用文件").click();
+  await dialog.getByText(/请更换目录/).waitFor();
+  assert.ok(await button("确认追加").isDisabled());
+  await captureUi(dialog, "append-full");
+  await button("更换目录").click();
+  await dialog.getByText("已满", { exact: true }).click();
+  await dialog.getByText(/请选择其他目录/).waitFor();
+  assert.ok(await button("选用目录").isDisabled());
+  await dialog.getByText("新目录", { exact: true }).click();
+  await button("选用目录").click();
+  await dialog.getByText(/新目录\/VX-237/).waitFor();
+  assert.equal(await dialog.getByLabel("版本名称").inputValue(), "修复版");
+  assert.ok(await dialog.getByRole("checkbox").isChecked());
+  await button("确认追加").click();
+  await button("重新选择目录").click();
+  await dialog.getByText(/目录已满/).waitFor();
+  assert.ok(await button("重试整理").isDisabled());
+  await dialog.getByText("新目录", { exact: true }).click();
+  await button("更换目录并追加").click();
+  await p.getByText("新版本已发布").waitFor();
+  assert.deepEqual(writes[0].destination, destination);
+  assert.deepEqual(writes[1], {
+    ...row.editionTarget,
+    expectedRevision: row.revision,
+    destination,
+  });
+});
+
+test("取消失败追加需确认，刷新影片后不再显示旧任务，工作台可删同类草稿", async (t) => {
+  const { row, media, fixtures } = failedAppendFixture();
+  media.pendingEdition = { id: row.id, replacement: false };
+  const writes = [];
+  fixtures.set("/api/imports/delete", (route) => {
+    writes.push(route.request().postDataJSON());
+    media.pendingEdition = null;
+    return route.fulfill({ json: { count: 1 } });
+  });
+  const p = await openPage(t, "/manage/#media/" + media.id, {
+    fixtures,
+    viewport: { width: 1440, height: 900 },
+  });
+  await jumpToEditorSection(p, "播放版本");
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  await button("取消追加").waitFor();
+  assert.equal(await button("重试整理").count(), 0);
+  await captureUi(p, "append-failed");
+  await button("取消追加").click();
+  await button("保留任务").click();
+  assert.equal(writes.length, 0);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await button("取消追加").click();
+  const dialog = p.getByRole("dialog", { name: "取消这次追加？" });
+  await dialog.getByText(row.relativePath).waitFor();
+  assert.ok(
+    await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  );
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+  );
+  await captureUi(dialog, "append-cancel");
+  await button("确认取消追加").click();
+  await p.waitForFunction(
+    () => document.activeElement?.id === "append-version",
+  );
+  await p.reload();
+  await jumpToEditorSection(p, "播放版本");
+  assert.equal(await button("取消追加").count(), 0);
+  fixtures.set("/api/imports", (route) =>
+    route.fulfill({ json: pageOf(writes.length === 1 ? [row] : []) }),
+  );
+  const queue = await openPage(t, batchPath, { fixtures });
+  await queue.getByRole("button", { name: "删除草稿" }).click();
+  await queue.getByRole("button", { name: "确认删除" }).click();
+  await queue.getByText(/已删除 1 条草稿/).waitFor();
+  assert.deepEqual(
+    writes,
+    Array(2).fill({ members: [{ id: row.id, revision: row.revision }] }),
+  );
+});
+
 test("播放版本分卡显示，可设默认并从下载目录直接追加", async (t) => {
   const fixtures = new Map(responses);
   const endpoint = "/api/media/" + film.id;

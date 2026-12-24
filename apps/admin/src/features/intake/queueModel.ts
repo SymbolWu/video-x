@@ -19,7 +19,11 @@ export type BatchResult = {
 export function deleteBlocker(rows: Row[], partialGroup: boolean) {
   if (rows.length > 200) return "一次最多删除 200 条草稿。";
   if (partialGroup) return "请在容器行选择整组，或先解除分组再单独删除。";
-  if (rows.some((r) => r.move && r.move.state !== "planned"))
+  if (
+    rows.some(
+      (r) => r.move && r.move.state !== "planned" && !r.move.canCancelAppend,
+    )
+  )
     return "请先处理已提交的整理任务。";
   if (rows.some((r) => fetching(r.lookup))) return "请等待抓取完成。";
 }

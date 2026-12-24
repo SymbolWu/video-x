@@ -23,6 +23,7 @@
 
 package com.wuxinbo.videox.api.models
 
+import com.wuxinbo.videox.api.models.InspectAppendEditionDestination
 import com.wuxinbo.videox.api.models.ReplacementTarget
 
 import com.squareup.moshi.Json
@@ -32,6 +33,7 @@ import com.squareup.moshi.JsonClass
  * @param mediaId
  * @param name
  * @param expectedRevision
+ * @param destination
  * @param replacement
  * @param makeDefault
  */
@@ -47,6 +49,9 @@ data class PublishEdition (
 
     @Json(name = "expectedRevision")
     val expectedRevision: kotlin.Int,
+
+    @Json(name = "destination")
+    val destination: InspectAppendEditionDestination? = null,
 
     @Json(name = "replacement")
     val replacement: ReplacementTarget? = null,

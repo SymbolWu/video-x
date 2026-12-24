@@ -655,7 +655,14 @@ export const DictionaryChoiceQuery = T.Object(
   },
   { additionalProperties: false },
 );
+const targetLocation = {
+  target: T.String(),
+  dir: T.String({ maxLength: 2048 }),
+};
 export const PublishEdition = obj("PublishEdition", {
+  destination: T.Optional(
+    T.Object(targetLocation, { additionalProperties: false }),
+  ),
   ...EditionTarget.properties,
   expectedRevision: T.Integer({ minimum: 1 }),
 });
@@ -1008,10 +1015,6 @@ export const BrowseDirectory = T.Object(
   },
   { additionalProperties: false },
 );
-const targetLocation = {
-  target: T.String(),
-  dir: T.String({ maxLength: 2048 }),
-};
 export const CreateTargetDirectory = obj("CreateTargetDirectory", {
   ...targetLocation,
   name: T.String({ minLength: 1, maxLength: 255 }),
@@ -1029,6 +1032,7 @@ export const TargetPlan = obj("TargetPlan", {
 });
 export const PlanCount = obj("PlanCount", { count: T.Integer() });
 export const MoveInfo = obj("MoveInfo", {
+  canCancelAppend: T.Optional(T.Boolean()),
   selection: T.Optional(
     T.Object({
       ...targetLocation,

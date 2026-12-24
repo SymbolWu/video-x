@@ -1871,6 +1871,10 @@ export interface components {
             pageSize: number;
         };
         PublishEdition: {
+            destination?: {
+                target: string;
+                dir: string;
+            };
             /** Format: uuid */
             mediaId: string;
             replacement?: components["schemas"]["ReplacementTarget"];
@@ -2229,6 +2233,7 @@ export interface components {
             id: string;
         };
         MoveInfo: {
+            canCancelAppend?: boolean;
             selection?: {
                 target: string;
                 dir: string;

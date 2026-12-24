@@ -523,7 +523,7 @@ export function QueueTable({
             )}
             <div className="queue-row-actions">
               {!r.move && targetAction}
-              {r.move?.error && (
+              {r.move?.error && !r.move.canCancelAppend && (
                 <Button
                   variant="ghost"
                   size="sm"

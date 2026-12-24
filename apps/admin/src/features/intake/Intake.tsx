@@ -217,6 +217,8 @@ function IntakeScope({
       async () => {
         const members = rows.map(({ id, revision }) => ({ id, revision }));
         await unwrap(api.POST("/api/imports/delete", { body: { members } }));
+        if (rows.some((row) => row.editionTarget))
+          void cache.invalidateQueries({ queryKey: ["editor"] });
         const removed = new Set(rows.map((row) => row.id));
         select((old) => old.filter((row) => !removed.has(row.id)));
         setLinkEdits((old) =>

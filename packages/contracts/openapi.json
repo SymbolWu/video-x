@@ -1160,6 +1160,23 @@
           "expectedRevision"
         ],
         "properties": {
+          "destination": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "target",
+              "dir"
+            ],
+            "properties": {
+              "target": {
+                "type": "string"
+              },
+              "dir": {
+                "maxLength": 2048,
+                "type": "string"
+              }
+            }
+          },
           "mediaId": {
             "format": "uuid",
             "type": "string"
@@ -2643,6 +2660,9 @@
           "error"
         ],
         "properties": {
+          "canCancelAppend": {
+            "type": "boolean"
+          },
           "selection": {
             "type": "object",
             "required": [
