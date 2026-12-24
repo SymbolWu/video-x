@@ -475,3 +475,41 @@ body:has(.studio-fullscreen[open]) {
     inset: -9px -4px;
   }
 }
+
+.studio-album {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
+  gap: var(--studio-grid-gap);
+}
+.studio-album[data-portrait] {
+  grid-template-columns: repeat(auto-fill, minmax(min(92px, 100%), 1fr));
+}
+.studio-album button {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  max-width: 360px;
+  background: none;
+  border: 0;
+  text-align: start;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.studio-album button:is(:focus-visible, :hover) {
+  color: var(--accent);
+}
+.studio-album img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+.studio-album[data-portrait] button {
+  text-align: center;
+}
+.studio-album[data-portrait] img {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}

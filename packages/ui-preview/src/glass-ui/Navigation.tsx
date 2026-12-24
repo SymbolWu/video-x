@@ -47,6 +47,8 @@ const additions = [
     links: [
       { id: "cinema", title: "家庭影院", keywords: "观看端" },
       { id: "library", title: "资料管理", keywords: "管理端" },
+      { id: "scenarios", title: "组合场景", keywords: "表格 弹窗 文件选择" },
+      { id: "samples", title: "样例素材", keywords: "图片 封面 头像 剧照" },
     ],
   },
 ];
@@ -59,7 +61,6 @@ const pages = [
   { id: "layout-admin", title: "管理端布局预览", keywords: "" },
   { id: "layout-viewer", title: "观看端布局预览", keywords: "" },
   { id: "components", title: "组件目录", keywords: "全部组件 基础组件" },
-  { id: "scenarios", title: "组合场景", keywords: "表格 弹窗 文件选择" },
   ...components.map(([name, label, keywords]) => ({
     id: componentHref(name).slice(1),
     title: name + " " + label,

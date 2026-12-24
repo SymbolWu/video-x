@@ -2,9 +2,9 @@
 
 **目标**　管理端和观看端共用一套 Web 组件库，以现有 Glass UI 2.0 的视觉与交互为基准。最终只维护 `@video-x/glass-ui`、一套预览和一份组件文档。Android 继续使用原生 Compose 组件。
 
-**2026-12-24 进度**　整体完成 4/5 步。管理端、Web 观看端和共享登录页使用同一套组件。观看端 [7/7 批](#观看端改造进度)均已通过本地验收。
+**2026-12-24 进度**　整体完成 5/5 步。管理端、Web 观看端和共享登录页使用同一套组件。观看端 [7/7 批](#观看端改造进度)均已通过本地验收。
 
-[启动统一预览](../../README.md#glass-ui-组件库预览) · [组件目录](http://localhost:5181/glass-ui.html#components) · [清理验收](#清理验收)
+[启动统一预览](../../README.md#glass-ui-组件库预览) · [组件目录](http://localhost:5181/glass-ui.html#components) · [清理验收](#清理验收) · [预览验收](#预览验收)
 
 ## 执行顺序
 
@@ -12,7 +12,7 @@
 - [x] **第二步**　完成管理端迁移，拆出认证和日期工具。管理端和共用登录模块已无旧库引用，见 `473bc4b`。
 - [x] **第三步**　迁移 Web 观看端。3.1 和 3.2 见 `44ad43c`，3.3 见 `66f1b78`，3.4 见 `fd02893`，3.5 见 `660147f`，3.6 和 3.7 见[详情与播放器验收](#第三步第六批和第七批回归清单)。
 - [x] **第四步**　迁移仍在使用的样式、示例和测试，移除旧版预览、`@video-x/ui` 及其专用依赖。
-- [ ] **第五步待开始**　统一预览入口、组件文档和使用示例。
+- [x] **第五步**　统一预览、样例素材、API 文档和工程规范。
 
 ## 第一步　统一 Glass UI 版本
 
@@ -192,7 +192,7 @@ git grep -n 'shared/Icon' -- apps/web/src
 | 空状态 | `Empty variant="page"` 居中网格间距 8 px，片库和特辑页面保留加载、清除筛选或重试 | [片库空状态对照](../implementation/evidence/glass-final/empty.jpg) |
 | 提示 | 受控 `Toast` 保留 13 px 圆角与入场动画。队列提示在底部自动消失，播放失败可关闭，偏好同步失败可重试。已启用减少动态效果时省略动画 | [手机加入播放列表](../implementation/evidence/glass-final/mobile-notice.jpg)、[播放失败](../implementation/evidence/glass-final/failure.jpg) |
 | 蒙层 | 播放器原生 `dialog::backdrop` 与弹窗、抽屉共用主题变量。默认模糊 2 px，开启减少透明度后取消模糊 | [播放器样例验收](#第三步第六批和第七批回归清单)与 `assertNativeScrim` 浏览器断言 |
-| 预览和依赖 | 迁移目录树键盘选择、可选筛选区、无边框表单、弹层焦点和两张 WebP。删除旧包、旧预览、Radix UI 与 `rc-tree`，保留当前目录树使用的 `@rc-component/tree` | [管理端录入工作台对照](../implementation/evidence/glass-final/admin.jpg)、[页面布局示例](http://localhost:5181/glass-ui.html#component-page-layout) |
+| 预览和依赖 | 迁移目录树键盘选择、可选筛选区、无边框表单、弹层焦点和两张 WebP。删除旧包、旧预览、Radix UI 与 `rc-tree`，保留当前目录树使用的 `@rc-component/tree` | [管理端录入工作台对照](../implementation/evidence/glass-final/admin.jpg)、[页面布局示例](../implementation/evidence/glass-final/dist-layout.jpg) |
 
 ### 清理验收
 
@@ -202,9 +202,16 @@ git grep -n 'shared/Icon' -- apps/web/src
 
 ## 第五步　统一预览和文档
 
-在 `packages/ui-preview` 保留一个预览入口，按设计基础、组件、组合案例和样例素材组织。每个组件集中展示可操作示例、状态、用法和 API。同步更新 README、开发规范、构建入口及回归用例，保留历史验收记录。
+[统一预览](../../packages/ui-preview/)使用 `glass-ui.html`。管理端的 Vite 插件同时提供开发和构建入口。`glass-ui-v2.html` 只转发旧书签，保留查询参数和锚点。`gallery.html` 已从构建、导航和测试中移除。
 
-**验收**　从 README 能进入唯一的组件库预览。开发版和构建版均可搜索组件、直达详情、切换主题和密度、操作两端布局示例。预览使用内置样例，不读写业务数据。
+- 在[设计基础](http://localhost:5181/glass-ui.html#color)核对颜色、排版、间距、材质和焦点。按 ⌘K 或 Ctrl+K 搜索组件并进入详情。
+- 从[组件目录](http://localhost:5181/glass-ui.html#components)进入 46 个基础组件和 3 个布局组件的用法与 API。试用[页面布局](http://localhost:5181/glass-ui.html#component-page-layout)的筛选、重置和隐藏操作，在窄屏核对换行与间距。
+- 用[管理端布局](http://localhost:5181/glass-ui.html#layout-admin)的菜单切换资料页，用[观看端布局](http://localhost:5181/glass-ui.html#layout-viewer)的顶栏进入片库。在[组合场景](http://localhost:5181/glass-ui.html#scenarios)通过键盘选择目录并逐层关闭弹窗。
+- 在[样例素材](http://localhost:5181/glass-ui.html#samples)打开 5 张封面、4 张头像与 2 张剧照，使用方向键翻页，Esc 关闭后焦点回到原图。见[构建页面截图](../implementation/evidence/glass-final/dist-samples.jpg)。
+
+### 预览验收
+
+2026-12-24，开发版和构建版均已验证旧书签跳转、搜索直达、深浅模式、密度、样图和两端布局操作。预览过程中没有业务 API 请求。`pnpm check:push` 通过，含 22 项工程脚本测试、源码边界和类型检查。`pnpm test:ui` 完成两端构建，196 项浏览器回归全部通过，无跳过。使用本地浏览器和触屏模拟，未使用真实账号、真实媒体或手机真机。未发布。
 
 ## 每步如何验证
 

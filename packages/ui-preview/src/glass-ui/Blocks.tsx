@@ -1,6 +1,7 @@
 import { BlockApi, type BlockName } from "./BlockApi";
 import { useState } from "react";
 import { Modal, MediaCard } from "@video-x/glass-ui";
+import { SampleArt } from "./SampleArt";
 import { MaterialLab } from "./MaterialLab";
 import { LayoutDemo, MenuDemo } from "./LayoutDemo";
 import { useSamples } from "./useSamples";
@@ -59,6 +60,7 @@ export default function Blocks({
   const { movies, actors, playInCinema } = useSamples();
   const [missing, setMissing] = useState(false);
   const longTitle = "穿越冰川与山谷，直到云海尽头的第一缕阳光";
+  if (page === "samples") return <SampleArt />;
   if (page === "materials") return <Materials />;
   if (page === "component-app-shell")
     return (

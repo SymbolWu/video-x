@@ -1245,6 +1245,37 @@ test("整理目标使用共享目录树，展开与选中独立并仅保存草�
   assert.equal(saves.length, 2);
 });
 
+test("Glass UI 样例素材从目录检索，预览可翻页并返回原图，手机无横向滚动", async (t) => {
+  const p = await openPage(t, "/manage/glass-ui.html#components", {
+    fixtures: new Map(),
+    viewport: { width: 1280, height: 800 },
+  });
+  const search = p.getByRole("searchbox", { name: "搜索组件和区块" });
+  await search.fill("样例素材");
+  await search.press("Enter");
+  const main = p.getByRole("main");
+  await main.getByRole("heading", { name: "样例素材", exact: true }).waitFor();
+  assert.equal(p.url(), base + "/manage/glass-ui.html#samples");
+  const art = main.getByRole("button", { name: /^查看原图/ });
+  const first = art.first();
+  await first.waitFor();
+  assert.equal(await art.count(), 11);
+  await art
+    .locator("img")
+    .evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
+  await first.click();
+  const dialog = p.getByRole("dialog", { name: "影片封面" });
+  await dialog.getByText("1 / 5").waitFor();
+  await p.keyboard.press("ArrowRight");
+  await dialog.getByText("2 / 5").waitFor();
+  await p.keyboard.press("Escape");
+  await first.and(p.locator(":focus")).waitFor();
+  await p.setViewportSize({ width: 320, height: 640 });
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+});
+
 test("Glass UI 目录树支持键盘展开和选择目录", async (t) => {
   const page = await openPage(t, "/manage/glass-ui.html#component-tree", {
     fixtures: new Map(),

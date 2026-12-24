@@ -180,12 +180,6 @@ export function PreviewRail({
                 })}
               </div>
             ))}
-            <a
-              href="#scenarios"
-              aria-current={hash === "#scenarios" ? "page" : undefined}
-            >
-              组合场景
-            </a>
           </nav>
         </>
       )}
