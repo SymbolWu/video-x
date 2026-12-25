@@ -1,3 +1,8 @@
+/* A focus hint can wrap over the pressed control at the viewport edge.
+   Keep pointerup on that control without disabling hover on the hint. */
+body:has(.glass-button:active) .glass-tooltip {
+  pointer-events: none;
+}
 .glass-tooltip-surface {
   box-sizing: border-box;
   color: var(--text);

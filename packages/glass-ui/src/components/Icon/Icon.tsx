@@ -43,6 +43,16 @@ export const iconPaths = {
   ),
   trash: <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />,
   edit: <path d="m15 4 5 5M4 20l4-1L21 6l-5-5L3 14l1 6Z" />,
+  quickEdit: (
+    <>
+      <path d="M10 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M7 8h7M7 12h3" />
+      <path
+        d="m18 10-5.5 7H17l-1 5 6-8h-5z"
+        fill="currentColor"
+        strokeWidth="1.1"
+      />
+    </>
+  ),
   eye: (
     <>
       <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z" />

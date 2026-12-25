@@ -187,6 +187,32 @@ export function StoragePicker({
       title={
         configure ? "选择下载目录" : bind ? "绑定下载文件" : "从下载目录导入"
       }
+      footer={
+        <div className="vx-picker-actions">
+          <span>
+            {configure
+              ? dir || "选择一个文件夹"
+              : "已选 " + selected.length + " 个文件"}
+          </span>
+          <Button type="button" disabled={busy} onClick={dismiss}>
+            {addedTo ? "查看本次录入" : "取消"}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            disabled={!ready || busy}
+            onClick={() => void apply()}
+          >
+            {busy
+              ? "处理中…"
+              : configure
+                ? "保存下载目录"
+                : bind
+                  ? "绑定文件"
+                  : "加入录入队列"}
+          </Button>
+        </div>
+      }
       close={dismiss}
     >
       <fieldset className="storage-picker" disabled={busy}>
@@ -275,30 +301,6 @@ export function StoragePicker({
             已加入的文件已保存，可继续提交剩余文件。
           </p>
         )}
-        <div className="vx-picker-actions">
-          <span>
-            {configure
-              ? dir || "选择一个文件夹"
-              : "已选 " + selected.length + " 个文件"}
-          </span>
-          <Button type="button" onClick={dismiss}>
-            {addedTo ? "查看本次录入" : "取消"}
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            disabled={!ready || busy}
-            onClick={() => void apply()}
-          >
-            {busy
-              ? "处理中…"
-              : configure
-                ? "保存下载目录"
-                : bind
-                  ? "绑定文件"
-                  : "加入录入队列"}
-          </Button>
-        </div>
       </fieldset>
     </FormDialog>
   );

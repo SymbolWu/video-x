@@ -46,9 +46,33 @@ export function EpisodeGroupDialog({
     <FormDialog
       className="episode-group-dialog"
       title={existingGroup ? "调整分集容器" : "创建分集容器"}
+      footer={
+        <>
+          <RequestError error={error} />
+          <div className="episode-group-footer">
+            <small>各集保留自己的文件</small>
+            <div className="episode-group-actions">
+              <Button disabled={busy} onClick={close}>
+                取消
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                form={fieldsId}
+                disabled={!groupName.trim() || busy}
+              >
+                {existingGroup
+                  ? "保存容器与集顺序"
+                  : "创建容器并关联 " + groupRows.length + " 集"}
+              </Button>
+            </div>
+          </div>
+        </>
+      }
       close={() => !busy && close()}
     >
       <form
+        id={fieldsId}
         onSubmit={(e) => {
           e.preventDefault();
           void perform(async () => {
@@ -113,7 +137,7 @@ export function EpisodeGroupDialog({
           )}
         </div>
         {source && (
-          <Card solid ariaLabel="容器资料预览">
+          <Card ariaLabel="容器资料预览">
             <div className="episode-group-preview">
               <img src={poster(source)} alt="容器封面" />
               <div className="episode-group-preview-copy">
@@ -191,25 +215,6 @@ export function EpisodeGroupDialog({
               </li>
             ))}
           </ol>
-        </div>
-
-        <RequestError error={error} />
-        <div className="episode-group-footer">
-          <small>各集保留自己的文件</small>
-          <div className="episode-group-actions">
-            <Button disabled={busy} onClick={close}>
-              取消
-            </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              disabled={!groupName.trim() || busy}
-            >
-              {existingGroup
-                ? "保存容器与集顺序"
-                : "创建容器并关联 " + groupRows.length + " 集"}
-            </Button>
-          </div>
         </div>
       </form>
     </FormDialog>

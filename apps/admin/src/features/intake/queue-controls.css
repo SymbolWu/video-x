@@ -3,22 +3,6 @@
     --ig-muted: #9299a9;
     --ig-line: #30333d;
   }
-  .ig-sub {
-    font-size: 10px;
-    line-height: 1.8;
-    color: light-dark(var(--text-4), #9098aa);
-    margin-top: 5px;
-    overflow-wrap: anywhere;
-  }
-  .ig-file {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 220px;
-    font-size: 10px;
-    color: light-dark(var(--text-4), #727f94);
-    margin-top: 7px;
-  }
   .ig-muted {
     color: light-dark(var(--text-4), #8690a3);
     font-size: 11px;
@@ -94,9 +78,9 @@
   }
   .ig-dialog-intro {
     font-size: 13px;
-    color: light-dark(var(--muted), #a6afc1);
-    line-height: 1.9;
-    margin: 16px 0 22px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin: 0 0 16px;
   }
   .ig-dialog-note {
     font-size: 12px;
@@ -116,18 +100,6 @@
   }
   .ig-group {
     scroll-margin-top: 115px;
-  }
-  .ig-sub,
-  .ig-file {
-    font-size: 10.5px;
-    color: light-dark(var(--muted), #b8adb6);
-  }
-  .ig-file {
-    max-width: 100%;
-    margin-top: 4px;
-  }
-  .ig-sub:empty {
-    display: none;
   }
   .ig-muted {
     color: light-dark(var(--muted), #b6aeb7);

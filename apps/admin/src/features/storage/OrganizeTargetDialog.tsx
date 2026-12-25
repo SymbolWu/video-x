@@ -178,6 +178,32 @@ export function OrganizeTargetDialog({
       className="organize-target-dialog"
       title={resumeAppend ? "重新选择入库目录" : "设置整理目标"}
       description="点目录名选中目标，点右侧的「＋」新建子目录。"
+      footer={
+        <footer className="organize-target-actions">
+          <p>
+            {resumeAppend
+              ? "确认后将整理并追加版本，保留下载源文件。"
+              : "保存只记录目标，文件将在发布时整理。"}
+          </p>
+          <div>
+            <Button disabled={busy} onClick={close}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              loading={saving}
+              disabled={busy || !ready}
+              onClick={() => void apply()}
+            >
+              {resumeAppend
+                ? unchanged
+                  ? "重试整理"
+                  : "更换目录并追加"
+                : "保存整理目标"}
+            </Button>
+          </div>
+        </footer>
+      }
       close={() => {
         if (!busy) close();
       }}
@@ -313,28 +339,6 @@ export function OrganizeTargetDialog({
             error || (full ? "目录已满（含待移入文件），请选择其他目录。" : "")
           }
         />
-        <footer className="organize-target-actions">
-          <p>
-            {resumeAppend
-              ? "确认后将整理并追加版本，保留下载源文件。"
-              : "保存只记录目标，文件将在发布时整理。"}
-          </p>
-          <div>
-            <Button onClick={close}>取消</Button>
-            <Button
-              variant="primary"
-              loading={saving}
-              disabled={!ready}
-              onClick={() => void apply()}
-            >
-              {resumeAppend
-                ? unchanged
-                  ? "重试整理"
-                  : "更换目录并追加"
-                : "保存整理目标"}
-            </Button>
-          </div>
-        </footer>
       </fieldset>
     </FormDialog>
   );

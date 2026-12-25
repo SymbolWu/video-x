@@ -221,6 +221,15 @@ async function assertOverlayGlass(surface, theme = "深色", reduced = false) {
   ]);
 }
 
+async function assertGlassLayer(surface) {
+  const [color, blur] = await surface.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return [style.backgroundColor, style.backdropFilter];
+  });
+  assert.match(color, /^rgba\(.+, 0\.\d+\)$/);
+  assert.equal(blur, "none");
+}
+
 async function assertOverlayHeading(dialog, scrolled) {
   const heading = dialog.locator(".glass-dialog-header, .glass-drawer-heading");
   const [border, shadow] = await heading.evaluate((element) => {
@@ -488,7 +497,7 @@ test("录入工作台只显示一套队列骨架，数据返回时保持筛选�
     await p.locator(".queue-content").getByRole("status").count(),
     1,
   );
-  assert.equal(await skeleton.locator("thead th").count(), 7);
+  assert.equal(await skeleton.locator("thead th").count(), 8);
   assert.ok(await skeleton.locator(".glass-skeleton").first().isVisible());
   assert.equal(await p.getByRole("checkbox").count(), 0);
   const before = await geometry();
@@ -822,6 +831,7 @@ test("录入批次首页不请求明细，跨批次与历史查询隔离，刷�
   await button("保存草稿").waitFor();
   await p.getByRole("button", { name: /返回录入队列/ }).click();
   await row.waitFor();
+  await button("完整编辑").and(p.locator(":focus")).waitFor();
   assert.equal(await search.inputValue(), "VX-237");
   await p.reload();
   await row.waitFor();
@@ -1010,7 +1020,11 @@ test("录入跨页勾选只核对选中的版本，发布仍需另行确认", as
   const drafts = Array.from({ length: 21 }, (_, index) => ({
     id: "draft-" + (index + 1),
     revision: index + 1,
-    fields: { title: "片段 " + (index + 1), categoryId: "film" },
+    fields: {
+      title: "片段 " + (index + 1),
+      identifier: "VX-" + (index + 1),
+      categoryId: "film",
+    },
     categoryName: "电影",
     relativePath: "Download/" + (index + 1) + ".mp4",
     actors: [],
@@ -1026,7 +1040,23 @@ test("录入跨页勾选只核对选中的版本，发布仍需另行确认", as
     appliedFields: [],
     candidate: { summary: "已有的候选简介" },
   };
-  fixtures.set("/api/imports/draft-1", drafts[0]);
+  drafts[0].fields.sourceNames = {
+    actors: [],
+    directors: [],
+    series: [],
+    studios: ["北方影业", "远山制片厂"],
+    tags: [],
+  };
+  fixtures.set("/api/imports/draft-1", (route) => {
+    if (route.request().method() === "PUT") {
+      const { fields, expectedRevision } = route.request().postDataJSON();
+      assert.equal(expectedRevision, 1);
+      assert.deepEqual(fields.sourceNames.studios, ["远山制片厂"]);
+      drafts[0].fields = fields;
+      drafts[0].revision++;
+    }
+    return route.fulfill({ json: drafts[0] });
+  });
   fixtures.set("/api/categories", [{ id: "film", name: "电影" }]);
   const secondPage = Promise.withResolvers();
   fixtures.set("/api/imports", async (route) => {
@@ -1094,10 +1124,21 @@ test("录入跨页勾选只核对选中的版本，发布仍需另行确认", as
   await p.keyboard.press("Escape");
   await proposal.waitFor({ state: "hidden" });
   assert.ok(await compare.evaluate((node) => document.activeElement === node));
+  assert.ok(
+    await confirmation
+      .getByRole("button", { name: "确认所选草稿" })
+      .isDisabled(),
+  );
+  await confirmation.getByRole("button", { name: "选择片商" }).click();
+  const studio = p.getByRole("dialog", { name: "选择片商" });
+  await studio.getByRole("radio", { name: "远山制片厂" }).check();
+  await studio.getByRole("button", { name: "保存草稿" }).click();
+  await studio.waitFor({ state: "hidden" });
+  await confirmation.getByText("远山制片厂", { exact: true }).waitFor();
   await confirmation.getByRole("button", { name: "确认所选草稿" }).click();
   await p.getByText("所选草稿已人工确认。").waitFor();
   assert.deepEqual(reviewed, [
-    ["draft-1", { expectedRevision: 1 }],
+    ["draft-1", { expectedRevision: 2 }],
     ["draft-21", { expectedRevision: 21 }],
   ]);
   await publish.click();
@@ -1348,7 +1389,7 @@ test("整理目标使用共享目录树，展开与选中独立并仅保存草�
     }),
   );
   await page.waitForFunction(
-    () => document.activeElement?.textContent === "设整理目标",
+    () => document.activeElement?.getAttribute("aria-label") === "设整理目标",
   );
 
   storage.targets = storage.targets.slice(0, 1);
@@ -1612,7 +1653,15 @@ test("录入列表保存和清除 JavDB 链接，刷新后批量抓取优先使�
     });
   }
   const p = await openPage(t, batchPath, { fixtures });
+  const trigger = p.getByRole("button", { name: "云海之上 的 JavDB 链接" });
   const input = p.getByRole("textbox", { name: "云海之上 的 JavDB 链接" });
+  assert.equal(await input.count(), 0);
+  await trigger.click();
+  await input.fill("https://example.org/cancel");
+  await input.press("Escape");
+  await input.waitFor({ state: "hidden" });
+  await trigger.click();
+  assert.equal(await input.inputValue(), "");
   await input.fill("https://example.org/v/invalid");
   await input.press("Enter");
   await p.getByText("请填写 JavDB 详情页链接。").waitFor();
@@ -1621,10 +1670,13 @@ test("录入列表保存和清除 JavDB 链接，刷新后批量抓取优先使�
   await p.getByRole("button", { name: "保存", exact: true }).click();
   await p.getByText(/JavDB 链接已保存/).waitFor();
   await p.reload();
+  await trigger.click();
   await input.waitFor();
   assert.equal(await input.inputValue(), link);
   assert.equal(lookups.length, 0);
-  await captureUi(p.locator(".queue-review").first(), "queue-javdb-link");
+  await captureUi(p.locator(".queue-url"), "queue-javdb-link");
+  await input.press("Escape");
+  await input.waitFor({ state: "hidden" });
   await p.getByRole("checkbox", { name: "选择当前页可操作草稿" }).click();
   await p.getByRole("button", { name: "抓取所选", exact: true }).click();
   const dialog = p.getByRole("dialog", { name: "抓取所选 2 条草稿" });
@@ -1641,6 +1693,7 @@ test("录入列表保存和清除 JavDB 链接，刷新后批量抓取优先使�
       ["LIGHT-2", 3],
     ],
   );
+  await trigger.click();
   await input.fill("");
   await p.getByRole("button", { name: "清除", exact: true }).click();
   await p.getByText("已清除 JavDB 链接。").waitFor();
@@ -1875,13 +1928,14 @@ test("分集容器弹窗使用共享表单和圆角预览，并可调整来源�
         ["glass-input", "32px", "1px"],
       ],
     );
+    await assertGlassLayer(preview);
     for (const surface of [preview, order]) {
       assert.deepEqual(
         await surface.evaluate((element) => {
           const style = getComputedStyle(element);
           return [style.borderRadius, style.borderTopWidth, style.overflow];
         }),
-        ["13px", "1px", "hidden"],
+        ["13px", surface === preview ? "0px" : "1px", "hidden"],
       );
     }
     await preview.getByText("第一集简介").waitFor();
@@ -1940,7 +1994,7 @@ test("分集容器弹窗使用共享表单和圆角预览，并可调整来源�
   }
 });
 
-test("录入表格按列对齐，分列显示状态和目标并固定两侧", async (t) => {
+test("录入表格铺开仍缺字段，状态在整理目标之后，窄屏分组且保留行操作", async (t) => {
   const fixtures = new Map(responses);
   const title = "灯塔来信 · 长片名排版验收样片".repeat(2);
   const planned = {
@@ -2055,8 +2109,9 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
     "left",
     "left",
     "left",
-    "center",
     "left",
+    "left",
+    "center",
     "center",
   ];
   assert.deepEqual(
@@ -2134,22 +2189,46 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
   await p.keyboard.press("Escape");
   await preview.waitFor({ state: "hidden" });
 
-  const review = plannedRow.getByRole("cell").nth(3);
-  await review.getByText("待采用", { exact: true }).waitFor();
-  const action = review.getByRole("button", { name: "核对字段" });
+  const source = plannedRow.getByRole("cell").nth(3);
+  const review = plannedRow.getByRole("cell").nth(4);
+  await review.getByText("待采用 1", { exact: true }).waitFor();
+  const missing = review.locator(".queue-missing-fields");
+  assert.equal(
+    await missing.textContent(),
+    "仍缺演员、导演、系列、片商、标签、中文支持",
+  );
+  assert.ok(
+    await missing.evaluate(
+      (node) =>
+        node.scrollWidth <= node.clientWidth &&
+        node.scrollHeight <= node.clientHeight,
+    ),
+  );
+  await blockedRow.getByText("待补 8", { exact: true }).waitFor();
+  const action = source.getByRole("button", { name: "核对字段" });
   assert.equal(await action.getAttribute("data-variant"), "link");
-  const sourceBounds = await review
-    .locator(".queue-review-head .glass-tag")
+  const sourceBounds = await source
+    .getByText("JavDB", { exact: true })
     .boundingBox();
   const actionBounds = await action.boundingBox();
-  const coverageBounds = await review.locator(".field-coverage").boundingBox();
-  assert.ok(Math.abs(sourceBounds.x - coverageBounds.x) <= 1);
+  const savedBounds = await review
+    .getByText("已有", { exact: false })
+    .first()
+    .boundingBox();
   const publishedSource = await publishedRow
     .getByText("本地资料", { exact: true })
     .boundingBox();
   assert.ok(Math.abs(publishedSource.x - sourceBounds.x) <= 1);
-  const sourceGap = actionBounds.x - sourceBounds.x - sourceBounds.width;
-  assert.ok(sourceGap >= 8 && sourceGap <= 16);
+  assert.ok(Math.abs(actionBounds.x - sourceBounds.x) <= 1);
+  assert.ok(actionBounds.y >= sourceBounds.y + sourceBounds.height);
+  assert.ok(
+    Math.abs(
+      sourceBounds.y +
+        sourceBounds.height / 2 -
+        savedBounds.y -
+        savedBounds.height / 2,
+    ) <= 2,
+  );
   const fields = review.locator(".queue-field-list").first();
   await fields.focus();
   const fieldHint = p.getByRole("tooltip").filter({ hasText: "分类" });
@@ -2157,65 +2236,57 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
   await assertFloatingGlass(fieldHint, "浅色");
   await fields.press("Escape");
   await fieldHint.waitFor({ state: "hidden" });
-  assert.ok(
-    Math.abs(
-      sourceBounds.y +
-        sourceBounds.height / 2 -
-        actionBounds.y -
-        actionBounds.height / 2,
-    ) <= 1,
-  );
   const target = plannedRow.getByRole("cell").nth(5);
-  const targetPath = target.getByText(/Development\/Library\/长目录示例/);
-  const targetStatus = await target
-    .getByText("已设目标", { exact: true })
-    .boundingBox();
-  const targetAction = await target
-    .getByRole("button", { name: "更改目标" })
-    .boundingBox();
-  const targetPathBounds = await targetPath.boundingBox();
-  assert.ok(
-    await target
-      .getByRole("button", { name: "更改目标" })
-      .evaluate((button) => {
-        const { right, top, height } = button.getBoundingClientRect();
-        return button.contains(
-          document.elementFromPoint(right - 2, top + height / 2),
-        );
-      }),
-  );
-  assert.ok(
-    await frame.evaluate((node) => node.scrollWidth <= node.clientWidth),
-  );
-  assert.ok(Math.abs(targetStatus.x - targetPathBounds.x) <= 1);
-  const targetGap = targetAction.x - targetStatus.x - targetStatus.width;
-  assert.ok(targetGap >= 8 && targetGap <= 16);
-  assert.ok(
-    Math.abs(
-      targetStatus.y +
-        targetStatus.height / 2 -
-        targetAction.y -
-        targetAction.height / 2,
-    ) <= 1,
-  );
-  assert.ok(targetPathBounds.y >= targetAction.y + targetAction.height);
-  await table
-    .getByRole("columnheader", { name: "状态", exact: true })
+  const destination = target.getByRole("button", {
+    name: "更改目标",
+    exact: true,
+  });
+  await destination.hover();
+  await p
+    .getByRole("tooltip")
+    .filter({
+      hasText: "已设目标 · 本机开发 Library / Development/Library/长目录示例",
+    })
     .waitFor();
-  await table
-    .getByRole("columnheader", { name: "整理目标", exact: true })
-    .waitFor();
+  assert.ok(
+    await destination.evaluate((button) => {
+      const { right, top, height } = button.getBoundingClientRect();
+      return button.contains(
+        document.elementFromPoint(right - 2, top + height / 2),
+      );
+    }),
+  );
+  assert.deepEqual(
+    (await table.getByRole("columnheader").allTextContents()).slice(1),
+    [
+      "作品与文件",
+      "基本资料",
+      "资料来源",
+      "资料核对",
+      "整理目标",
+      "状态",
+      "草稿操作",
+    ],
+  );
+  const colors = [];
+  for (const [row, label, tone] of [
+    [blockedRow, "待核对", "warning"],
+    [plannedRow, "已确认", "success"],
+    [publishedRow, "已发布", "accent"],
+  ]) {
+    const tag = row.getByRole("cell").nth(6).getByText(label, { exact: true });
+    assert.equal(await tag.getAttribute("data-tone"), tone);
+    colors.push(
+      await tag.evaluate((el) => getComputedStyle(el).backgroundColor),
+    );
+  }
+  assert.equal(new Set(colors).size, 3);
   await blockedRow
     .getByRole("cell")
-    .nth(4)
-    .getByText("待核对", { exact: true })
-    .waitFor();
-  const blockedTarget = await blockedRow
-    .getByRole("cell")
     .nth(5)
-    .getByText("待设整理目标", { exact: true })
-    .boundingBox();
-  assert.ok(Math.abs(blockedTarget.x - targetPathBounds.x) <= 1);
+    .getByRole("button", { name: "设整理目标" })
+    .waitFor();
+  await blockedRow.getByText("第 1 集", { exact: true }).waitFor();
   const groupToggle = table.getByRole("button", { name: "收起灯塔系列" });
   await groupToggle.click();
   await blockedRow.waitFor({ state: "hidden" });
@@ -2234,26 +2305,48 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
         ]),
       ),
     [
-      ["行内预览", 16, ""],
-      ["手动发布", 16, ""],
+      ["快捷编辑", 18, ""],
       ["完整编辑", 16, ""],
-      ["删除草稿", 16, ""],
+      ["手动发布", 16, ""],
+      ["更多草稿操作", 16, ""],
     ],
   );
-  const previewAction = plannedActions.getByRole("button", {
-    name: "行内预览",
-  });
-  await previewAction.hover();
-  await p.getByRole("tooltip").filter({ hasText: "行内预览" }).waitFor();
-  assert.equal(await previewAction.getAttribute("title"), null);
+  await plannedActions.getByRole("button", { name: "快捷编辑" }).waitFor();
+  assert.equal(
+    await publishedRow.getByRole("button", { name: "快捷编辑" }).count(),
+    0,
+  );
+  const menu = p.getByRole("dialog", { name: "更多草稿操作" });
+  const more = plannedActions.getByRole("button", { name: "更多草稿操作" });
+  const previewAction = menu.getByRole("button", { name: "行内预览" });
+  const quick = plannedActions.getByRole("button", { name: "快捷编辑" });
+  await quick.hover();
+  await p
+    .getByRole("tooltip")
+    .filter({ hasText: "快捷编辑 · 基本资料" })
+    .waitFor();
+  await more.press("Enter");
+  await previewAction.waitFor();
+  assert.deepEqual(await menu.getByRole("button").allTextContents(), [
+    "行内预览",
+    "设置整理目标",
+    "删除草稿",
+  ]);
   await previewAction.press("Enter");
-  const collapseAction = plannedActions.getByRole("button", {
-    name: "收起预览",
-  });
+  await table.locator(".ig-detail").waitFor();
+  await more.and(p.locator(":focus")).waitFor();
+  await more.press("Enter");
+  const collapseAction = menu.getByRole("button", { name: "收起预览" });
   assert.equal(await collapseAction.getAttribute("aria-expanded"), "true");
   await collapseAction.press("Enter");
+  await table.locator(".ig-detail").waitFor({ state: "hidden" });
+  await publishedRow.getByRole("button", { name: "更多草稿操作" }).click();
   await previewAction.waitFor();
-  await previewAction.evaluate((button) => button.blur());
+  assert.deepEqual(await menu.getByRole("button").allTextContents(), [
+    "行内预览",
+  ]);
+  await p.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden" });
   const contentOffsets = await plannedRow.evaluate((row) =>
     Array.from(row.cells, (cell) => {
       const box = cell.getBoundingClientRect();
@@ -2283,7 +2376,9 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
     columnAlignment,
   );
   assert.ok(
-    contentOffsets.every(({ x, y }) => x <= 2 && y <= 2),
+    contentOffsets.every(
+      ({ x, y }, index) => x <= 2 && (index === 4 || y <= 2),
+    ),
     JSON.stringify(contentOffsets),
   );
 
@@ -2302,68 +2397,36 @@ test("录入表格按列对齐，分列显示状态和目标并固定两侧", as
   await setAdminAppearance(p, "深色");
   await captureUi(frame, "admin-intake-column-alignment-dark");
 
-  await p.setViewportSize({ width: 1200, height: 900 });
-  await waitForQueueColumns(p);
-  const measureColumns = () =>
-    frame.evaluate((viewport) => {
-      const cells = viewport.querySelector("thead").rows[0].cells;
-      return [...cells].map((cell) => cell.getBoundingClientRect().left);
-    });
-  await frame.evaluate((viewport) => {
-    viewport.scrollLeft = 0;
-  });
-  const before = await measureColumns();
-  await captureUi(frame, "admin-intake-fixed-columns-start");
-  await frame.evaluate((viewport) => {
-    viewport.scrollLeft = viewport.scrollWidth;
-  });
-  const after = await measureColumns();
-  for (const index of [0, 1, 6])
-    assert.ok(
-      Math.abs(before[index] - after[index]) <= 1,
-      `列 ${index} 在横向滚动前后的位置为 ${before[index]} 与 ${after[index]}`,
-    );
-  assert.ok(after[5] < before[5] - 16);
-  await region.locator(".glass-table-fix-start-shadow-show").waitFor();
-  // Both plain and selected cells must block text that scrolls under them.
-  const fixedColors = await frame
-    .locator(".glass-table-row td.glass-table-cell-fix-start")
-    .evaluateAll((cells) =>
-      cells.map((el) => getComputedStyle(el).backgroundColor),
-    );
-  assert.ok(new Set(fixedColors).size > 1);
-  for (const color of fixedColors) assert.doesNotMatch(color, /^rgba|\//);
-  await captureUi(frame, "admin-intake-fixed-columns-end");
-
-  await frame.evaluate((viewport) => {
-    viewport.scrollLeft = 0;
-  });
-  for (const width of [320, 390]) {
+  for (const width of [1440, 1280, 1024, 390, 320]) {
     await p.setViewportSize({ width, height: 844 });
-    await p.getByRole("button", { name: "打开侧栏" }).waitFor();
+    if (width < 600)
+      await p.getByRole("button", { name: "打开侧栏" }).waitFor();
+    assert.ok(
+      await frame.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      "表格超出视口 " + width,
+    );
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    const statusBounds = await plannedRow
+      .getByText("已确认", { exact: true })
+      .boundingBox();
     const actionsBox = await plannedActions.boundingBox();
     const titleBox = await titleButton.boundingBox();
-    assert.ok(titleBox.x + titleBox.width <= actionsBox.x);
+    if (width >= 1024) {
+      assert.ok(statusBounds.x + statusBounds.width <= actionsBox.x);
+      assert.equal((await publishedRow.boundingBox()).height, 78);
+    } else {
+      assert.ok(titleBox.x + titleBox.width <= statusBounds.x);
+      assert.ok(actionsBox.y >= statusBounds.y + statusBounds.height);
+      await blockedRow.getByRole("button", { name: "快捷编辑" }).waitFor();
+    }
+    await captureUi(frame, "admin-intake-queue-" + width);
   }
-  assert.ok(
-    await frame.evaluate((frame) => frame.scrollWidth > frame.clientWidth),
-  );
-  assert.ok(
-    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-  );
-  assert.equal(
-    await frame
-      .locator("th.glass-table-cell-fix")
-      .nth(1)
-      .evaluate((cell) => getComputedStyle(cell).position),
-    "static",
-  );
-  assert.equal(
-    await frame
-      .locator("th.glass-table-cell-fix:last-child")
-      .evaluate((cell) => getComputedStyle(cell).position),
-    "sticky",
-  );
+  await p.setViewportSize({ width: 390, height: 844 });
+  await more.click();
   await previewAction.click();
   const detail = table.getByRole("row").filter({ hasText: "39.0 MiB" });
   const edit = detail.getByRole("button", { name: "完整编辑", exact: true });
@@ -3914,7 +3977,9 @@ test("Glass UI 图标页展示项目全部图标，可搜索并查看用法", as
   await setGlassPreviewMode(p, "浅色");
   const icons = p.getByRole("list", { name: "图标清单" });
   await icons.waitFor();
-  assert.equal(await icons.getByRole("listitem").count(), 48);
+  const iconCount = 49;
+  assert.equal(await icons.getByRole("listitem").count(), iconCount);
+  await icons.getByRole("button", { name: "quickEdit", exact: true }).waitFor();
   await icons.getByRole("button", { name: "captions", exact: true }).waitFor();
   await icons.getByRole("button", { name: "trash", exact: true }).waitFor();
   await icons.getByRole("button", { name: "logOut", exact: true }).waitFor();
@@ -3927,7 +3992,7 @@ test("Glass UI 图标页展示项目全部图标，可搜索并查看用法", as
   await search.fill("未收录的图标");
   await p.getByText("没有匹配的图标", { exact: true }).waitFor();
   await search.clear();
-  assert.equal(await icons.getByRole("listitem").count(), 48);
+  assert.equal(await icons.getByRole("listitem").count(), iconCount);
 });
 
 test("Glass UI 面板标题与操作区收紧，Modal.confirm 支持取消、确认和异步重试", async (t) => {
@@ -4892,8 +4957,7 @@ test("Glass UI 播放组件入退场和状态动效，并遵循减少动态效�
           (fade) =>
             fade.classes.includes(name) &&
             fade.leaving === exit &&
-            (name === "glass-dialog-container" ||
-              fade.wrapperOpacity === "1") &&
+            fade.wrapperOpacity === "1" &&
             fade.blur === filter,
         ),
       [
@@ -4922,7 +4986,7 @@ test("Glass UI 播放组件入退场和状态动效，并遵循减少动态效�
   const trigger = p.getByRole("button", { name: "创建分集容器", exact: true });
   const dialog = p.getByRole("dialog", { name: "创建分集容器" });
   await trigger.click();
-  await hasOverlayAnimation("glass-dialog", "g2-show");
+  await hasOverlayAnimation("glass-dialog", "g2-dialog-in");
   await hasOverlayAnimation("glass-dialog-mask", "g2-show");
   await hasStableGlassFade("glass-dialog-container");
   await p
@@ -4933,7 +4997,7 @@ test("Glass UI 播放组件入退场和状态动效，并遵循减少动态效�
   await p.keyboard.press("Escape");
   await p.getByRole("listbox").waitFor({ state: "hidden" });
   await p.keyboard.press("Escape");
-  await hasOverlayAnimation("glass-dialog", "g2-hide");
+  await hasOverlayAnimation("glass-dialog", "g2-dialog-out");
   await hasOverlayAnimation("glass-dialog-mask", "g2-hide");
   await hasStableGlassFade("glass-dialog-container", true);
   await dialog.waitFor({ state: "hidden" });
@@ -11937,6 +12001,7 @@ test("取消失败追加需确认，刷新影片后不再显示旧任务，工�
     route.fulfill({ json: pageOf(writes.length === 1 ? [row] : []) }),
   );
   const queue = await openPage(t, batchPath, { fixtures });
+  await queue.getByRole("button", { name: "更多草稿操作" }).click();
   await queue.getByRole("button", { name: "删除草稿" }).click();
   await queue.getByRole("button", { name: "确认删除" }).click();
   await queue.getByText(/已删除 1 条草稿/).waitFor();
@@ -13397,7 +13462,7 @@ test("手动发布分行展示原路径与整理目标，混合批次只统计�
   await items
     .getByText("影片盘 · 纪录片 / 自然 / 雪山 / VX-237.mp4", { exact: true })
     .waitFor();
-  assert.equal(await items.locator(".glass-card[data-solid]").count(), 1);
+  await assertGlassLayer(items.locator(".glass-card"));
   const offsets = await items
     .locator(".intake-file-locations dt")
     .evaluateAll((labels) =>
@@ -13525,6 +13590,317 @@ test("手动发布展开整个分集容器，未核对和离线分集在清单�
   await trigger.and(p.locator(":focus")).waitFor();
 });
 
+test("录入列表快捷编辑只修改基本资料，取消、冲突和保存都留在原队列", async (t) => {
+  const { fixtures, draft, path } = draftEditorFixture();
+  draft.reviewed = true;
+  draft.fields.sourceNames = {
+    actors: ["林夏"],
+    directors: [],
+    series: [],
+    studios: ["北方影业"],
+    tags: [],
+  };
+  const writes = [];
+  fixtures.set(path, (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: draft });
+    const body = route.request().postDataJSON();
+    writes.push(body);
+    if (writes.length === 1) {
+      draft.revision++;
+      draft.fields = {
+        ...draft.fields,
+        title: "云海之上 · 新版",
+        stillIds: ["rain"],
+      };
+      return route.fulfill({
+        status: 409,
+        json: { code: "REVISION_CONFLICT", message: "草稿已更新" },
+      });
+    }
+    draft.revision++;
+    draft.fields = body.fields;
+    draft.reviewed = false;
+    return route.fulfill({ json: draft });
+  });
+  const page = await openPage(t, batchPath, {
+    fixtures,
+    viewport: { width: 1440, height: 900 },
+  });
+  await setAdminAppearance(page, "浅色", "翡翠");
+  const trigger = page.getByRole("button", { name: "快捷编辑", exact: true });
+  const modal = page.getByRole("dialog", { name: "快捷编辑 · 基本资料" });
+  const save = modal.getByRole("button", { name: "保存草稿" });
+  const title = modal.getByLabel("作品标题");
+  await page.getByRole("checkbox", { name: "选择云海之上" }).check();
+  await trigger.click();
+  await title.and(page.locator(":focus")).waitFor();
+  assert.ok(await save.isDisabled());
+  assert.equal(await modal.locator(".glass-field").count(), 6);
+  assert.equal(await modal.getByText(/归类与关联|演职员|剧照/).count(), 0);
+  await assertOverlayGlass(modal.locator(".glass-dialog-container"), "浅色");
+  await assertGlassLayer(title);
+  await captureIntakeDialog(modal, "queue-basic-edit");
+  await title.fill("放弃改名");
+  await page.keyboard.press("Escape");
+  await trigger.and(page.locator(":focus")).waitFor();
+  assert.deepEqual(writes, []);
+  await trigger.click();
+  assert.equal(await title.inputValue(), "云海之上");
+  const code = modal.getByLabel("主编号 / 番号");
+  await code.fill("  ");
+  await save.click();
+  await code.and(page.locator(":focus")).waitFor();
+  assert.deepEqual(writes, []);
+  await code.fill("VX-200");
+  await save.click();
+  await modal.getByText(/重新读取会替换/).waitFor();
+  assert.equal(await code.inputValue(), "VX-200");
+  await modal.getByRole("button", { name: "重新读取" }).click();
+  await modal.getByText("云海之上 · 新版", { exact: true }).waitFor();
+  await page.setViewportSize({ width: 390, height: 620 });
+  await captureIntakeDialog(modal, "queue-basic-edit-narrow");
+  const body = modal.locator(".glass-dialog-body");
+  assert.ok(
+    await body.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth && el.scrollHeight > el.clientHeight,
+    ),
+  );
+  await title.fill("云海新篇");
+  await modal.getByLabel("我的资料备注").fill("已核对来源");
+  const bounds = await save.boundingBox();
+  assert.ok(bounds.y + bounds.height <= 620);
+  await save.click();
+  await modal.waitFor({ state: "hidden" });
+  assert.ok(
+    await page.getByRole("checkbox", { name: "选择云海新篇" }).isChecked(),
+  );
+  await page
+    .getByRole("row")
+    .filter({ hasText: "云海新篇" })
+    .getByText("待核对", { exact: true })
+    .waitFor();
+  assert.equal(page.url(), base + batchPath);
+  assert.deepEqual(
+    writes.map((w) => w.expectedRevision),
+    [3, 4],
+  );
+  assert.deepEqual(writes[1].fields, {
+    ...writes[0].fields,
+    title: "云海新篇",
+    identifier: "VX-237",
+    notes: "已核对来源",
+    stillIds: ["rain"],
+  });
+});
+
+test("批量核对预先定位同名草稿的片商和系列，修正后重试只提交剩余项", async (t) => {
+  const { fixtures, draft } = draftEditorFixture();
+  const rows = [
+    draft,
+    {
+      ...structuredClone(draft),
+      id: "second",
+      relativePath: "Download/冬季/VX-238.mp4",
+    },
+    {
+      ...structuredClone(draft),
+      id: "third",
+      relativePath: "Download/春季/VX-239.mp4",
+    },
+  ];
+  rows[1].fields.identifier = "VX-238";
+  rows[1].fields.sourceNames = {
+    actors: ["林夏"],
+    directors: [],
+    series: [],
+    studios: ["北方影业", "山海制片厂"],
+    tags: [],
+  };
+  rows[2].fields.identifier = "VX-239";
+  rows[2].fields.franchiseIds = ["s1", "s2"];
+  rows[2].series = ["山野四季", "雪山日记"];
+  fixtures.set("/api/imports", { ...pageOf(rows), groups: [] });
+  const writes = [],
+    reviewed = [];
+  for (const row of rows) {
+    const path = "/api/imports/" + row.id;
+    fixtures.set(path, (route) => {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      row.fields = body.fields;
+      row.revision++;
+      if (row.id === "third") row.series = ["雪山日记"];
+      return route.fulfill({ json: row });
+    });
+    fixtures.set(path + "/review", (route) => {
+      reviewed.push([row.id, route.request().postDataJSON().expectedRevision]);
+      if (reviewed.length === 2)
+        return route.fulfill({
+          status: 400,
+          json: { message: "标签已停用，请检查关联。" },
+        });
+      row.reviewed = true;
+      row.revision++;
+      return route.fulfill({ json: row });
+    });
+  }
+  const p = await openPage(t, batchPath, {
+    fixtures,
+    viewport: { width: 1440, height: 900 },
+  });
+  await setAdminAppearance(p, "深色");
+  await p.getByRole("checkbox", { name: "选择当前页可操作草稿" }).check();
+  await captureUi(p, "queue-with-conflicts");
+  const conflict = p.getByRole("row").filter({ hasText: "VX-238" });
+  const resolve = conflict.getByRole("button", { name: "选择片商" });
+  const picker = p.getByRole("dialog", { name: "选择片商", exact: true });
+  // The focus tooltip wraps close to the right edge while the button is pressed.
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.setViewportSize({ width: 390, height: 780 });
+  await p.getByRole("button", { name: "打开侧栏" }).waitFor();
+  await resolve.scrollIntoViewIfNeeded();
+  await resolve.click();
+  await picker.getByText("VX-238 · Download/冬季/VX-238.mp4").waitFor();
+  await picker.getByRole("button", { name: "取消" }).click();
+  await resolve.and(p.locator(":focus")).waitFor();
+  assert.equal(writes.length, 0);
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.getByRole("button", { name: "批量核对", exact: true }).click();
+  const modal = p.getByRole("dialog", { name: /核对所选/ });
+  const issues = modal.getByRole("region", { name: "核对前需修正" });
+  const confirm = modal.getByRole("button", { name: "确认所选草稿" });
+  await issues.getByText(/有 2 条草稿需要修正/).waitFor();
+  assert.ok(await confirm.isDisabled());
+  const studio = issues
+    .getByRole("listitem")
+    .filter({ hasText: "冬季" })
+    .getByRole("button", { name: "选择片商" });
+  await captureIntakeDialog(modal, "queue-review-issues");
+  await studio.click();
+  const apply = picker.getByRole("button", { name: "保存草稿" });
+  await picker.getByRole("radio", { name: "北方影业" }).waitFor();
+  assert.equal(await picker.getByRole("radio", { checked: true }).count(), 0);
+  assert.ok(await apply.isDisabled());
+  await picker.getByRole("radio", { name: "北方影业" }).check();
+  await p.keyboard.press("Escape");
+  await studio.and(p.locator(":focus")).waitFor();
+  assert.equal(writes.length, 0);
+  await studio.click();
+  await picker.getByRole("radio", { name: "山海制片厂" }).check();
+  await captureIntakeDialog(picker, "queue-select-studio");
+  await apply.click();
+  await issues.getByText(/有 1 条草稿需要修正/).waitFor();
+  assert.deepEqual(writes[0].fields.sourceNames.studios, ["山海制片厂"]);
+  assert.deepEqual(writes[0].fields.sourceNames.actors, ["林夏"]);
+  assert.deepEqual(writes[0].fields.studioIds, []);
+  await p.setViewportSize({ width: 390, height: 680 });
+  await issues.getByRole("button", { name: "选择系列" }).click();
+  const series = p.getByRole("dialog", { name: "选择系列", exact: true });
+  await series.getByRole("radio", { name: "雪山日记" }).check();
+  await series.getByRole("button", { name: "保存草稿" }).click();
+  await issues.waitFor({ state: "hidden" });
+  assert.equal(reviewed.length, 0);
+  assert.deepEqual(writes[1].fields.franchiseIds, ["s2"]);
+  assert.ok(await confirm.isEnabled());
+  await confirm.click();
+  await modal
+    .getByRole("alert")
+    .filter({ hasText: "VX-238" })
+    .filter({ hasText: "冬季" })
+    .filter({ hasText: "标签已停用" })
+    .waitFor();
+  assert.equal(await modal.getByRole("article").count(), 2);
+  await modal.getByRole("button", { name: "定位草稿" }).click();
+  await modal
+    .getByRole("article")
+    .filter({ hasText: "VX-238" })
+    .and(p.locator(":focus"))
+    .waitFor();
+  await confirm.click();
+  await modal.waitFor({ state: "hidden" });
+  assert.deepEqual(reviewed, [
+    [draft.id, 3],
+    ["second", 4],
+    ["second", 4],
+    ["third", 4],
+  ]);
+  assert.equal(await p.getByRole("checkbox", { checked: true }).count(), 4);
+});
+
+test("核对时先补主编号，遇到并发修改后重新核对最新片商", async (t) => {
+  const { fixtures, draft, path } = draftEditorFixture();
+  draft.fields.identifier = null;
+  draft.fields.sourceNames = {
+    actors: [],
+    directors: [],
+    studios: ["北方影业", "山海制片厂"],
+    series: [],
+    tags: [],
+  };
+  const saves = [],
+    checks = [];
+  fixtures.set(path, (route) => {
+    if (route.request().method() === "PUT") {
+      const { fields, expectedRevision } = route.request().postDataJSON();
+      saves.push(expectedRevision);
+      draft.revision++;
+      draft.fields = fields;
+    }
+    return route.fulfill({ json: draft });
+  });
+  fixtures.set(path + "/review", (route) => {
+    checks.push(route.request().postDataJSON().expectedRevision);
+    draft.revision++;
+    if (checks.length === 1) {
+      draft.fields.sourceNames.studios = ["南山影业", "西海影业"];
+      return route.fulfill({
+        status: 409,
+        json: { code: "REVISION_CONFLICT", message: "草稿已更新" },
+      });
+    }
+    draft.reviewed = true;
+    return route.fulfill({ json: draft });
+  });
+  const p = await openPage(t, batchPath, { fixtures });
+  await p.getByRole("checkbox", { name: "选择云海之上" }).check();
+  await p.getByRole("button", { name: "核对确认", exact: true }).click();
+  const review = p.getByRole("dialog", { name: "核对当前草稿" });
+  const single = review.getByRole("button", { name: "确认这份资料" });
+  assert.ok(await single.isDisabled());
+  await review.getByRole("button", { name: "补充编号" }).click();
+  const edit = p.getByRole("dialog", { name: "快捷编辑 · 基本资料" });
+  const code = edit.getByLabel("主编号 / 番号");
+  await code.and(p.locator(":focus")).waitFor();
+  await code.fill("VX-777");
+  await edit.getByRole("button", { name: "保存草稿" }).click();
+  async function resolve(parent, name) {
+    await parent.getByRole("button", { name: "选择片商" }).click();
+    const picker = p.getByRole("dialog", { name: "选择片商" });
+    await picker.getByRole("radio", { name }).check();
+    await picker.getByRole("button", { name: "保存草稿" }).click();
+    await picker.waitFor({ state: "hidden" });
+  }
+  await resolve(review, "北方影业");
+  assert.ok(await single.isEnabled());
+  await review.getByRole("button", { name: "返回", exact: true }).click();
+  await p.getByRole("button", { name: "批量核对", exact: true }).click();
+  const batch = p.getByRole("dialog", { name: /核对所选/ });
+  const confirm = batch.getByRole("button", { name: "确认所选草稿" });
+  await confirm.click();
+  await batch.getByRole("alert").filter({ hasText: "重新读取" }).waitFor();
+  assert.ok(await confirm.isDisabled());
+  await resolve(batch, "南山影业");
+  await confirm.click();
+  await batch.waitFor({ state: "hidden" });
+  assert.deepEqual(saves, [3, 4, 6]);
+  assert.deepEqual(checks, [5, 7]);
+  assert.deepEqual(draft.fields.sourceNames.studios, ["南山影业"]);
+  assert.equal(draft.fields.identifier, "VX-777");
+});
+
 test("录入单条核对用共享草稿预览和固定页脚，返回不提交，窄屏仍可确认", async (t) => {
   const { fixtures, draft, path } = draftEditorFixture();
   draft.fields.supportsChinese = null;
@@ -13566,10 +13942,11 @@ test("录入单条核对用共享草稿预览和固定页脚，返回不提交�
   await modal.getByText("发行日期、导演、标签", { exact: true }).waitFor();
   await modal.getByText("中文支持", { exact: true }).waitFor();
   assert.equal(
-    await modal.getByRole("link", { name: "修改" }).getAttribute("href"),
+    await modal.getByRole("link", { name: "完整编辑" }).getAttribute("href"),
     "#draft/" + draft.id,
   );
   const cover = modal.getByRole("button", { name: "放大云海之上的封面" });
+  await assertGlassLayer(modal.locator(".glass-card"));
   await captureIntakeDialog(modal, "draft-review-queue");
   await cover.click();
   const preview = p.getByRole("dialog", { name: "封面预览 · 云海之上" });
@@ -16936,6 +17313,7 @@ test("单条删除草稿先确认，取消不写入，成功后保留未删除�
   const trigger = p
     .getByRole("button", { name: "删除草稿", exact: true })
     .first();
+  await p.getByRole("button", { name: "更多草稿操作" }).first().click();
   await trigger.click();
   const dialog = p.getByRole("dialog", { name: "删除 1 条草稿？" });
   await dialog.getByText(draft.relativePath, { exact: true }).waitFor();
@@ -16943,6 +17321,7 @@ test("单条删除草稿先确认，取消不写入，成功后保留未删除�
   await dialog.getByRole("button", { name: "取消" }).click();
   await dialog.waitFor({ state: "hidden" });
   assert.equal(writes.length, 0);
+  await p.getByRole("button", { name: "更多草稿操作" }).first().click();
   await trigger.click();
   await dialog.getByRole("button", { name: "确认删除" }).click();
   await p.getByText("已删除 1 条草稿，原视频已保留。").waitFor();
@@ -16986,12 +17365,14 @@ test("批量删除必须选择完整容器，版本冲突保留确认清单和�
   const remove = p.getByRole("button", { name: "删除所选" });
   await p.getByRole("checkbox", { name: "选择上段" }).check();
   assert.ok(await remove.isDisabled());
+  await p.getByRole("button", { name: "更多草稿操作" }).first().click();
   assert.ok(
     await p
       .getByRole("button", { name: "删除草稿", exact: true })
       .first()
       .isDisabled(),
   );
+  await p.keyboard.press("Escape");
   await p.getByRole("checkbox", { name: "选择下段" }).check();
   await remove.click();
   const dialog = p.getByRole("dialog", { name: "删除 2 条草稿？" });

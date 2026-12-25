@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@video-x/sdk-ts";
 
 export type RelationKind =
@@ -76,4 +77,31 @@ export async function pagedChoices(
       art: p.portraitId,
     })),
   };
+}
+
+export function useRelationLabels(kind: RelationKind, ids: string[]) {
+  const dictionary = kind === "tags" || kind === "studios";
+  const unresolved = [...new Set(ids)].sort();
+  return useQuery({
+    queryKey: ["relation-labels", kind, unresolved],
+    enabled: dictionary && unresolved.length > 0,
+    queryFn: async () => {
+      const found: RelationItem[] = [];
+      for (let i = 0; i < unresolved.length; i += 100) {
+        const res = await unwrap(
+          api.GET("/api/dictionary/choices", {
+            params: {
+              query: {
+                kind: kind === "tags" ? "tag" : "studio",
+                ids: unresolved.slice(i, i + 100).join(","),
+                pageSize: 100,
+              },
+            },
+          }),
+        );
+        found.push(...res.items);
+      }
+      return Object.fromEntries(found.map((item) => [item.id, item.name]));
+    },
+  });
 }

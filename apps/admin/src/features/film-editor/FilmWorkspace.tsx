@@ -53,12 +53,17 @@ export type SaveStatus =
     }
   | { error: string; title?: string };
 
-export function checkFields(d: Fields, original?: Fields): FieldIssue | null {
-  if (!d.title.trim()) return { field: "title", message: "请填写作品标题。" };
+export function fieldIssues(d: Fields, original?: Fields): FieldIssue[] {
+  const issues: FieldIssue[] = [];
+  if (!d.title.trim())
+    issues.push({ field: "title", message: "请填写作品标题。" });
   if (!d.identifier?.trim())
-    return { field: "identifier", message: "请填写主编号 / 番号。" };
+    issues.push({ field: "identifier", message: "请填写主编号 / 番号。" });
   if (d.releaseDate && !validReleaseDate(d.releaseDate))
-    return { field: "releaseDate", message: "请填写完整有效的发行日期。" };
+    issues.push({
+      field: "releaseDate",
+      message: "请填写完整有效的发行日期。",
+    });
   for (const [field, kind] of [
     ["franchiseIds", "series"],
     ["studioIds", "studios"],
@@ -69,12 +74,36 @@ export function checkFields(d: Fields, original?: Fields): FieldIssue | null {
         JSON.stringify(original?.[field]) !== JSON.stringify(ids)) ||
       (!original && !ids.length && (d.sourceNames?.[kind].length ?? 0) > 1)
     )
-      return {
+      issues.push({
         field,
         message: "请在「归类与关联」中只保留" + singleRelation(kind) + "。",
-      };
+      });
   }
-  return null;
+  return issues;
+}
+
+export function checkFields(d: Fields, original?: Fields): FieldIssue | null {
+  return fieldIssues(d, original)[0] ?? null;
+}
+
+export function useIssueFocus(issue?: Pick<FieldIssue, "field"> | null) {
+  useLayoutEffect(() => {
+    if (!issue) return;
+    const frame = requestAnimationFrame(() => {
+      const field = document.getElementById(
+        {
+          title: "film-title",
+          identifier: "film-identifier",
+          releaseDate: "film-release-date",
+          franchiseIds: "film-series",
+          studioIds: "film-studios",
+        }[issue.field],
+      );
+      field?.scrollIntoView({ block: "center" });
+      field?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [issue]);
 }
 
 function EditorLayout({
@@ -283,24 +312,7 @@ export function Frame({
   const keys = (Object.keys(sections) as SectionKey[]).filter(
     (key) => sections[key],
   );
-  useLayoutEffect(() => {
-    if (!issue) return;
-    const frame = requestAnimationFrame(() => {
-      const field = document.getElementById(
-        {
-          title: "film-title",
-          identifier: "film-identifier",
-          releaseDate: "film-release-date",
-          franchiseIds: "film-series",
-          studioIds: "film-studios",
-        }[issue.field],
-      );
-      field?.scrollIntoView({ block: "center" });
-      field?.focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [issue]);
-
+  useIssueFocus(issue);
   const description = [identifier, metaDetail].filter(Boolean).join(" · ");
   const feedback =
     "error" in status ? (

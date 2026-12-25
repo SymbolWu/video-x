@@ -1,9 +1,12 @@
 import { FormDialog } from "../../shared/FormDialog";
 import { RequestError } from "../../shared/RequestError";
-import type { Dispatch, SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { Button, Icon, Skeleton } from "@video-x/glass-ui";
-import { api, unwrap } from "@video-x/sdk-ts";
+import { api, ApiError, unwrap } from "@video-x/sdk-ts";
 import { PublishPreview, publishBlock } from "./PublishPreview";
+import { useRelationLabels } from "../film-editor/relationChoices";
+import { ReviewIssues, reviewIssues } from "./ReviewIssues";
+import type { QuickEdit } from "./QuickEditDialog";
 import { ReviewCard } from "./ReviewCard";
 import { missing, type Row, type Perform } from "./queueModel";
 type ChangeRows = Dispatch<SetStateAction<Row[]>>;
@@ -18,6 +21,8 @@ export function ReviewPublishDialog({
   perform,
   close,
   edit,
+  quickEdit,
+  update,
   showLookup,
 }: {
   batch: "review" | "publish";
@@ -30,12 +35,34 @@ export function ReviewPublishDialog({
   perform: Perform;
   close: () => void;
   edit: (r: Row) => void;
+  quickEdit: QuickEdit;
+  update: (row: Row) => void;
   showLookup: (id: string) => void;
 }) {
+  const [failed, setFailed] = useState<Row>();
+  function locate(row: Row) {
+    const card = document.getElementById("review-" + row.id);
+    card?.scrollIntoView({ block: "start" });
+    card?.focus({ preventScroll: true });
+  }
+  const reviewing = batch === "review";
+  const studios = useRelationLabels(
+    "studios",
+    reviewing ? batchRows.flatMap((r) => r.fields.studioIds ?? []) : [],
+  );
+  const problems = reviewing
+    ? batchRows
+        .map((row) => ({ row, issues: reviewIssues(row) }))
+        .filter((entry) => entry.issues.length)
+    : [];
+  const optionalCount = reviewing ? batchRows.filter(missing).length : 0;
   const moving = batchRows.filter((row) => row.move);
-  const blockedCount =
-    batch === "publish" ? batchRows.filter(publishBlock).length : 0;
+  const blockedCount = reviewing
+    ? problems.length
+    : batchRows.filter(publishBlock).length;
   async function submit() {
+    if (blockedCount) return;
+    setFailed(undefined);
     const done = new Set<string>();
     for (const r of batchRows) {
       if (batch === "review" && r.reviewed) continue;
@@ -45,15 +72,32 @@ export function ReviewPublishDialog({
         params: { path: { id: r.id } },
         body: { expectedRevision: r.revision },
       };
-      if (batch === "review") {
-        const reviewed = await unwrap(
-          api.POST("/api/imports/{id}/review", opt),
-        );
-        // The queue refetch only refreshes selections on the visible page.
-        select((prev) =>
-          prev.map((row) => (row.id === reviewed.id ? reviewed : row)),
-        );
-      } else await unwrap(api.POST("/api/imports/{id}/publish", opt));
+      try {
+        if (batch === "review") {
+          const reviewed = await unwrap(
+            api.POST("/api/imports/{id}/review", opt),
+          );
+          // The queue refetch only refreshes selections on the visible page.
+          select((prev) =>
+            prev.map((row) => (row.id === reviewed.id ? reviewed : row)),
+          );
+        } else await unwrap(api.POST("/api/imports/{id}/publish", opt));
+      } catch (err) {
+        setFailed(r);
+        if (
+          reviewing &&
+          err instanceof ApiError &&
+          err.code === "REVISION_CONFLICT"
+        ) {
+          const latest = await unwrap(
+            api.GET("/api/imports/{id}", { params: opt.params }),
+          );
+          update(latest);
+          setFailed(latest);
+          throw new Error("草稿已更新，请核对重新读取的资料后再确认。");
+        }
+        throw err;
+      }
       done.add(groupKey);
       setBatchRows((prev) =>
         prev.filter(
@@ -74,6 +118,7 @@ export function ReviewPublishDialog({
   }
   return (
     <FormDialog
+      width={780}
       title={
         batch === "review"
           ? "核对所选 " + batchRows.length + " 条草稿"
@@ -81,7 +126,27 @@ export function ReviewPublishDialog({
       }
       footer={
         <>
-          <RequestError error={error} />
+          {error && failed ? (
+            <div className="review-failure">
+              <RequestError
+                error={[
+                  "「" + failed.fields.title + "」",
+                  failed.fields.identifier,
+                  failed.relativePath,
+                  error,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
+              {reviewing && (
+                <Button size="sm" onClick={() => locate(failed)}>
+                  定位草稿
+                </Button>
+              )}
+            </div>
+          ) : (
+            <RequestError error={error} />
+          )}
           <div className="glass-actions">
             <Button variant="ghost" onClick={close} disabled={busy}>
               取消
@@ -127,8 +192,11 @@ export function ReviewPublishDialog({
         </div>
       ) : batch === "review" ? (
         <>
+          <ReviewIssues rows={problems} correct={quickEdit} busy={busy} />
           <p className="ig-dialog-intro">
-            直接对照以下资料，确认后仍需手动发布。
+            {optionalCount > 0 &&
+              optionalCount + " 条草稿有选填资料未补齐，不影响核对。"}
+            确认后仍需手动发布。
           </p>
           <div className="draft-review-list">
             {batchRows.map((r) => (
@@ -136,6 +204,8 @@ export function ReviewPublishDialog({
                 key={r.id}
                 busy={busy}
                 row={r}
+                quickEdit={quickEdit}
+                studios={studios.data}
                 compare={() => showLookup(r.id)}
                 edit={() => {
                   close();
@@ -144,10 +214,6 @@ export function ReviewPublishDialog({
               />
             ))}
           </div>
-          <p className="ig-dialog-note">
-            {batchRows.filter((r) => missing(r)).length}{" "}
-            条有非必填缺项，可以接受现状后确认。缺少文件或探测失败的草稿须先处理。
-          </p>
         </>
       ) : (
         <PublishPreview

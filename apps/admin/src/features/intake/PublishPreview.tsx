@@ -32,7 +32,7 @@ function PublishItem({ row, showSize }: { row: Row; showSize: boolean }) {
   ].filter(Boolean);
   return (
     <li>
-      <Card solid>
+      <Card>
         <div className="publish-item-heading">
           <IntakeCover row={row} />
           <SectionHeader

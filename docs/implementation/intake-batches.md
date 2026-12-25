@@ -1,5 +1,15 @@
 # 录入工作台批次与历史
 
+## 列表快捷编辑与核对纠错验收
+
+2026-12-25 使用本地构建的管理端和 Chromium，从 `/manage/#ingest/batch/<批次 ID>` 进入。接口返回合成数据，封面取自组件库样图。未连接实际抓取服务、共享数据库或媒体盘。
+
+- 对照 [1440 × 900 的录入队列](evidence/intake-batches/queue-workbench.png)和[深色主题](evidence/intake-batches/queue-dark.png)，检查长标题、缺图、已确认和已发布记录。桌面一屏可见八条普通记录。「状态」紧跟「整理目标」。[较长的缺项清单](evidence/intake-batches/queue-missing.png)按字段换行，其他计数可悬停或聚焦查看明细。
+- 行末两个编辑按钮并排显示。表单闪电图标打开[基本资料](evidence/intake-batches/queue-basic.png)，只显示六项。取消不写入，保存后更新勾选记录。并发保存失败时保留输入，明确重新读取后再保存，其他位置更新的剧照保留。点铅笔进入完整编辑，返回后恢复原搜索和按钮焦点。
+- 用键盘从[更多草稿操作](evidence/intake-batches/queue-more.png)展开和收起行内预览，焦点回到原行。已发布记录只保留预览菜单项。通过来源名打开 [JavDB 链接](evidence/intake-batches/queue-javdb-link.png)浮层，验证保存、刷新、批量抓取回填和清除。
+- 行内红色标签可以直接修正对应草稿。[批量核对](evidence/intake-batches/queue-review.png)列出两条需修正的草稿。打开[片商单选](evidence/intake-batches/queue-resolve.png)时没有预选，保存后回到原清单。核对前有冲突时没有提交请求。另用同名草稿、跨页选择和提交中途失败验证定位与重试，成功项没有被重复提交。
+- 在 1440、1280、1024、390 和 320 px 宽度检查列表无横向溢出。在 390 × 844 检查[窄屏队列](evidence/intake-batches/queue-workbench-390.png)、[基本资料](evidence/intake-batches/queue-basic-390.png)和[批量核对](evidence/intake-batches/queue-review-390.png)，在 320 × 480 检查表单和页脚。正文独立滚动、操作区保持可见。浏览器回归检查了深浅主题、减少动态效果、背景模糊和内部卡片透明度。
+
 ## 生成草稿编号本地验收
 
 2026-12-23 在独立 PostgreSQL、运行中的管理端和 API 上用 3 条合成样片草稿验收。未操作测试或生产数据。

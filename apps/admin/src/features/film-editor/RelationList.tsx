@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import { type Schemas } from "@video-x/sdk-ts";
 import { Button, Tag, Empty, Icon, SectionHeader } from "@video-x/glass-ui";
 import { CreditGrid } from "./CreditGrid";
 import { EditorError } from "./EditorParts";
@@ -8,6 +7,7 @@ import { moveItem } from "./moveItem";
 import { RelationPicker } from "./RelationPicker";
 import {
   relationLabels,
+  useRelationLabels,
   singleRelation,
   type RelationItem,
   type RelationKind,
@@ -49,30 +49,10 @@ export function RelationList({
       每部影片最多关联{single}，请选定要保留的{label}。
     </small>
   );
-  const dictionary = kind === "tags" || kind === "studios";
-  const unresolved = ids.filter((id) => !items[id]?.name).sort();
-  const resolved = useQuery({
-    queryKey: ["relation-labels", kind, unresolved],
-    enabled: dictionary && unresolved.length > 0,
-    queryFn: async () => {
-      const found: RelationItem[] = [];
-      for (let i = 0; i < unresolved.length; i += 100) {
-        const res = await unwrap(
-          api.GET("/api/dictionary/choices", {
-            params: {
-              query: {
-                kind: kind === "tags" ? "tag" : "studio",
-                ids: unresolved.slice(i, i + 100).join(","),
-                pageSize: 100,
-              },
-            },
-          }),
-        );
-        found.push(...res.items);
-      }
-      return Object.fromEntries(found.map((item) => [item.id, item.name]));
-    },
-  });
+  const resolved = useRelationLabels(
+    kind,
+    ids.filter((id) => !items[id]?.name),
+  );
   const name = (id: string) =>
     items[id]?.name ||
     resolved.data?.[id] ||
