@@ -85,7 +85,12 @@ export default {
       "搜索弹窗通过 SearchPanel 组合输入框、分组结果与快捷键，示例见观看端布局",
     ],
     ["onClose", "() => void", "必填", "请求关闭时通知"],
-    ["children", "ReactNode", "必填", "面板正文"],
+    [
+      "children",
+      "ReactNode",
+      "必填",
+      "正文滚离顶部时标题下方显示淡线，回到顶部后隐藏",
+    ],
     ["footer", "ReactNode", "—", "底部操作区域"],
     [
       "width",

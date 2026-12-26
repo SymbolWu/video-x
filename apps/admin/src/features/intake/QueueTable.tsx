@@ -14,40 +14,44 @@ import {
   Icon,
   Select,
   Skeleton,
-  Input,
 } from "@video-x/glass-ui";
+import type { QuickEdit } from "./QuickEditDialog";
+import { corrections, correctionLabels, reviewIssues } from "./ReviewIssues";
 import { DraftTitle } from "./DraftTitle";
 import { IntakeCover } from "./ReviewCard";
-import { MoveStatus, moveActive } from "../storage/StoragePicker";
+import { moveActive } from "../storage/StoragePicker";
 import {
   DraftCoverage,
   FieldPreview,
-  lookupLabel,
-  fetching,
+  draftNames,
   saveJavdbUrl,
 } from "./SourceReview";
 import {
-  deleteBlocker,
+  batchBlocker,
   episodeLabel,
   issue,
-  issueHint,
   issueLabels,
   poster,
   type Row,
   type Perform,
 } from "./queueModel";
+import { QueueActions } from "./QueueActions";
+import { QueueTarget } from "./QueueTarget";
+import { QueueSourceCell } from "./QueueSourceCell";
+import "./queue-table.css";
 
 const columns = [
-  { key: "selection", width: 40, fixed: "left", align: "center" },
-  { key: "identity", title: "封面 / 作品 / 文件", width: 254, fixed: "left" },
-  { key: "draft", title: "当前草稿", width: 142 },
-  { key: "review", title: "资料核对", width: 286 },
-  { key: "status", title: "状态", width: 100, align: "center" },
-  { key: "target", title: "整理目标", width: 210 },
+  { key: "selection", width: 34, fixed: "left", align: "center" },
+  { key: "identity", title: "作品与文件", width: 195, fixed: "left" },
+  { key: "draft", title: "基本资料", width: 147 },
+  { key: "source", title: "资料来源", width: 82 },
+  { key: "review", title: "资料核对", width: 165 },
+  { key: "target", title: "整理目标", width: 148 },
+  { key: "status", title: "状态", width: 93, align: "center" },
   {
     key: "actions",
     title: "草稿操作",
-    width: 154,
+    width: 140,
     fixed: "right",
     align: "center",
   },
@@ -69,11 +73,12 @@ const skeletonCells = {
   identity: (
     <div className="queue-skeleton-title">
       <Skeleton rows={1} />
-      <Skeleton rows={3} />
+      <Skeleton rows={2} />
     </div>
   ),
-  draft: <Skeleton rows={3} />,
-  review: <Skeleton rows={3} />,
+  draft: <Skeleton rows={2} />,
+  source: <Skeleton rows={2} />,
+  review: <Skeleton rows={2} />,
   status: (
     <div className="queue-skeleton-status">
       <Skeleton rows={1} />
@@ -89,10 +94,15 @@ const skeletonCells = {
 
 export function QueueSkeleton({ rows }: { rows?: number }) {
   return (
-    <div role="status" aria-label="正在加载录入队列" className="queue-skeleton">
+    <div
+      role="status"
+      aria-label="正在加载录入队列"
+      className="queue-list queue-skeleton"
+    >
       <div aria-hidden="true" inert>
         <Table
           label="录入草稿表格"
+          rowClassName={() => "queue-row"}
           minWidth={tableWidth}
           rows={Array.from({ length: rows || 5 }, (_, key) => ({ key }))}
           rowKey={(row) => String(row.key)}
@@ -131,6 +141,7 @@ type TableProps = {
   bindRow: (r: Row) => void;
   showLookup: (id: string) => void;
   setPicker: (r: Row[]) => void;
+  quickEdit: QuickEdit;
   updateTitle: (next: Row) => void;
   updateCategory: (r: Row, id: string) => Promise<void>;
 };
@@ -154,6 +165,7 @@ export function QueueTable({
   bindRow,
   showLookup,
   setPicker,
+  quickEdit,
   updateTitle,
   updateCategory,
 }: TableProps) {
@@ -172,7 +184,7 @@ export function QueueTable({
       return next;
     });
   }
-  function saveLink(row: Row) {
+  function saveLink(row: Row, close: () => void) {
     const value = linkEdits[row.id];
     if (value === undefined || busy) return;
     void perform(
@@ -182,6 +194,7 @@ export function QueueTable({
           current.map((item) => (item.id === row.id ? saved : item)),
         );
         editLink(row);
+        close();
       },
       value.trim()
         ? "JavDB 链接已保存，抓取时会优先使用。"
@@ -228,24 +241,21 @@ export function QueueTable({
     const problem = issue(r),
       g = r.group,
       published = !!r.publishedMediaId;
+    const correction = batchBlocker(r) ? undefined : reviewIssues(r)[0];
     const stage = published ? "已发布" : r.reviewed ? "已确认" : "待核对";
     const hasTargetAction =
       hasInbox && !published && r.availability === "present" && !moveActive(r);
     const identifier =
       r.fields.identifier !== r.fields.title ? r.fields.identifier : null;
-    const actors = [...r.actors, ...(r.fields.sourceNames?.actors ?? [])].join(
-      "、",
-    );
-    const targetAction = hasTargetAction && (
-      <Button
-        variant="link"
-        size="sm"
-        icon={<Icon name="folder" size={14} />}
-        onClick={() => setPicker([r])}
-      >
-        {r.move ? "更改目标" : "设整理目标"}
-      </Button>
-    );
+    const actors = draftNames(r, "actors").join("、");
+    const filename = r.relativePath?.split("/").at(-1) || "待绑定文件";
+    const chooseTarget = hasTargetAction ? () => setPicker([r]) : undefined;
+    const context = [
+      g && episodeLabel(g),
+      r.special && "特辑 · " + r.special.title,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const edit = () =>
       published ? toMedia(r.publishedMediaId!) : open(r, "edit");
     if (groupHeader && g) {
@@ -282,7 +292,7 @@ export function QueueTable({
           actions: (
             <>
               {!published && (
-                <div className="queue-draft-actions">
+                <div className="queue-actions queue-group-actions">
                   <Button
                     aria-label="选择整组"
                     icon={<Icon name="check" size={16} />}
@@ -336,37 +346,45 @@ export function QueueTable({
           />
         ),
         identity: (
-          <div className="ig-identity">
+          <div className="queue-identity">
             <IntakeCover row={r} />
-            <div className="ig-identity-copy">
+            <div className="queue-pair">
               <DraftTitle
                 row={r}
                 edit={edit}
                 busy={busy}
                 update={updateTitle}
               />
-              {(g || identifier || r.special) && (
-                <div className="ig-sub">
-                  {g && <Tag>{episodeLabel(g)}</Tag>}
-                  {r.special && <Tag>特辑 · {r.special.title}</Tag>}
-                  {r.localIdentifier && "本地编号 "}
-                  {identifier}
-                </div>
-              )}
-              {r.relativePath ? (
-                <Tooltip label={r.relativePath}>
-                  <span tabIndex={0} className="ig-file">
-                    {r.relativePath.split("/").at(-1)}
+              <Tooltip
+                label={[identifier, r.relativePath || filename]
+                  .filter(Boolean)
+                  .join(" · ")}
+              >
+                <span tabIndex={0} className="queue-sub queue-file">
+                  {identifier && (
+                    <>
+                      <span>
+                        {r.localIdentifier && "本地编号 "}
+                        {identifier}
+                      </span>
+                      <i>·</i>
+                    </>
+                  )}
+                  <span className="queue-clip">{filename}</span>
+                </span>
+              </Tooltip>
+              {context && (
+                <Tooltip label={context}>
+                  <span className="queue-context queue-clip" tabIndex={0}>
+                    {context}
                   </span>
                 </Tooltip>
-              ) : (
-                <span className="ig-file">待绑定文件</span>
               )}
             </div>
           </div>
         ),
         draft: (
-          <div className="draft-glance">
+          <div className="queue-pair queue-basic">
             <Select
               size="xs"
               variant="simple"
@@ -374,241 +392,135 @@ export function QueueTable({
               label={r.fields.title + "的分类"}
               value={r.fields.categoryId}
               disabled={published || busy}
-              options={categories.map((c) => ({
-                value: c.id,
-                label: c.name,
-              }))}
+              options={categories.map((c) => ({ value: c.id, label: c.name }))}
               onValueChange={(id) => void updateCategory(r, id)}
             />
-            <small>
-              <Icon name="calendar" size={14} />
-              {r.fields.releaseDate || r.fields.releaseYear || "日期未填"}
-            </small>
-            <small>
-              <Icon name="users" size={14} />
+            <div className="queue-sub queue-file">
+              <span>
+                {r.fields.releaseDate || r.fields.releaseYear || "日期未填"}
+              </span>
+              <i>·</i>
               {actors ? (
                 <Tooltip label={actors}>
-                  <span tabIndex={0}>{actors}</span>
+                  <span tabIndex={0} className="queue-clip">
+                    {actors}
+                  </span>
                 </Tooltip>
               ) : (
-                "演员未填"
-              )}
-            </small>
-          </div>
-        ),
-        review: (
-          <div className="queue-cell queue-review">
-            <div className="queue-review-head">
-              <Tag tone={r.lookup?.state === "failed" ? "danger" : "neutral"}>
-                {lookupLabel(r.lookup)}
-              </Tag>
-              {!published && (
-                <Button
-                  variant="link"
-                  size="sm"
-                  onClick={() => showLookup(r.id)}
-                  disabled={busy || linkEdits[r.id] !== undefined}
-                >
-                  {r.lookup?.candidate
-                    ? "核对字段"
-                    : r.lookup?.state === "choices"
-                      ? "选择匹配影片"
-                      : r.lookup?.state === "failed"
-                        ? "查看失败原因"
-                        : fetching(r.lookup)
-                          ? "查看抓取进度"
-                          : "抓取资料"}
-                </Button>
+                <span className="queue-clip">演员未填</span>
               )}
             </div>
-            {!published && !moveActive(r) && !fetching(r.lookup) && (
-              <div className="queue-javdb-url">
-                <Input
-                  aria-label={r.fields.title + " 的 JavDB 链接"}
-                  placeholder="粘贴 JavDB 详情页链接"
-                  value={linkEdits[r.id] ?? r.javdbUrl ?? ""}
-                  maxLength={420}
-                  disabled={busy}
-                  onChange={(event) => editLink(r, event.target.value)}
-                  onPressEnter={(e) => {
-                    e.preventDefault();
-                    saveLink(r);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") editLink(r);
-                  }}
-                />
-                {linkEdits[r.id] !== undefined && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="link"
-                      disabled={busy}
-                      onClick={() => saveLink(r)}
-                    >
-                      {linkEdits[r.id]?.trim() ? "保存" : "清除"}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label="取消修改链接"
-                      disabled={busy}
-                      icon={<Icon name="close" size={14} />}
-                      onClick={() => editLink(r)}
-                    />
-                  </>
-                )}
-              </div>
-            )}
-            <DraftCoverage row={r} compact />
           </div>
         ),
+        source: (
+          <QueueSourceCell
+            row={r}
+            busy={busy}
+            edit={linkEdits[r.id]}
+            change={(value) => editLink(r, value)}
+            save={(close) => saveLink(r, close)}
+            open={() => showLookup(r.id)}
+          />
+        ),
+        review: <DraftCoverage row={r} compact />,
+        target: (
+          <QueueTarget
+            row={r}
+            choose={chooseTarget}
+            busyReason={busyReason}
+            retry={() =>
+              void perform(
+                () =>
+                  unwrap(
+                    api.POST("/api/imports/{id}/publish", {
+                      params: { path: { id: r.id } },
+                      body: { expectedRevision: r.revision },
+                    }),
+                  ),
+                "已提交重试。",
+              )
+            }
+          />
+        ),
         status: (
-          <div className="queue-cell">
-            <div className="queue-destination-meta">
+          <div className="queue-stage">
+            {correction ? (
+              <Button
+                variant="link"
+                size="xs"
+                className="queue-fix"
+                disabled={busy}
+                aria-label={correctionLabels[correction.field]}
+                tooltip={stage + " · " + corrections[correction.field]}
+                onClick={() => quickEdit(r, correction)}
+              >
+                <Tag variant="status" tone="danger">
+                  <Icon name="alert" size={13} />
+                  {correctionLabels[correction.field]}
+                </Tag>
+              </Button>
+            ) : (
               <Tag
-                tone={published || r.reviewed ? "success" : "warning"}
+                tone={published ? "accent" : r.reviewed ? "success" : "warning"}
                 variant="status"
                 dot
               >
                 {stage}
               </Tag>
-              {problem && !r.needsTarget && !published && (
-                <small className="queue-issue">{issueLabels[problem]}</small>
-              )}
-            </div>
-            <div className="queue-row-actions">
-              {r.probeStatus === "failed" && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabledReason={busyReason}
-                  onClick={() =>
-                    void perform(
-                      () =>
-                        unwrap(
-                          api.POST("/api/imports/manual", {
-                            body: {
-                              relativePath: r.relativePath,
-                            },
-                          }),
-                        ),
-                      "已重新检查文件，请核对探测结果。",
-                    )
-                  }
-                >
-                  重试探测
-                </Button>
-              )}
-              {!published && r.availability === "unbound" && (
-                <Button variant="ghost" size="sm" onClick={() => bindRow(r)}>
-                  绑定文件
-                </Button>
-              )}
-            </div>
-          </div>
-        ),
-        target: (
-          <div className="queue-cell queue-target">
-            {r.move ? (
-              <MoveStatus row={r} action={targetAction} />
-            ) : (
-              <small className={r.needsTarget ? "queue-issue" : undefined}>
-                {r.needsTarget
-                  ? "待设整理目标"
-                  : r.availability === "present"
-                    ? "原文件位置"
-                    : "—"}
-              </small>
             )}
-            <div className="queue-row-actions">
-              {!r.move && targetAction}
-              {r.move?.error && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabledReason={busyReason}
-                  onClick={() =>
-                    void perform(
-                      () =>
-                        unwrap(
-                          api.POST("/api/imports/{id}/publish", {
-                            params: { path: { id: r.id } },
-                            body: {
-                              expectedRevision: r.revision,
-                            },
-                          }),
-                        ),
-                      "已提交重试。",
-                    )
-                  }
-                >
-                  重试整理
-                </Button>
-              )}
-            </div>
+            {problem && !r.needsTarget && !published && (
+              <small>{issueLabels[problem]}</small>
+            )}
+            {r.probeStatus === "failed" && (
+              <Button
+                variant="link"
+                size="xs"
+                disabledReason={busyReason}
+                onClick={() =>
+                  void perform(
+                    () =>
+                      unwrap(
+                        api.POST("/api/imports/manual", {
+                          body: { relativePath: r.relativePath },
+                        }),
+                      ),
+                    "已重新检查文件，请核对探测结果。",
+                  )
+                }
+              >
+                重试探测
+              </Button>
+            )}
+            {!published && r.availability === "unbound" && (
+              <Button
+                variant="link"
+                size="xs"
+                disabledReason={busyReason}
+                onClick={() => bindRow(r)}
+              >
+                绑定文件
+              </Button>
+            )}
           </div>
         ),
         actions: (
-          <div className="queue-draft-actions">
-            <Button
-              aria-label={peek ? "收起预览" : "行内预览"}
-              icon={<Icon name={peek ? "eyeOff" : "eye"} size={16} />}
-              size="sm"
-              tooltipSide="left"
-              aria-expanded={peek}
-              onClick={() =>
-                expand((old) =>
-                  old.includes(r.id)
-                    ? old.filter((x) => x !== r.id)
-                    : [...old, r.id],
-                )
-              }
-            />
-            {published ? (
-              <Button
-                aria-label="打开作品"
-                icon={<Icon name="upRight" size={16} />}
-                size="sm"
-                tooltipSide="left"
-                onClick={edit}
-              />
-            ) : (
-              <>
-                <Button
-                  aria-label={
-                    r.reviewed ? (g ? "发布整个容器" : "手动发布") : "核对确认"
-                  }
-                  icon={
-                    <Icon name={r.reviewed ? "upload" : "check"} size={16} />
-                  }
-                  size="sm"
-                  disabledReason={
-                    busyReason ?? (problem ? issueHint(problem) : undefined)
-                  }
-                  tooltipSide="left"
-                  onClick={() => open(r, r.reviewed ? "publish" : "review")}
-                />
-                <Button
-                  data-draft-edit={r.id}
-                  aria-label="完整编辑"
-                  icon={<Icon name="edit" size={16} />}
-                  size="sm"
-                  disabledReason={busyReason}
-                  tooltipSide="left"
-                  onClick={() => open(r, "edit")}
-                />
-                <Button
-                  aria-label="删除草稿"
-                  icon={<Icon name="trash" size={16} />}
-                  size="sm"
-                  disabledReason={busyReason ?? deleteBlocker([r], !!g)}
-                  tooltipSide="left"
-                  onClick={() => askDelete([r])}
-                />
-              </>
-            )}
-          </div>
+          <QueueActions
+            row={r}
+            busyReason={busyReason}
+            peek={peek}
+            quickEdit={quickEdit}
+            edit={edit}
+            confirm={() => open(r, r.reviewed ? "publish" : "review")}
+            remove={() => askDelete([r])}
+            setTarget={chooseTarget}
+            togglePreview={() =>
+              expand((old) =>
+                old.includes(r.id)
+                  ? old.filter((x) => x !== r.id)
+                  : [...old, r.id],
+              )
+            }
+          />
         ),
       },
     });
@@ -666,14 +578,18 @@ export function QueueTable({
       });
   }
   return (
-    <>
+    <div className="queue-list">
       <Table<QueueRecord>
         label="录入草稿表格"
         minWidth={tableWidth}
         rows={rows}
         rowKey={(row) => row.key}
         rowClassName={(row) =>
-          row.kind === "draft" ? undefined : "ig-" + row.kind
+          row.kind === "draft"
+            ? "queue-row"
+            : row.kind === "child"
+              ? "queue-row ig-child"
+              : "ig-" + row.kind
         }
         isRowSelected={(row) => !!row.selected}
         columns={columns.map((column) => ({
@@ -704,6 +620,6 @@ export function QueueTable({
           {previewAll ? "收起所有行内预览" : "展开所有行内预览"}
         </Button>
       </div>
-    </>
+    </div>
   );
 }

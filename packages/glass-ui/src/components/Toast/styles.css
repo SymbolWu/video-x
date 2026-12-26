@@ -11,6 +11,16 @@
   --glass-motion-offset: 0 -6px;
   position: relative;
 }
+.glass-toast-notice .glass-alert {
+  background: transparent;
+  border: 0;
+  padding-inline-end: 32px;
+}
+.glass-toast-notice .glass-alert > div {
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .glass-toast-notice-close {
   position: absolute;
   inset-block-start: 4px;

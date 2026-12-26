@@ -285,6 +285,12 @@ export const CollectionRef = obj("CollectionRef", {
   name: T.String(),
 });
 export const MediaDetail = obj("MediaDetail", {
+  episodeStillIds: T.Optional(
+    T.Array(id(), {
+      maxItems: 12,
+      description: "容器没有自有剧照时按集序精选的分集剧照，仅供观看端展示。",
+    }),
+  ),
   playEpisodeId: T.Optional(id()),
   collections: T.Optional(T.Array(T.Ref(CollectionRef))),
   ...dictLinks,
@@ -649,7 +655,14 @@ export const DictionaryChoiceQuery = T.Object(
   },
   { additionalProperties: false },
 );
+const targetLocation = {
+  target: T.String(),
+  dir: T.String({ maxLength: 2048 }),
+};
 export const PublishEdition = obj("PublishEdition", {
+  destination: T.Optional(
+    T.Object(targetLocation, { additionalProperties: false }),
+  ),
   ...EditionTarget.properties,
   expectedRevision: T.Integer({ minimum: 1 }),
 });
@@ -1002,10 +1015,6 @@ export const BrowseDirectory = T.Object(
   },
   { additionalProperties: false },
 );
-const targetLocation = {
-  target: T.String(),
-  dir: T.String({ maxLength: 2048 }),
-};
 export const CreateTargetDirectory = obj("CreateTargetDirectory", {
   ...targetLocation,
   name: T.String({ minLength: 1, maxLength: 255 }),
@@ -1023,6 +1032,7 @@ export const TargetPlan = obj("TargetPlan", {
 });
 export const PlanCount = obj("PlanCount", { count: T.Integer() });
 export const MoveInfo = obj("MoveInfo", {
+  canCancelAppend: T.Optional(T.Boolean()),
   selection: T.Optional(
     T.Object({
       ...targetLocation,
@@ -1176,10 +1186,60 @@ export const PlaybackPlan = obj("PlaybackPlan", {
   videoCodec: nullable(T.String()),
   audioCodec: nullable(T.String()),
 });
+export const SubtitleFile = obj("SubtitleFile", {
+  format: T.Union([T.Literal("srt"), T.Literal("vtt")]),
+  base64: T.String({ minLength: 1, maxLength: 2796204 }),
+});
+export const SubtitleCue = obj("SubtitleCue", {
+  startMs: T.Integer(),
+  endMs: T.Integer(),
+  text: T.String(),
+});
+export const SubtitleContent = obj("SubtitleContent", {
+  encoding: T.String(),
+  cues: T.Array(T.Ref(SubtitleCue)),
+});
+export const SubtitleTrack = obj("SubtitleTrack", {
+  id: id(),
+  label: T.String(),
+  language: T.String(),
+  format: T.String(),
+  isDefault: T.Boolean(),
+  cueCount: T.Integer(),
+  offsetMs: T.Integer(),
+});
+export const SubtitleList = obj("SubtitleList", {
+  revision: T.Integer(),
+  tracks: T.Array(T.Ref(SubtitleTrack)),
+});
+export const SubtitleWrite = obj("SubtitleWrite", {
+  expectedRevision: T.Integer({ minimum: 0 }),
+  subtitleId: T.Optional(id()),
+  label: T.String({ minLength: 1, maxLength: 80 }),
+  language: T.String({ minLength: 1, maxLength: 32 }),
+  isDefault: T.Boolean(),
+  file: T.Optional(T.Ref(SubtitleFile)),
+});
+export const SubtitleRemove = obj("SubtitleRemove", {
+  expectedRevision: T.Integer({ minimum: 0 }),
+  subtitleId: id(),
+});
+export const SubtitleParams = T.Object({ id: id(), subtitleId: id() });
+export const SubtitleChoice = obj("SubtitleChoice", {
+  subtitleId: nullable(id()),
+  offsetMs: T.Optional(
+    nullable(T.Integer({ minimum: -60000, maximum: 60000, multipleOf: 500 })),
+  ),
+});
+export const PlaybackSubtitles = obj("PlaybackSubtitles", {
+  tracks: T.Array(T.Ref(SubtitleTrack)),
+  selectedId: nullable(id()),
+});
 export const PlaybackSession = obj("PlaybackSession", {
   ...PlaybackPlan.properties,
   sessionId: id(),
   streamUrl: T.String(),
+  subtitles: T.Optional(T.Ref(PlaybackSubtitles)),
 });
 export const PlaybackEvent = obj("PlaybackEvent", {
   eventId: id(),
@@ -1352,6 +1412,15 @@ export const schemas = [
   PlaybackRequest,
   PlaybackOpen,
   PlaybackPlan,
+  SubtitleFile,
+  SubtitleCue,
+  SubtitleContent,
+  SubtitleTrack,
+  SubtitleList,
+  SubtitleWrite,
+  SubtitleRemove,
+  SubtitleChoice,
+  PlaybackSubtitles,
   PlaybackSession,
   PlaybackEvent,
   PlaybackAck,

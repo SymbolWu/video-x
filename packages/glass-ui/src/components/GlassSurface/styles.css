@@ -1,11 +1,6 @@
 /* Materials are also available on native buttons and labels. Cinema stays dark on light pages. */
 [data-glass-material],
-:root
-  :is(
-    .glass-select-dropdown,
-    .glass-tooltip-surface,
-    .glass-card:where(:not([data-solid]))
-  ) {
+:root :is(.glass-select-dropdown, .glass-tooltip-surface, [data-glass-panel]) {
   --g2-tint: light-dark(#fbfbff, #1c1d2c);
   --g2-opacity: 82%;
   --g2-blur: 32px;
@@ -30,7 +25,7 @@
 :root :is(.glass-select-dropdown, .glass-tooltip) {
   --glass-motion-duration: 190ms;
 }
-:root .glass-card:where(:not([data-solid])) {
+:root [data-glass-panel] {
   --g2-tint: var(--panel);
   --g2-opacity: 68%;
   --g2-blur: 18px;
@@ -95,11 +90,7 @@
 @media (prefers-reduced-transparency: reduce) {
   [data-glass-material],
   :root
-    :is(
-      .glass-select-dropdown,
-      .glass-tooltip-surface,
-      .glass-card:where(:not([data-solid]))
-    ) {
+    :is(.glass-select-dropdown, .glass-tooltip-surface, [data-glass-panel]) {
     background: var(--g2-tint);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -110,11 +101,7 @@
 ) {
   [data-glass-material],
   :root
-    :is(
-      .glass-select-dropdown,
-      .glass-tooltip-surface,
-      .glass-card:where(:not([data-solid]))
-    ) {
+    :is(.glass-select-dropdown, .glass-tooltip-surface, [data-glass-panel]) {
     background: var(--g2-tint);
   }
 }

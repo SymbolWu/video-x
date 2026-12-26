@@ -65,9 +65,6 @@
   height: 34px;
   vertical-align: middle;
 }
-.catalog-film-table .glass-table tr:is(:hover, :focus-within) td {
-  background: var(--surface-2);
-}
 .catalog-identity {
   display: flex;
   align-items: center;
@@ -124,19 +121,6 @@
 .catalog-more {
   padding-left: 4px;
   color: light-dark(var(--muted), #b4abb8);
-}
-.catalog-work-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.catalog-work-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid light-dark(var(--line-2), #38343d);
 }
 @media (max-width: 730px) {
   .catalog-tools {
@@ -217,8 +201,6 @@
   position: absolute;
   max-width: calc(100% - 16px);
   padding: 3px 7px;
-  border-radius: 5px;
-  background: rgb(13 12 16 / 85%);
   color: #fff;
   font-size: 11px;
   font-weight: 650;
@@ -308,7 +290,6 @@
   line-height: 14px;
 }
 .film-footer {
-  border-top: 1px solid var(--line);
   padding-top: 7px;
   color: light-dark(var(--muted), #c8beca);
   font-size: 11px;
@@ -351,13 +332,6 @@
 .catalog-tools button[aria-expanded="true"] {
   color: var(--admin-accent-hover);
   background: var(--accent-soft);
-  border-color: var(--accent-border);
-}
-.catalog-film-grid .catalog-film-card {
-  border-color: var(--line);
-  background: var(--panel);
-}
-.catalog-film-grid .catalog-film-card:is(:hover, :focus-visible) {
   border-color: var(--accent-border);
 }
 .catalog-index .empty {

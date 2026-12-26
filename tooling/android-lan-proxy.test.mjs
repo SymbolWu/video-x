@@ -97,3 +97,21 @@ test("Android can browse specials but cannot assign drafts", () => {
   assert.equal(allowsAndroidRequest("POST", "/api/imports/specials"), false);
   assert.equal(allowsAndroidRequest("GET", "/api/manage/specials"), false);
 });
+
+test("Only playback sessions expose subtitle text to Android", () => {
+  assert.ok(
+    allowsAndroidRequest(
+      "GET",
+      "/api/playback/sessions/" + id + "/subtitles/" + id,
+    ),
+  );
+  assert.ok(
+    allowsAndroidRequest("POST", "/api/playback/sessions/" + id + "/subtitles"),
+  );
+  for (const method of ["GET", "POST"]) {
+    assert.ok(
+      !allowsAndroidRequest(method, "/api/editions/" + id + "/subtitles"),
+    );
+    assert.ok(!allowsAndroidRequest(method, "/api/subtitles/preview"));
+  }
+});

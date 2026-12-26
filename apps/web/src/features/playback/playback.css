@@ -72,3 +72,24 @@
       env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 }
+
+.subtitle-choices {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.subtitle-choices > button {
+  height: auto;
+  min-height: 40px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.subtitle-choices > strong {
+  font-size: 14px;
+  margin-top: 12px;
+}
+.subtitle-choices > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

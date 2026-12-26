@@ -140,24 +140,11 @@
 .vx-person h3 {
   overflow-wrap: anywhere;
 }
-.vx-design .vx-series {
-  border: 1px solid var(--line);
-  border-radius: 11px;
-}
-
 .vx-desktop .vx-series-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr));
 }
 .vx-desktop[data-series-covers="backdrop"] .vx-series-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-}
-.vx-design .vx-series {
-  height: auto;
-  display: block;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  overflow: visible;
 }
 .vx-design .vx-series::after {
   display: none;
@@ -314,7 +301,9 @@
   gap: 24px 18px;
 }
 .vx-design .vx-series {
+  display: block;
   height: auto;
+  border-radius: 11px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -479,8 +468,6 @@
 }
 .vx-pagination {
   margin-top: 32px;
-  padding-top: 16px;
-  border-top: var(--glass-ui-control-border);
   font-size: var(--glass-ui-font-body);
   font-variant-numeric: tabular-nums;
 }

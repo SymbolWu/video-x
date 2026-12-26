@@ -4,7 +4,6 @@
   align-items: stretch;
 }
 .glass-tabs-nav {
-  border-bottom: var(--glass-ui-control-border);
   margin-bottom: 10px;
 }
 .glass-tabs-nav-wrap {

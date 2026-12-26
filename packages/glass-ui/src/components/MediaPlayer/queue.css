@@ -22,8 +22,8 @@
   gap: 9px;
   padding: 8px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--panel) 64%, transparent);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--text);
   text-align: start;
   font: inherit;

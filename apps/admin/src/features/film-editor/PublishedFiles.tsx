@@ -1,3 +1,4 @@
+import { EditionSubtitles } from "./EditionSubtitles";
 import { useRef, useState } from "react";
 import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { useQueryClient } from "@tanstack/react-query";
@@ -303,6 +304,10 @@ function EditionCard({
               )}
             </div>
             <div className="editor-version-actions">
+              <EditionSubtitles
+                edition={edition}
+                disabled={!canMaintain || !canReplace}
+              />
               {!edition.isDefault && (
                 <Button
                   size="sm"

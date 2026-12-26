@@ -338,12 +338,7 @@ export async function browse(
   const byName = new Map(
     drafts.map((d) => [path.basename(d.relative_path), String(d.id)]),
   );
-  const reservations = t
-    ? await db.query(
-        sql`SELECT p.target_path FROM video_x.import_move_plans p JOIN video_x.storage_roots s ON s.id=p.target_root WHERE s.mount_path=${mount} AND NOT p.cleaned AND regexp_replace(p.target_path,'[^/]+$','')=${prefix}`,
-      )
-    : [];
-  const onDisk = new Set(all.filter((e) => !e.folder).map((e) => e.name));
+  const occupancy = await directoryOccupancy(db, mount, folder, all, !!t);
   return {
     volume: path.basename(mount),
     inbox,
@@ -351,14 +346,33 @@ export async function browse(
     entries: t
       ? countedFolders
       : all.map((e) => ({ ...e, draftId: byName.get(e.name) })),
-    pending: reservations.filter(
-      (d) => !onDisk.has(path.basename(d.target_path)),
-    ).length,
+    pending: occupancy.total - occupancy.used,
     availableBytes: capacity.available,
-    used: all.filter((e) => !e.folder).length,
+    used: occupancy.used,
     limit: t?.limit ?? 0,
   };
 }
+
+// A partially completed job can already have its reserved name on disk.
+export async function directoryOccupancy(
+  db: Reader,
+  mount: string,
+  folder: string,
+  entries: { name: string; folder: boolean }[],
+  includePlans = true,
+) {
+  const names = new Set(entries.filter((e) => !e.folder).map((e) => e.name));
+  const used = names.size;
+  if (includePlans) {
+    const reserved =
+      await db.query(sql`SELECT p.target_path FROM video_x.import_move_plans p
+      JOIN video_x.storage_roots s ON s.id=p.target_root WHERE s.mount_path=${mount}
+      AND NOT p.cleaned AND regexp_replace(p.target_path,'[^/]+$','')=${folder ? folder + "/" : ""}`);
+    for (const row of reserved) names.add(path.basename(row.target_path));
+  }
+  return { used, total: names.size };
+}
+
 export async function registerTarget(
   tx: Transaction,
   target: Target,

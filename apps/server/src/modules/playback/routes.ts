@@ -1,3 +1,4 @@
+import { registerSubtitles } from "./subtitle-routes.js";
 import type { FastifyInstance } from "fastify";
 import type { Static } from "@sinclair/typebox";
 import * as C from "@video-x/contracts";
@@ -13,6 +14,7 @@ export function registerPlayback(
   media = new PlaybackMedia(),
 ) {
   const playback = new Playback(db, root, media);
+  registerSubtitles(app, db, playback, auth);
   const schema = (
     operationId: string,
     result: Parameters<typeof C.T.Ref>[0],

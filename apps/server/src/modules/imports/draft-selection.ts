@@ -27,6 +27,16 @@ export async function checkWholeWorks(
     );
 }
 
+// Only direct appends retain the download and own a single, disposable draft.
+// Keep the plan and all recovery metadata once the worker has staged anything.
+const untouchedAppend = sql`i.draft->'editionTarget' ? 'download'
+  AND NOT (i.draft->'editionTarget' ? 'replacement')
+  AND i.published_media_id IS NULL AND i.published_edition_id IS NULL
+  AND mp.scratch IS NULL AND mp.verified IS NULL AND NOT mp.cleaned`;
+
+export const canCancelAppend = sql`(${untouchedAppend} AND mr.state='failed'
+  AND mp.run_id=mr.id AND mr.item_id=i.id AND mr.members=ARRAY[i.id])`;
+
 export async function deleteDrafts(
   db: Database,
   { members }: Static<typeof DeleteDrafts>,
@@ -49,6 +59,16 @@ export async function deleteDrafts(
     // Binding a scanned file can leave a hidden, cancelled scan row pointing at the manual draft.
     const ids = sql`WITH picked AS (${picked}) SELECT id FROM picked UNION ALL
       SELECT id FROM video_x.import_items WHERE merged_into_id IN (SELECT id FROM picked) AND execution_status='cancelled' `;
+    // A previous change of target may already have detached a cancelled run.
+    // All changes here roll back if any selected draft is still busy.
+    await tx.query(sql`UPDATE video_x.import_move_plans mp SET run_id=NULL
+      FROM video_x.import_items i, video_x.import_move_runs mr
+      WHERE mp.item_id=i.id AND i.id IN (${ids}) AND ${canCancelAppend}`);
+    await tx.query(sql`DELETE FROM video_x.import_move_runs mr
+      USING video_x.import_items i, video_x.import_move_plans mp
+      WHERE i.id IN (${ids}) AND mp.item_id=i.id AND mp.run_id IS NULL
+        AND mr.item_id=i.id AND mr.members=ARRAY[i.id]
+        AND mr.state IN ('failed','cancelled') AND ${untouchedAppend}`);
     const [blocked] = await tx.query(sql`WITH selected AS (${ids})
       SELECT 1 WHERE EXISTS (SELECT FROM video_x.import_lookups WHERE item_id IN (SELECT id FROM selected) AND state IN ('queued','running'))
       OR EXISTS (SELECT FROM video_x.import_move_runs r JOIN selected s ON s.id=ANY(r.members))

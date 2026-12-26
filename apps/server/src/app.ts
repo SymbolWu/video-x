@@ -1425,6 +1425,7 @@ export async function createApp(
     },
     (req) => catalog.facts(req.viewer.id),
   );
+  const replacements = new Replacements(db, mediaRoot, reader);
   app.post<{ Params: { id: string }; Body: Static<typeof C.PublishEdition> }>(
     "/api/imports/:id/publish-edition",
     {
@@ -1436,13 +1437,15 @@ export async function createApp(
       },
     },
     (r) =>
-      imports.decide(
-        r.params.id,
-        r.body.expectedRevision,
-        r.viewer.id,
-        true,
-        r.body,
-      ),
+      r.body.destination
+        ? replacements.retargetAppend(r.params.id, r.viewer.id, r.body)
+        : imports.decide(
+            r.params.id,
+            r.body.expectedRevision,
+            r.viewer.id,
+            true,
+            r.body,
+          ),
   );
   const editionFiles = new EditionFiles(db, mediaRoot, reader);
   const editionParams = C.T.Object({
@@ -1532,7 +1535,6 @@ export async function createApp(
       return playback.send(req, reply, await imports.preview(req.params.id));
     },
   });
-  const replacements = new Replacements(db, mediaRoot, reader);
   const appendParams = C.T.Object({
     id: C.T.String({ format: "uuid", description: "作品 ID" }),
   });

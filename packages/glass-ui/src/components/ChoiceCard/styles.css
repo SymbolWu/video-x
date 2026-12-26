@@ -2,11 +2,17 @@
   padding: 9px 10px;
   border: var(--glass-ui-control-border);
   border-radius: var(--radius-md);
-  background: var(--panel);
+  background: var(--glass-layer-bg, var(--panel));
+}
+.glass-choice-card:has(:enabled:not(:checked)):hover {
+  background: var(--glass-layer-hover, var(--surface-2));
+}
+.glass-choice-card:has(:focus-visible) {
+  outline: var(--focus-outline-width) solid var(--accent);
 }
 .glass-choice-card:has(:checked) {
   border-color: var(--accent-border);
-  background: var(--accent-soft);
+  background: var(--glass-layer-selected, var(--accent-soft));
 }
 .glass-choice-card > span {
   display: grid;

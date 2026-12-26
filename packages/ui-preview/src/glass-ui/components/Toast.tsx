@@ -66,6 +66,8 @@ export default {
     },
     {
       title: "成功提示",
+      description:
+        "右上角通知沿用浮层毛玻璃，图标标识状态。页内 Alert 保留实底。",
       preview: (
         <UI.ToastProvider>
           <ToastExample />

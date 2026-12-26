@@ -83,6 +83,7 @@ internal const val PlaybackSeekStepMs = 10_000L
 @Composable
 internal fun FullscreenPlayer(
     player: ExoPlayer,
+    subtitles: SubtitleState?,
     aligned: Boolean,
     message: String?,
     version: String?,
@@ -156,6 +157,9 @@ internal fun FullscreenPlayer(
                 }
             },
             modifier = Modifier.matchParentSize(),
+            update = { view ->
+                view.subtitleView?.visibility = if (subtitles?.timeline != null) android.view.View.INVISIBLE else android.view.View.VISIBLE
+            },
             onRelease = { it.player = null },
         )
         Box(
@@ -210,6 +214,9 @@ internal fun FullscreenPlayer(
                 },
         )
 
+        if (subtitles != null && aligned && message == null) {
+            SubtitleOverlay(player, subtitles, controls, Modifier.align(Alignment.BottomCenter))
+        }
         AnimatedVisibility(
             visible = controls || !aligned || message != null,
             modifier = Modifier.matchParentSize(),
@@ -222,6 +229,7 @@ internal fun FullscreenPlayer(
                 elapsed = preview ?: position,
                 duration = duration,
                 version = version,
+                onSubtitles = subtitles?.let { { it.open = true } },
                 onVersion = onVersion,
                 onExit = onExit,
                 onTogglePlay = {

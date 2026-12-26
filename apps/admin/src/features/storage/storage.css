@@ -12,14 +12,13 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid light-dark(var(--line-2), #403841);
-  background: light-dark(var(--surface-2), #29242b);
+  background: var(--glass-layer-bg, var(--surface-2));
   border-radius: 9px;
 }
 .vx-device > svg {
   width: 23px;
   height: 23px;
-  color: light-dark(var(--accent), #e3aec3);
+  color: var(--accent);
 }
 .vx-device > div {
   flex: 1;
@@ -32,8 +31,8 @@
   font-size: 12px;
 }
 .vx-directory {
-  border: 1px solid light-dark(var(--line-2), #443d47);
-  background: light-dark(var(--panel), #19181c);
+  border: 1px solid var(--line);
+  background: var(--glass-layer-bg, var(--panel));
   border-radius: 10px;
   overflow: hidden;
 }
@@ -42,9 +41,9 @@
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  background: var(--surface-2);
+  background: var(--glass-layer-bg, var(--surface-2));
   color: var(--muted);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid transparent;
 }
 .vx-tree-search:focus-within {
   border-color: var(--accent);
@@ -71,14 +70,13 @@
   padding: 5px;
 }
 .vx-tree-scroll {
+  --glass-layer-bg: transparent;
   height: clamp(170px, 30vh, 350px);
   overflow: auto;
   padding: 7px;
   scrollbar-color: #514956 transparent;
 }
 .vx-directory-compact {
-  background: var(--panel);
-  border-color: var(--line);
   border-radius: var(--radius-md);
 }
 .vx-directory-compact .vx-tree-scroll {
@@ -104,21 +102,20 @@
 }
 .vx-tree-foot {
   padding: 9px 13px;
-  color: light-dark(var(--muted), #d3c4d0);
-  border-top: 1px solid light-dark(var(--line-2), #39323c);
-  background: light-dark(var(--surface-2), #222025);
+  color: var(--muted);
+  background: var(--glass-layer-bg, var(--surface-2));
   font-size: 12px;
   overflow-wrap: anywhere;
 }
 .vx-picker-actions {
-  padding-top: 12px;
-  border-top: 1px solid light-dark(var(--line-2), #403943);
+  flex-wrap: wrap;
+  justify-content: flex-end;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .vx-picker-actions > span {
-  flex: 1;
+  flex: 1 1 90px;
   color: light-dark(var(--muted), #bdb1c1);
   overflow-wrap: anywhere;
   font-size: 12px;
@@ -257,8 +254,7 @@
     .queue-tree-label small,
     .organize-target-files small,
     .organize-target-meta,
-    .organize-target-feedback,
-    footer p
+    .organize-target-feedback
   ) {
   color: var(--muted);
   font-size: 12px;
@@ -303,6 +299,9 @@
   gap: var(--space-2) var(--space-4);
 }
 .organize-target-actions p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
   flex: 1 1 220px;
 }
 .organize-target-actions > div {

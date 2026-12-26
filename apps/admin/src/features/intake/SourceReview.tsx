@@ -129,9 +129,11 @@ function useProviders() {
   });
 }
 export function LookupForm({
+  dialog = false,
   rows,
   finish,
 }: {
+  dialog?: boolean;
   rows: Row[];
   finish: () => void;
 }) {
@@ -190,8 +192,42 @@ export function LookupForm({
       wait(false);
     }
   }
-  return (
+  const actions = (
+    <>
+      <RequestError error={error || source.error} />
+      <div className={dialog ? "glass-actions" : "intake-action-footer"}>
+        {dialog && (
+          <Button variant="ghost" disabled={busy} onClick={finish}>
+            取消
+          </Button>
+        )}
+        {single &&
+          provider === "javdb" &&
+          link !== (single.javdbUrl ?? "") &&
+          (/^https?:/i.test(link) || (!link && single.javdbUrl)) && (
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => void saveOnly(single)}
+            >
+              {link ? "只保存链接" : "清除已存链接"}
+            </Button>
+          )}
+        <Button
+          type="submit"
+          form={formId}
+          variant="primary"
+          loading={busy}
+          disabled={!provider || rows.some((r) => !queries[r.id]?.trim())}
+        >
+          开始抓取{rows.length > 1 ? " · " + rows.length + " 条" : ""}
+        </Button>
+      </div>
+    </>
+  );
+  const form = (
     <form
+      id={formId}
       className="lookup-form"
       onSubmit={(e) => {
         e.preventDefault();
@@ -228,33 +264,24 @@ export function LookupForm({
           />
         </Field>
       ))}
-      <span>
+      <small>
         抓取成功后，剧照会自动去重并追加到草稿，已有剧照和顺序保留。其他字段需手动采用。
-      </span>
-      <RequestError error={error || source.error} />
-      <div className="intake-action-footer">
-        {single &&
-          provider === "javdb" &&
-          link !== (single.javdbUrl ?? "") &&
-          (/^https?:/i.test(link) || (!link && single.javdbUrl)) && (
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => void saveOnly(single)}
-            >
-              {link ? "只保存链接" : "清除已存链接"}
-            </Button>
-          )}
-        <Button
-          type="submit"
-          variant="primary"
-          loading={busy}
-          disabled={!provider || rows.some((r) => !queries[r.id]?.trim())}
-        >
-          开始抓取{rows.length > 1 ? " · " + rows.length + " 条" : ""}
-        </Button>
-      </div>
+      </small>
+      {!dialog && actions}
     </form>
+  );
+  return dialog ? (
+    <FormDialog
+      width={520}
+      className="intake-action-dialog"
+      title={"抓取所选 " + rows.length + " 条草稿"}
+      close={() => !busy && finish()}
+      footer={actions}
+    >
+      {form}
+    </FormDialog>
+  ) : (
+    form
   );
 }
 export function draftNames(row: Row, key: "actors" | "directors" | "series") {
@@ -352,28 +379,32 @@ export function DraftCoverage({
       />
     );
   return (
-    <dl className="field-coverage">
-      {groups.map(({ key, name, values }) => {
-        const text = values.join("、") || "—";
-        return (
-          <div key={key} className={key === "missing" ? "missing" : undefined}>
-            <dt>{name}</dt>
-            <dd>
-              {values.length > 4 ? (
-                <Tooltip label={name + " · " + text}>
-                  <span tabIndex={0} className="queue-field-list">
-                    {values.slice(0, 4).join("、")}
-                    <b>+{values.length - 4}</b>
-                  </span>
-                </Tooltip>
-              ) : (
-                text
-              )}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
+    <div className="field-coverage">
+      {groups.map(({ key, name, values }) =>
+        key === "missing" && candidate ? (
+          <span key={key} className="queue-missing-fields">
+            <b>{name}</b>
+            <span>
+              {values.map((label, index) => (
+                <span key={label}>
+                  {label}
+                  {index < values.length - 1 && "、"}
+                </span>
+              ))}
+            </span>
+          </span>
+        ) : (
+          <Tooltip key={key} label={name + " · " + (values.join("、") || "无")}>
+            <span tabIndex={0} className="queue-field-list" data-kind={key}>
+              {name} <b>{values.length}</b>
+            </span>
+          </Tooltip>
+        ),
+      )}
+      {!missing.length && (
+        <span className="queue-sub queue-complete">资料齐全</span>
+      )}
+    </div>
   );
 }
 export function FieldPreview({ row }: { row: Row }) {
@@ -396,11 +427,17 @@ export function FieldPreview({ row }: { row: Row }) {
     </div>
   );
 }
+export function lookupSource(lookup?: Lookup | null) {
+  return lookup?.provider === "javdb"
+    ? "JavDB"
+    : lookup?.provider || "本地资料";
+}
+export function lookupState(lookup: Lookup) {
+  return stateLabels[lookup.state];
+}
 export function lookupLabel(lookup?: Lookup | null) {
   return lookup
-    ? (lookup.provider === "javdb" ? "JavDB" : lookup.provider) +
-        " · " +
-        stateLabels[lookup.state]
+    ? lookupSource(lookup) + " · " + lookupState(lookup)
     : "本地资料";
 }
 function Display({

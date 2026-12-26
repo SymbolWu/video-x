@@ -113,24 +113,37 @@
   position: absolute;
   top: 14px;
   left: 16px;
-  display: flex;
-  gap: 6px;
+  max-width: calc(100% - 32px);
+  padding: 3px;
+}
+.discover-feature-tags:empty {
+  display: none;
 }
 .discover-feature-tags svg {
+  color: #ffdb9f;
   fill: currentColor;
   margin-right: 3px;
+  vertical-align: -1px;
 }
 .discover-feature-tags span {
-  height: 20px;
-  padding: 0 7px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(8, 9, 12, 0.5);
-  color: #e7e8ee;
-  font-size: 9.5px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 19px;
   font-weight: 500;
+}
+.discover-feature-tags span + span {
+  position: relative;
+  flex: none;
+}
+.discover-feature-tags span + span::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 0;
+  width: 1px;
+  background: #ffffff36;
 }
 .discover-feature-copy {
   display: grid;
@@ -164,14 +177,6 @@
 .vx-design .discover-main .vx-film-grid {
   gap: 20px 14px;
 }
-.vx-design .discover-main .g2-film-rating {
-  height: 19px;
-  color: #ffd9a3;
-  background: rgba(8, 9, 12, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
-}
-
 /* 随便看看 */
 .discover-draw {
   display: flex;

@@ -13,11 +13,19 @@ export function OrganizeTargetDialog({
   rows,
   close,
   finished,
+  resumeAppend,
 }: {
   rows: Schemas["ImportRow"][];
   close: () => void;
-  finished: (message: string) => void;
-}) {
+} & (
+  | { finished: (message: string) => void; resumeAppend?: never }
+  | {
+      finished?: never;
+      resumeAppend: (
+        destination?: Schemas["PublishEdition"]["destination"],
+      ) => Promise<void>;
+    }
+)) {
   const config = useStorage();
   const cache = useQueryClient();
   const previous = rows.length === 1 ? rows[0]?.move : undefined;
@@ -56,8 +64,16 @@ export function OrganizeTargetDialog({
   const readError = config.error ?? directory.error;
   const unchanged =
     initial?.target === target && initial?.dir === dir && !initial.newFolder;
+  const full =
+    resumeAppend &&
+    listing &&
+    listing.limit > 0 &&
+    (listing.used >= listing.limit ||
+      listing.used + (listing.pending ?? 0) + (unchanged ? 0 : 1) >
+        listing.limit);
   const ready =
-    !unchanged &&
+    (!unchanged || !!resumeAppend) &&
+    !full &&
     !reselect &&
     targetLabel &&
     rows.length > 0 &&
@@ -127,6 +143,10 @@ export function OrganizeTargetDialog({
     setSaving(true);
     setError("");
     try {
+      if (resumeAppend) {
+        await resumeAppend(unchanged ? undefined : { target, dir });
+        return;
+      }
       await unwrap(
         api.POST("/api/imports/targets", {
           body: {
@@ -139,6 +159,8 @@ export function OrganizeTargetDialog({
       await Promise.all([
         cache.invalidateQueries({ queryKey: ["storage", "tree", "target"] }),
         cache.invalidateQueries({ queryKey: ["intake"] }),
+        rows.some((row) => row.editionTarget) &&
+          cache.invalidateQueries({ queryKey: ["editor"] }),
       ]);
       finished("已设置整理目标，人工核对后可移动并发布。");
     } catch (e) {
@@ -154,8 +176,34 @@ export function OrganizeTargetDialog({
     <FormDialog
       width={620}
       className="organize-target-dialog"
-      title="设置整理目标"
+      title={resumeAppend ? "重新选择入库目录" : "设置整理目标"}
       description="点目录名选中目标，点右侧的「＋」新建子目录。"
+      footer={
+        <footer className="organize-target-actions">
+          <p>
+            {resumeAppend
+              ? "确认后将整理并追加版本，保留下载源文件。"
+              : "保存只记录目标，文件将在发布时整理。"}
+          </p>
+          <div>
+            <Button disabled={busy} onClick={close}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              loading={saving}
+              disabled={busy || !ready}
+              onClick={() => void apply()}
+            >
+              {resumeAppend
+                ? unchanged
+                  ? "重试整理"
+                  : "更换目录并追加"
+                : "保存整理目标"}
+            </Button>
+          </div>
+        </footer>
+      }
       close={() => {
         if (!busy) close();
       }}
@@ -286,21 +334,11 @@ export function OrganizeTargetDialog({
             ))}
           </ul>
         </details>
-        <RequestError error={error} />
-        <footer className="organize-target-actions">
-          <p>保存只记录目标，文件将在发布时整理。</p>
-          <div>
-            <Button onClick={close}>取消</Button>
-            <Button
-              variant="primary"
-              loading={saving}
-              disabled={!ready}
-              onClick={() => void apply()}
-            >
-              保存整理目标
-            </Button>
-          </div>
-        </footer>
+        <RequestError
+          error={
+            error || (full ? "目录已满（含待移入文件），请选择其他目录。" : "")
+          }
+        />
       </fieldset>
     </FormDialog>
   );

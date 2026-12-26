@@ -2,6 +2,37 @@
 
 2026-12-21 在本地管理端验证。范围和后续阶段见[产品方案](../planning/film-covers.md)。
 
+## 分集作品的剧照
+
+服务端读取分集容器详情时，若 `stillIds` 为空，用一次查询取得可见分集的就绪剧照，调用[选图逻辑](../../apps/server/src/modules/catalog/episode-stills.ts)生成有序的 `episodeStillIds`。该字段仅用于观看端展示，不在保存契约中。手动剧照始终优先，容器与单集均保留原有 `stillIds`。只需更新 API、Web 观看端及 Android 客户端，不涉及数据库迁移、文件复制或批量补图脚本变更。
+
+独立 PostgreSQL、临时图片目录和 API 联调使用一部上下集特辑作品，每集三张剧照，其中一张共用。
+
+- [Web 桌面 1440 × 900](evidence/film-covers/episode-gallery1440.png)和[窄屏 390 × 844](evidence/film-covers/episode-gallery390.png)均显示五张。点击可预览，Esc 可返回。单集详情显示三张。
+- Android API 36 模拟器从特辑进入[作品详情](evidence/film-covers/episode-group.png)可浏览五张，进入[上部详情](evidence/film-covers/episode-single.png)显示三张。使用独立安装包，不覆盖现有应用。
+- 在管理端打开同一容器，剧照区为空。修改主编号并保存，请求没有提交剧照字段。重新读取时容器仍无自有剧照，精选结果保持不变。
+- [服务端用例](../../apps/server/test/episode-stills.test.ts)覆盖均分、长系列、重复图片和补位。接口集成用例覆盖调序、手动覆盖、清空恢复、单集更新以及隐藏未发布和已归档分集。
+
+## 已发布视频批量补剧照
+
+在安装了对应环境的 Mac 上，从仓库根目录运行。预览只读数据库。执行需要对应环境的网关、API、媒体盘服务和本机 Chrome。先按[部署手册](deployment-runbook.md)核对环境和备份。以下命令使用生产环境，改为 `--env test` 可指定测试环境。
+
+```sh
+# 只读统计，输出跳过原因和前五条候选的管理端链接
+pnpm stills:backfill --env production
+
+# 实际补前五条，打开输出中的链接抽查
+pnpm stills:backfill --env production --apply --limit 5
+
+# 重新统计并逐条补齐剩余候选，执行期间避免 Mac 空闲睡眠
+caffeinate -i pnpm stills:backfill --env production --apply
+```
+
+- [脚本](../../tooling/backfill-stills.mjs)核对 Compose 项目、卷和端口，用只读 SQL 获取候选，按媒体 UUID 升序截取批次。统计依赖已登记的文件状态，实际能否解码在执行时确认。没有 `--apply` 时不登录、不读视频、不上传。
+- [执行会话](../../tooling/stills-session.mjs)使用部署目录的 `login.json` 登录本机网关，通过无头 Chrome 复用[管理端选帧模块](../../apps/admin/src/features/film-editor/artworkFrames.ts)。生成前后均读取详情，提交只包含原修订号和有序剧照 ID。发生冲突时不强制覆盖。图片保存在相应环境的图片卷，原视频不变。失败或跳过前已上传的素材仍按图片服务的规则保留。
+- 按一次 Ctrl+C 等当前视频结束。重跑相同命令会跳过已有图片的条目。如果某条反复失败且限制了批量大小，可以追加 `--after <上次链接末尾的 UUID>` 从下一条开始。去掉该参数可重新检查前面跳过的内容。单条失败继续，鉴权失效时停止。结束时查看失败数和未处理数，失败时退出码为 1。
+- 回归命令为 `node --test tooling/backfill-stills.test.mjs`。独立 PostgreSQL、临时图片目录与 API 联调时，22 秒 H.264 合成样片保存了 12 张不同的剧照，重新统计后移出候选。另一条在生成期间手工添加一张，脚本跳过保存，重读仍只有该图。片名、简介、备注、年份和主分类均未变化。
+
 ## 入口和保存
 
 从录入工作台打开完整草稿，或从影片资料库打开已发布影片，进入「封面」。选择「从视频截取」，点候选图，微调到满意的画面后点「截取当前画面」。如果已有合适的剧照，可直接用「从剧照选择」进入取景。

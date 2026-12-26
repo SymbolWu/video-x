@@ -33,6 +33,7 @@ export function ActorCard({
   return (
     <article
       className="g2-actor"
+      data-glass-panel={admin || undefined}
       data-variant={variant}
       data-caption={large ? captionPlacement : undefined}
       data-glass-material={variant === "viewer" ? "mist" : undefined}

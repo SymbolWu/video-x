@@ -54,7 +54,20 @@
 /* rc-dialog and rc-picker only forward motionName. A fresh animation has an end event
    even if closing interrupts the first frame of opening. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.glass-dialog, .glass-dialog-mask, .glass-picker-dropdown):is(
+  /* Opacity on the dialog wrapper isolates the panel from its backdrop.
+     Keep rc-dialog's animation end event, and let the panel itself fade. */
+  .glass-dialog:is(
+    .glass-overlay-motion-appear-active,
+    .glass-overlay-motion-enter-active,
+    .glass-overlay-motion-leave-active
+  ) {
+    transition: none;
+    animation: g2-dialog-in var(--duration-base) var(--ease-out) both;
+  }
+  .glass-dialog.glass-overlay-motion-leave-active {
+    animation-name: g2-dialog-out;
+  }
+  :is(.glass-dialog-mask, .glass-picker-dropdown):is(
     .glass-overlay-motion-appear-active,
     .glass-overlay-motion-enter-active,
     .glass-overlay-motion-leave-active
@@ -63,11 +76,26 @@
     animation: g2-show var(--duration-base) var(--ease-out) both;
   }
   :is(
-    .glass-dialog,
     .glass-dialog-mask,
     .glass-picker-dropdown
   ).glass-overlay-motion-leave-active {
     animation-name: g2-hide;
+  }
+}
+@keyframes g2-dialog-in {
+  from {
+    translate: var(--glass-motion-offset, none);
+  }
+  to {
+    translate: none;
+  }
+}
+@keyframes g2-dialog-out {
+  from {
+    translate: none;
+  }
+  to {
+    translate: var(--glass-motion-offset, none);
   }
 }
 @keyframes g2-show {

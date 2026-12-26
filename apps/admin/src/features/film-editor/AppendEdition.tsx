@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { api, unwrap, type Schemas } from "@video-x/sdk-ts";
+import { useQuery } from "@tanstack/react-query";
+import { ApiError, api, unwrap, type Schemas } from "@video-x/sdk-ts";
 import { Modal, Button, Checkbox, Field, Input } from "@video-x/glass-ui";
 import { EditorError } from "./EditorParts";
 import { useStorage } from "../storage/StoragePicker";
 import { EditionDownloadPicker } from "./EditionDownloadPicker";
+import { directoryQuery } from "../storage/DirectoryTree";
 import { TargetDirectoryTree } from "../storage/TargetDirectoryTree";
 
 type Inspect = Schemas["InspectAppendEdition"];
@@ -29,6 +31,18 @@ export function AppendEdition({
   const [dir, navigate] = useState("");
   const [selected, select] = useState("");
   const [folder, choose] = useState<Destination>();
+  const [defaultFull, setDefaultFull] = useState(false);
+  const canChoose = needsDirectory || defaultFull;
+  const listing = useQuery({
+    ...directoryQuery(
+      { area: "target", target: folder?.target },
+      folder?.dir ?? "",
+    ),
+    enabled: picking === "directory" && !!folder,
+  });
+  const view = listing.data;
+  const full =
+    view && view.limit > 0 && view.used + (view.pending ?? 0) >= view.limit;
   const [source, setSource] = useState<Source>();
   const [destination, setDestination] = useState<Destination>();
   const [candidate, setCandidate] = useState<Schemas["AppendEditionFile"]>();
@@ -57,6 +71,14 @@ export function AppendEdition({
       .join(" / ");
   }
 
+  function showError(error: unknown) {
+    if (error instanceof ApiError && error.code === "TARGET_FULL") {
+      setCandidate(undefined);
+      setDefaultFull(true);
+    }
+    fail((error as Error).message);
+  }
+
   async function inspect(file: Source | undefined, target?: Destination) {
     if (busy) return;
     setSource(file);
@@ -79,8 +101,9 @@ export function AppendEdition({
           }),
         ),
       );
+      if (!target) setDefaultFull(false);
     } catch (e) {
-      fail((e as Error).message);
+      showError(e);
     } finally {
       working(false);
     }
@@ -108,7 +131,7 @@ export function AppendEdition({
       );
       done(row);
     } catch (e) {
-      fail((e as Error).message);
+      showError(e);
     } finally {
       working(false);
     }
@@ -154,13 +177,18 @@ export function AppendEdition({
           {folder && (
             <p className="organize-target-path">{directoryLabel(folder)}</p>
           )}
+          {full && (
+            <EditorError
+              error={`该目录已达 ${view.limit} 个视频的上限（含待移入文件），请选择其他目录。`}
+            />
+          )}
           <footer className="glass-actions">
             <Button variant="ghost" onClick={back}>
               返回
             </Button>
             <Button
               variant="primary"
-              disabled={!folder}
+              disabled={!folder || full || listing.isPending || listing.isError}
               onClick={() => folder && void inspect(source, folder)}
             >
               选用目录
@@ -206,7 +234,7 @@ export function AppendEdition({
               {source ? "重新选择" : "选择文件"}
             </Button>
           </div>
-          {(needsDirectory || candidate) && (
+          {(canChoose || candidate) && (
             <div className="edition-source-field">
               <div className="edition-target-path">
                 <strong id="append-target">
@@ -222,7 +250,7 @@ export function AppendEdition({
                 </span>
                 {candidate && <small>保留下载目录中的源文件。</small>}
               </div>
-              {needsDirectory && (
+              {canChoose && (
                 <Button
                   id="append-directory"
                   variant="secondary"
@@ -234,10 +262,21 @@ export function AppendEdition({
                     pick("directory");
                   }}
                 >
-                  {destination ? "更换目录" : "选择目录"}
+                  {destination || (!needsDirectory && defaultFull)
+                    ? "更换目录"
+                    : "选择目录"}
                 </Button>
               )}
             </div>
+          )}
+          {!needsDirectory && destination && (
+            <Button
+              variant="link"
+              disabled={busy}
+              onClick={() => void inspect(source)}
+            >
+              重新检测默认目录
+            </Button>
           )}
           <Field label="版本名称" htmlFor="append-edition-name">
             <Input

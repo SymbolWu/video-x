@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Button,
-  Modal,
-  Progress,
-  Tag,
-  Checkbox,
-  Segmented,
-} from "@video-x/glass-ui";
+import { Button, Progress, Tag, Checkbox, Segmented } from "@video-x/glass-ui";
+import { FormDialog } from "../../shared/FormDialog";
 import { useLeaveGuard } from "../film-editor/FilmWorkspace";
 import { frameSampleCount } from "../film-editor/artworkFrames";
 import {
@@ -224,11 +218,10 @@ function BatchReview({
   }
 
   return (
-    <Modal
-      open
+    <FormDialog
       title={label.title}
       width={620}
-      onClose={running ? stop : close}
+      close={running ? stop : close}
       footer={
         <div className="glass-actions">
           {running ? (
@@ -447,6 +440,6 @@ function BatchReview({
           })}
         </ul>
       </div>
-    </Modal>
+    </FormDialog>
   );
 }

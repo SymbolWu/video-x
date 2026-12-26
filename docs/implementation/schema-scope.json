@@ -1397,19 +1397,19 @@
     },
     {
       "field": "edition_subtitles.id",
-      "phase": "后置",
+      "phase": "0018",
       "definition": "uuid PRIMARY KEY DEFAULT gen_random_uuid()",
       "purpose": "内部稳定主键；改名、迁移目录不会改变 ID",
-      "source": "docs/planning/database/field-provenance.json",
-      "enabled": false
+      "source": "apps/server/migrations/0018_edition_subtitles.sql",
+      "enabled": true
     },
     {
       "field": "edition_subtitles.edition_id",
-      "phase": "后置",
-      "definition": "uuid NOT NULL REFERENCES editions(id)",
+      "phase": "0018",
+      "definition": "uuid NOT NULL REFERENCES edition_subtitle_sets(edition_id)",
       "purpose": "字幕属于具体版本，避免不同剪辑时间轴混用",
-      "source": "docs/planning/database/field-provenance.json",
-      "enabled": false
+      "source": "apps/server/migrations/0018_edition_subtitles.sql",
+      "enabled": true
     },
     {
       "field": "edition_subtitles.file_id",
@@ -1421,19 +1421,19 @@
     },
     {
       "field": "edition_subtitles.language",
-      "phase": "后置",
-      "definition": "text",
+      "phase": "0018",
+      "definition": "text NOT NULL CHECK (length(btrim(language)) BETWEEN 1 AND 32)",
       "purpose": "字幕语言标签",
-      "source": "docs/planning/database/field-provenance.json",
-      "enabled": false
+      "source": "apps/server/migrations/0018_edition_subtitles.sql",
+      "enabled": true
     },
     {
       "field": "edition_subtitles.label",
-      "phase": "后置",
-      "definition": "text",
+      "phase": "0018",
+      "definition": "text NOT NULL CHECK (length(btrim(label)) BETWEEN 1 AND 80)",
       "purpose": "字幕显示名",
-      "source": "docs/planning/database/field-provenance.json",
-      "enabled": false
+      "source": "apps/server/migrations/0018_edition_subtitles.sql",
+      "enabled": true
     },
     {
       "field": "edition_subtitles.is_forced",
@@ -1445,19 +1445,19 @@
     },
     {
       "field": "edition_subtitles.is_default",
-      "phase": "后置",
+      "phase": "0018",
       "definition": "boolean NOT NULL DEFAULT false",
       "purpose": "版本的默认外挂字幕",
-      "source": "docs/planning/database/field-provenance.json",
-      "enabled": false
+      "source": "apps/server/migrations/0018_edition_subtitles.sql",
+      "enabled": true
     },
     {
       "field": "edition_subtitles.created_at",
-      "phase": "后置",
+      "phase": "0018",
       "definition": "timestamptz NOT NULL DEFAULT now()",
       "purpose": "服务端创建时间，UTC 时间点",
-      "source": "docs/planning/database/field-provenance.json",
-      "enabled": false
+      "source": "apps/server/migrations/0018_edition_subtitles.sql",
+      "enabled": true
     },
     {
       "field": "media_images.id",

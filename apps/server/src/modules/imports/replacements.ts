@@ -7,6 +7,7 @@ import type {
   SubmitReplacement,
   InspectAppendEdition,
   SubmitAppendEdition,
+  PublishEdition,
 } from "@video-x/contracts";
 import {
   activeBinding,
@@ -24,6 +25,7 @@ import type { MediaSource } from "../playback/media-source.js";
 import {
   activeInbox,
   checkTarget,
+  directoryOccupancy,
   layout,
   problem,
   relative,
@@ -427,6 +429,26 @@ export class Replacements {
     });
   }
 
+  private async directoryIsFull(
+    db: Reader,
+    dest: Awaited<ReturnType<typeof verifyDirectory>>,
+  ) {
+    const { target, dir, marker } = dest;
+    if (!target.limit) return false;
+    const entries = await this.reader.read("entries", target.root, dir, marker);
+    const { total } = await directoryOccupancy(db, target.root, dir, entries);
+    return total >= target.limit;
+  }
+
+  private capacityError(dest: Awaited<ReturnType<typeof verifyDirectory>>) {
+    const location = [dest.target.label, dest.dir].filter(Boolean).join(" / ");
+    return new AppError(
+      409,
+      "TARGET_FULL",
+      `「${location}」已达 ${dest.target.limit} 个视频的上限（含待移入文件），请更换目录。`,
+    );
+  }
+
   private async appendDirectory(
     db: Reader,
     mediaId: string,
@@ -442,7 +464,6 @@ export class Replacements {
     if (!current || current.revision !== input.expectedRevision)
       throw conflict();
     if (current.parts === 1) {
-      if (input.destination) throw problem("请沿用当前默认版本的入库目录。");
       const old = await activeBinding(
         db,
         mediaId,
@@ -450,14 +471,26 @@ export class Replacements {
         current.edition_revision,
       );
       const dest = await existingFileTarget(this.reader, db, this.root, old);
-      return { dest, rootId: old.root_id, volume: old.volume };
+      if (!(await this.directoryIsFull(db, dest))) {
+        if (input.destination) throw problem("请沿用当前默认版本的入库目录。");
+        return { dest, rootId: old.root_id, volume: old.volume };
+      }
+      if (!input.destination) throw this.capacityError(dest);
     }
     if (!input.destination) throw problem("请选择入库目录。");
-    const target = targetFor(this.root, input.destination.target);
-    const dir = checkTarget(this.root, target, input.destination.dir);
+    return this.chosenDirectory(db, current.library_id, input.destination);
+  }
+
+  private async chosenDirectory(
+    db: Reader,
+    libraryId: string,
+    destination: NonNullable<AppendInput["destination"]>,
+  ) {
+    const target = targetFor(this.root, destination.target);
+    const dir = checkTarget(this.root, target, destination.dir);
     const [disk] = await db.query(sql`
       SELECT id,name,expected_marker,archived_at FROM video_x.storage_roots
-      WHERE library_id=${current.library_id} AND mount_path=${target.root}`);
+      WHERE library_id=${libraryId} AND mount_path=${target.root}`);
     if (disk?.archived_at) throw problem("目标媒体盘已归档，请重新选择。");
     const dest = await verifyDirectory(
       this.reader,
@@ -467,6 +500,7 @@ export class Replacements {
       dir,
       disk?.expected_marker,
     );
+    if (await this.directoryIsFull(db, dest)) throw this.capacityError(dest);
     return {
       dest,
       rootId: disk?.id ?? null,
@@ -479,12 +513,20 @@ export class Replacements {
     mediaId: string,
     input: Static<typeof InspectAppendEdition>,
   ) {
-    const { dest, rootId, volume } = await this.appendDirectory(
-      db,
-      mediaId,
-      input,
-    );
-    const filename = path.posix.basename(input.relativePath);
+    const location = await this.appendDirectory(db, mediaId, input);
+    return this.checkAppendPath(db, location, input.relativePath);
+  }
+
+  private async checkAppendPath(
+    db: Reader,
+    {
+      dest,
+      rootId,
+      volume,
+    }: Awaited<ReturnType<Replacements["chosenDirectory"]>>,
+    relativePath: string,
+  ) {
+    const filename = path.posix.basename(relativePath);
     const extension = path.posix.extname(filename);
     const result = await checkName(
       this.reader,
@@ -580,6 +622,62 @@ export class Replacements {
           download,
         },
       );
+    });
+  }
+
+  async retargetAppend(
+    id: string,
+    profile: string,
+    input: Static<typeof PublishEdition>,
+  ) {
+    const { destination, mediaId } = input;
+    if (!destination || input.replacement) throw conflict();
+    return this.db.transaction(async (tx) => {
+      await tx.query(sql`SELECT pg_advisory_xact_lock(72649009)`);
+      const row = await this.imports.row(tx, id);
+      if (
+        !row.move?.canCancelAppend ||
+        !row.reviewed ||
+        row.revision !== input.expectedRevision ||
+        row.editionTarget?.mediaId !== mediaId ||
+        row.editionTarget.name !== input.name ||
+        !!row.editionTarget.makeDefault !== !!input.makeDefault
+      )
+        throw conflict();
+      await requireIdleEditionMoves(tx, mediaId);
+      const [media] =
+        await tx.query(sql`SELECT library_id FROM video_x.media_items
+        WHERE id=${mediaId} AND archived_at IS NULL AND published_at IS NOT NULL FOR UPDATE`);
+      if (!media) throw conflict();
+      const location = await this.chosenDirectory(
+        tx,
+        media.library_id,
+        destination,
+      );
+      const { dest, rootId, path } = await this.checkAppendPath(
+        tx,
+        location,
+        row.relativePath,
+      );
+      const targetRoot =
+        rootId ?? (await registerTarget(tx, dest.target, dest.marker));
+      // Retire the failed delivery before unfreezing the draft. A delayed job
+      // for that run cannot operate on the new destination.
+      const [cancelled] =
+        await tx.query(sql`UPDATE video_x.import_move_runs mr SET state='cancelled'
+        FROM video_x.import_move_plans mp WHERE mp.item_id=${id} AND mr.id=mp.run_id
+          AND mr.state='failed' AND mp.scratch IS NULL AND mp.verified IS NULL RETURNING mr.id`);
+      if (!cancelled) throw conflict();
+      await tx.query(sql`UPDATE video_x.import_move_plans SET run_id=NULL,target_key=${dest.target.key},
+        target_root=${targetRoot},target_path=${path},create_dir=false WHERE item_id=${id}`);
+      // The plan owns the current destination. Preserve the original download
+      // request for HTTP replay and bump the revision to invalidate stale actions.
+      const [item] =
+        await tx.query(sql`UPDATE video_x.import_items SET updated_at=now()
+        WHERE id=${id} AND revision=${input.expectedRevision} RETURNING revision::int`);
+      if (!item) throw conflict();
+      await queueMove(tx, this.root, id, item.revision, profile, this.reader);
+      return this.imports.row(tx, id);
     });
   }
 

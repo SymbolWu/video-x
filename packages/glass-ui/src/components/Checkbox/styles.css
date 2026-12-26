@@ -6,13 +6,14 @@
   padding: 8px 12px 8px 8px;
   gap: 10px;
   border-radius: 10px;
-  background: var(--surface-2);
+  background: var(--glass-layer-bg, var(--surface-2));
+  box-shadow: var(--glass-layer-edge, none);
 }
 .glass-choice[data-variant="card"]:has(:enabled:not(:checked)):hover {
-  background: var(--surface-3);
+  background: var(--glass-layer-hover, var(--surface-3));
 }
 .glass-choice[data-variant="card"]:has(:checked) {
-  background: var(--accent-soft);
+  background: var(--glass-layer-selected, var(--accent-soft));
   box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 .glass-choice[data-variant="card"]:has(:focus-visible) {

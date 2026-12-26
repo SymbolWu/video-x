@@ -42,6 +42,11 @@ import com.wuxinbo.videox.api.models.SpecialDetail
 import com.wuxinbo.videox.api.models.SpecialEdit
 import com.wuxinbo.videox.api.models.SpecialManagement
 import com.wuxinbo.videox.api.models.SpecialPage
+import com.wuxinbo.videox.api.models.SubtitleContent
+import com.wuxinbo.videox.api.models.SubtitleFile
+import com.wuxinbo.videox.api.models.SubtitleList
+import com.wuxinbo.videox.api.models.SubtitleRemove
+import com.wuxinbo.videox.api.models.SubtitleWrite
 import com.wuxinbo.videox.api.models.TagTopic
 import com.wuxinbo.videox.api.models.TagTopicCreate
 import com.wuxinbo.videox.api.models.TagTopicEdit
@@ -382,6 +387,25 @@ interface CatalogApi {
      */
     @GET("api/specials/{id}")
     suspend fun getSpecial(@Path("id") id: java.util.UUID, @Query("grouped") grouped: kotlin.Boolean? = null): Response<SpecialDetail>
+
+    /**
+     * GET api/editions/{id}/subtitles/{subtitleId}
+     * 
+     * 
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *
+     * @param id 
+     * @param subtitleId 
+     * @return [SubtitleContent]
+     */
+    @GET("api/editions/{id}/subtitles/{subtitleId}")
+    suspend fun getSubtitle(@Path("id") id: java.util.UUID, @Path("subtitleId") subtitleId: java.util.UUID): Response<SubtitleContent>
 
     /**
      * GET api/catalog/archive
@@ -884,6 +908,24 @@ interface CatalogApi {
     suspend fun listSpecials(@Query("q") q: kotlin.String? = null, @Query("categoryId") categoryId: java.util.UUID? = null, @Query("direction") direction: DirectionListSpecials? = null, @Query("page") page: kotlin.Int? = 1, @Query("pageSize") pageSize: kotlin.Int? = 24, @Query("sort") sort: SortListSpecials? = null, @Query("grouped") grouped: kotlin.Boolean? = null): Response<SpecialPage>
 
     /**
+     * GET api/editions/{id}/subtitles
+     * 
+     * 
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *
+     * @param id 
+     * @return [SubtitleList]
+     */
+    @GET("api/editions/{id}/subtitles")
+    suspend fun listSubtitles(@Path("id") id: java.util.UUID): Response<SubtitleList>
+
+    /**
      * GET api/tag-topics
      * 列出各分类下的标签主题
      * 包括空主题和已禁用的主题。
@@ -925,6 +967,43 @@ interface CatalogApi {
      */
     @GET("api/manage/specials/{id}")
     suspend fun manageSpecial(@Path("id") id: java.util.UUID): Response<SpecialManagement>
+
+    /**
+     * POST api/subtitles/preview
+     * 
+     * 
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *
+     * @param subtitleFile  (optional)
+     * @return [SubtitleContent]
+     */
+    @POST("api/subtitles/preview")
+    suspend fun previewSubtitle(@Body subtitleFile: SubtitleFile? = null): Response<SubtitleContent>
+
+    /**
+     * POST api/editions/{id}/subtitles/remove
+     * 
+     * 
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *
+     * @param id 
+     * @param subtitleRemove  (optional)
+     * @return [SubtitleList]
+     */
+    @POST("api/editions/{id}/subtitles/remove")
+    suspend fun removeSubtitle(@Path("id") id: java.util.UUID, @Body subtitleRemove: SubtitleRemove? = null): Response<SubtitleList>
 
     /**
      * PATCH api/categories/{id}
@@ -972,6 +1051,25 @@ interface CatalogApi {
      */
     @POST("api/media/{id}/editions/{editionId}/restore")
     suspend fun restoreEditionFile(@Path("id") id: java.util.UUID, @Path("editionId") editionId: java.util.UUID, @Body revisionInput: RevisionInput? = null): Response<EditionRestore>
+
+    /**
+     * POST api/editions/{id}/subtitles
+     * 
+     * 
+     * Responses:
+     *  - 200: Default Response
+     *  - 400: Default Response
+     *  - 401: Default Response
+     *  - 404: Default Response
+     *  - 409: Default Response
+     *  - 413: Default Response
+     *
+     * @param id 
+     * @param subtitleWrite  (optional)
+     * @return [SubtitleList]
+     */
+    @POST("api/editions/{id}/subtitles")
+    suspend fun saveSubtitle(@Path("id") id: java.util.UUID, @Body subtitleWrite: SubtitleWrite? = null): Response<SubtitleList>
 
     /**
      * PATCH api/categories/{id}/visibility

@@ -23,6 +23,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider
       value={({ message, tone = "neutral", duration = 4 }) => {
         api.open({
+          className: "glass-ui-surface",
           description: <Alert tone={tone}>{message}</Alert>,
           duration,
           closable: {

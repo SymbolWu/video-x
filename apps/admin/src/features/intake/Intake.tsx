@@ -16,6 +16,11 @@ import {
 import { goToIntake, openDraft, returnFromDraft } from "../../app/AdminRoute";
 import { EditorSkeleton } from "../film-editor/FilmWorkspace";
 import { DraftWorkspace } from "../film-editor/DraftWorkspace";
+import {
+  QuickEditDialog,
+  type QuickEdit,
+  type QueueEdit,
+} from "./QuickEditDialog";
 import { DraftReviewDialog } from "./ReviewCard";
 import { DeleteDraftDialog } from "./DeleteDraftDialog";
 import { deleteBlocker, issue, issueHint, type Row } from "./queueModel";
@@ -48,7 +53,9 @@ import {
   Card,
   Divider,
   Field,
+  GlassSurface,
   Icon,
+  Modal,
   PageHeader,
   PageLayout,
   Pagination,
@@ -178,6 +185,8 @@ function IntakeScope({
     [page, setPage] = useState<number>(saved?.page ?? 1),
     [q, setQ] = useState<string>(saved?.q ?? ""),
     [searchInput, setSearchInput] = useState<string>(saved?.q ?? "");
+  const [quick, setQuick] = useState<QueueEdit | null>(null);
+  const quickEdit: QuickEdit = (row, target) => setQuick({ row, target });
   const [reviewRow, setReviewRow] = useState<Row | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -216,6 +225,8 @@ function IntakeScope({
       async () => {
         const members = rows.map(({ id, revision }) => ({ id, revision }));
         await unwrap(api.POST("/api/imports/delete", { body: { members } }));
+        if (rows.some((row) => row.editionTarget))
+          void cache.invalidateQueries({ queryKey: ["editor"] });
         const removed = new Set(rows.map((row) => row.id));
         select((old) => old.filter((row) => !removed.has(row.id)));
         setLinkEdits((old) =>
@@ -402,15 +413,25 @@ function IntakeScope({
     publishLookup?.abort();
     setPublishLookup(null);
     setBatch(null);
+    setError("");
   }
   function ungroup(id: string) {
-    if (window.confirm("解除整个未发布的分集容器？各集草稿和文件将保留。"))
-      void perform(async () => {
-        await unwrap(
-          api.DELETE("/api/imports/groups/{id}", { params: { path: { id } } }),
-        );
-        select((old) => old.filter((x) => x.group?.id !== id));
-      }, "已解除容器。");
+    Modal.confirm({
+      title: "解除分集容器？",
+      content: "将解除整个未发布的分集容器，各集草稿和文件都会保留。",
+      cancelText: "取消",
+      okText: "解除分组",
+      danger: true,
+      onOk: () =>
+        perform(async () => {
+          await unwrap(
+            api.DELETE("/api/imports/groups/{id}", {
+              params: { path: { id } },
+            }),
+          );
+          select((old) => old.filter((x) => x.group?.id !== id));
+        }, "已解除容器。"),
+    });
   }
   function updateDraft(next: Row) {
     cache.setQueryData(["intake", "draft", next.id], next);
@@ -420,8 +441,13 @@ function IntakeScope({
         .filter((r) => !r.publishedMediaId),
     );
   }
-  function updateTitle(next: Row) {
+  function updateQueueRow(next: Row) {
     updateDraft(next);
+    setError("");
+    if (batch === "review") {
+      setBatchRows((old) => old.map((r) => (r.id === next.id ? next : r)));
+    }
+    setReviewRow((old) => (old?.id === next.id ? next : old));
     cache.setQueriesData<Schemas["ImportQueue"]>(
       { queryKey: ["intake", "queue"] },
       (previous) =>
@@ -691,7 +717,13 @@ function IntakeScope({
       ) : (
         <div className="queue-content">
           {selection.length > 0 && (
-            <div className="queue-batch" role="group" aria-label="批量操作">
+            <GlassSurface
+              className="queue-batch"
+              material="mist"
+              tintOpacity={42}
+              role="group"
+              aria-label="批量操作"
+            >
               <div>
                 <strong>已选 {selection.length} 项</strong>
                 {selection.some(
@@ -790,7 +822,8 @@ function IntakeScope({
                   size="sm"
                   disabledReason={reviewReason}
                   onClick={() => {
-                    setBatchRows(selection);
+                    setError("");
+                    setBatchRows(selection.filter((row) => !row.reviewed));
                     setBatch("review");
                   }}
                 >
@@ -805,7 +838,7 @@ function IntakeScope({
                   {selection.some((r) => r.move) ? "移动并发布" : "发布所选"}
                 </Button>
               </div>
-            </div>
+            </GlassSurface>
           )}
           {data &&
             ["offline", "identity_mismatch"].includes(data.rootStatus) &&
@@ -850,7 +883,8 @@ function IntakeScope({
                 bindRow={bindRow}
                 showLookup={showLookup}
                 setPicker={setPicker}
-                updateTitle={updateTitle}
+                quickEdit={quickEdit}
+                updateTitle={updateQueueRow}
                 updateCategory={updateCategory}
                 linkEdits={linkEdits}
                 setLinkEdits={setLinkEdits}
@@ -959,9 +993,26 @@ function IntakeScope({
           className="intake-action-dialog"
           title={"设置主分类 · " + categoryRows.length + " 条草稿"}
           description="修改主分类后，涉及的草稿需要重新核对。"
+          footer={
+            <div className="glass-actions">
+              <Button onClick={() => setCategoryRows(null)} disabled={busy}>
+                取消
+              </Button>
+              <Button
+                type="submit"
+                form={categoryFieldId + "-form"}
+                variant="primary"
+                loading={busy}
+                disabled={!bulkCategory}
+              >
+                应用分类
+              </Button>
+            </div>
+          }
           close={() => !busy && setCategoryRows(null)}
         >
           <form
+            id={categoryFieldId + "-form"}
             onSubmit={(event) => {
               event.preventDefault();
               if (!bulkCategory) return;
@@ -1003,19 +1054,6 @@ function IntakeScope({
               />
             </Field>
             <RequestError error={error} />
-            <div className="intake-action-footer">
-              <Button onClick={() => setCategoryRows(null)} disabled={busy}>
-                取消
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                loading={busy}
-                disabled={!bulkCategory}
-              >
-                应用分类
-              </Button>
-            </div>
           </form>
         </FormDialog>
       )}
@@ -1031,14 +1069,11 @@ function IntakeScope({
       )}
 
       {batchLookup && (
-        <FormDialog
-          width={480}
-          className="intake-action-dialog"
-          title={"抓取所选 " + batchLookup.length + " 条草稿"}
-          close={() => setBatchLookup(null)}
-        >
-          <LookupForm rows={batchLookup} finish={() => setBatchLookup(null)} />
-        </FormDialog>
+        <LookupForm
+          dialog
+          rows={batchLookup}
+          finish={() => setBatchLookup(null)}
+        />
       )}
       {picker === "inbox" && (
         <StoragePicker
@@ -1062,6 +1097,7 @@ function IntakeScope({
       {batch && (
         <ReviewPublishDialog
           batch={batch}
+          update={updateQueueRow}
           batchRows={batchRows}
           setBatchRows={setBatchRows}
           select={select}
@@ -1070,6 +1106,7 @@ function IntakeScope({
           perform={perform}
           loadingGroups={!!publishLookup}
           close={closeBatch}
+          quickEdit={quickEdit}
           edit={(r) => open(r, "edit")}
           showLookup={showLookup}
         />
@@ -1080,6 +1117,7 @@ function IntakeScope({
           busy={busy}
           error={error}
           close={close}
+          quickEdit={quickEdit}
           edit={() => open(reviewRow, "edit")}
           confirm={() =>
             void perform(
@@ -1099,11 +1137,32 @@ function IntakeScope({
         <QueueSource
           id={lookupId}
           close={() => showLookup("")}
-          changed={(next) => {
-            setBatchRows((old) =>
-              old.map((r) => (r.id === next.id ? next : r)),
-            );
-            setReviewRow((old) => (old?.id === next.id ? next : old));
+          changed={updateQueueRow}
+        />
+      )}
+      {quick && (
+        <QuickEditDialog
+          {...quick}
+          categories={categories}
+          update={updateQueueRow}
+          close={() => {
+            setQuick(null);
+            // A resolved warning disappears with its button. Return to the next
+            // correction, the reviewed card, or the same queue row.
+            if (!quick.target) return;
+            requestAnimationFrame(() => {
+              if (document.activeElement !== document.body) return;
+              const id = CSS.escape(quick.row.id);
+              const next =
+                document.querySelector<HTMLElement>(
+                  ".review-issues button:enabled",
+                ) ??
+                document.getElementById("review-" + quick.row.id) ??
+                document.querySelector<HTMLElement>(
+                  '[data-draft-quick="' + id + '"]',
+                );
+              next?.focus({ preventScroll: true });
+            });
           }}
         />
       )}

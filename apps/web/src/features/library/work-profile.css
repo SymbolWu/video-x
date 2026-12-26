@@ -1,6 +1,5 @@
 .work-profile {
-  padding: 18px 0 22px;
-  border-bottom: 1px solid var(--vx-line);
+  padding-bottom: 20px;
 }
 .work-identity {
   display: flex;
@@ -48,9 +47,6 @@
   margin: 18px 0 12px;
 }
 @media (max-width: 739px) {
-  .work-profile {
-    padding-top: 4px;
-  }
   .work-identity {
     gap: 14px;
   }
@@ -59,15 +55,6 @@
   }
 }
 
-.work-profile {
-  margin-top: 12px;
-  border: 1px solid var(--glass-line);
-  border-radius: 12px;
-  padding: clamp(13px, 3vw, 24px);
-  background:
-    linear-gradient(115deg, var(--accent-soft), transparent 56%),
-    var(--surface-2);
-}
 .work-identity {
   align-items: start;
   margin-top: 14px;
@@ -85,13 +72,6 @@
   color: var(--accent);
 }
 
-.work-profile[data-kind] {
-  margin: 0;
-  padding: 0 0 20px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
 .work-profile .glass-alert {
   margin-top: 12px;
 }

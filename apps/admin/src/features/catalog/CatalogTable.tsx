@@ -73,13 +73,16 @@ export function FilmCards({
             <span className="film-cover" id={"film-art-" + film.id}>
               <CatalogCover film={film} />
               {film.identifier && (
-                <span className="film-id" title={film.identifier}>
+                <span
+                  className="film-id glass-media-badge"
+                  title={film.identifier}
+                >
                   {film.identifier}
                 </span>
               )}
               {film.rating != null && (
                 <span
-                  className="film-rating"
+                  className="film-rating glass-media-badge"
                   title={`我的评分：${film.rating} / 5`}
                 >
                   <span aria-hidden="true">★</span>

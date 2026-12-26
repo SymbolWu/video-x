@@ -11,10 +11,19 @@ import {
   Tag,
   MediaArtwork,
 } from "@video-x/glass-ui";
+import { useRelationLabels } from "../film-editor/relationChoices";
+import { ReviewIssues, reviewIssues } from "./ReviewIssues";
+import type { QuickEdit } from "./QuickEditDialog";
 import { FileLocations } from "./FileLocations";
 import { moveDestination, moveStateLabel } from "../storage/StoragePicker";
 import { DraftCoverage, draftNames } from "./SourceReview";
-import { episodeLabel, issue, issueLabels, type Row } from "./queueModel";
+import {
+  batchBlocker,
+  episodeLabel,
+  issue,
+  issueLabels,
+  type Row,
+} from "./queueModel";
 import "./draft-review.css";
 
 export function IntakeCover({
@@ -86,7 +95,7 @@ function ReviewFiles({ row }: { row: Row }) {
   const { move, availability, relativePath, needsTarget } = row;
   const online = availability === "present";
   return (
-    <Card solid ariaLabel="文件与整理目标">
+    <Card ariaLabel="文件与整理目标">
       <FileLocations
         source={
           <>
@@ -121,19 +130,23 @@ function ReviewFiles({ row }: { row: Row }) {
 export function ReviewCard({
   row,
   edit,
+  quickEdit,
   compare,
+  studios,
   busy,
 }: {
   row: Row;
   edit?: () => void;
+  quickEdit?: QuickEdit;
   compare?: () => void;
+  studios?: Record<string, string>;
   busy: boolean;
 }) {
   const { fields, lookup } = row;
   const directors = draftNames(row, "directors");
   const problem = issue(row);
   return (
-    <article className="draft-review">
+    <article className="draft-review" id={"review-" + row.id} tabIndex={-1}>
       <div className="draft-review-overview">
         <IntakeCover row={row} large />
         <div className="draft-review-heading">
@@ -141,18 +154,31 @@ export function ReviewCard({
             title={fields.title}
             actions={
               edit && (
-                <Button
-                  size="sm"
-                  icon={<Icon name="edit" size={14} />}
-                  href={"#draft/" + row.id}
-                  disabled={busy}
-                  onClick={(e: MouseEvent<HTMLAnchorElement>) => {
-                    e.preventDefault();
-                    edit();
-                  }}
-                >
-                  修改
-                </Button>
+                <div className="glass-actions">
+                  {quickEdit && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={busy}
+                      disabledReason={batchBlocker(row)}
+                      onClick={() => quickEdit(row)}
+                    >
+                      快捷编辑
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    icon={<Icon name="edit" size={14} />}
+                    href={"#draft/" + row.id}
+                    disabled={busy}
+                    onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+                      e.preventDefault();
+                      edit();
+                    }}
+                  >
+                    完整编辑
+                  </Button>
+                </div>
               )
             }
           />
@@ -188,6 +214,15 @@ export function ReviewCard({
               key: "series",
               label: "系列",
               value: draftNames(row, "series").join("、") || "未关联系列",
+            },
+            {
+              key: "studios",
+              label: "片商",
+              value: fields.studioIds?.length
+                ? fields.studioIds
+                    .map((id) => studios?.[id] || "已关联片商")
+                    .join("、")
+                : fields.sourceNames?.studios?.join("、") || "未关联片商",
             },
             {
               key: "summary",
@@ -231,6 +266,7 @@ export function DraftReviewDialog({
   close,
   confirm,
   edit,
+  quickEdit,
 }: {
   row: Row;
   busy: boolean;
@@ -240,7 +276,10 @@ export function DraftReviewDialog({
   close: () => void;
   confirm: () => void;
   edit?: () => void;
+  quickEdit?: QuickEdit;
 }) {
+  const issues = reviewIssues(row);
+  const studios = useRelationLabels("studios", row.fields.studioIds ?? []);
   return (
     <FormDialog
       title="核对当前草稿"
@@ -254,7 +293,9 @@ export function DraftReviewDialog({
             variant="primary"
             icon={<Icon name="check" />}
             loading={busy}
-            disabledReason={blocked}
+            disabledReason={
+              blocked ?? (issues.length ? "请先修正草稿资料。" : undefined)
+            }
             onClick={confirm}
           >
             确认这份资料
@@ -262,7 +303,20 @@ export function DraftReviewDialog({
         </div>
       }
     >
-      <ReviewCard row={row} edit={edit} busy={busy} />
+      {quickEdit && !!issues.length && (
+        <ReviewIssues
+          rows={[{ row, issues }]}
+          correct={quickEdit}
+          busy={busy}
+        />
+      )}
+      <ReviewCard
+        studios={studios.data}
+        row={row}
+        edit={edit}
+        quickEdit={quickEdit}
+        busy={busy}
+      />
       <p className="draft-review-note">
         {dirty && "确认时会先保存当前修改。"}
         {row.group

@@ -37,11 +37,18 @@ export function ViewerCard({
             alt={title}
           />
           {rating != null && (
-            <span className="g2-film-rating" aria-label={"评分 " + rating}>
+            <span
+              className="g2-film-rating glass-media-badge"
+              aria-label={"评分 " + rating}
+            >
               <Icon name="star" size={11} /> {rating}
             </span>
           )}
-          {duration && <span className="g2-film-duration">{duration}</span>}
+          {duration && (
+            <span className="g2-film-duration glass-media-badge">
+              {duration}
+            </span>
+          )}
         </button>
         {progress != null && progress > 0 && (
           <Progress
@@ -59,7 +66,10 @@ export function ViewerCard({
           />
         )}
         {(onPlay || onCollect) && (
-          <div className="g2-film-actions">
+          <div
+            className="g2-film-actions glass-media-pill"
+            data-glass-material="cinema"
+          >
             {onPlay && (
               <MediaAction
                 icon="play"

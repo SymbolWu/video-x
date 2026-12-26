@@ -34,6 +34,7 @@ import com.squareup.moshi.JsonClass
  * @param source
  * @param state
  * @param error
+ * @param canCancelAppend
  * @param selection
  */
 
@@ -54,6 +55,9 @@ data class MoveInfo (
 
     @Json(name = "error")
     val error: kotlin.String?,
+
+    @Json(name = "canCancelAppend")
+    val canCancelAppend: kotlin.Boolean? = null,
 
     @Json(name = "selection")
     val selection: MoveInfoSelection? = null

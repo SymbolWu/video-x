@@ -43,7 +43,11 @@ export function MediaCard(props: MediaCardProps) {
   const admin = variant === "admin";
   const portrait = variant === "poster";
   return (
-    <article className="g2-media" data-variant={variant}>
+    <article
+      className="g2-media"
+      data-variant={variant}
+      data-glass-panel={admin || undefined}
+    >
       <div className="g2-cover">
         <MediaArtwork
           src={portrait ? poster : cover}

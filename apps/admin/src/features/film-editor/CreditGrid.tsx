@@ -1,4 +1,4 @@
-import { Avatar, Button, Divider, Icon, useSortable } from "@video-x/glass-ui";
+import { Avatar, Button, Icon, useSortable } from "@video-x/glass-ui";
 
 export function CreditGrid({
   heading,
@@ -23,7 +23,6 @@ export function CreditGrid({
       {heading && (
         <h3 className="credit-group-heading">
           {heading} <span>{people.length}</span>
-          <Divider decorative />
         </h3>
       )}
       <ul className="credit-grid" aria-label={label}>

@@ -109,6 +109,7 @@ src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackOpen.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackPlan.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackRequest.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackSession.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackSubtitles.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackVisit.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/PlaybackVisitPage.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/Profile.kt
@@ -149,6 +150,14 @@ src/main/kotlin/com/wuxinbo/videox/api/models/SpecialRef.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SpecialWork.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SubmitAppendEdition.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/SubmitReplacement.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SubtitleChoice.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SubtitleContent.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SubtitleCue.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SubtitleFile.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SubtitleList.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SubtitleRemove.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SubtitleTrack.kt
+src/main/kotlin/com/wuxinbo/videox/api/models/SubtitleWrite.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/TagTopic.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/TagTopicCreate.kt
 src/main/kotlin/com/wuxinbo/videox/api/models/TagTopicEdit.kt
